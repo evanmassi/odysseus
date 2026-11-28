@@ -52,6 +52,7 @@ import {
   recipePlacements,
   type RecipePlacement,
 } from '../materials/materialRecipeCalculations';
+import { isOneOfSeveralPlates, PLATE_TOTAL_LEAD, plateCountName } from '../plateMap/plateMapNames';
 import { labwareTitle } from '../plateMap/plateMapTabs';
 import { plateSwatches, type PlateSwatch } from '../plateMap/plateSwatches';
 import {
@@ -182,11 +183,13 @@ const SAMPLES_COLUMN = columnKey(countLabel('sample'));
 const wellVolumeOnARow = (assaySetupTitle: string) =>
   `Not used: the math reads ${TOTAL_WELL_VOLUME.word} from ${assaySetupTitle}, the same for every well`;
 
-const wellsCell = (entry: Extract<BoardName, { kind: 'count' }>, noun: SampleNoun): ValueCell => ({
+const PLATES_ROW_NAME = 'Plates';
+
+const countCell = (entry: Extract<BoardName, { kind: 'count' }>, label: string): ValueCell => ({
   id: entry.id,
   nameId: entry.id,
-  columnKey: columnKey(countLabel(noun)),
-  label: countLabel(noun),
+  columnKey: columnKey(label),
+  label,
   fullName: entry.name,
   value: String(entry.count),
   unit: '',
@@ -302,7 +305,7 @@ function plateSubject(row: PlateValueRow): { subject: string; variant: string; l
       };
 }
 
-function plateCellFields(row: PlateValueRow, cardTitle: string) {
+function plateCellFields(row: PlateValueRow) {
   const canRemove = canRemovePlateRow(row);
   const { source } = row;
   if (source.kind === 'count') {
@@ -311,9 +314,9 @@ function plateCellFields(row: PlateValueRow, cardTitle: string) {
       value: String(count.count),
       unit: '',
       units: [],
-      isEditable: count.kind !== 'total',
+      isEditable: false,
       canRemove,
-      note: count.count === count.tally ? '' : `Typed in; ${cardTitle} counts ${count.tally}`,
+      note: '',
     };
   }
   return {
@@ -589,15 +592,31 @@ export function buildValueTable(
     row.cells.push(...cells.filter(cell => !taken.has(cell.columnKey)));
   }
 
+  const platesRow = isOneOfSeveralPlates(plates)
+    ? draftRow('plates', PLATES_ROW_NAME, PLATE_GROUP_KEY, {
+        valueRow: undefined,
+        material: undefined,
+        status: 'current',
+      })
+    : undefined;
+  for (const entry of platesRow ? board.ids.values() : []) {
+    if (entry.kind === 'count' && entry.id.startsWith(PLATE_TOTAL_LEAD)) {
+      platesRow?.cells.push(countCell(entry, entry.name));
+    }
+  }
+
   for (const { plateMap, plateRows } of plateRowsByPlate) {
-    const plateMaterial = plateMaterialFor(plateMap, plates, allMaterials);
-    const plateRow = plateMaterial
-      ? rowForMaterial(plateMaterial)
-      : draftRow(`plate:${plateMap.id}`, labwareTitle(plateMap), PLATE_GROUP_KEY, {
-          valueRow: undefined,
-          material: undefined,
-          status: 'current',
-        });
+    const plateMaterial = platesRow ? undefined : plateMaterialFor(plateMap, plates, allMaterials);
+    const plateRow =
+      platesRow ??
+      (plateMaterial
+        ? rowForMaterial(plateMaterial)
+        : draftRow(`plate:${plateMap.id}`, labwareTitle(plateMap), PLATE_GROUP_KEY, {
+            valueRow: undefined,
+            material: undefined,
+            status: 'current',
+          }));
+    const countRow = platesRow ? subRowOf(platesRow, labwareTitle(plateMap)) : plateRow;
     for (const row of plateRows) {
       const { subject, variant, label } = plateSubject(row);
       if (unsorted.has(normalizeMaterialKey(subject))) continue;
@@ -618,7 +637,10 @@ export function buildValueTable(
         target = owner && tags.length ? subRowOf(owner, tags.join(' · ')) : owner;
         if (found && target && !target.swatch) target.swatch = swatchOf(subject);
       } else {
-        target = subject ? subRowOf(plateRow, [subject, ...tags].join(' · ')) : plateRow;
+        const plateTag = platesRow && !isOnSeveralPlates ? [labwareTitle(plateMap)] : [];
+        target = subject
+          ? subRowOf(plateRow, [subject, ...plateTag, ...tags].join(' · '))
+          : countRow;
         if (subject && !target.swatch) target.swatch = swatchOf(subject);
       }
       target?.cells.push({
@@ -626,8 +648,9 @@ export function buildValueTable(
         nameId: row.id,
         columnKey: columnKey(label),
         label,
-        fullName: row.name,
-        ...plateCellFields(row, labwareTitle(plateMap)),
+        fullName:
+          row.source.kind === 'count' ? plateCountName(row.name, plateMap, plates) : row.name,
+        ...plateCellFields(row),
         neededFor: NOT_NEEDED,
         origin: 'plate',
         linkedTo: { kind: 'saved', source: { kind: 'plate', row } },
@@ -684,7 +707,7 @@ export function buildValueTable(
         ? materials.get(entry.id.slice(0, -suffix.length))
         : undefined;
       const row = material && rowForMaterial(material);
-      row?.cells.push(wellsCell(entry, noun));
+      row?.cells.push(countCell(entry, countLabel(noun)));
     }
   }
 
@@ -700,7 +723,7 @@ export function buildValueTable(
       const row = subRowOf(owner, donorName);
       const column = columnKey(countLabel(noun));
       if (!row.cells.some(cell => cell.columnKey === column))
-        row.cells.push(wellsCell(wells, noun));
+        row.cells.push(countCell(wells, countLabel(noun)));
     }
   }
 

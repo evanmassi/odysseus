@@ -14,7 +14,6 @@ const plateMap = (content: Partial<PlateMap>): PlateMap => ({
   lines: [],
   samples: {},
   seriesDirections: {},
-  counts: {},
   amountNames: {},
   stain: {},
   stainedIn: {},
@@ -39,11 +38,10 @@ describe('plate map counts', () => {
         's1#1:1': { drug: { valueId: 'Brufen' } },
         'p1:A3': { drug: { unit: 'µM' } },
       },
-      counts: { Brufen: '4' },
     });
     expect(plateMapCounts(card).map(({ name, count }) => [name, count])).toEqual([
       ['Aspirin wells', 2],
-      ['Brufen flasks', 4],
+      ['Brufen flasks', 1],
       ['Wells used', 2],
       ['Flasks used', 1],
       ['96-well plates', 1],

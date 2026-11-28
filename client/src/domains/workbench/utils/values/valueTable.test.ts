@@ -73,7 +73,6 @@ const plateMap = (id: string, title: string, content: Partial<PlateMap>): PlateM
   lines: [],
   samples: {},
   seriesDirections: {},
-  counts: {},
   amountNames: {},
   stain: {},
   stainedIn: {},
@@ -701,5 +700,42 @@ describe('cells on the values table', () => {
     const [item] = written.materials.items;
     expect(item.donors?.rows[1].values['volume']).toBe('2');
     expect(item.donors?.shownFields).toContain('volume');
+  });
+});
+
+describe('the values table with a drug on two plate maps', () => {
+  const groups = tableFor(
+    [killingPlate, { ...killingPlate, id: 'second', title: 'Second' }],
+    mainValues
+  );
+  const wellsCells = groupNamed(groups, 'Chemicals & proteins')
+    .rows.flatMap(row => row.cells)
+    .filter(cell => cell.label === 'Wells')
+    .map(cell => [cell.fullName, cell.value]);
+
+  it('shows the total on the drug’s row and each plate’s count under it, named for its plate', () => {
+    expect(wellsCells).toEqual([
+      ['Drug X wells', '4'],
+      ['Drug X wells on Assay plate map', '2'],
+      ['Drug X wells on Second', '2'],
+      ['DMSO wells', '2'],
+      ['DMSO wells on Assay plate map', '1'],
+      ['DMSO wells on Second', '1'],
+    ]);
+  });
+
+  it('shows the plates’ totals on a Plates row and each plate map under it', () => {
+    const supplies = groupNamed(groups, 'Supplies').rows.map(row => [
+      row.name,
+      row.cells.map(cell => `${cell.label} ${cell.value}`).join(', '),
+    ]);
+    expect(supplies).toEqual([
+      ['Assay plate', ''],
+      ['Plates', 'Wells used 8, 96-well plates 2'],
+      ['Assay plate map', 'Wells used 4'],
+      ['Targets only · Assay plate map', 'Wells 1'],
+      ['Second', 'Wells used 4'],
+      ['Targets only · Second', 'Wells 1'],
+    ]);
   });
 });

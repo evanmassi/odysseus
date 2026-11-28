@@ -212,7 +212,6 @@ const plateMapSchema = z.object({
   samples: z.record(z.string(), z.record(z.string(), sampleEntrySchema)),
   seriesDirections: z.record(z.string(), z.enum(SERIES_DIRECTIONS)),
   otherLabwareTabName: z.string().optional(),
-  counts: textMap,
   amountNames: textMap,
   stain: textMap,
   stainedIn: textMap,

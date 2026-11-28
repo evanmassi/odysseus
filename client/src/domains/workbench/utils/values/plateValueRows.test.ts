@@ -32,7 +32,6 @@ function protocolWithPlate(): Protocol {
       'p:A3': { drug: { valueId: 'v' }, stim: { valueId: 'cd3', amount: '1', unit: 'µg/mL' } },
     },
     seriesDirections: {},
-    counts: {},
     amountNames: {},
     stain: {},
     stainedIn: {},
@@ -51,6 +50,7 @@ describe('plate rows', () => {
     expect(plateValueRows(plateIn(protocol)).map(row => row.name)).toEqual([
       'Drug X wells',
       'Vehicle wells',
+      'Anti-CD3 wells',
       'Wells used',
       'Anti-CD3 final conc.',
     ]);
@@ -59,10 +59,8 @@ describe('plate rows', () => {
   it('write edits back to the plate', () => {
     const protocol = protocolWithPlate();
     setPlateRowValue(protocol, rowNamed(protocol, 'Anti-CD3 final conc.'), '2');
-    setPlateRowValue(protocol, rowNamed(protocol, 'Vehicle wells'), '4');
     const plateMap = plateIn(protocol);
     expect(plateMap.samples['p:A3']['stim']).toMatchObject({ amount: '2' });
-    expect(plateMap.counts).toEqual({ v: '4' });
   });
 
   it('remove a value from its wells or an amount from its wells', () => {

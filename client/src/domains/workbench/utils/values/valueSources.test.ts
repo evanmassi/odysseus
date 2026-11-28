@@ -27,7 +27,6 @@ describe('one address book for every saved number', () => {
     ['item', 'value'],
     ['material', 'value'],
     ['donor', 'value'],
-    ['plate', 'count'],
     ['plate', 'value'],
     ['recipe', 'value'],
     ['roundTo', 'value'],

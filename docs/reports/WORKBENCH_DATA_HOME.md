@@ -821,6 +821,44 @@ directly, where recipes find a number of a known kind wherever it lives.
   moves to step 10, where it becomes the mix's Wells like a recipe's, instead of a stopgap here.
   Checked by five new `cellCalculations` tests and the samples' recorded answers; Evan's v18
   protocol files are not on this computer, so their 122 answers were not rerun.
+- **Found for 9b (2026-11-28):** with a drug on two plate maps, every plate's count was named
+  "Drug X wells", so only the first plate's kept the name and the kind: P2's and the total across
+  plates were hidden, and recipes, suggested formulas and Values' Wells read P1's 3 where the total
+  was 5. "Wells used" and "96-well plates" the same. Several plate tabs inside one plate map were
+  already summed by that map's counts.
+- **9b-1 as built (2026-11-28, no file change):** with more than one plate map, each map's counts
+  are named for it ("Drug X wells on P1", `plateCountName`) and carry no kind; the totals across
+  maps take the plain names and the kinds the math finds: a material's wells (`wellCountNames`, no
+  longer hidden) and the sums of Wells used and of each labware count (`plateTotalNames`, ids
+  `plates:<count key>`, stepping aside for a name the scientist uses). One plate map is unchanged.
+  Values shows the total on the drug's row and each map's count under it, named for its map. Not
+  covered: amounts per well (a cells/well on two maps) still share one name. Checked by
+  `plateCountNames.test.ts` and a two-map Values test; 919 client tests. Found by Evan in the
+  app: a new plate map card was also titled "Plate map", so two maps' counts collided again (and
+  every header, rail entry and Values row read the same). A new or duplicated plate map is now
+  numbered (`addPlateMap`): a lone map stays "Plate map"; adding a second renames an untitled
+  first to "Plate map 1" and names the new one "Plate map 2" (Evan: "if there's a Plate Map 2
+  there has to be a Plate Map 1"; no parentheses, matching the "Plate 1" tabs); a freed number is
+  reused; a title the scientist typed is never renamed ("P1" copied becomes "P1 2"). The number is
+  saved, so deleting one map never renumbers the rest. Maps already sharing a title keep it.
+- **9b-2 as built (2026-11-28, decided with Evan):**
+  - Typing over a plate's count is gone (Evan: "if I highlight wells on a plate I'd expect it to
+    be the count that I marked"): `plateMap.counts` leaves the schema, a count is always the wells
+    painted, and plate counts in Values are read-only. No file version change: the reader drops
+    the unknown field, so older files open and any typed count in them is ignored. The four
+    samples lose the field (`everyCard` had "used:well": "8").
+  - With several plate maps, Supplies gets a **Plates** row holding the totals across maps (Wells
+    used, each labware count) with each map as a branch under it, named for the map, holding its
+    own counts (Evan: "Plates ------ total number then a branching of each plate"). A Plate
+    material listed in Materials no longer takes a map's counts then; with one map nothing
+    changes.
+- **9b-3 as built (2026-11-28, found by Evan in the app):** a drug's plate-by-plate branch in
+  Values showed only when its line was set to Fill, because a map made its own counts only for the
+  line that fills the wells (`valueCounts` read `colorLineOf`); its row swatch, outlined for a band,
+  read as part of the same problem. Every line's values are now counted, the fill line first and
+  each name once per map, so the branch shows whatever a line shows as. Swept: everything else that
+  reads the fill line only decides how things are drawn (well colors, legend, row swatches, which
+  follow the mark on purpose); counts were the only data that depended on it.
 
 ## Code standards for this work
 

@@ -15,7 +15,7 @@ import {
   newFlowCytometryPanel,
   removeFlowCytometryPanel,
 } from '../../../utils/flowCytometry/flowCytometryPanel';
-import { newPlateMap, removePlateMap } from '../../../utils/plateMap/plateMapEdits';
+import { addPlateMap, newPlateMap, removePlateMap } from '../../../utils/plateMap/plateMapEdits';
 import {
   plateNameOf,
   otherLabwareTabNameOf,
@@ -132,7 +132,7 @@ export function WorkbenchCardRail() {
 
   const newPlateMapIn = (draft: Protocol) => {
     const plateMap = newPlateMap();
-    draft.plateMaps.push(plateMap);
+    addPlateMap(draft.plateMaps, plateMap);
     return open(draft, { type: 'plateMap', shows: plateMap.id });
   };
 

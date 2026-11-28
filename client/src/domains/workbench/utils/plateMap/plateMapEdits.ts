@@ -6,9 +6,9 @@ import { createId } from '../ids/createId';
 
 import { labwareOf, type LabwareType } from './labwareCatalog';
 import { cardColumnsFor } from './labwareSizing';
+import { labwareTitle, type PlateMapTab } from './plateMapTabs';
 import { isWellFilled } from './wellSelection';
 
-import type { PlateMapTab } from './plateMapTabs';
 import type { PlateMap, Protocol } from '@odysseus/shared-schemas';
 
 export type Labware = Pick<PlateMap, 'plates' | 'otherLabware'>;
@@ -21,11 +21,36 @@ export const newPlateMap = (): PlateMap => ({
   lines: [],
   samples: {},
   seriesDirections: {},
-  counts: {},
   amountNames: {},
   stain: {},
   stainedIn: {},
 });
+const NUMBER = /^\d+$/;
+
+export function addPlateMap(plateMaps: PlateMap[], plateMap: PlateMap): void {
+  const title = labwareTitle(plateMap);
+  const key = title.toLowerCase();
+  const isNumberedLike = (other: PlateMap) => {
+    const otherKey = labwareTitle(other).toLowerCase();
+    return (
+      otherKey === key ||
+      (otherKey.startsWith(`${key} `) && NUMBER.test(otherKey.slice(key.length + 1)))
+    );
+  };
+  if (plateMaps.some(isNumberedLike)) {
+    for (const other of plateMaps) {
+      if (!other.title.trim() && labwareTitle(other).toLowerCase() === key) {
+        other.title = `${title} 1`;
+      }
+    }
+    const taken = new Set(plateMaps.map(other => labwareTitle(other).toLowerCase()));
+    let number = taken.has(key) ? 2 : 1;
+    while (taken.has(`${key} ${number}`)) number += 1;
+    plateMap.title = `${title} ${number}`;
+  }
+  plateMaps.push(plateMap);
+}
+
 export function removePlateMap(
   draft: Pick<Protocol, 'plateMaps' | 'cards'>,
   plateMapId: string
@@ -206,6 +231,5 @@ export function duplicateOfTab(plateMap: PlateMap, tab: PlateMapTab): PlateMap {
       return freshKey && freshPosition ? [[freshKey, freshPosition]] : [];
     })
   );
-  copy.counts = {};
   return copy;
 }

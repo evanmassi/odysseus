@@ -51,15 +51,9 @@ function editPlate(draft: Protocol, plateId: string, change: (plateMap: PlateMap
 }
 
 export function setPlateRowValue(draft: Protocol, row: PlateValueRow, typed: string): void {
+  if (row.source.kind !== 'amount') return;
+  const from = row.source.amount.source;
   editPlate(draft, row.plateId, plateMap => {
-    const { source } = row;
-    if (source.kind === 'count') {
-      const { key, tally } = source.count;
-      if (typed.trim() && typed.trim() !== String(tally)) plateMap.counts[key] = typed.trim();
-      else delete plateMap.counts[key];
-      return;
-    }
-    const from = source.amount.source;
     for (const key of from.keys) {
       const entry = plateMap.samples[key]?.[from.lineId];
       if (entry) entry.amount = typed;

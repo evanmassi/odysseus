@@ -188,7 +188,6 @@ function savedFacts(protocol: Protocol) {
       ratioTo: line.ratioTo,
     })),
     showsReplicatesAsOne: plateCard.showsReplicatesAsOne,
-    typedCounts: plateMap.counts,
     shownSide: plateCard.side,
     stains: {
       A1: stainName(plateMap.stain['plate-1:A1']),
@@ -285,7 +284,6 @@ const EVERY_CARD_FACTS = {
     { line: 'Effectors', look: 'auto', hidden: undefined, ratioTo: 'line-cells' },
   ],
   showsReplicatesAsOne: false,
-  typedCounts: { 'used:well': '8' },
   shownSide: 'stain',
   stains: { A1: 'Full stain', B1: 'FMO CD8', firstTube: 'Unstained' },
   stainedIn: { 'plate-1:A2': 'plate-1:A1', 'plate-1:A3': 'plate-1:D3' },

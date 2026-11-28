@@ -530,9 +530,6 @@
           }
         },
         "otherLabwareTabName": "Culture flasks",
-        "counts": {
-          "used:well": "8"
-        },
         "amountNames": {
           "s:series-factor:top": "Drug X top"
         },

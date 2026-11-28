@@ -15,7 +15,14 @@ import { shortNameOf } from '../materials/materialLookup';
 import { recipeCalculationNames } from '../materials/materialRecipeCalculations';
 import { linkOwner, ownerNamed } from '../materials/plateLinks';
 import { hasNamedSeriesTop } from '../plateMap/cellRatios';
-import { materialSampleCounts, plateAmounts, plateMapCounts } from '../plateMap/plateMapNames';
+import {
+  isOneOfSeveralPlates,
+  materialSampleCounts,
+  PLATE_TOTAL_LEAD,
+  plateAmounts,
+  plateCountName,
+  plateMapCounts,
+} from '../plateMap/plateMapNames';
 import { boardKind } from '../terms/savedTerms';
 import { perLabwareKind, WELLS } from '../terms/termList';
 import { termOfName } from '../terms/termLookup';
@@ -110,13 +117,14 @@ function valueNames(
 function plateMapNames(protocol: Protocol, plateMap: PlateMap): BoardName[] {
   const ownerOf = (painted: PlateLine['values'][number] | undefined, subject: string) =>
     painted ? linkOwner(protocol, painted, subject) : GENERAL;
+  const isPerPlate = isOneOfSeveralPlates(protocol.plateMaps);
   const counts = plateMapCounts(plateMap).map(
     (count): BoardName => ({
       kind: 'count',
       id: `${plateMap.id}:${count.key}`,
-      name: count.name,
+      name: plateCountName(count.name, plateMap, protocol.plateMaps),
       count: count.count,
-      kindOf: boardKind(count.term, ownerOf(count.painted, count.subject)),
+      kindOf: isPerPlate ? undefined : boardKind(count.term, ownerOf(count.painted, count.subject)),
     })
   );
   const amounts = plateAmounts(plateMap).map(
@@ -171,6 +179,30 @@ function wellCountNames(
   );
 }
 
+function plateTotalNames(plateMaps: readonly PlateMap[], taken: readonly BoardName[]): BoardName[] {
+  if (!isOneOfSeveralPlates(plateMaps)) return [];
+  const takenKeys = new Set(taken.map(entry => nameKey(entry.name)));
+  const totals = new Map<string, Extract<BoardName, { kind: 'count' }>>();
+  for (const plateMap of plateMaps) {
+    for (const count of plateMapCounts(plateMap)) {
+      if (count.kind === 'value' || takenKeys.has(nameKey(count.name))) continue;
+      const total = totals.get(count.key);
+      if (total) {
+        total.count += count.count;
+        continue;
+      }
+      totals.set(count.key, {
+        kind: 'count',
+        id: `${PLATE_TOTAL_LEAD}${count.key}`,
+        name: count.name,
+        count: count.count,
+        kindOf: boardKind(count.term, GENERAL),
+      });
+    }
+  }
+  return [...totals.values()];
+}
+
 const setIn = (entries: readonly BoardName[], origin: CardTarget) =>
   entries.map(entry => ({ ...entry, origin }));
 
@@ -200,6 +232,7 @@ function boardNamesReading(protocol: Protocol, board: SolvedBoard): BoardName[] 
   ];
   const ownNames = [
     ...cardNames,
+    ...plateTotalNames(protocol.plateMaps, cardNames),
     ...wellCountNames(protocol, cardNames, materials),
     ...cellCountNames(subjects, cardNames),
   ];

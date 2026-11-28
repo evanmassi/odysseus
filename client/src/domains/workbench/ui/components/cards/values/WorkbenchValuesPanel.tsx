@@ -113,7 +113,7 @@ const TITLE_INPUT =
 function plateRemovalMessage(row: PlateValueRow): string {
   const { source } = row;
   if (source.kind === 'count') {
-    return `Clear "${source.count.subject}" from the plate? Its ${source.count.tally} wells keep anything else in them.`;
+    return `Clear "${source.count.subject}" from the plate? Its ${source.count.count} wells keep anything else in them.`;
   }
   const { subject, value, unit, source: from } = source.amount;
   const wells = from.keys.length === 1 ? 'well' : `${from.keys.length} wells`;

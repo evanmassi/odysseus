@@ -1,9 +1,11 @@
 import {
+  addPlateMap,
   applyLabware,
   duplicatePlateAsTab,
   duplicateOfTab,
   hasAnyLabware,
   labwareCountOf,
+  newPlateMap,
   removePlateMap,
   wellsLostTo,
   withoutPlate,
@@ -25,7 +27,6 @@ const plateMap = (): PlateMap => ({
     's#2:1': { l: { valueId: 'v' } },
   },
   seriesDirections: {},
-  counts: { v: '9' },
   amountNames: {},
   stain: {},
   stainedIn: {},
@@ -86,7 +87,6 @@ describe('plate map edits', () => {
     expect(copy.otherLabware).toEqual([]);
     expect(Object.keys(copy.samples).sort()).toEqual([`${plate.id}:A1`, `${plate.id}:H12`]);
     expect(copy.stain).toEqual({ [`${plate.id}:A1`]: 'full' });
-    expect(copy.counts).toEqual({});
     expect(copy.id).not.toBe('map');
   });
 
@@ -116,5 +116,26 @@ describe('removePlateMap', () => {
     removePlateMap(draft, 'map');
     expect(draft.plateMaps).toEqual([kept]);
     expect(draft.cards.map(card => card.id)).toEqual(['card-2']);
+  });
+});
+
+describe('addPlateMap', () => {
+  const titles = (plateMaps: PlateMap[]) => plateMaps.map(plateMap => plateMap.title);
+
+  it('leaves a lone plate map unnumbered, and numbers it 1 when a second arrives as 2', () => {
+    const plateMaps: PlateMap[] = [];
+    addPlateMap(plateMaps, newPlateMap());
+    expect(titles(plateMaps)).toEqual(['']);
+    addPlateMap(plateMaps, newPlateMap());
+    addPlateMap(plateMaps, newPlateMap());
+    expect(titles(plateMaps)).toEqual(['Plate map 1', 'Plate map 2', 'Plate map 3']);
+  });
+
+  it('fills a freed number, and never renames a title the scientist typed', () => {
+    const plateMaps: PlateMap[] = [{ ...newPlateMap(), title: 'Plate map 2' }];
+    addPlateMap(plateMaps, newPlateMap());
+    addPlateMap(plateMaps, { ...newPlateMap(), title: 'P1' });
+    addPlateMap(plateMaps, { ...newPlateMap(), title: 'P1' });
+    expect(titles(plateMaps)).toEqual(['Plate map 2', 'Plate map 1', 'P1', 'P1 2']);
   });
 });

@@ -76,7 +76,6 @@ const AMOUNT_KEY_FIRST_VALUE_PART = 3;
 export const amountLinePrefix = (lineId: string): string => `${AMOUNT_KEY_LEAD}${lineId}:`;
 
 export function moveValueKeys(plateMap: PlateMap, fromId: string, toId: string): void {
-  renameKeys(plateMap.counts, key => (key === fromId ? toId : key));
   renameKeys(plateMap.amountNames, key =>
     key.startsWith(AMOUNT_KEY_LEAD)
       ? key

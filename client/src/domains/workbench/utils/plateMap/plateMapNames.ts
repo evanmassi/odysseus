@@ -12,7 +12,7 @@ import {
 } from '@odysseus/shared-schemas';
 
 import { cachedPerCard } from '../cards/cachedPerCard';
-import { dimensionKey, PAIR_NOTATION, RATIO_NOTATION, readNumber } from '../formulas/quantities';
+import { dimensionKey, PAIR_NOTATION, RATIO_NOTATION } from '../formulas/quantities';
 import {
   CELLS_PER_WELL,
   FINAL_CONCENTRATION,
@@ -36,6 +36,7 @@ import {
   wordsForTypes,
   type LabwareType,
 } from './labwareCatalog';
+import { labwareTitle } from './plateMapTabs';
 import { stepSeriesUnit } from './plateSeries';
 
 type LineValue = PlateLine['values'][number];
@@ -45,7 +46,6 @@ export interface PlateMapCount {
   label: string;
   subject: string;
   count: number;
-  tally: number;
   key: string;
   kind: 'value' | 'used' | 'total';
   term?: { key: string; noun: SampleNoun };
@@ -112,8 +112,6 @@ export const seriesLegendWord = (series: ProtocolSeries): string =>
   ('top' in series
     ? LEGEND_WORDS.get(seriesTopTerm(series.unit, stepSeriesUnit(series)))
     : undefined) ?? 'amount';
-const typedCount = (card: PlateMap, key: string) => readNumber(card.counts[key] ?? '');
-
 const keysHolding = (card: PlateMap, line: PlateLine, value: LineValue) =>
   Object.keys(card.samples).filter(key => card.samples[key][line.id]?.valueId === value.id);
 
@@ -123,27 +121,33 @@ const allLabwareTypes = (card: PlateMap): LabwareType[] => [
 ];
 
 function valueCounts(card: PlateMap): PlateMapCount[] {
-  const line = colorLineOf(card);
-  if (!line) return [];
-  return line.values.flatMap(value => {
-    const keys = keysHolding(card, line, value);
-    const text = value.text.trim();
-    if (!keys.length || !text) return [];
-    const { noun, plural } = wordsForTypes(keys.map(key => labwareTypeAt(card, key)));
-    return [
-      {
-        name: `${text} ${plural}`,
-        label: upperLead(plural),
-        subject: text,
-        count: typedCount(card, value.id) ?? keys.length,
-        tally: keys.length,
-        key: value.id,
-        kind: 'value' as const,
-        term: { key: WELLS.key, noun },
-        painted: value,
-      },
-    ];
-  });
+  const colorLine = colorLineOf(card);
+  const lines = colorLine
+    ? [colorLine, ...card.lines.filter(line => line !== colorLine)]
+    : card.lines;
+  const counted = new Set<string>();
+  return lines.flatMap(line =>
+    line.values.flatMap(value => {
+      const keys = keysHolding(card, line, value);
+      const text = value.text.trim();
+      const textKey = normalizeMaterialKey(text);
+      if (!keys.length || !text || counted.has(textKey)) return [];
+      counted.add(textKey);
+      const { noun, plural } = wordsForTypes(keys.map(key => labwareTypeAt(card, key)));
+      return [
+        {
+          name: `${text} ${plural}`,
+          label: upperLead(plural),
+          subject: text,
+          count: keys.length,
+          key: value.id,
+          kind: 'value' as const,
+          term: { key: WELLS.key, noun },
+          painted: value,
+        },
+      ];
+    })
+  );
 }
 
 function countLabware(card: PlateMap): PlateMapCount[] {
@@ -161,8 +165,7 @@ function countLabware(card: PlateMap): PlateMapCount[] {
       name,
       label: name,
       subject: '',
-      count: typedCount(card, key) ?? keys.length,
-      tally: keys.length,
+      count: keys.length,
       key,
       kind: 'used',
       term: { key: WELLS_USED.key, noun: noun ?? wordsForTypes(allLabwareTypes(card)).noun },
@@ -177,7 +180,6 @@ function countLabware(card: PlateMap): PlateMapCount[] {
         label: name,
         subject: '',
         count,
-        tally: count,
         key: `count:${type}`,
         kind: 'total',
       };
@@ -195,7 +197,6 @@ function countLabware(card: PlateMap): PlateMapCount[] {
         label: name,
         subject: '',
         count,
-        tally: count,
         key: `count:${type}`,
         kind: 'total',
       };
@@ -309,6 +310,17 @@ function amountsOnPlate(card: PlateMap): PlateAmount[] {
 
 export const plateMapCounts: (card: PlateMap) => readonly PlateMapCount[] =
   cachedPerCard(countLabware);
+
+export const PLATE_TOTAL_LEAD = 'plates:';
+
+export const isOneOfSeveralPlates = (plateMaps: readonly PlateMap[]): boolean =>
+  plateMaps.length > 1;
+
+export const plateCountName = (
+  name: string,
+  card: PlateMap,
+  plateMaps: readonly PlateMap[]
+): string => (isOneOfSeveralPlates(plateMaps) ? `${name} on ${labwareTitle(card)}` : name);
 
 export const plateAmounts: (card: PlateMap) => readonly PlateAmount[] =
   cachedPerCard(amountsOnPlate);
