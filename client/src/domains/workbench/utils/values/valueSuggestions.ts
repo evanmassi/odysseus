@@ -1,7 +1,13 @@
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
 import { fieldLabel, materialFields } from '../materials/materialCatalog';
-import { CELLS_PER_WELL, FINAL_CONCENTRATION, VOLUME_PER_WELL, type Term } from '../terms/termList';
+import {
+  CELLS_PER_WELL,
+  FINAL_CONCENTRATION,
+  VOLUME_PER_WELL,
+  WELLS,
+  type Term,
+} from '../terms/termList';
 
 import type { MaterialItem, Protocol, ValueRow } from '@odysseus/shared-schemas';
 
@@ -14,7 +20,7 @@ type SuggestionRow = readonly [name: string, unit?: string];
 const suggested = (term: Term): SuggestionRow => [term.word, term.unit];
 
 const USUAL_VALUES: Readonly<Record<string, readonly SuggestionRow[]>> = {
-  bio: [suggested(CELLS_PER_WELL), suggested(VOLUME_PER_WELL)],
+  bio: [suggested(WELLS), suggested(CELLS_PER_WELL), suggested(VOLUME_PER_WELL)],
   ab: [suggested(VOLUME_PER_WELL), ['Tests']],
   chem: [[FINAL_CONCENTRATION.word, 'µM'], suggested(VOLUME_PER_WELL), ['Fold', 'X'], ['Points']],
   mix: [suggested(VOLUME_PER_WELL)],

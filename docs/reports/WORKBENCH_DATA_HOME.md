@@ -793,6 +793,35 @@ plan's Resume here, with the sweep that found this and the rest).
   `%TEMP%/data-home/convert-v18.tmp.test.ts` (v17 copies in `Old versions/Version 17`); 122
   answers identical read, opened and linked.
 
+### Step 9: counts the math reads are typed or counted, never plate-only (decided 2026-11-28)
+
+From the sweep under the plan's Resume here: cell prep and Flow cocktails read painted wells
+directly, where recipes find a number of a known kind wherever it lives.
+
+- **Decided 2026-11-28 (Evan):**
+  - With no plate, a cell's Wells and Cells/well are typed on its row in Values.
+  - One donor: listed in Materials and the whole well count is that donor's, so a material with a
+    single donor reads the numbers typed on the material's row. Several donors: they go on a plate,
+    which says where each goes and how many of each are needed; no per-donor typing.
+  - A Flow cocktail is a mix (Evan: "it's composed of buffers and the antibodies"). It is still
+    built on the Flow panel, and also shows in Materials as a mix using the recipe math, as long
+    as that is not needlessly redundant or hard to read. Rarely if ever made without a panel.
+    Step 10, mocked first (file change).
+  - Per-plate and total counts of one thing ("Drug X wells" on P1 vs across every plate) must
+    read as different numbers; the total is the one Evan cares about. Step 9b.
+- **9a as built (2026-11-28, no file change, checked by Evan in the app):** "Cells to prepare" runs for every cell subject on
+  a plate or with a typed Wells in Values (`platedCells` adds `typedNouns` from the material's
+  Values row, cell materials with at most one donor only), so the Values needed marks follow too.
+  A typed Wells or Cells/well (found among Values numbers by kind) wins over the plate's: the
+  cells placed become `Wells × Cells/well`, where before they were the painted sum whatever was
+  typed. With nothing typed the painted sum stays, so cells/well that differ across a plate still
+  add up; typed Wells with differing cells/well asks for one Cells/well. No plate and no
+  Cells/well asks for "<material> cells/well" in Values. Values suggests Wells on a cell
+  material's row. Typing over the plate's own Wells box waits for 9b. The cocktail's well count
+  moves to step 10, where it becomes the mix's Wells like a recipe's, instead of a stopgap here.
+  Checked by five new `cellCalculations` tests and the samples' recorded answers; Evan's v18
+  protocol files are not on this computer, so their 122 answers were not rerun.
+
 ## Code standards for this work
 
 From `AGENTS.md`, `docs/audit-prompt.txt` and `docs/audit-rubric.md`, applied at write time:

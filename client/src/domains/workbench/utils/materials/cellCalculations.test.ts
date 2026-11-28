@@ -385,3 +385,110 @@ describe('cells plated through a series', () => {
     expect(board.names.get('donor 1 wells')).toMatchObject({ kind: 'count', count: 3 });
   });
 });
+
+describe('cell math from wells and cells/well typed in Values', () => {
+  const raji = {
+    id: 'raji',
+    group: 'bio',
+    type: 'Cell line',
+    name: 'Raji',
+    shownFields: [],
+    values: {},
+    units: {},
+    customFields: [],
+    fieldLabels: {},
+    isSetAside: false,
+    recipe: [],
+  } as unknown as MaterialItem;
+
+  type Typed = Array<[name: string, value: string, unit: string]>;
+
+  function rajiProtocol(typed: Typed, isPlated: boolean): Protocol {
+    const base = protocolWith({}, []);
+    const cells = Object.fromEntries(
+      Array.from({ length: 24 }, (_, index) => [
+        `p:A${index + 1}`,
+        { d: { valueId: 'v1', amount: '1e4', unit: 'cells' } },
+      ])
+    );
+    return {
+      ...base,
+      materials: { items: [raji], customGroups: [] },
+      values: {
+        rows: [{ id: 's', materialId: 'raji' }],
+        items: [
+          { id: 'vol', name: 'Vol./well', value: '100', unit: 'µL', row: 's' },
+          { id: 'extra', name: 'Extra (dead vol.)', value: '20', unit: '%' },
+          ...typed.map(([name, value, unit]) => ({ id: name, name, value, unit, row: 's' })),
+        ],
+      },
+      plateMaps: isPlated
+        ? base.plateMaps.map(plateMap => ({
+            ...plateMap,
+            samples: cells,
+            lines: [{ id: 'd', name: '', role: 'band', values: [{ id: 'v1', text: 'Raji' }] }],
+          }))
+        : [],
+    } as Protocol;
+  }
+
+  const rajiAnswer = (board: SolvedBoard, part: string) => {
+    const result = board.results.get(`cells:raji:${part}`);
+    return result?.status === 'ok' && 'text' in result.output ? result.output.text : result;
+  };
+
+  it('prepares cells with no plate from the typed wells and cells/well', () => {
+    const board = calculate(
+      rajiProtocol(
+        [
+          ['Wells', '24', ''],
+          ['Cells/well', '1e4', 'cells'],
+        ],
+        false
+      )
+    );
+    expect(rajiAnswer(board, 'plated')).toBe('2.40E+5 cells');
+    expect(rajiAnswer(board, 'needed')).toBe('2.88E+5 cells');
+    expect(rajiAnswer(board, 'plating')).toBe('1.00E+5 cells/mL');
+  });
+
+  it('asks for cells/well when only the wells are typed', () => {
+    const board = calculate(rajiProtocol([['Wells', '24', '']], false));
+    expect(rajiAnswer(board, 'plated')).toMatchObject({
+      status: 'error',
+      message: 'Needs "Raji cells/well" in Values',
+    });
+  });
+
+  it('uses typed wells over the plate’s count, and the plate’s count once cleared', () => {
+    const typed = calculate(rajiProtocol([['Wells', '30', '']], true));
+    expect(rajiAnswer(typed, 'needed')).toBe('3.60E+5 cells');
+
+    const cleared = calculate(rajiProtocol([['Wells', '', '']], true));
+    expect(rajiAnswer(cleared, 'needed')).toBe('2.88E+5 cells');
+  });
+
+  it('uses typed cells/well over the plate’s amount', () => {
+    const board = calculate(rajiProtocol([['Cells/well', '2e4', 'cells']], true));
+    expect(rajiAnswer(board, 'needed')).toBe('5.76E+5 cells');
+    expect(rajiAnswer(board, 'plating')).toBe('2.00E+5 cells/mL');
+  });
+
+  it('gives a material’s only donor the numbers typed on the material', () => {
+    const base = protocolWith({ 'live-cells': '1e7' }, []);
+    const board = calculate({
+      ...base,
+      values: {
+        rows: [{ id: 's', materialId: 'pbmc' }],
+        items: [
+          { id: 'wells', name: 'Wells', value: '3', unit: '', row: 's' },
+          { id: 'per-well', name: 'Cells/well', value: '1e5', unit: 'cells', row: 's' },
+          { id: 'vol', name: 'Vol./well', value: '100', unit: 'µL', row: 's' },
+        ],
+      },
+      plateMaps: [],
+    } as Protocol);
+    expect(answer(board, 'needed')).toBe('3.00E+5 cells');
+    expect(answer(board, 'plating')).toBe('1.00E+6 cells/mL');
+  });
+});
