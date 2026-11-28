@@ -123,12 +123,19 @@ describe('markerCandidates', () => {
 });
 
 describe('panelStainings', () => {
-  it('lists the stainings in use first, then the starting ones, once each ignoring case', () => {
+  it('lists the five steps in protocol order, keeping a spelling in use, then any other step in use', () => {
     const card = panel([
       [cd4, 'VL1', 'Tetramer'],
       [cd8, 'VL2', 'surface'],
     ]);
-    expect(panelStainings(card)).toEqual(['Tetramer', 'surface', 'Viability', 'ICS']);
+    expect(panelStainings(card)).toEqual([
+      'Viability',
+      'Fc block',
+      'surface',
+      'Secondary',
+      'Intracellular',
+      'Tetramer',
+    ]);
   });
 });
 

@@ -95,7 +95,7 @@ export const CARD_TYPES: { readonly [Type in ProtocolCardType]: CardType<Type> }
         'A marker lights amber when another detector would read its fluor better',
         '*Full stain*, *Single stain* and *FMO* make the stains for your controls',
         'Type a stain name on wells in the <plateMap> to count its wells',
-        'Amounts per well and cocktails are names you can use in <calculations>',
+        'Amounts per well and mixes are names you can use in <calculations>',
       ],
     },
     size: [12, 10],

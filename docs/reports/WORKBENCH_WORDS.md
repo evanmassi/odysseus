@@ -595,6 +595,15 @@ Status per concept: **to settle** (a real choice), **keep** (one word already, j
 
 ---
 
+- **Settled 2026-11-28 (Evan): Mix replaces Cocktail on screen.** "A mix is a mix": the Flow
+  panel's mixes section, "Mix vol./well" (any container's form), the worked-out names ("Full stain
+  Surface mix", "… mix wells", "… mix antibodies") and the Calculations group title all say Mix, so
+  a staining mix and a Materials mix never read as two kinds of thing. "Cocktail vol./well" stays an
+  accepted spelling; saved term keys keep their old ids. A scientist may still name one a cocktail.
+- **Settled 2026-11-28 (Evan): the staining step is picked** from Viability, Fc block, Surface,
+  Secondary, Intracellular, in protocol order (was typed, offering Viability, Surface, ICS); a step a
+  file already uses that is not listed stays, after the five.
+
 ## E. Cells and donors
 
 **E1. Cells per mL in a suspension** — to settle

@@ -98,7 +98,7 @@ export interface PanelLayout {
 const MARKER_KEYS = ['target', 'specificity', 'target-species-and-isotype'];
 const NON_MARKER_TYPES = new Set(['Fc block', 'Beads']);
 const MARKER_FALLBACK_TYPE = 'Antibody';
-const STARTING_STAININGS = ['Viability', 'Surface', 'ICS'];
+const STAININGS = ['Viability', 'Fc block', 'Surface', SECONDARY_STAINING, 'Intracellular'];
 
 const hasField = (item: MaterialItem, key: string) =>
   materialFields(item).some(definition => definition.key === key);
@@ -222,13 +222,14 @@ export const secondaryCandidates = (materials: readonly MaterialItem[]): Materia
   );
 
 export function panelStainings(panel: FlowCytometryPanel): string[] {
-  const byKey = new Map<string, string>();
-  const used = dosedRows(panel).map(row => row.staining);
-  for (const staining of [...used, ...STARTING_STAININGS]) {
+  const spellings = new Map<string, string>();
+  for (const staining of [...dosedRows(panel).map(row => row.staining), ...STAININGS]) {
     const key = normalizeMaterialKey(staining);
-    if (key && !byKey.has(key)) byKey.set(key, staining.trim());
+    if (key && !spellings.has(key)) spellings.set(key, staining.trim());
   }
-  return [...byKey.values()];
+  const listed = STAININGS.map(normalizeMaterialKey);
+  const order = (key: string) => (listed.includes(key) ? listed.indexOf(key) : listed.length);
+  return [...spellings].sort(([a], [b]) => order(a) - order(b)).map(([, spelling]) => spelling);
 }
 
 export const dilutionFactor = (typed: string): string => typed.replace(/^\s*1\s*:\s*/, '');

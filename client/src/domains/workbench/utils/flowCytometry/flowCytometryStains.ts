@@ -1,7 +1,15 @@
+import { normalizeMaterialKey } from '@odysseus/shared-schemas';
+
 import { createId } from '../ids/createId';
 
-import type { PanelLayout, PanelMarker } from './flowCytometryPanel';
-import type { Stain } from '@odysseus/shared-schemas';
+import {
+  dosedRows,
+  panelStainings,
+  type PanelLayout,
+  type PanelMarker,
+} from './flowCytometryPanel';
+
+import type { FlowCytometryPanel, Stain } from '@odysseus/shared-schemas';
 
 export interface MarkerColumn {
   marker: PanelMarker;
@@ -37,6 +45,32 @@ const rowIdsOf = (columns: readonly MarkerColumn[]) => columns.map(column => col
 
 export const fullStain = (columns: readonly MarkerColumn[]): Stain =>
   newStain('Full stain', rowIdsOf(columns));
+
+const rowIdsInStep = (panel: FlowCytometryPanel, staining: string): string[] => {
+  const key = normalizeMaterialKey(staining);
+  return [
+    ...new Set(
+      dosedRows(panel)
+        .filter(row => normalizeMaterialKey(row.staining) === key)
+        .map(row => row.stainedWith)
+    ),
+  ];
+};
+
+export const stepsInUse = (panel: FlowCytometryPanel): string[] =>
+  panelStainings(panel).filter(staining => rowIdsInStep(panel, staining).length);
+
+export const stepStain = (panel: FlowCytometryPanel, staining: string): Stain =>
+  newStain(staining, rowIdsInStep(panel, staining));
+
+export function stainSteps(panel: FlowCytometryPanel, stain: Stain): string[] {
+  const keys = new Set(
+    dosedRows(panel)
+      .filter(row => stain.markerIds.includes(row.stainedWith))
+      .map(row => normalizeMaterialKey(row.staining))
+  );
+  return panelStainings(panel).filter(staining => keys.has(normalizeMaterialKey(staining)));
+}
 
 export const unstainedControl = (): Stain => newStain('Unstained', []);
 

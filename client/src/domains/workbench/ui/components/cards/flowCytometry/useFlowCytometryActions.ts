@@ -11,7 +11,8 @@ import {
 import { keepFluorsUsedBy } from '../../../../utils/fluors/fileFluors';
 import { createId } from '../../../../utils/ids/createId';
 import { materialFields } from '../../../../utils/materials/materialCatalog';
-import { writeMaterialField } from '../../../../utils/materials/materialItems';
+import { guessMaterial } from '../../../../utils/materials/materialGuesser';
+import { materialFromGuess, writeMaterialField } from '../../../../utils/materials/materialItems';
 import { ensureMaterial } from '../../../../utils/materials/materialLookup';
 import { materialKnowledge } from '../../../../utils/materials/materialMemory';
 import { unpaintStains } from '../../../../utils/plateMap/stainSide';
@@ -48,6 +49,7 @@ export interface FlowCytometryActions {
   toggleStainMarker: (stainId: string, rowId: string) => void;
   removeStain: (stainId: string) => void;
   addPlus: (stainId: string, materialId: string, staining: string) => void;
+  createPlus: (stainId: string, text: string, staining: string) => void;
   setPlusStaining: (stainId: string, plusId: string, staining: string) => void;
   removePlus: (stainId: string, plusId: string) => void;
 }
@@ -182,6 +184,17 @@ export function useFlowCytometryActions(panelId: string): FlowCytometryActions {
       addPlus: (stainId, materialId, staining) =>
         updateStain(stainId, stain => {
           stain.plus.push({ id: createId(), materialId, staining: staining });
+        }),
+      createPlus: (stainId, text, staining) =>
+        updateProtocol(draft => {
+          const known = materialKnowledge(memory, draft);
+          const material = ensureMaterial(draft, text, name =>
+            materialFromGuess(guessMaterial(name, known), memory)
+          );
+          const panel = draft.flowCytometryPanels.find(candidate => candidate.id === panelId);
+          panel?.stains
+            .find(stain => stain.id === stainId)
+            ?.plus.push({ id: createId(), materialId: material.id, staining });
         }),
       setPlusStaining: (stainId, plusId, staining) =>
         updateStain(stainId, stain => {

@@ -9,6 +9,9 @@ import {
   fullStain,
   markerColumns,
   singleStains,
+  stainSteps,
+  stepsInUse,
+  stepStain,
   unstainedControl,
 } from '../../../../utils/flowCytometry/flowCytometryStains';
 import { SECTION_RULE } from '../../board/sectionRuleClass';
@@ -60,9 +63,25 @@ export function WorkbenchFlowCytometryStains({
         <span aria-hidden className={SECTION_RULE} />
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Button size="xs" variant="ghost" onClick={() => actions.addStains([fullStain(columns)])}>
-          Full stain
-        </Button>
+        <span
+          role="group"
+          aria-label="Stains"
+          className="inline-flex items-center gap-1 border border-line-faint px-1 py-0.5"
+        >
+          <Button size="xs" variant="ghost" onClick={() => actions.addStains([fullStain(columns)])}>
+            Full stain
+          </Button>
+          {stepsInUse(panel).map(staining => (
+            <Button
+              key={staining}
+              size="xs"
+              variant="ghost"
+              onClick={() => actions.addStains([stepStain(panel, staining)])}
+            >
+              {staining}
+            </Button>
+          ))}
+        </span>
         <span
           role="group"
           aria-label="Controls"
@@ -160,6 +179,7 @@ export function WorkbenchFlowCytometryStains({
                 <WorkbenchFlowCytometryStainRow
                   key={stain.id}
                   stain={stain}
+                  steps={stainSteps(panel, stain)}
                   columns={columns}
                   places={stainPlaces.get(stain.id) ?? []}
                   materialNames={materialNames}

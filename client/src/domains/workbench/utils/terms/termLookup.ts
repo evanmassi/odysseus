@@ -11,7 +11,7 @@ import { lowerLead } from '../values/valueNames';
 
 import {
   ASSAY_SETUP_TERMS,
-  COCKTAIL_VOLUME_PER_WELL,
+  MIX_VOLUME_PER_WELL,
   formsOnEveryLabware,
   isPerSample,
   PER_WELL_TERMS,
@@ -160,7 +160,7 @@ export function termOfName(
 
 const PER_LABWARE_KIND_SPELLINGS: ReadonlyArray<[noun: SampleNoun, spelling: string]> = [
   ...PER_WELL_TERMS,
-  COCKTAIL_VOLUME_PER_WELL,
+  MIX_VOLUME_PER_WELL,
 ].flatMap(term =>
   SAMPLE_NOUNS.flatMap(noun =>
     recognizedSpellingsOf(perLabwareKind(term, noun)).map((spelling): [SampleNoun, string] => [

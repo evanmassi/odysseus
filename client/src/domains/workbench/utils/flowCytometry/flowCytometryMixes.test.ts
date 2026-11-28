@@ -1,4 +1,4 @@
-import { panelCocktails } from './flowCytometryCocktails';
+import { panelMixes } from './flowCytometryMixes';
 
 import type { FlowCytometryPanel, Stain } from '@odysseus/shared-schemas';
 
@@ -25,13 +25,13 @@ const panel = (stains: Stain[]): FlowCytometryPanel => ({
 });
 
 const summary = (flowPanel: FlowCytometryPanel) =>
-  panelCocktails(flowPanel).stainings.map(({ staining, cocktails, stainsWithout }) => ({
+  panelMixes(flowPanel).stainings.map(({ staining, mixes, stainsWithout }) => ({
     staining,
-    cocktails: cocktails.map(cocktail => [cocktail.name, cocktail.stains.map(entry => entry.name)]),
+    mixes: mixes.map(mix => [mix.name, mix.stains.map(entry => entry.name)]),
     without: stainsWithout.map(entry => entry.name),
   }));
 
-describe('panelCocktails', () => {
+describe('panelMixes', () => {
   it('pools stains whose markers in a staining are the same, per staining', () => {
     const flowPanel = panel([
       stain('Full stain', ['cd3', 'cd4', 'foxp3']),
@@ -42,15 +42,15 @@ describe('panelCocktails', () => {
     expect(summary(flowPanel)).toEqual([
       {
         staining: 'Surface',
-        cocktails: [
-          ['Full stain Surface cocktail', ['Full stain', 'FMO Foxp3']],
-          ['FMO CD4 Surface cocktail', ['FMO CD4']],
+        mixes: [
+          ['Full stain Surface mix', ['Full stain', 'FMO Foxp3']],
+          ['FMO CD4 Surface mix', ['FMO CD4']],
         ],
         without: ['Unstained'],
       },
       {
         staining: 'ICS',
-        cocktails: [['Full stain ICS cocktail', ['Full stain', 'FMO CD4']]],
+        mixes: [['Full stain ICS mix', ['Full stain', 'FMO CD4']]],
         without: ['FMO Foxp3', 'Unstained'],
       },
     ]);
@@ -61,35 +61,30 @@ describe('panelCocktails', () => {
       stain('Full stain', ['foxp3']),
       stain('Isotype', [], [{ id: 'p', materialId: 'isotype', staining: 'ICS' }]),
     ]);
-    const { stainings, rowsWithoutStaining } = panelCocktails(flowPanel);
+    const { stainings, rowsWithoutStaining } = panelMixes(flowPanel);
     const ics = stainings.find(staining => staining.staining === 'ICS');
-    expect(ics?.cocktails.map(cocktail => cocktail.name)).toEqual([
-      'Full stain ICS cocktail',
-      'Isotype ICS cocktail',
-    ]);
+    expect(ics?.mixes.map(mix => mix.name)).toEqual(['Full stain ICS mix', 'Isotype ICS mix']);
     expect(rowsWithoutStaining.map(entry => entry.id)).toEqual(['cd69']);
   });
 
-  it('lists a cocktail’s markers in panel order whatever order they were ticked', () => {
-    const [surface] = panelCocktails(panel([stain('Full stain', ['cd4', 'cd3'])])).stainings;
-    expect(surface.cocktails[0].rows.map(entry => entry.id)).toEqual(['cd3', 'cd4']);
+  it('lists a mix’s markers in panel order whatever order they were ticked', () => {
+    const [surface] = panelMixes(panel([stain('Full stain', ['cd4', 'cd3'])])).stainings;
+    expect(surface.mixes[0].rows.map(entry => entry.id)).toEqual(['cd3', 'cd4']);
   });
 });
 
-describe('a secondary in the cocktails', () => {
+describe('a secondary in the mixes', () => {
   it('joins its own staining only in the stains that have its primary', () => {
     const flowPanel = panel([stain('Full stain', ['cd3', 'cd19']), stain('FMO CD19', ['cd3'])]);
     flowPanel.markers.push({
       ...row('cd19', 'Surface'),
       secondary: { materialId: 'm-sape', staining: 'Secondary' },
     });
-    const secondary = panelCocktails(flowPanel).stainings.find(
-      entry => entry.staining === 'Secondary'
-    );
-    expect(secondary?.cocktails.map(cocktail => cocktail.stains.map(entry => entry.name))).toEqual([
+    const secondary = panelMixes(flowPanel).stainings.find(entry => entry.staining === 'Secondary');
+    expect(secondary?.mixes.map(mix => mix.stains.map(entry => entry.name))).toEqual([
       ['Full stain'],
     ]);
-    expect(secondary?.cocktails[0].rows.map(entry => entry.materialId)).toEqual(['m-sape']);
+    expect(secondary?.mixes[0].rows.map(entry => entry.materialId)).toEqual(['m-sape']);
     expect(secondary?.stainsWithout.map(entry => entry.name)).toEqual(['FMO CD19']);
   });
 });

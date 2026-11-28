@@ -255,3 +255,17 @@ describe('materialText and materialColumns', () => {
     ]);
   });
 });
+
+describe('staining reagent amounts', () => {
+  it('lets an Fc block, a dye or a multimer take a dilution, a per-test volume or a final conc.', () => {
+    for (const [type, defaultUnit] of [
+      ['Fc block', 'µL'],
+      ['Dye', '1:N'],
+      ['Multimer', '1:N'],
+    ]) {
+      const amount = fieldOf(make({ group: 'ab', type }), 'amount');
+      expect(amount.units).toEqual(['µL', '1:N', 'µg/mL', 'ng/mL']);
+      expect(amount.defaultUnit).toBe(defaultUnit);
+    }
+  });
+});

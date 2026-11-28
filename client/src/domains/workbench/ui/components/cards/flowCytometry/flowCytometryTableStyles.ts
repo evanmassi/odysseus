@@ -21,6 +21,8 @@ const TEXT_ON_HOVER = 'hover:text-foreground hover:[text-shadow:0_0_0.6px_curren
 
 export const FLOW_CYTOMETRY_PICK_FIELD = `${FLOW_CYTOMETRY_FIELD} bg-transparent outline-none`;
 
+export const STAINING_PICK_WIDTH = 'w-32';
+
 const LIT_LOOK = [
   'row-glow',
   '[background-image:linear-gradient(0deg,hsl(var(--row-tone)/0.1),hsl(var(--row-tone)/0.1))]',

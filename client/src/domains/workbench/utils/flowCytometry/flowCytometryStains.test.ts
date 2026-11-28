@@ -10,6 +10,9 @@ import {
   fullStain,
   markerColumns,
   singleStains,
+  stainSteps,
+  stepsInUse,
+  stepStain,
   unstainedControl,
 } from './flowCytometryStains';
 
@@ -72,5 +75,41 @@ describe('stain shortcuts', () => {
       markerIds: ['cd4', 'foxp3'],
     });
     expect(fmoStain(columns, 'gone')).toBeUndefined();
+  });
+});
+
+describe('step starts', () => {
+  it('offers a start for each staining step in use, holding that step’s markers and named for it', () => {
+    expect(stepsInUse(card)).toEqual(['Surface', 'ICS']);
+    expect(stepStain(card, 'Surface')).toMatchObject({
+      name: 'Surface',
+      markerIds: ['cd3', 'cd4'],
+    });
+  });
+
+  it('puts a marker in a secondary’s step through the secondary', () => {
+    const withSecondary: FlowCytometryPanel = {
+      ...card,
+      markers: [
+        ...card.markers,
+        {
+          id: 'cd19',
+          materialId: 'cd19-biotin',
+          detectorId: '',
+          staining: 'Surface',
+          secondary: { materialId: 'sa-pe', staining: 'Secondary' },
+        },
+      ],
+    };
+    expect(stepsInUse(withSecondary)).toEqual(['Surface', 'Secondary', 'ICS']);
+    expect(stepStain(withSecondary, 'Secondary').markerIds).toEqual(['cd19']);
+  });
+});
+
+describe('stainSteps', () => {
+  it('lists the steps a stain’s markers go in, in the steps’ order', () => {
+    expect(stainSteps(card, fullStain(columns))).toEqual(['Surface', 'ICS']);
+    expect(stainSteps(card, stepStain(card, 'Surface'))).toEqual(['Surface']);
+    expect(stainSteps(card, unstainedControl())).toEqual([]);
   });
 });

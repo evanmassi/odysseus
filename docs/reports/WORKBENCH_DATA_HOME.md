@@ -860,6 +860,58 @@ directly, where recipes find a number of a known kind wherever it lives.
   reads the fill line only decides how things are drawn (well colors, legend, row swatches, which
   follow the mark on purpose); counts were the only data that depended on it.
 
+### Step 10: a staining mix is a mix, and the stain-mix section is redone (decided 2026-11-28)
+
+Walked through the Flow panel with Evan, who found the stain-mix section "VERY confusing".
+
+- **One word: Mix.** A cocktail is a mix (Evan: "a mix is a mix"), so the app says Mix on every
+  card: the Flow panel's Cocktail heading, "Cocktail vol./well" and the automatic names ("Full
+  stain Surface mix"). A scientist may still name one "Surface cocktail"; it is only a name.
+  Recorded in `WORKBENCH_WORDS.md` when built.
+- **Materials lists each staining mix on one line** (name, buffer, wells, total to make) so it
+  can be named in a step and shows on the bench sheet; the breakdown lives on the Flow panel
+  (picked from `cocktail-as-mix-mock.html`, layout B; Evan: Materials is for record keeping, not
+  for how to mix).
+- **Bench workflow it must serve (Evan):** count the wells getting the stain, make enough for all
+  of them plus extra (dead vol.), dispense a set volume per well (20, 50 or 100 µL, chosen per
+  experiment). Shows how much antibody goes in each well, but leads with how much of each to pull.
+  Mixes are made separately, never a master mix split into FMOs.
+- **Buffer: one top-up, any number of fixed amounts.** Each mix names the buffer it is made up in
+  (a material, nothing hard-coded); it fills what the fixed amounts leave ("Stain buffer to add").
+  Anything else, a second buffer included, is an added material with its own amount per well
+  (e.g. 50 µL per test). Fixed amounts over the volume per well read "Over by 5 µL". Evan's
+  two-buffer case was an example of the pattern, not a spec.
+- **Staining step is picked, not typed:** Viability, Fc block, Surface, Secondary, Intracellular,
+  in protocol order.
+- **Every staining reagent's Amount takes the antibody's choice** (1:N, µL per test, µg/mL):
+  Fc block was locked to µL per test and dyes and multimers to 1:N.
+- **A stain's Add list offers "New material…"**, so Fc block can be added without a trip to
+  Materials.
+- **Stains (open):** starting a Viability or blocking stain means picking Full stain and renaming
+  it. Evan's thought: offer named starts (Full, Surface, Viability, Block, Secondary) grouped the
+  way the controls are.
+- **Later (Evan):** a pass over the material guesser so every type's fields fit what it shows and
+  what a scientist needs.
+
+- **10a as built (2026-11-28, no file change):** Cocktail becomes Mix on screen and in code
+  (`flowCytometryMixes.ts`, `WorkbenchFlowCytometryMixes`, types `Mix`, `StainingMixes`,
+  `PanelMixes`, `panelMixes`, `MIX_VOLUME_PER_WELL`, `MIX_WELLS`, `MIX_ANTIBODIES`), keeping saved
+  term keys (`cocktail-volume-per-well`, …) and worked-out ids; the staining step is a picker
+  (`panelStainings`: the five steps in protocol order, a spelling already in use kept in its place,
+  other steps in use after); Fc block, dyes and multimers take the antibody's Amount choice
+  (`stainingAmount`, Fc block still defaulting to µL so saved amounts keep their meaning); a
+  stain's Add list offers "New material…" (`createPlus`, the Dilutions card's guess-and-create);
+  a boxed Stains group holds Full stain and a start for each step in use (`stepsInUse`,
+  `stepStain`: that step's markers, a secondary's marker in the secondary's step, named for the
+  step and renamable as before). Found by Evan in the app: an added material's step picker beside
+  it was unclear ("what's the logic of it if I'm purposely putting it with the viability stain"),
+  and picking Fc block moved it into a mix of its own. A stain whose markers are all one step now
+  hides the picker and adds materials to that step (`stainSteps`); a stain spanning several steps
+  shows it as "in [Surface ▾]" with the hover "Which of this stain's mixes it goes in", defaulting
+  to the stain's first step; a material sitting in another step than its one-step stain still shows
+  it. The staining pickers have a fixed width (`STAINING_PICK_WIDTH`), since the quiet picker's
+  arrow appearing on open widened the column and shifted the table.
+
 ## Code standards for this work
 
 From `AGENTS.md`, `docs/audit-prompt.txt` and `docs/audit-rubric.md`, applied at write time:

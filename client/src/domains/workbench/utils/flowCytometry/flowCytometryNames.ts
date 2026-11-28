@@ -9,8 +9,8 @@ import { listedMaterials } from '../materials/materialLookup';
 import { ownerNamed } from '../materials/plateLinks';
 import { stainedSampleCounts } from '../plateMap/stainSide';
 import {
-  COCKTAIL,
-  COCKTAIL_VOLUME_PER_WELL,
+  MIX,
+  MIX_VOLUME_PER_WELL,
   perLabwareKind,
   SAMPLE_NOUNS,
   VOLUME_PER_WELL,
@@ -20,7 +20,7 @@ import {
 import { findTerm, findTermOn } from '../terms/termLookup';
 import { GENERAL, joinValueName, lowerLead } from '../values/valueNames';
 
-import { panelCocktails } from './flowCytometryCocktails';
+import { panelMixes } from './flowCytometryMixes';
 import { dosedRows } from './flowCytometryPanel';
 import { markerDose, type MarkerDose } from './markerAmount';
 
@@ -38,25 +38,19 @@ const pluralOf = (noun: SampleNoun) => lowerLead(perLabwareKind(WELLS, noun).wor
 export const stainAmountId = (rowId: string, noun: SampleNoun): string =>
   `${rowId}:amount${nounEnd(noun)}`;
 
-export const cocktailWellsId = (panelId: string, cocktailKey: string, noun: SampleNoun): string =>
-  `${panelId}:${cocktailKey}:wells${nounEnd(noun)}`;
+export const mixWellsId = (panelId: string, mixKey: string, noun: SampleNoun): string =>
+  `${panelId}:${mixKey}:wells${nounEnd(noun)}`;
 
-export const cocktailAntibodiesId = (
-  panelId: string,
-  cocktailKey: string,
-  noun: SampleNoun
-): string => `${panelId}:${cocktailKey}:antibodies${nounEnd(noun)}`;
+export const mixAntibodiesId = (panelId: string, mixKey: string, noun: SampleNoun): string =>
+  `${panelId}:${mixKey}:antibodies${nounEnd(noun)}`;
 
 export function stainSampleNouns(stains: readonly Stain[], samples: SampleCounts): SampleNoun[] {
   const found = SAMPLE_NOUNS.filter(noun => stains.some(stain => samples.get(stain.id)?.has(noun)));
   return found.length ? found : ['well'];
 }
 
-export const cocktailAntibodiesName = (
-  cocktailName: string,
-  noun: SampleNoun,
-  isSplit: boolean
-): string => `${cocktailName} antibodies${isSplit ? ` in the ${pluralOf(noun)}` : ''}`;
+export const mixAntibodiesName = (mixName: string, noun: SampleNoun, isSplit: boolean): string =>
+  `${mixName} antibodies${isSplit ? ` in the ${pluralOf(noun)}` : ''}`;
 
 function panelNames(
   protocol: Protocol,
@@ -73,12 +67,12 @@ function panelNames(
     taken.add(nameKey(name));
     return isFree;
   };
-  const { stainings } = panelCocktails(panel);
+  const { stainings } = panelMixes(panel);
   const nounsByStaining = new Map(
-    stainings.map(({ staining, cocktails }) => [
+    stainings.map(({ staining, mixes }) => [
       nameKey(staining),
       stainSampleNouns(
-        cocktails.flatMap(cocktail => cocktail.stains),
+        mixes.flatMap(mix => mix.stains),
         samples
       ),
     ])
@@ -89,13 +83,13 @@ function panelNames(
     const find = nounsFor(staining).length > 1 ? findTermOn : findTerm;
     return find(
       kinds,
-      COCKTAIL_VOLUME_PER_WELL,
+      MIX_VOLUME_PER_WELL,
       [ownerNamed(protocol, staining), GENERAL],
       noun
     )?.name.trim();
   };
   const missingVolume = (staining: string, noun: SampleNoun) => {
-    const { word } = perLabwareKind(COCKTAIL_VOLUME_PER_WELL, noun);
+    const { word } = perLabwareKind(MIX_VOLUME_PER_WELL, noun);
     return `Needs "${joinValueName(staining, word)}" or "${word}" in Values`;
   };
   const doses = new Map(
@@ -113,27 +107,27 @@ function panelNames(
     })
   );
 
-  const cocktails = stainings.flatMap(({ staining, cocktails: stainingCocktails }) => {
+  const mixes = stainings.flatMap(({ staining, mixes: stainingMixes }) => {
     const nouns = nounsFor(staining);
     const isSplit = nouns.length > 1;
-    return stainingCocktails.flatMap(cocktail => {
-      if (!cocktail.name) return [];
+    return stainingMixes.flatMap(mix => {
+      if (!mix.name) return [];
       const group: WorkedOutGroup = {
-        key: `cocktail:${panel.id}:${cocktail.key}`,
-        subject: cocktail.name,
-        title: COCKTAIL,
+        key: `cocktail:${panel.id}:${mix.key}`,
+        subject: mix.name,
+        title: MIX,
         settings: origin,
       };
-      const rows = cocktail.rows.filter(row => doses.has(row.id));
+      const rows = mix.rows.filter(row => doses.has(row.id));
       return nouns.flatMap((noun): BoardName[] => {
-        const wellsName = `${cocktail.name} ${pluralOf(noun)}`;
+        const wellsName = `${mix.name} ${pluralOf(noun)}`;
         const count: BoardName[] = claim(wellsName)
           ? [
               {
                 kind: 'count',
-                id: cocktailWellsId(panel.id, cocktail.key, noun),
+                id: mixWellsId(panel.id, mix.key, noun),
                 name: wellsName,
-                count: cocktail.stains.reduce(
+                count: mix.stains.reduce(
                   (sum, stain) => sum + (samples.get(stain.id)?.get(noun) ?? 0),
                   0
                 ),
@@ -143,7 +137,7 @@ function panelNames(
             ]
           : [];
         if (!rows.length) return count;
-        const antibodiesName = cocktailAntibodiesName(cocktail.name, noun, isSplit);
+        const antibodiesName = mixAntibodiesName(mix.name, noun, isSplit);
         if (!claim(antibodiesName)) return count;
         const doseOf = (rowId: string) => doses.get(rowId)?.get(noun);
         const unshared = rows.find(row => !doseOf(row.id)?.share);
@@ -157,7 +151,7 @@ function panelNames(
           ...count,
           {
             kind: 'calculation',
-            id: cocktailAntibodiesId(panel.id, cocktail.key, noun),
+            id: mixAntibodiesId(panel.id, mix.key, noun),
             name: antibodiesName,
             formula: problem ? '' : rows.map(row => doseOf(row.id)?.share).join(' + '),
             unit: SHARE_UNIT,
@@ -202,7 +196,7 @@ function panelNames(
       ];
     });
   });
-  return [...cocktails, ...perWell];
+  return [...mixes, ...perWell];
 }
 
 export function flowCytometryCalculationNames(

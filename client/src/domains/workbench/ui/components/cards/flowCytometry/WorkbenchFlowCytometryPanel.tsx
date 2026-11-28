@@ -39,7 +39,6 @@ import {
   LASER_HEAD_CELL,
 } from './flowCytometryTableStyles';
 import { useFlowCytometryActions } from './useFlowCytometryActions';
-import { WorkbenchFlowCytometryCocktails } from './WorkbenchFlowCytometryCocktails';
 import { WorkbenchFlowCytometryDetectorCells } from './WorkbenchFlowCytometryDetectorCells';
 import { WorkbenchFlowCytometryDetectorPicker } from './WorkbenchFlowCytometryDetectorPicker';
 import { WorkbenchFlowCytometryLaserGroup } from './WorkbenchFlowCytometryLaserGroup';
@@ -48,6 +47,7 @@ import {
   type SecondaryPick,
   type StainAmount,
 } from './WorkbenchFlowCytometryMarkerRow';
+import { WorkbenchFlowCytometryMixes } from './WorkbenchFlowCytometryMixes';
 import { WorkbenchFlowCytometryPeakMap } from './WorkbenchFlowCytometryPeakMap';
 import { WorkbenchFlowCytometryStains } from './WorkbenchFlowCytometryStains';
 import { WorkbenchFlowCytometryUsageBar } from './WorkbenchFlowCytometryUsageBar';
@@ -190,7 +190,7 @@ export function WorkbenchFlowCytometryPanel({ panel }: WorkbenchFlowCytometryPan
                   <th className={FLOW_CYTOMETRY_HEAD_CELL}>Clone</th>
                   <th className={FLOW_CYTOMETRY_HEAD_CELL}>Isotype</th>
                   <th className={FLOW_CYTOMETRY_HEAD_CELL}>
-                    <Tooltip content="The staining the marker goes in: Surface, ICS or Viability. Each staining gets its own cocktail">
+                    <Tooltip content="The staining step the marker goes in. Each step gets its own mix">
                       <span>Staining</span>
                     </Tooltip>
                   </th>
@@ -271,7 +271,7 @@ export function WorkbenchFlowCytometryPanel({ panel }: WorkbenchFlowCytometryPan
             stainings={stainings}
             actions={actions}
           />
-          <WorkbenchFlowCytometryCocktails
+          <WorkbenchFlowCytometryMixes
             panel={panel}
             layout={layout}
             samples={samples}

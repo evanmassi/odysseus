@@ -1,6 +1,6 @@
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
-import { COCKTAIL } from '../terms/termList';
+import { MIX } from '../terms/termList';
 import { lowerLead } from '../values/valueNames';
 
 import { dosedRows, type DosedRow } from './flowCytometryPanel';
@@ -10,7 +10,7 @@ import type { FlowCytometryPanel, Stain } from '@odysseus/shared-schemas';
 type PanelRow = FlowCytometryPanel['markers'][number];
 type StainPlus = Stain['plus'][number];
 
-export interface Cocktail {
+export interface Mix {
   key: string;
   name: string;
   stains: Stain[];
@@ -18,14 +18,14 @@ export interface Cocktail {
   plus: StainPlus[];
 }
 
-export interface StainingCocktails {
+export interface StainingMixes {
   staining: string;
-  cocktails: Cocktail[];
+  mixes: Mix[];
   stainsWithout: Stain[];
 }
 
-export interface PanelCocktails {
-  stainings: StainingCocktails[];
+export interface PanelMixes {
+  stainings: StainingMixes[];
   rowsWithoutStaining: PanelRow[];
 }
 
@@ -42,10 +42,10 @@ function usedStainings(panel: FlowCytometryPanel): string[] {
   return [...byKey.values()];
 }
 
-function stainingCocktails(panel: FlowCytometryPanel, staining: string): StainingCocktails {
+function stainingMixes(panel: FlowCytometryPanel, staining: string): StainingMixes {
   const stainingKey = normalizeMaterialKey(staining);
   const isInStaining = (staining: string) => normalizeMaterialKey(staining) === stainingKey;
-  const cocktails = new Map<string, Cocktail>();
+  const mixes = new Map<string, Mix>();
   const stainsWithout: Stain[] = [];
   const dosed = dosedRows(panel);
   for (const stain of panel.stains) {
@@ -63,20 +63,20 @@ function stainingCocktails(panel: FlowCytometryPanel, staining: string): Stainin
       ...plus.map(entry => entry.materialId).sort(),
     ].join('|');
     const base = `${stain.name.trim()} ${staining}`.trim();
-    const cocktail = cocktails.get(key) ?? {
+    const mix = mixes.get(key) ?? {
       key,
-      name: base && `${base} ${lowerLead(COCKTAIL)}`,
+      name: base && `${base} ${lowerLead(MIX)}`,
       stains: [],
       rows,
       plus,
     };
-    cocktail.stains.push(stain);
-    cocktails.set(key, cocktail);
+    mix.stains.push(stain);
+    mixes.set(key, mix);
   }
-  return { staining, cocktails: [...cocktails.values()], stainsWithout };
+  return { staining, mixes: [...mixes.values()], stainsWithout };
 }
 
-export const panelCocktails = (panel: FlowCytometryPanel): PanelCocktails => ({
-  stainings: usedStainings(panel).map(staining => stainingCocktails(panel, staining)),
+export const panelMixes = (panel: FlowCytometryPanel): PanelMixes => ({
+  stainings: usedStainings(panel).map(staining => stainingMixes(panel, staining)),
   rowsWithoutStaining: panel.markers.filter(row => !row.staining.trim()),
 });

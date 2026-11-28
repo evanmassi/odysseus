@@ -96,17 +96,20 @@ const molarMassField = (defaultUnit: string) =>
     units: defaultUnit === 'kDa' ? ['kDa', 'g/mol'] : MOLAR_MASS_UNITS,
   });
 
-const ANTIBODY_AMOUNT = numberField(ANTIBODY_DILUTION.word, UNIT_PER_ITEM, {
-  key: AMOUNT_FIELD,
-  defaultUnit: '1:N',
-  units: ['µL', '1:N', 'µg/mL', 'ng/mL'],
-  nameByUnit: {
-    '1:N': lowerLead(ANTIBODY_DILUTION.word),
-    µL: lowerLead(PER_TEST.word),
-    'µg/mL': lowerLead(FINAL_CONCENTRATION.word),
-    'ng/mL': lowerLead(FINAL_CONCENTRATION.word),
-  },
-});
+const stainingAmount = (defaultUnit: '1:N' | 'µL') =>
+  numberField(ANTIBODY_DILUTION.word, UNIT_PER_ITEM, {
+    key: AMOUNT_FIELD,
+    defaultUnit,
+    units: ['µL', '1:N', 'µg/mL', 'ng/mL'],
+    nameByUnit: {
+      '1:N': lowerLead(ANTIBODY_DILUTION.word),
+      µL: lowerLead(PER_TEST.word),
+      'µg/mL': lowerLead(FINAL_CONCENTRATION.word),
+      'ng/mL': lowerLead(FINAL_CONCENTRATION.word),
+    },
+  });
+
+const ANTIBODY_AMOUNT = stainingAmount('1:N');
 
 const shortName = field('Short name');
 export const SHORT_NAME_FIELD = shortName.key;
@@ -283,7 +286,7 @@ export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
         field('Target species and isotype'),
         field('Conjugate'),
         choiceField('Cross-adsorbed', YES_NO),
-        numberField(ANTIBODY_DILUTION.word, '1:N', { key: AMOUNT_FIELD }),
+        ANTIBODY_AMOUNT,
         field('Panel'),
       ],
       'Isotype control': [
@@ -302,16 +305,11 @@ export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
         choiceField('Laser', LASERS),
         field('Excitation and emission'),
         stockField('µM'),
-        numberField(ANTIBODY_DILUTION.word, '1:N', { key: AMOUNT_FIELD }),
+        ANTIBODY_AMOUNT,
         field('Panel'),
       ],
-      Multimer: [
-        field('Specificity'),
-        field('Conjugate'),
-        numberField(ANTIBODY_DILUTION.word, '1:N', { key: AMOUNT_FIELD }),
-        field('Panel'),
-      ],
-      'Fc block': [field('Species'), numberField(PER_TEST.word, 'µL', { key: AMOUNT_FIELD })],
+      Multimer: [field('Specificity'), field('Conjugate'), ANTIBODY_AMOUNT, field('Panel')],
+      'Fc block': [field('Species'), stainingAmount('µL')],
       Beads: [
         choiceField('Purpose', ['Compensation', 'Counting', 'Calibration', 'Stimulation']),
         numberField('Beads per µL', '', LOT_SCOPED),

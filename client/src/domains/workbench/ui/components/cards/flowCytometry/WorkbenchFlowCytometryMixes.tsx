@@ -3,10 +3,10 @@ import { useMemo } from 'react';
 import { SubsectionHeader } from '@shared/ui';
 
 import { useWorkbenchData } from '../../../../hooks/useWorkbenchSlice';
-import { panelCocktails } from '../../../../utils/flowCytometry/flowCytometryCocktails';
+import { panelMixes } from '../../../../utils/flowCytometry/flowCytometryMixes';
 import {
-  cocktailAntibodiesId,
-  cocktailAntibodiesName,
+  mixAntibodiesId,
+  mixAntibodiesName,
   stainSampleNouns,
 } from '../../../../utils/flowCytometry/flowCytometryNames';
 import {
@@ -22,14 +22,14 @@ import { FLUOR_SQUARE } from './flowCytometryTableStyles';
 
 import type { FlowCytometryPanel } from '@odysseus/shared-schemas';
 
-interface WorkbenchFlowCytometryCocktailsProps {
+interface WorkbenchFlowCytometryMixesProps {
   panel: FlowCytometryPanel;
   layout: PanelLayout;
   samples: ReadonlyMap<string, ReadonlyMap<SampleNoun, number>>;
   materialNames: ReadonlyMap<string, string>;
 }
 
-interface CocktailShare {
+interface MixShare {
   noun: SampleNoun;
   share: string | undefined;
   isNameTaken: boolean;
@@ -37,7 +37,7 @@ interface CocktailShare {
 
 const pluralOf = (noun: SampleNoun) => lowerLead(perLabwareKind(WELLS, noun).word);
 
-function shareText(shares: readonly CocktailShare[]): string | undefined {
+function shareText(shares: readonly MixShare[]): string | undefined {
   if (!shares.every(({ share }) => share)) return undefined;
   const isOneShare = new Set(shares.map(({ share }) => share)).size === 1;
   if (isOneShare) return `Antibodies take ${shares[0].share} of the volume`;
@@ -48,40 +48,40 @@ function shareText(shares: readonly CocktailShare[]): string | undefined {
   ].join(', ');
 }
 
-export function WorkbenchFlowCytometryCocktails({
+export function WorkbenchFlowCytometryMixes({
   panel,
   layout,
   samples,
   materialNames,
-}: WorkbenchFlowCytometryCocktailsProps) {
-  const { stainings, rowsWithoutStaining } = useMemo(() => panelCocktails(panel), [panel]);
-  const cocktails = useMemo(() => stainings.flatMap(staining => staining.cocktails), [stainings]);
-  const nounsByCocktail = useMemo(
+}: WorkbenchFlowCytometryMixesProps) {
+  const { stainings, rowsWithoutStaining } = useMemo(() => panelMixes(panel), [panel]);
+  const mixes = useMemo(() => stainings.flatMap(staining => staining.mixes), [stainings]);
+  const nounsByMix = useMemo(
     () =>
       new Map(
-        stainings.flatMap(({ cocktails: stainingCocktails }) => {
+        stainings.flatMap(({ mixes: stainingMixes }) => {
           const nouns = stainSampleNouns(
-            stainingCocktails.flatMap(cocktail => cocktail.stains),
+            stainingMixes.flatMap(mix => mix.stains),
             samples
           );
-          return stainingCocktails.map(cocktail => [cocktail.key, nouns] as const);
+          return stainingMixes.map(mix => [mix.key, nouns] as const);
         })
       ),
     [stainings, samples]
   );
   const shares = useWorkbenchData(state =>
-    cocktails.map(cocktail => {
-      const nouns = nounsByCocktail.get(cocktail.key) ?? ['well'];
-      return nouns.map((noun): CocktailShare => {
-        const id = cocktailAntibodiesId(panel.id, cocktail.key, noun);
+    mixes.map(mix => {
+      const nouns = nounsByMix.get(mix.key) ?? ['well'];
+      return nouns.map((noun): MixShare => {
+        const id = mixAntibodiesId(panel.id, mix.key, noun);
         const result = state.board.results.get(id);
         const owner = state.board.names.get(
-          nameKey(cocktailAntibodiesName(cocktail.name, noun, nouns.length > 1))
+          nameKey(mixAntibodiesName(mix.name, noun, nouns.length > 1))
         );
         return {
           noun,
           share: result?.status === 'ok' ? calculationAnswerText(result) : undefined,
-          isNameTaken: !!cocktail.rows.length && !!owner && owner.id !== id,
+          isNameTaken: !!mix.rows.length && !!owner && owner.id !== id,
         };
       });
     })
@@ -119,17 +119,17 @@ export function WorkbenchFlowCytometryCocktails({
     [layout]
   );
   if (!stainings.length) return null;
-  const shareOf = (key: string) => shares[cocktails.findIndex(cocktail => cocktail.key === key)];
+  const shareOf = (key: string) => shares[mixes.findIndex(mix => mix.key === key)];
 
   return (
-    <section aria-label="Cocktails" className="mt-4 flex flex-col gap-2.5">
+    <section aria-label="Mixes" className="mt-4 flex flex-col gap-2.5">
       <div className="flex items-center gap-2.5">
-        <SubsectionHeader title="Cocktails" meta={cocktails.length} />
+        <SubsectionHeader title="Mixes" meta={mixes.length} />
         <span aria-hidden className={SECTION_RULE} />
       </div>
       {rowsWithoutStaining.length > 0 && (
         <p className="text-body-sm text-warning-text">
-          No cocktail picked yet:{' '}
+          No mix picked yet:{' '}
           {rowsWithoutStaining
             .map(row => markers.get(row.id)?.label ?? materialNames.get(row.materialId) ?? '')
             .filter(Boolean)
@@ -137,19 +137,19 @@ export function WorkbenchFlowCytometryCocktails({
         </p>
       )}
       <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(18rem,1fr))]">
-        {stainings.map(({ staining, cocktails: stainingCocktails, stainsWithout }) => (
+        {stainings.map(({ staining, mixes: stainingMixes, stainsWithout }) => (
           <div key={staining} className="flex flex-col gap-1.5">
             <span className="text-body-sm text-muted-foreground">
               <span className="font-semibold text-foreground">{staining}</span> ·{' '}
-              {stainingCocktails.length} {stainingCocktails.length === 1 ? 'cocktail' : 'cocktails'}
+              {stainingMixes.length} {stainingMixes.length === 1 ? 'mix' : 'mixes'}
               {stainsWithout.length > 0 &&
                 ` · none for ${stainsWithout.map(stain => stain.name).join(', ')}`}
             </span>
-            {stainingCocktails.map(cocktail => {
-              const cocktailShares = shareOf(cocktail.key) ?? [];
-              const counted = cocktailShares.map(({ noun }) => ({
+            {stainingMixes.map(mix => {
+              const mixShares = shareOf(mix.key) ?? [];
+              const counted = mixShares.map(({ noun }) => ({
                 noun,
-                count: cocktail.stains.reduce(
+                count: mix.stains.reduce(
                   (sum, stain) => sum + (samples.get(stain.id)?.get(noun) ?? 0),
                   0
                 ),
@@ -158,22 +158,22 @@ export function WorkbenchFlowCytometryCocktails({
               const counts = (stainedIn.length ? stainedIn : counted.slice(0, 1))
                 .map(({ noun, count }) => `${count} ${count === 1 ? noun : pluralOf(noun)}`)
                 .join(' · ');
-              const share = shareText(cocktailShares);
-              const isNameTaken = cocktailShares.some(candidate => candidate.isNameTaken);
+              const share = shareText(mixShares);
+              const isNameTaken = mixShares.some(candidate => candidate.isNameTaken);
               return (
                 <div
-                  key={cocktail.key}
+                  key={mix.key}
                   className="flex flex-col gap-1 border border-line-faint px-3 py-2"
                 >
                   <span className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="font-semibold">{cocktail.name}</span>
+                    <span className="font-semibold">{mix.name}</span>
                     <span className="flex-1 text-label-xs text-muted-foreground">
-                      for {cocktail.stains.map(stain => stain.name).join(', ')}
+                      for {mix.stains.map(stain => stain.name).join(', ')}
                     </span>
                     <span className="text-body-sm tabular-nums">{counts}</span>
                   </span>
                   <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-body-sm">
-                    {cocktail.rows.map(row => {
+                    {mix.rows.map(row => {
                       const marker = markers.get(row.id);
                       return (
                         <span key={row.id} className="inline-flex items-center gap-1.5">
@@ -189,7 +189,7 @@ export function WorkbenchFlowCytometryCocktails({
                         </span>
                       );
                     })}
-                    {cocktail.plus.map(plus => (
+                    {mix.plus.map(plus => (
                       <span key={plus.id} className="italic text-muted-foreground">
                         {materialNames.get(plus.materialId)}
                       </span>
@@ -198,7 +198,7 @@ export function WorkbenchFlowCytometryCocktails({
                   {share && <span className="text-label-xs text-muted-foreground">{share}</span>}
                   {isNameTaken && (
                     <span className="text-label-xs text-warning-text">
-                      {`"${cocktail.name} antibodies" is already one of your names; rename yours to get this one in Calculations.`}
+                      {`"${mix.name} antibodies" is already one of your names; rename yours to get this one in Calculations.`}
                     </span>
                   )}
                 </div>

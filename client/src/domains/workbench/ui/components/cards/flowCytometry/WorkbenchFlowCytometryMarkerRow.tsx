@@ -2,7 +2,7 @@ import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { Pencil, X } from 'lucide-react';
 
-import { Autocomplete, Button, Tooltip, type SelectOption } from '@shared/ui';
+import { Button, Select, Tooltip, type SelectOption } from '@shared/ui';
 
 import { dilutionFactor } from '../../../../utils/flowCytometry/flowCytometryPanel';
 import { RATIO_NOTATION } from '../../../../utils/formulas/quantities';
@@ -19,6 +19,7 @@ import {
   FLUOR_SQUARE,
   HOVER_ROW,
   LIT_ROW,
+  STAINING_PICK_WIDTH,
   SUB_LIT_ROW,
   SUB_LIT_ROW_EDGE,
 } from './flowCytometryTableStyles';
@@ -267,13 +268,15 @@ export function WorkbenchFlowCytometryMarkerRow({
       </td>
       <td className={FLOW_CYTOMETRY_CELL}>
         <span className="inline-edit">
-          <Autocomplete
-            value={row.staining}
-            placeholder="e.g. Surface"
+          <Select
+            size="xs"
+            isQuiet
+            value={row.staining || null}
+            placeholder="Pick"
+            className={STAINING_PICK_WIDTH}
             options={stainingOptions}
             aria-label={`Staining of ${name}`}
-            inputClassName={`${FLOW_CYTOMETRY_PICK_FIELD} w-20`}
-            onChange={staining => actions.changeRow(row.id, { staining: staining })}
+            onChange={staining => actions.changeRow(row.id, { staining: String(staining ?? '') })}
           />
         </span>
       </td>
@@ -338,13 +341,15 @@ export function WorkbenchFlowCytometryMarkerRow({
         </td>
         <td className={FLOW_CYTOMETRY_CELL}>
           <span className="inline-edit">
-            <Autocomplete
-              value={secondary.staining}
-              placeholder="e.g. Secondary"
+            <Select
+              size="xs"
+              isQuiet
+              value={secondary.staining || null}
+              placeholder="Pick"
+              className={STAINING_PICK_WIDTH}
               options={stainingOptions}
               aria-label={`Staining of ${secondaryName}`}
-              inputClassName={`${FLOW_CYTOMETRY_PICK_FIELD} w-20`}
-              onChange={staining => actions.setSecondaryStaining(row.id, staining)}
+              onChange={staining => actions.setSecondaryStaining(row.id, String(staining ?? ''))}
             />
           </span>
         </td>

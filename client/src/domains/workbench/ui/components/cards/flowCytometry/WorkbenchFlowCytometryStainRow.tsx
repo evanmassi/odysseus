@@ -1,21 +1,28 @@
 import type { CSSProperties } from 'react';
 
+import { normalizeMaterialKey, type Stain } from '@odysseus/shared-schemas';
 import { X } from 'lucide-react';
 
 import { Select, Tooltip, type SelectOption } from '@shared/ui';
 
 import { useShowTarget } from '../../../../hooks/useShowTarget';
+import { WorkbenchMaterialPick } from '../../board/WorkbenchMaterialPick';
 
-import { FLOW_CYTOMETRY_CELL, FLUOR_SQUARE, HOVER_ROW } from './flowCytometryTableStyles';
+import {
+  FLOW_CYTOMETRY_CELL,
+  FLUOR_SQUARE,
+  HOVER_ROW,
+  STAINING_PICK_WIDTH,
+} from './flowCytometryTableStyles';
 import { WorkbenchFlowCytometryTextCell } from './WorkbenchFlowCytometryTextCell';
 
 import type { FlowCytometryActions } from './useFlowCytometryActions';
 import type { MarkerColumn } from '../../../../utils/flowCytometry/flowCytometryStains';
 import type { StainedPlace } from '../../../../utils/plateMap/stainSide';
-import type { Stain } from '@odysseus/shared-schemas';
 
 interface WorkbenchFlowCytometryStainRowProps {
   stain: Stain;
+  steps: readonly string[];
   columns: readonly MarkerColumn[];
   places: readonly StainedPlace[];
   materialNames: ReadonlyMap<string, string>;
@@ -28,6 +35,7 @@ const REMOVE_BUTTON = 'text-muted-foreground hover:text-danger-text';
 
 export function WorkbenchFlowCytometryStainRow({
   stain,
+  steps,
   columns,
   places,
   materialNames,
@@ -38,6 +46,10 @@ export function WorkbenchFlowCytometryStainRow({
   const showTarget = useShowTarget();
   const stainName = stain.name.trim() || 'this stain';
   const plusIds = new Set(stain.plus.map(plus => plus.materialId));
+  const addedStep = steps[0] ?? String(stainingOptions[0]?.value ?? '');
+  const isOneStep = steps.length <= 1;
+  const isInOwnStep = (staining: string) =>
+    normalizeMaterialKey(staining) === normalizeMaterialKey(addedStep);
 
   return (
     <tr className={HOVER_ROW}>
@@ -84,17 +96,25 @@ export function WorkbenchFlowCytometryStainRow({
             return (
               <span key={plus.id} className="inline-flex items-center gap-1">
                 <span>{name}</span>
-                <Select
-                  size="xs"
-                  isQuiet
-                  value={plus.staining || null}
-                  placeholder="e.g. Surface"
-                  options={stainingOptions}
-                  aria-label={`Staining of ${name} in ${stainName}`}
-                  onChange={staining =>
-                    actions.setPlusStaining(stain.id, plus.id, String(staining ?? ''))
-                  }
-                />
+                {!(isOneStep && isInOwnStep(plus.staining)) && (
+                  <Tooltip content="Which of this stain's mixes it goes in">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="text-muted-foreground">in</span>
+                      <Select
+                        size="xs"
+                        isQuiet
+                        value={plus.staining || null}
+                        placeholder="Pick"
+                        className={STAINING_PICK_WIDTH}
+                        options={stainingOptions}
+                        aria-label={`Mix of ${stainName} that ${name} goes in`}
+                        onChange={staining =>
+                          actions.setPlusStaining(stain.id, plus.id, String(staining ?? ''))
+                        }
+                      />
+                    </span>
+                  </Tooltip>
+                )}
                 <Tooltip content="Remove from this stain">
                   <button
                     type="button"
@@ -108,16 +128,13 @@ export function WorkbenchFlowCytometryStainRow({
               </span>
             );
           })}
-          <Select
-            size="xs"
-            isQuiet
-            value={null}
-            placeholder="Add material"
+          <WorkbenchMaterialPick
+            label="Add material"
+            newLabel="New material…"
+            example="Fc block"
             options={materialOptions.filter(option => !plusIds.has(String(option.value)))}
-            aria-label={`Add a material to ${stainName}`}
-            onChange={materialId =>
-              actions.addPlus(stain.id, String(materialId), String(stainingOptions[0]?.value ?? ''))
-            }
+            onPick={materialId => actions.addPlus(stain.id, materialId, addedStep)}
+            onCreate={text => actions.createPlus(stain.id, text, addedStep)}
           />
         </span>
       </td>

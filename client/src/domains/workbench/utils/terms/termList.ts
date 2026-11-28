@@ -240,29 +240,34 @@ export const WELLS: Term = { key: 'wells', word: 'Wells', alsoAccepted: [] };
 
 export const WELLS_USED: Term = { key: 'wells-used', word: 'Wells used', alsoAccepted: [] };
 
-export const COCKTAIL_VOLUME_PER_WELL: Term = {
+export const MIX_VOLUME_PER_WELL: Term = {
   key: 'cocktail-volume-per-well',
-  word: 'Cocktail vol./well',
-  meaning: 'Volume of the cocktail each well gets',
-  alsoAccepted: ['Stain volume', 'Cocktail volume per well', 'Stain vol./well'],
+  word: 'Mix vol./well',
+  meaning: 'Volume of the mix each well gets',
+  alsoAccepted: [
+    'Cocktail vol./well',
+    'Stain volume',
+    'Cocktail volume per well',
+    'Stain vol./well',
+  ],
   unitKind: 'volume',
   unit: 'µL',
 };
 
-export const COCKTAIL = 'Cocktail';
+export const MIX = 'Mix';
 
-export const COCKTAIL_WELLS: Term = {
+export const MIX_WELLS: Term = {
   key: 'cocktail-wells',
-  word: 'Cocktail wells',
+  word: 'Mix wells',
   alsoAccepted: [],
-  formerly: ['Wells'],
+  formerly: ['Cocktail wells', 'Wells'],
 };
 
-export const COCKTAIL_ANTIBODIES: Term = {
+export const MIX_ANTIBODIES: Term = {
   key: 'cocktail-antibodies',
-  word: 'Cocktail antibodies',
+  word: 'Mix antibodies',
   alsoAccepted: [],
-  formerly: ['Antibodies'],
+  formerly: ['Cocktail antibodies', 'Antibodies'],
 };
 
 export const WORKING_STRENGTH: Term = {
@@ -462,9 +467,9 @@ export const TERMS: readonly Term[] = [
   WELLS,
   WELLS_USED,
   WELLS_USED,
-  COCKTAIL_VOLUME_PER_WELL,
-  COCKTAIL_WELLS,
-  COCKTAIL_ANTIBODIES,
+  MIX_VOLUME_PER_WELL,
+  MIX_WELLS,
+  MIX_ANTIBODIES,
   WORKING_STRENGTH,
   WORKING_DILUTION,
   WORKING_CONCENTRATION,
@@ -484,11 +489,7 @@ export const TERMS: readonly Term[] = [
 
 export const PER_WELL_TERMS: readonly Term[] = [VOLUME_PER_WELL, CELLS_PER_WELL, MASS_PER_WELL];
 
-export const ASSAY_SETUP_TERMS: readonly Term[] = [
-  TOTAL_WELL_VOLUME,
-  EXTRA,
-  COCKTAIL_VOLUME_PER_WELL,
-];
+export const ASSAY_SETUP_TERMS: readonly Term[] = [TOTAL_WELL_VOLUME, EXTRA, MIX_VOLUME_PER_WELL];
 
 const SAMPLE_PLURALS = { ...LABWARE_KIND_PLURALS, sample: MIXED_LABWARE_WORDS.plural };
 
@@ -501,7 +502,7 @@ const PER_SAMPLE_TERMS: readonly Term[] = [
   WELLS,
   WELLS_USED,
   TOTAL_WELL_VOLUME,
-  COCKTAIL_VOLUME_PER_WELL,
+  MIX_VOLUME_PER_WELL,
 ];
 
 const withLeadCase = (like: string, word: string) =>

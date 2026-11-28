@@ -120,25 +120,25 @@ const answer = (board: ReturnType<typeof calculateBoard>, name: string) => {
 };
 
 describe('flow panel names', () => {
-  it('reads each marker’s dil. from Materials and gives each cocktail its wells and share', () => {
+  it('reads each marker’s dil. from Materials and gives each mix its wells and share', () => {
     const board = calculateBoard(collectBoardNames(protocol()));
     expect(board.names.get(nameKey('CD3 BV421 dil.'))).toMatchObject({
       kind: 'value',
       value: '100',
       unit: '1:N',
     });
-    expect(board.names.get(nameKey('Full stain Surface cocktail wells'))).toMatchObject({
+    expect(board.names.get(nameKey('Full stain Surface mix wells'))).toMatchObject({
       kind: 'count',
       count: 2,
     });
-    expect(answer(board, 'Full stain Surface cocktail antibodies')).toBe('1.5%');
-    expect(answer(board, 'FMO CD3 Surface cocktail antibodies')).toBe('0.5%');
+    expect(answer(board, 'Full stain Surface mix antibodies')).toBe('1.5%');
+    expect(answer(board, 'FMO CD3 Surface mix antibodies')).toBe('0.5%');
   });
 
   it('points its go-to at the panel, whether or not a card shows it', () => {
     const wells = (cards: ProtocolCard[]) =>
       calculateBoard(collectBoardNames(protocol({}, [cd3, cd4], cards))).names.get(
-        nameKey('Full stain Surface cocktail wells')
+        nameKey('Full stain Surface mix wells')
       );
     const shown = { type: 'flowCytometryPanel', shows: 'panel' };
     for (const cards of [[panelCard], []]) {
@@ -153,17 +153,15 @@ describe('flow panel names', () => {
 
   it('leaves a name that is already the scientist’s own to them', () => {
     const calculations = {
-      items: [
-        { id: 'mine', name: 'Full stain Surface cocktail antibodies', formula: '2', unit: '' },
-      ],
+      items: [{ id: 'mine', name: 'Full stain Surface mix antibodies', formula: '2', unit: '' }],
       materialSections: [],
     };
     const board = calculateBoard(collectBoardNames(protocol({ calculations })));
-    expect(board.names.get(nameKey('Full stain Surface cocktail antibodies'))?.id).toBe('mine');
+    expect(board.names.get(nameKey('Full stain Surface mix antibodies'))?.id).toBe('mine');
     expect(board.takenNameIds.size).toBe(0);
   });
 
-  it('works out each marker’s vol./well from its staining’s cocktail volume', () => {
+  it('works out each marker’s vol./well from its staining’s mix volume', () => {
     const values: ProtocolValues = {
       items: [{ id: 'volume', name: 'Surface stain volume', value: '50', unit: 'µL' }],
       rows: [],
@@ -171,13 +169,13 @@ describe('flow panel names', () => {
     expect(
       answer(calculateBoard(collectBoardNames(protocol({ values }))), 'CD3 BV421 vol./well')
     ).toBe('0.5 µL');
-    const cocktailVolume: ProtocolValues = {
+    const mixVolume: ProtocolValues = {
       ...values,
-      items: [{ id: 'volume', name: 'Surface cocktail vol./well', value: '50', unit: 'µL' }],
+      items: [{ id: 'volume', name: 'Surface mix vol./well', value: '50', unit: 'µL' }],
     };
     expect(
       answer(
-        calculateBoard(collectBoardNames(protocol({ values: cocktailVolume }))),
+        calculateBoard(collectBoardNames(protocol({ values: mixVolume }))),
         'CD3 BV421 vol./well'
       )
     ).toBe('0.5 µL');
@@ -185,11 +183,11 @@ describe('flow panel names', () => {
     const entry = missing.names.get(nameKey('CD3 BV421 vol./well'));
     expect(entry && missing.results.get(entry.id)).toMatchObject({
       status: 'error',
-      message: 'Needs "Surface cocktail vol./well" or "Cocktail vol./well" in Values',
+      message: 'Needs "Surface mix vol./well" or "Mix vol./well" in Values',
     });
   });
 
-  it('gives a stain in wells and tubes each container’s vol. from its own cocktail volume', () => {
+  it('gives a stain in wells and tubes each container’s vol. from its own mix volume', () => {
     const inBoth = (items: Array<{ id: string; name: string; value: string; unit: string }>) => {
       const base = protocol({ values: { items, rows: [] } });
       return {
@@ -206,44 +204,44 @@ describe('flow panel names', () => {
     const board = calculateBoard(
       collectBoardNames(
         inBoth([
-          { id: 'w', name: 'Surface cocktail vol./well', value: '50', unit: 'µL' },
-          { id: 't', name: 'Surface cocktail vol./tube', value: '100', unit: 'µL' },
+          { id: 'w', name: 'Surface mix vol./well', value: '50', unit: 'µL' },
+          { id: 't', name: 'Surface mix vol./tube', value: '100', unit: 'µL' },
         ])
       )
     );
     expect(answer(board, 'CD3 BV421 vol./well')).toBe('0.5 µL');
     expect(answer(board, 'CD3 BV421 vol./tube')).toBe('1 µL');
-    expect(board.names.get(nameKey('Full stain Surface cocktail wells'))).toMatchObject({
+    expect(board.names.get(nameKey('Full stain Surface mix wells'))).toMatchObject({
       count: 2,
     });
-    expect(board.names.get(nameKey('Full stain Surface cocktail tubes'))).toMatchObject({
+    expect(board.names.get(nameKey('Full stain Surface mix tubes'))).toMatchObject({
       count: 2,
     });
     const missing = calculateBoard(
       collectBoardNames(
-        inBoth([{ id: 'w', name: 'Surface cocktail vol./well', value: '50', unit: 'µL' }])
+        inBoth([{ id: 'w', name: 'Surface mix vol./well', value: '50', unit: 'µL' }])
       )
     );
     const entry = missing.names.get(nameKey('CD3 BV421 vol./tube'));
     expect(entry && missing.results.get(entry.id)).toMatchObject({
       status: 'error',
-      message: 'Needs "Surface cocktail vol./tube" or "Cocktail vol./tube" in Values',
+      message: 'Needs "Surface mix vol./tube" or "Mix vol./tube" in Values',
     });
   });
 
   const surfaceVolume = {
     values: {
-      items: [{ id: 'volume', name: 'Surface cocktail vol./well', value: '50', unit: 'µL' }],
+      items: [{ id: 'volume', name: 'Surface mix vol./well', value: '50', unit: 'µL' }],
       rows: [],
     },
   };
 
-  it('takes a per-test volume as the vol./well and its share of the cocktail', () => {
+  it('takes a per-test volume as the vol./well and its share of the mix', () => {
     const perTest = antibody('CD4 FITC', { amount: '5' }, { amount: 'µL' });
     perTest.id = cd4.id;
     const board = calculateBoard(collectBoardNames(protocol(surfaceVolume, [cd3, perTest])));
     expect(answer(board, 'CD4 FITC vol./well')).toBe('5 µL');
-    expect(answer(board, 'Full stain Surface cocktail antibodies')).toBe('11%');
+    expect(answer(board, 'Full stain Surface mix antibodies')).toBe('11%');
   });
 
   it('works a final conc. back through the stock conc.', () => {
@@ -255,8 +253,8 @@ describe('flow panel names', () => {
     atConc.id = cd3.id;
     const board = calculateBoard(collectBoardNames(protocol(surfaceVolume, [atConc, cd4])));
     expect(answer(board, 'CD3 BV421 vol./well')).toBe('0.05 µL');
-    expect(answer(board, 'FMO CD3 Surface cocktail antibodies')).toBe('0.5%');
-    expect(answer(board, 'Full stain Surface cocktail antibodies')).toBe('0.6%');
+    expect(answer(board, 'FMO CD3 Surface mix antibodies')).toBe('0.5%');
+    expect(answer(board, 'Full stain Surface mix antibodies')).toBe('0.6%');
     const noStock = antibody('CD3 BV421', { amount: '0.5' }, { amount: 'µg/mL' });
     noStock.id = cd3.id;
     const missing = calculateBoard(collectBoardNames(protocol(surfaceVolume, [noStock, cd4])));
@@ -265,19 +263,19 @@ describe('flow panel names', () => {
     });
   });
 
-  it('waits for every antibody before giving a cocktail its share', () => {
+  it('waits for every antibody before giving a mix its share', () => {
     const blank = antibody('CD4 FITC', {}, {});
     blank.id = cd4.id;
     const board = calculateBoard(collectBoardNames(protocol(surfaceVolume, [cd3, blank])));
-    expect(board.names.get(nameKey('Full stain Surface cocktail antibodies'))).toMatchObject({
+    expect(board.names.get(nameKey('Full stain Surface mix antibodies'))).toMatchObject({
       problem: 'CD4 FITC needs a dil.: set it here or in Materials',
     });
-    expect(answer(board, 'FMO CD3 Surface cocktail antibodies')).toBe('error');
+    expect(answer(board, 'FMO CD3 Surface mix antibodies')).toBe('error');
   });
 });
 
 describe('a secondary on the flow panel', () => {
-  it('takes its vol./well from its own staining’s cocktail, in the stains with its primary', () => {
+  it('takes its vol./well from its own staining’s mix, in the stains with its primary', () => {
     const cd19 = antibody('CD19-Fc-Biotin', { amount: '50' }, { amount: '1:N' });
     const saPe = antibody('SA-PE', { amount: '200' }, { amount: '1:N' });
     const withSecondary = produce(
@@ -285,8 +283,8 @@ describe('a secondary on the flow panel', () => {
         {
           values: {
             items: [
-              { id: 'surface', name: 'Surface cocktail vol./well', value: '50', unit: 'µL' },
-              { id: 'second', name: 'Secondary cocktail vol./well', value: '100', unit: 'µL' },
+              { id: 'surface', name: 'Surface mix vol./well', value: '50', unit: 'µL' },
+              { id: 'second', name: 'Secondary mix vol./well', value: '100', unit: 'µL' },
             ],
             rows: [],
           },
@@ -308,7 +306,7 @@ describe('a secondary on the flow panel', () => {
     );
     const board = calculateBoard(collectBoardNames(withSecondary));
     expect(answer(board, 'SA-PE vol./well')).toBe('0.5 µL');
-    expect(board.names.has(nameKey('Full stain Secondary cocktail wells'))).toBe(true);
-    expect(board.names.has(nameKey('FMO CD3 Secondary cocktail wells'))).toBe(false);
+    expect(board.names.has(nameKey('Full stain Secondary mix wells'))).toBe(true);
+    expect(board.names.has(nameKey('FMO CD3 Secondary mix wells'))).toBe(false);
   });
 });
