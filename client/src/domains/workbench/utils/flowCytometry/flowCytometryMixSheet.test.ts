@@ -5,9 +5,10 @@ import { collectBoardNames } from '../formulas/boardNames';
 import { materialFromGuess } from '../materials/materialItems';
 import { EMPTY_LAB_MEMORY } from '../materials/materialMemory';
 import { stainedSampleCounts } from '../plateMap/stainSide';
+import { readStepReadings } from '../steps/stepReadings';
 import { keepRecognizedTerms } from '../terms/savedTerms';
 
-import { mixSheet } from './flowCytometryMixSheet';
+import { mixSheet, stainingMixLines } from './flowCytometryMixSheet';
 
 import type { MaterialItem, Protocol } from '@odysseus/shared-schemas';
 
@@ -112,5 +113,63 @@ describe('mixSheet', () => {
     const plus = [{ id: 'bv', materialId: brilliant.id, staining: 'Surface' }];
     const [full] = sheetOf(protocolWith([cd3, cd4, stainBuffer, brilliant], plus));
     expect(full.mixes[0]).toMatchObject({ kind: 'mix', buffer: { kind: 'over', by: '0.75 µL' } });
+  });
+});
+
+describe('staining mixes outside the Flow panel', () => {
+  const protocol = protocolWith([cd3, cd4, stainBuffer]);
+  const board = calculateBoard(collectBoardNames(protocol));
+
+  it('lists each mix on one line for Materials', () => {
+    expect(stainingMixLines(protocol, board)).toEqual([
+      {
+        panelId: 'panel',
+        key: expect.any(String),
+        name: 'Full stain Surface mix',
+        bufferName: 'Stain buffer',
+        wells: '3 wells',
+        make: { text: '150 µL' },
+      },
+    ]);
+  });
+
+  it('says when a mix on another panel already has its name', () => {
+    const twoPanels = produce(protocol, draft => {
+      draft.flowCytometryPanels.push({ ...draft.flowCytometryPanels[0], id: 'second' });
+    });
+    const lines = stainingMixLines(twoPanels, calculateBoard(collectBoardNames(twoPanels)));
+    expect(lines.map(line => line.make)).toEqual([
+      { text: '150 µL' },
+      {
+        problem:
+          'Another mix is also named Full stain Surface mix; rename a stain to tell them apart',
+      },
+    ]);
+  });
+
+  it('puts each mix on the board, so a step naming it is not offered as a new material', () => {
+    expect(board.names.get('full stain surface mix')).toMatchObject({
+      kind: 'item',
+      groupTitle: 'Staining mixes',
+    });
+    const withStep = produce(protocol, draft => {
+      draft.pages[0].steps.push({
+        id: 'step',
+        kind: 'step',
+        level: 1,
+        text: 'Resuspend in Full stain Surface mix.',
+        isMeanwhile: false,
+      });
+      draft.pages[0].steps.push({
+        id: 'dose',
+        kind: 'step',
+        level: 1,
+        text: 'Add 50 µL of Full stain Surface mix per well.',
+        isMeanwhile: false,
+      });
+    });
+    const readings = readStepReadings(withStep, calculateBoard(collectBoardNames(withStep)));
+    expect(readings.materials.map(reading => reading.name)).toEqual([]);
+    expect(readings.values).toEqual([]);
   });
 });

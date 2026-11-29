@@ -924,7 +924,17 @@ Walked through the Flow panel with Evan, who found the stain-mix section "VERY c
     1:2 of the staining volume in Intracellular); empty, it falls back to the material's Amount.
     Its per-well volume is named per use ("Full stain Surface BV buffer vol./well"), stains whose
     added amounts differ no longer pool into one mix, and the Mixes table shows the amount.
-    Materials' one-line mix (10c) is next.
+  - **10c as built (2026-11-29, no file change):** Materials shows a read-only **Staining mixes**
+    section after its groups, one line per staining mix across every Flow panel: name, buffer (or
+    "No buffer picked"), wells, "Make …", and a Flow panel button that opens the panel
+    (`stainingMixLines` over `mixSheet`, `WorkbenchMaterialStainingMixesSection`). Each mix is also a
+    board item named for it (group "Staining mixes", hover "Made on the Flow panel", pointing at
+    "<mix> to make"), so steps can insert and name it and the insert list and blanks offer it; "From
+    your steps" no longer offers a step's mix name as a new material (a known board item that is not
+    a listed material is skipped, after an amount as well as after a cue word). Found in review: a
+    mix whose name another panel's mix already holds says so on its line instead of a bare dash, and
+    a buffer since set aside or removed says that rather than "No buffer picked". The bench sheet
+    waits for slice 4, the export.
 - **Later (Evan):** a pass over the material guesser so every type's fields fit what it shows and
   what a scientist needs.
 

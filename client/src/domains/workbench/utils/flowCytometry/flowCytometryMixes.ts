@@ -10,6 +10,8 @@ import type { FlowCytometryPanel, Stain } from '@odysseus/shared-schemas';
 type PanelRow = FlowCytometryPanel['markers'][number];
 type StainPlus = Stain['plus'][number];
 
+export const STAINING_MIXES_TITLE = 'Staining mixes';
+
 export interface Mix {
   key: string;
   name: string;

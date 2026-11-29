@@ -21,7 +21,7 @@ import {
 import { findTerm, findTermOn } from '../terms/termLookup';
 import { GENERAL, joinValueName, lowerLead } from '../values/valueNames';
 
-import { panelMixes } from './flowCytometryMixes';
+import { panelMixes, STAINING_MIXES_TITLE } from './flowCytometryMixes';
 import { dosedRows } from './flowCytometryPanel';
 import { markerDose, reagentUnit, type MarkerDose } from './markerAmount';
 
@@ -42,6 +42,8 @@ export const mixWellsId = (panelId: string, mixKey: string, noun: SampleNoun): s
   `${panelId}:${mixKey}:wells${nounEnd(noun)}`;
 
 export const plusAmountId = (plusId: string): string => `${plusId}:own-amount`;
+
+const mixItemId = (panelId: string, mixKey: string): string => `${panelId}:${mixKey}:mix`;
 
 export const mixMakeId = (panelId: string, mixKey: string): string => `${panelId}:${mixKey}:make`;
 
@@ -159,6 +161,7 @@ function panelNames(
         settings: origin,
       };
       const entries: BoardName[] = [];
+      const isMixNamed = claim(mix.name);
       const wellsOf = new Map<SampleNoun, string>();
       for (const noun of nouns) {
         const wellsName = `${mix.name} ${pluralOf(noun)}`;
@@ -194,7 +197,7 @@ function panelNames(
       const scaled = (perWellOf: (noun: SampleNoun) => string) =>
         withExtra(nouns.map(noun => `(${perWellOf(noun)}) × ${wellsOf.get(noun)}`).join(' + '));
       const add = (id: string, name: string, formula: string, problem: string | undefined) => {
-        if (!claim(name)) return;
+        if (!claim(name)) return false;
         entries.push({
           kind: 'calculation',
           id,
@@ -205,13 +208,26 @@ function panelNames(
           origin,
           ...(problem && { problem }),
         });
+        return true;
       };
-      add(
+      const makeName = `${mix.name} to make`;
+      const isMakeNamed = add(
         mixMakeId(panel.id, mix.key),
-        `${mix.name} to make`,
+        makeName,
         scaled(noun => volumeFor(staining, noun) ?? ''),
         volumeMissing
       );
+      if (isMixNamed) {
+        entries.push({
+          kind: 'item',
+          id: mixItemId(panel.id, mix.key),
+          name: mix.name,
+          groupTitle: STAINING_MIXES_TITLE,
+          hint: isMakeNamed ? makeName : '',
+          label: 'Made on the Flow panel',
+          origin,
+        });
+      }
       for (const item of items) {
         add(
           mixPullId(panel.id, mix.key, item.id),

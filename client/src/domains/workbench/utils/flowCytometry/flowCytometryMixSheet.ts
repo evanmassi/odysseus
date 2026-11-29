@@ -1,7 +1,10 @@
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
+import { nameKey, type SolvedBoard } from '../formulas/boardCalculation';
 import { displayValue, autoFormat } from '../formulas/quantities';
+import { listedMaterials } from '../materials/materialLookup';
 import { ownerNamed } from '../materials/plateLinks';
+import { stainedSampleCounts } from '../plateMap/stainSide';
 import { MIX_VOLUME_PER_WELL, perLabwareKind, WELLS, type SampleNoun } from '../terms/termList';
 import { findTerm, findTermOn } from '../terms/termLookup';
 import { GENERAL, lowerLead } from '../values/valueNames';
@@ -17,7 +20,6 @@ import {
 } from './flowCytometryNames';
 import { markerAmount, reagentUnit, type MarkerAmount } from './markerAmount';
 
-import type { SolvedBoard } from '../formulas/boardCalculation';
 import type { FlowCytometryPanel, MaterialItem, Protocol, Stain } from '@odysseus/shared-schemas';
 
 type SampleCounts = ReadonlyMap<string, ReadonlyMap<SampleNoun, number>>;
@@ -86,6 +88,15 @@ function answerOf(board: SolvedBoard, id: string): SheetAnswer {
   const result = board.results.get(id);
   if (result?.status === 'ok') return { text: autoFormat(result.quantity) };
   return { problem: result?.status === 'error' ? result.message : 'Not worked out yet' };
+}
+
+function makeOf(board: SolvedBoard, panelId: string, mix: Mix): SheetAnswer {
+  const id = mixMakeId(panelId, mix.key);
+  const owner = board.names.get(nameKey(`${mix.name} to make`));
+  if (!board.results.has(id) && owner && owner.id !== id) {
+    return { problem: `Another mix is also named ${mix.name}; rename a stain to tell them apart` };
+  }
+  return answerOf(board, id);
 }
 
 const joined = (answers: readonly SheetAnswer[]): SheetAnswer =>
@@ -172,7 +183,7 @@ export function mixSheet({
       bufferId: mixBufferOf(panel, mix, staining),
       wells: nouns.map(noun => `${count(noun)} ${pluralOf(noun)}`).join(' · '),
       perWell: volumes.every(Boolean) ? volumes.join(' · ') : '',
-      make: answerOf(board, mixMakeId(panel.id, mix.key)),
+      make: makeOf(board, panel.id, mix),
       items,
       buffer:
         over?.status === 'ok'
@@ -211,4 +222,46 @@ export function mixSheet({
     );
     return mixes.length ? [{ stain, mixes }] : [];
   });
+}
+
+export interface StainingMixLine {
+  panelId: string;
+  key: string;
+  name: string;
+  bufferName: string;
+  wells: string;
+  make: SheetAnswer;
+}
+
+export function stainingMixLines(
+  protocol: Pick<Protocol, 'materials' | 'plateMaps' | 'flowCytometryPanels'>,
+  board: SolvedBoard
+): StainingMixLine[] {
+  const materials = new Map(listedMaterials(protocol).map(item => [item.id, item]));
+  const everyMaterial = new Map(protocol.materials.items.map(item => [item.id, item]));
+  const bufferNameOf = (bufferId: string | undefined) => {
+    if (!bufferId) return '';
+    const buffer = everyMaterial.get(bufferId);
+    if (!buffer) return 'Removed from Materials';
+    return buffer.isSetAside ? `${buffer.name.trim()} (set aside)` : buffer.name.trim();
+  };
+  const samples = stainedSampleCounts(protocol.plateMaps);
+  return protocol.flowCytometryPanels.flatMap(panel =>
+    mixSheet({ protocol, panel, board, materials, samples, looks: new Map() }).flatMap(entry =>
+      entry.mixes.flatMap(mix =>
+        mix.kind === 'mix'
+          ? [
+              {
+                panelId: panel.id,
+                key: mix.key,
+                name: mix.name,
+                bufferName: bufferNameOf(mix.bufferId),
+                wells: mix.wells,
+                make: mix.make,
+              },
+            ]
+          : []
+      )
+    )
+  );
 }

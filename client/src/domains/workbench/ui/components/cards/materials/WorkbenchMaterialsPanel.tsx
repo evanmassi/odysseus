@@ -12,6 +12,7 @@ import { useWorkbenchData } from '../../../../hooks/useWorkbenchSlice';
 import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { diluentUses } from '../../../../utils/dilutions/dilutionDiluents';
+import { stainingMixLines } from '../../../../utils/flowCytometry/flowCytometryMixSheet';
 import { panelDetectorLabels } from '../../../../utils/flowCytometry/flowCytometryPanel';
 import { keepFluorInFile } from '../../../../utils/fluors/fileFluors';
 import { resolveFluor } from '../../../../utils/fluors/fluorPicks';
@@ -93,6 +94,7 @@ import { WorkbenchMaterialPlateNamesSection } from './WorkbenchMaterialPlateName
 import { WorkbenchMaterialReadingsSection } from './WorkbenchMaterialReadingsSection';
 import { WorkbenchMaterialSection } from './WorkbenchMaterialSection';
 import { WorkbenchMaterialSetAsideSection } from './WorkbenchMaterialSetAsideSection';
+import { WorkbenchMaterialStainingMixesSection } from './WorkbenchMaterialStainingMixesSection';
 import { WorkbenchMaterialTable } from './WorkbenchMaterialTable';
 
 import type { MaterialTypeSelection } from './materialSelectOptions';
@@ -203,6 +205,11 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
     [flowCytometryPanels]
   );
   const plateOffers = useWorkbenchData(state => plateNameOffers(state.protocol));
+  const board = useWorkbenchStore(state => state.board);
+  const stainingMixes = useMemo(
+    () => stainingMixLines({ materials, plateMaps, flowCytometryPanels }, board),
+    [materials, plateMaps, flowCytometryPanels, board]
+  );
   const donorTargets = useMemo(() => donorTargetsOf(materialsOnly), [materialsOnly]);
   const cellOrder = useMemo(
     () =>
@@ -515,6 +522,9 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
             message="Add materials above"
             description="Type a name, or paste a list"
           />
+        )}
+        {stainingMixes.length > 0 && (
+          <WorkbenchMaterialStainingMixesSection lines={stainingMixes} />
         )}
         {readings.length > 0 && (
           <WorkbenchMaterialReadingsSection

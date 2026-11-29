@@ -175,6 +175,8 @@ export function readStepReadings(protocol: Protocol, board: SolvedBoard): StepRe
   ]);
   const materials = new Map<string, MaterialReading>();
   const values = new Map<string, ValueDraft>();
+  const isUnlistedBoardItem = (name: string) =>
+    board.names.get(nameKey(name))?.kind === 'item' && !onBoard.has(normalizeMaterialKey(name));
 
   const noteMaterial = (name: string, use: ReadingUse) => {
     const material = onBoard.get(normalizeMaterialKey(name));
@@ -243,6 +245,7 @@ export function readStepReadings(protocol: Protocol, board: SolvedBoard): StepRe
               onBoard.get(normalizeMaterialKey(phrase.name)))
             : undefined;
           if (phrase.isReference && !referenced) continue;
+          if (!phrase.isReference && isUnlistedBoardItem(phrase.name)) continue;
           const materialUse = phrase.isReference
             ? undefined
             : { ...at, start: phrase.start, end: phrase.end };
@@ -276,6 +279,7 @@ export function readStepReadings(protocol: Protocol, board: SolvedBoard): StepRe
         if (!phrase || isLocked(phrase.start) || isNotMaterial(phrase)) continue;
         const known = board.names.get(nameKey(phrase.name));
         if (known && known.kind !== 'item') continue;
+        if (isUnlistedBoardItem(phrase.name)) continue;
         noteMaterial(phrase.name, { ...at, start: phrase.start, end: phrase.end });
       }
     }
