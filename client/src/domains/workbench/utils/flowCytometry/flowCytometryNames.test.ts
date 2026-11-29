@@ -351,6 +351,36 @@ describe('an added reagent’s own amount', () => {
     expect(answer(board, 'FMO CD3 Surface BV buffer vol./well')).toBe('10 µL');
     expect(answer(board, 'Full stain Surface mix buffer vol./well')).toBe('24.2 µL');
   });
+
+  it('asks for an amount when a unit is picked without one, not falling back to Materials', () => {
+    const fcBlock = materialFromGuess(
+      { group: 'ab', type: 'Fc block', name: 'Fc block', values: {}, why: '', source: 'list' },
+      EMPTY_LAB_MEMORY
+    );
+    Object.assign(fcBlock.values, { amount: '5' });
+    fcBlock.shownFields.push('amount');
+    const values = {
+      values: {
+        items: [{ id: 'volume', name: 'Staining vol./well', value: '50', unit: 'µL' }],
+        rows: [],
+      },
+    };
+    const withUnitOnly = produce(protocol(values, [cd3, cd4, fcBlock]), draft => {
+      draft.flowCytometryPanels[0].stains[0].plus.push({
+        id: 'fc',
+        materialId: fcBlock.id,
+        staining: 'Surface',
+        unit: '1:N',
+      });
+    });
+    const board = calculateBoard(collectBoardNames(withUnitOnly));
+    expect(board.names.get(nameKey('Full stain Surface Fc block vol./well'))).toMatchObject({
+      problem: 'Needs an amount',
+    });
+    expect(board.names.get(nameKey('Full stain Surface mix Fc block to pull'))).toMatchObject({
+      problem: 'Fc block needs an amount',
+    });
+  });
 });
 
 describe('a secondary on the flow panel', () => {

@@ -53,6 +53,13 @@ export const REAGENT_UNITS = ['µL', '1:N', 'µg/mL', 'ng/mL'] as const;
 export const reagentUnit = (plus: { unit?: string }, item: MaterialItem | undefined): string =>
   plus.unit ?? (item && markerAmount(item)?.unit) ?? DEFAULT_REAGENT_UNIT;
 
+export const isUnitWithoutAmount = (
+  plus: { amount?: string; unit?: string },
+  item: MaterialItem
+): boolean => !plus.amount?.trim() && reagentUnit(plus, item) !== reagentUnit({}, item);
+
+export const NEEDS_AN_AMOUNT: MarkerDose = { perWell: undefined, problem: 'Needs an amount' };
+
 const problemOnly = (problem: string): MarkerDose => ({
   perWell: undefined,
   problem,

@@ -92,6 +92,14 @@ describe('mixes with added reagents', () => {
   });
 });
 
+describe('mixes in their own buffer', () => {
+  it('keeps stains with the same markers apart when one is made up in another buffer', () => {
+    const brilliant = { ...stain('B', ['cd3']), buffers: { surface: 'brilliant' } };
+    const flowPanel = panel([stain('A', ['cd3']), brilliant, stain('C', ['cd3'])]);
+    expect(summary(flowPanel)[0].mixes.map(([, stains]) => stains)).toEqual([['A', 'C'], ['B']]);
+  });
+});
+
 describe('a secondary in the mixes', () => {
   it('joins its own staining only in the stains that have its primary', () => {
     const flowPanel = panel([stain('Full stain', ['cd3', 'cd19']), stain('FMO CD19', ['cd3'])]);

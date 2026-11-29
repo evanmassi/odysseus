@@ -51,6 +51,15 @@ export function addPlateMap(plateMaps: PlateMap[], plateMap: PlateMap): void {
   plateMaps.push(plateMap);
 }
 
+export function addPlateMapCopy(plateMaps: PlateMap[], copy: PlateMap): void {
+  const base = `${labwareTitle(copy)} copy`;
+  const taken = new Set(plateMaps.map(other => labwareTitle(other).toLowerCase()));
+  let title = base;
+  for (let number = 2; taken.has(title.toLowerCase()); number += 1) title = `${base} ${number}`;
+  copy.title = title;
+  plateMaps.push(copy);
+}
+
 export function removePlateMap(
   draft: Pick<Protocol, 'plateMaps' | 'cards'>,
   plateMapId: string

@@ -59,10 +59,12 @@ function stainingMixes(panel: FlowCytometryPanel, staining: string): StainingMix
       stainsWithout.push(stain);
       continue;
     }
+    const ownBuffer = stain.buffers?.[stainingKey];
     const key = [
       stainingKey,
       ...rows.map(row => row.id).sort(),
       ...plus.map(entry => `${entry.materialId}@${entry.amount ?? ''}${entry.unit ?? ''}`).sort(),
+      ...(ownBuffer ? [`buffer:${ownBuffer}`] : []),
     ].join('|');
     const stainName = stain.name.trim();
     const base = isInStaining(stainName) ? stainName : `${stainName} ${staining}`.trim();

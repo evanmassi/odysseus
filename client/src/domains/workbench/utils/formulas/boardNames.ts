@@ -22,6 +22,7 @@ import {
   plateAmounts,
   plateCountName,
   plateMapCounts,
+  type PlateMapCount,
 } from '../plateMap/plateMapNames';
 import { boardKind } from '../terms/savedTerms';
 import { perLabwareKind, WELLS } from '../terms/termList';
@@ -179,24 +180,36 @@ function wellCountNames(
   );
 }
 
-function plateTotalNames(plateMaps: readonly PlateMap[], taken: readonly BoardName[]): BoardName[] {
-  if (!isOneOfSeveralPlates(plateMaps)) return [];
+const PAINTED_TOTAL_LEAD = 'painted:';
+
+const plateTotalId = (count: PlateMapCount): string => {
+  if (count.kind === 'value') return `${PAINTED_TOTAL_LEAD}${count.key}`;
+  if (count.kind === 'used') return `${PLATE_TOTAL_LEAD}used:${count.term?.noun ?? ''}`;
+  return `${PLATE_TOTAL_LEAD}${count.key}`;
+};
+
+function plateTotalNames(protocol: Protocol, taken: readonly BoardName[]): BoardName[] {
+  if (!isOneOfSeveralPlates(protocol.plateMaps)) return [];
   const takenKeys = new Set(taken.map(entry => nameKey(entry.name)));
   const totals = new Map<string, Extract<BoardName, { kind: 'count' }>>();
-  for (const plateMap of plateMaps) {
+  for (const plateMap of protocol.plateMaps) {
     for (const count of plateMapCounts(plateMap)) {
-      if (count.kind === 'value' || takenKeys.has(nameKey(count.name))) continue;
-      const total = totals.get(count.key);
+      const key = nameKey(count.name);
+      if (takenKeys.has(key)) continue;
+      const total = totals.get(key);
       if (total) {
         total.count += count.count;
         continue;
       }
-      totals.set(count.key, {
+      totals.set(key, {
         kind: 'count',
-        id: `${PLATE_TOTAL_LEAD}${count.key}`,
+        id: plateTotalId(count),
         name: count.name,
         count: count.count,
-        kindOf: boardKind(count.term, GENERAL),
+        kindOf: boardKind(
+          count.term,
+          count.painted ? linkOwner(protocol, count.painted, count.subject) : GENERAL
+        ),
       });
     }
   }
@@ -230,10 +243,11 @@ function boardNamesReading(protocol: Protocol, board: SolvedBoard): BoardName[] 
       setIn(plateMapNames(protocol, plateMap), { type: 'plateMap', shows: plateMap.id })
     ),
   ];
+  const wellCounts = wellCountNames(protocol, cardNames, materials);
   const ownNames = [
     ...cardNames,
-    ...plateTotalNames(protocol.plateMaps, cardNames),
-    ...wellCountNames(protocol, cardNames, materials),
+    ...wellCounts,
+    ...plateTotalNames(protocol, [...cardNames, ...wellCounts]),
     ...cellCountNames(subjects, cardNames),
   ];
   const generated = [

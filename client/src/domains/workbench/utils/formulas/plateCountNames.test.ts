@@ -83,7 +83,7 @@ describe('counts on several plate maps', () => {
 
   it('keeps the plain names for the totals across plates, and the math reads the totals', () => {
     expect(board.names.get('drug x wells')).toMatchObject({ id: 'x:wells', count: 5 });
-    expect(board.names.get('wells used')).toMatchObject({ id: 'plates:used', count: 7 });
+    expect(board.names.get('wells used')).toMatchObject({ id: 'plates:used:well', count: 7 });
     expect(board.names.get('96-well plates')).toMatchObject({ count: 2 });
     expect(board.kinds.byKind.get('x|wells|well')?.id).toBe('x:wells');
   });
@@ -107,5 +107,30 @@ describe('counts on several plate maps whatever a line shows as', () => {
     expect(board.names.get('drug x wells on p1')).toMatchObject({ count: 3 });
     expect(board.names.get('drug x wells on p2')).toMatchObject({ count: 2 });
     expect(board.names.get('drug x wells')).toMatchObject({ count: 5 });
+  });
+});
+
+describe('totals across plate maps of different labware', () => {
+  const tubeMap = {
+    ...plateMap('T', []),
+    plates: [],
+    otherLabware: [{ id: 'tubes', labware: 'facs', count: 4 }],
+    samples: {
+      'tubes#0:1': { l: { valueId: 'v' } },
+      'tubes#1:1': { l: { valueId: 'w' } },
+    },
+  } as unknown as PlateMap;
+  const board = boardOf([plateMap('P1', ['A1', 'A2', 'A3']), tubeMap]);
+
+  it('keeps wells and tubes apart', () => {
+    expect(board.names.get('wells used')).toMatchObject({ id: 'plates:used:well', count: 4 });
+    expect(board.names.get('tubes used')).toMatchObject({ id: 'plates:used:tube', count: 2 });
+  });
+
+  it('totals a painted label that is not in Materials under its plain name', () => {
+    const plates = boardOf([plateMap('P1', ['A1']), plateMap('P2', ['A1'])]);
+    expect(plates.names.get('drug y wells')).toMatchObject({ id: 'painted:w', count: 2 });
+    expect(board.names.get('drug y wells')).toMatchObject({ count: 1 });
+    expect(board.names.get('drug y tubes')).toMatchObject({ count: 1 });
   });
 });

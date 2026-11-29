@@ -23,7 +23,13 @@ import { GENERAL, joinValueName, lowerLead } from '../values/valueNames';
 
 import { panelMixes, STAINING_MIXES_TITLE } from './flowCytometryMixes';
 import { dosedRows } from './flowCytometryPanel';
-import { markerDose, reagentUnit, type MarkerDose } from './markerAmount';
+import {
+  isUnitWithoutAmount,
+  markerDose,
+  NEEDS_AN_AMOUNT,
+  reagentUnit,
+  type MarkerDose,
+} from './markerAmount';
 
 import type { FlowCytometryPanel, MaterialItem, Protocol, Stain } from '@odysseus/shared-schemas';
 
@@ -41,7 +47,7 @@ export const stainAmountId = (rowId: string, noun: SampleNoun): string =>
 export const mixWellsId = (panelId: string, mixKey: string, noun: SampleNoun): string =>
   `${panelId}:${mixKey}:wells${nounEnd(noun)}`;
 
-export const plusAmountId = (plusId: string): string => `${plusId}:own-amount`;
+const plusAmountId = (plusId: string): string => `${plusId}:own-amount`;
 
 const mixItemId = (panelId: string, mixKey: string): string => `${panelId}:${mixKey}:mix`;
 
@@ -129,15 +135,18 @@ function panelNames(
       const material = materials.get(item.materialId);
       const staining = item.staining.trim();
       if (!material) return [];
+      const needsAmount = 'owner' in item && isUnitWithoutAmount(item, material);
       const byNoun = new Map<SampleNoun, MarkerDose>(
         nounsFor(staining).map(noun => [
           noun,
-          markerDose(
-            material,
-            ownNames,
-            staining ? volumeFor(staining, noun) : undefined,
-            ownAmounts.get(item.id)
-          ),
+          needsAmount
+            ? NEEDS_AN_AMOUNT
+            : markerDose(
+                material,
+                ownNames,
+                staining ? volumeFor(staining, noun) : undefined,
+                ownAmounts.get(item.id)
+              ),
         ])
       );
       return [[item.id, byNoun] as const];

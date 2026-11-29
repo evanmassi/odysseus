@@ -39,4 +39,39 @@ describe('a searchable Select', () => {
     fireEvent.keyDown(search, { key: 'Enter' });
     expect(picked).toEqual(['brilliant']);
   });
+
+  it('does nothing on Enter when nothing matches', () => {
+    const picked: Array<string | number | null> = [];
+    render(
+      <Select
+        isSearchable
+        options={OPTIONS.filter(option => !option.isAlwaysShown)}
+        aria-label="Buffer"
+        onChange={value => picked.push(value)}
+      />
+    );
+    fireEvent.click(screen.getByRole('combobox', { name: 'Buffer' }));
+    const search = screen.getByRole('textbox', { name: 'Search Buffer' });
+    fireEvent.change(search, { target: { value: 'zzzz' } });
+    fireEvent.keyDown(search, { key: 'Enter' });
+    expect(picked).toEqual([]);
+    expect(screen.getByText('No options found')).toBeInTheDocument();
+  });
+
+  it('hands the typed search to the choice it picks', () => {
+    const picked: Array<[string | number | null, string]> = [];
+    render(
+      <Select
+        isSearchable
+        options={OPTIONS}
+        aria-label="Buffer"
+        onChange={(value, searchText) => picked.push([value, searchText])}
+      />
+    );
+    fireEvent.click(screen.getByRole('combobox', { name: 'Buffer' }));
+    const search = screen.getByRole('textbox', { name: 'Search Buffer' });
+    fireEvent.change(search, { target: { value: 'HBSS' } });
+    fireEvent.keyDown(search, { key: 'Enter' });
+    expect(picked).toEqual([['new', 'HBSS']]);
+  });
 });

@@ -80,9 +80,11 @@ export function WorkbenchMaterialPick({
         ...(clear ? [{ value: CLEAR, label: clear.label, isAlwaysShown: true }] : []),
       ]}
       aria-label={label}
-      onChange={choice => {
-        if (choice === NEW_MATERIAL) setIsTyping(true);
-        else if (choice === CLEAR) clear?.onClear();
+      onChange={(choice, searchText) => {
+        if (choice === NEW_MATERIAL) {
+          setText(searchText);
+          setIsTyping(true);
+        } else if (choice === CLEAR) clear?.onClear();
         else onPick(String(choice));
       }}
     />

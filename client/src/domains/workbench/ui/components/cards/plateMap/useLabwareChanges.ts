@@ -6,7 +6,7 @@ import { showPlateMap } from '../../../../utils/cards/createCard';
 import { removalMessage, removalTitle } from '../../../../utils/cards/permanentRemoval';
 import { wordsForTypes } from '../../../../utils/plateMap/labwareCatalog';
 import {
-  addPlateMap,
+  addPlateMapCopy,
   applyLabware,
   duplicatePlateAsTab,
   duplicateOfTab,
@@ -64,7 +64,7 @@ export function useLabwareChanges(
       const { side: _side, activeTab: _tab, showsReplicatesAsOne: _asOne, ...stored } = plateMap;
       const copy = duplicateOfTab(stored, tab);
       normalizePlateMap(copy);
-      addPlateMap(draft.plateMaps, copy);
+      addPlateMapCopy(draft.plateMaps, copy);
       const fitsBeside = card.x + card.w * 2 <= BOARD_COLUMNS;
       const shown = showPlateMap(
         draft,

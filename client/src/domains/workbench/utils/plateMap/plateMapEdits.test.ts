@@ -1,5 +1,6 @@
 import {
   addPlateMap,
+  addPlateMapCopy,
   applyLabware,
   duplicatePlateAsTab,
   duplicateOfTab,
@@ -137,5 +138,30 @@ describe('addPlateMap', () => {
     addPlateMap(plateMaps, { ...newPlateMap(), title: 'P1' });
     addPlateMap(plateMaps, { ...newPlateMap(), title: 'P1' });
     expect(titles(plateMaps)).toEqual(['Plate map 2', 'Plate map 1', 'P1', 'P1 2']);
+  });
+});
+
+describe('addPlateMapCopy', () => {
+  const titles = (plateMaps: PlateMap[]) => plateMaps.map(plateMap => plateMap.title);
+
+  it('names a copy for the map it came from, numbering a second copy', () => {
+    const plateMaps: PlateMap[] = [];
+    addPlateMap(plateMaps, newPlateMap());
+    addPlateMap(plateMaps, newPlateMap());
+    addPlateMapCopy(plateMaps, structuredClone(plateMaps[0]));
+    addPlateMapCopy(plateMaps, structuredClone(plateMaps[0]));
+    expect(titles(plateMaps)).toEqual([
+      'Plate map 1',
+      'Plate map 2',
+      'Plate map 1 copy',
+      'Plate map 1 copy 2',
+    ]);
+  });
+
+  it('leaves a lone untitled map as it is, and copies a typed title the same way', () => {
+    const plateMaps: PlateMap[] = [newPlateMap(), { ...newPlateMap(), title: 'P1' }];
+    addPlateMapCopy(plateMaps, structuredClone(plateMaps[0]));
+    addPlateMapCopy(plateMaps, structuredClone(plateMaps[1]));
+    expect(titles(plateMaps)).toEqual(['', 'P1', 'Plate map copy', 'P1 copy']);
   });
 });

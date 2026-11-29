@@ -233,16 +233,16 @@ export const Select = forwardRef<SelectRef, SelectProps>(
     const handleOptionSelect = useCallback(
       (option: SelectOption) => {
         if (option.disabled) return;
-        onChange?.(option.value);
+        onChange?.(option.value, query);
         setIsOpen(false);
       },
-      [onChange]
+      [onChange, query]
     );
 
     const handleClear = useCallback(
       (e: React.MouseEvent) => {
         e.stopPropagation();
-        onChange?.(null);
+        onChange?.(null, '');
       },
       [onChange]
     );
@@ -280,8 +280,9 @@ export const Select = forwardRef<SelectRef, SelectProps>(
             e.preventDefault();
             if (!isOpen) {
               setIsOpen(true);
-            } else if (highlightedIndex >= 0) {
-              handleOptionSelect(shownOptions[highlightedIndex]);
+            } else {
+              const highlighted = shownOptions[highlightedIndex];
+              if (highlighted) handleOptionSelect(highlighted);
             }
             break;
 

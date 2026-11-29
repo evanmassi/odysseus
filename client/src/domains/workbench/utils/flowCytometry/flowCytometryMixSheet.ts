@@ -104,7 +104,7 @@ const joined = (answers: readonly SheetAnswer[]): SheetAnswer =>
     text: answers.map(answer => ('text' in answer ? answer.text : '')).join(' · '),
   };
 
-export const mixBufferOf = (
+const mixBufferOf = (
   panel: FlowCytometryPanel,
   mix: Pick<Mix, 'stains'>,
   staining: string

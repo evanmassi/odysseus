@@ -31,7 +31,7 @@ export interface SelectProps {
   label?: string;
   labelClassName?: string;
   error?: string;
-  onChange?: (value: string | number | null) => void;
+  onChange?: (value: string | number | null, searchText: string) => void;
   'aria-label'?: string;
   'aria-labelledby'?: string;
   className?: string;

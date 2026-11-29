@@ -839,7 +839,7 @@ directly, where recipes find a number of a known kind wherever it lives.
   numbered (`addPlateMap`): a lone map stays "Plate map"; adding a second renames an untitled
   first to "Plate map 1" and names the new one "Plate map 2" (Evan: "if there's a Plate Map 2
   there has to be a Plate Map 1"; no parentheses, matching the "Plate 1" tabs); a freed number is
-  reused; a title the scientist typed is never renamed ("P1" copied becomes "P1 2"). The number is
+  reused; a title the scientist typed is never renamed. A duplicated map is named for the one it came from ("Plate map 1 copy", "P1 copy", a second "Plate map 1 copy 2"; review round, 2026-11-29). The number is
   saved, so deleting one map never renumbers the rest. Maps already sharing a title keep it.
 - **9b-2 as built (2026-11-28, decided with Evan):**
   - Typing over a plate's count is gone (Evan: "if I highlight wells on a plate I'd expect it to
@@ -935,6 +935,18 @@ Walked through the Flow panel with Evan, who found the stain-mix section "VERY c
     mix whose name another panel's mix already holds says so on its line instead of a bare dash, and
     a buffer since set aside or removed says that rather than "No buffer picked". The bench sheet
     waits for slice 4, the export.
+  - **Review of 9b, 10a and 10b (2026-11-29, no file change), checked against the code with Evan:**
+    a duplicated plate map is "<title> copy" (`addPlateMapCopy`), never a new number, so it reads as
+    a copy (Evan); the totals across plate maps are matched by name, so a plates-only map and a
+    tubes-only map give "Wells used" and "Tubes used" apart (ids `plates:used:<noun>`), and a painted
+    label that is not a material ("Vehicle wells") keeps its plain name as a total too (ids
+    `painted:<value>`, not shown on the Plates row); stains with the same markers but a different
+    buffer for a step are two mixes (Evan: "it's 2 mixes for sure"); an added reagent given a unit
+    other than its material's but no amount says "Needs an amount" instead of quietly using the
+    Materials amount; a searchable picker does nothing on Enter when nothing matches (it threw), and
+    a material picker carries the typed search into its "New material…" box. Dropped from the
+    review: a same-named stain's own amount (10c's "rename a stain" already covers it), and old ids
+    and reagents with no step (only files saved on this branch).
 - **Later (Evan):** a pass over the material guesser so every type's fields fit what it shows and
   what a scientist needs.
 
