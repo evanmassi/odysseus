@@ -112,6 +112,130 @@ Each phase is built, tested, checked by Evan in the app and committed on its own
   "every type's fields fit what it shows and what a scientist needs").
 - **The hand lists grow** to cover the misses above and whatever the test set finds.
 
+**Fields per type, decided with Evan (2026-11-29).** Every type gets its own ranked field order,
+most important first; the table's columns follow it (today the group's shared fields come first,
+so an antibody's Lot sits before its Target). A table mixing types follows the first type's order,
+the others' own fields slotted in where they rank. **Bold** fields show when the material is added;
+_(new)_ fields do not exist yet. **Short name comes first for every type,** its own column right after the name and shown
+when any material is added (Evan: a long full name should not take up the display; the short
+name is what the app shows). Every type below then ends with Expires, Storage, Panel, Molecular
+weight, Hazard, Notes unless it lists Molecular weight earlier.
+
+- **Antibodies & stains.** The "made here" fields (Recipe, Volume made, Made on, Made by,
+  Sterile-filtered) leave this group. A conjugate that is a known fluor shows its color block
+  beside it in Materials, as the Flow panel does _(new)_; an antibody keeps its Conjugate.
+  - Antibody: **Target**, **Clone**, **Conjugate**, **Isotype**, Host species, Reactivity,
+    **Laser**, **Amount**, Stock conc., **Source**, **Catalog #**, **Lot**, **Molecular weight**
+    (Evan: shown so it gets filled), Expires, Storage, RRID, Application, Panel, Hazard, Notes.
+  - Secondary reagent: **Target species and isotype**, **Conjugate**, **Laser** _(new)_, Host
+    species, Cross-adsorbed, **Amount**, Stock conc., **Source**, **Catalog #**, **Lot**.
+  - Isotype control: **Isotype**, **Conjugate**, **Laser** _(new)_, **Matched antibody**, Host
+    species, **Amount**, Stock conc., **Source**, **Catalog #**, **Lot**.
+  - Dye: **Target** (viability, DNA), **Laser**, **Fixable**, Excitation and emission, **Amount**,
+    Stock conc., **Source**, **Catalog #**, **Lot**. A dye's name is its fluor.
+  - Multimer: **Specificity** (the allele is written there, Evan), **Conjugate**, **Laser**
+    _(new)_, **Amount**, **Source**, **Catalog #**, **Lot**.
+  - Fc block: **Species**, **Amount**, **Source**, **Catalog #**, **Lot**.
+  - Beads: **Purpose**, **Captures** _(new: anti-mouse, anti-rat)_, Beads per µL, **Source**,
+    **Catalog #**, **Lot**.
+
+- **Biological material.** "Made here" fields stay only on 3D culture, Virus or vector, Nucleic
+  acid sample and Protein sample. Cell types keep the cell-count fields near the end (Total cell
+  conc., Viability, Live cell conc., Volume, Total cells, Live cells).
+  - Cell line: **Species**, **Tissue of origin**, Disease _(new)_, Sex _(new)_ (both filled from
+    Cellosaurus), **Medium**, **Passage**, Genetic modification, Culture conditions, **Source**,
+    **Catalog #**, **Lot**, RRID, Authentication date, Mycoplasma test date.
+  - Primary cells: **Species**, **Tissue**, the donor's IDs up front (Evan: a donor not listed
+    under the material is written right on it; the ID fields follow the donor alignment below),
+    **Isolation method**, Collected, Frozen, **Source**, **Catalog #**, **Lot**, Consent or IRB.
+  - 3D culture: **Species**, **Source line or donor**, **Matrix**, **Passage**, Days in culture.
+  - Tissue: **Species**, **Tissue**, **Preservation**, **Donor or animal ID**, Collected, Section
+    thickness, Source, Consent or IRB.
+  - Body fluid: **Fluid**, **Anticoagulant**, **Donor ID**, Collected, Freeze-thaw count,
+    Dilution, Source, Consent or IRB.
+  - Organism: **Species**, **Strain**, **Genotype**, **Sex**, **Age**, **Source**, **Catalog #**,
+    Animal or cohort ID, Protocol number.
+  - Microbial strain: **Species**, **Strain**, **Genotype**, **Antibiotic resistance**, Stock ID,
+    OD at use, Source, Catalog #.
+  - Virus or vector: **Virus type**, **Construct**, **Titer per mL**, Serotype or pseudotype,
+    Biosafety level, Source, Catalog #, Lot.
+  - Nucleic acid sample: **Nucleic acid**, **Source sample**, **Stock conc.**, A260/280, RIN.
+  - Protein sample: **Source sample**, **Stock conc.**, Lysis buffer.
+- **Chemicals & proteins.** No "made here" fields in this group (Evan: the stock concentration
+  is what matters; when it was made is lab bookkeeping). ChEBI fills CAS number and formula as well
+  as molecular weight (Evan: "would be dope"); both are small to add.
+  - Chemical: **CAS number**, **Molecular weight**, Formula, **Purity**, **Hazard** (moved up,
+    Evan), Grade, Stock conc., **Source**, **Catalog #**, **Lot**.
+  - Drug or inhibitor: **Target**, **Stock conc.**, **Vehicle**, **Final conc.**, **Molecular
+    weight**, CAS number, **Source**, **Catalog #**, **Lot**.
+  - Recombinant protein: **Species**, **Tag**, **Carrier-free**, **Stock conc.**, **Final conc.**,
+    Activity (per lot), Expression host, **Molecular weight**, **Source**, **Catalog #**, **Lot**.
+  - Enzyme: **Activity**, **Reaction buffer**, Stock conc., **Source**, **Catalog #**, **Lot**.
+  - Antibiotic or selection agent: **Purpose**, **Final conc.**, **Source**, **Catalog #**,
+    **Lot**.
+  - Transfection reagent: **Ratio to nucleic acid**, **Vol./well**, **Source**, **Catalog #**,
+    **Lot**.
+  - Stimulant: **Target or pathway**, **Final conc.**, **Duration**, Stock conc., **Source**,
+    **Catalog #**, **Lot**.
+  - Peptide: **Sequence**, **Stock conc.**, Modifications, Purity, Molecular weight, **Source**,
+    **Catalog #**, **Lot**.
+  - Standard: **Top conc.**, **Reconstitution volume**, **Source**, **Catalog #**, **Lot**.
+  - Detection reagent: **Detection**, **Read wavelength**, **Source**, **Catalog #**, **Lot**.
+  - Solvent: **Grade**, Purity, **Hazard**, **Source**, **Catalog #**, **Lot**.
+- **Media, buffers & solutions.** "Made here" fields stay on Medium, Buffer and Stock solution only.
+  - Medium: **Base medium**, Glucose, Glutamine, Phenol red, **Source**, **Catalog #**, **Lot**,
+    then the "made here" set.
+  - Buffer: **Strength** (1×, 10×), **Calcium and magnesium**, **pH**, Amount, **Source**,
+    **Catalog #**, **Lot**, then the "made here" set.
+  - Supplement: **Final conc.**, **Heat-inactivated**, **Source**, **Catalog #**, **Lot**.
+  - Stock solution: **Stock conc.**, **Solvent**, **Made on**, Aliquot ID, Made by.
+  - Fix or perm: **Fixative or detergent**, **Strength** _(new, Evan: 10× and 4× stocks)_,
+    **Stock conc.**, **Time**, **Source**, **Catalog #**, **Lot**.
+  - Coating or matrix: **Matrix**, **Coating conc.**, Protein conc. (per lot), **Source**,
+    **Catalog #**, **Lot**.
+  - Mounting medium: **DAPI**, **Hardening**, **Source**, **Catalog #**, **Lot**.
+- **Kits & assays.** Kit: **Kit version**, **Components used**, Protocol version, **Source**,
+  **Catalog #**, **Lot**. Evan will run a lot of MSD assays: Meso Scale Discovery is known as a
+  vendor and the QuickPlex reader as an instrument, but none of their product lines (V-PLEX,
+  U-PLEX, R-PLEX, S-PLEX), Read Buffer T, diluents, SULFO-TAG reagents or MSD plates; no open list
+  holds vendor catalogs, so they are hand-built in this phase.
+  - Immunoassay kit _(new type, Evan: MSD and LEGENDplex work ahead)_: **Analytes**, **Species**,
+    **Sample dilution**, **Standard top conc.**, Standard lot, Spots per well (MSD only, one click
+    away), Kit version, Protocol version, **Source**, **Catalog #**, **Lot**. It covers MSD
+    (V-PLEX, U-PLEX, R-PLEX, S-PLEX), ELISA (DuoSet, Quantikine, ELISA MAX), LEGENDplex,
+    Luminex and Milliplex, CBA and AlphaLISA; plain Kit keeps BCA, RNeasy, CellTiter-Glo and
+    the like.
+- **Molecular biology.** "Made here" fields stay offered on Plasmid only (Evan: preps may be made
+  here), never shown at the start.
+  - Oligo: **Sequence**, **Target gene**, **Stock conc.**, Modifications, Purification, Tm,
+    **Source**, **Catalog #**, **Lot**.
+  - Probe: **Assay ID** _(new, a TaqMan assay ID)_, **Target**, **Reporter and quencher**,
+    Sequence, **Source**, **Catalog #**, **Lot**.
+  - Plasmid: **Insert**, **Backbone**, **Resistance**, **Stock conc.**, Repository ID, Sequence
+    verified, **Source**.
+  - siRNA or guide RNA: **Target gene**, **Sequence**, **Stock conc.**, **Source**, **Catalog #**,
+    **Lot**.
+  - Master mix: **Chemistry**, **Vol./reaction**, **Source**, **Catalog #**, **Lot**.
+  - Ladder: **Size range**, **Amount loaded**, **Source**, **Catalog #**, **Lot**.
+- **Supplies.** No chemical fields (Stock conc., Molecular weight, Hazard, "made here"); each type
+  ends with **Source**, **Catalog #**, **Lot**, Storage, Notes.
+  - Plate: **Format**, **Surface**, **Color**, **Bottom**, Sterile.
+  - Tube: **Volume**, **Material**, Low-binding, Sterile.
+  - Flask or dish: **Size**, **Surface**, Vented.
+  - Tips: **Volume**, **Filtered**, Low-retention.
+  - Filter: **Pore size**, **Membrane**, Format.
+  - Column or cartridge: **Chemistry**, Capacity.
+  - Slide or coverslip: **Size**, **Coating**, Thickness.
+  - Gel: **Percentage**, **Wells**, Chemistry.
+  - Membrane: **Membrane type**, **Pore size**.
+- **Equipment and Software & data** stay as they are (Evan).
+- **Donors line up with the rest of the app (Evan, 2026-11-29, to design on its own).** The
+  inventory's donors carry a **Source ID** and an **Internal ID**, usually different; the
+  workbench has one Donor ID (the field, the donor list under a cell material, lab memory keyed by
+  it, plate tooltips). The workbench takes both IDs, and how a vendor's Catalog # and Lot relate
+  to them is settled (Evan): it depends on the vendor (the lot, the catalog # or neither may be the donor ID), so the workbench identifies a donor by its Source ID and Internal ID only, and Catalog # and Lot are recorded beside them but never relied on. This touches donors across the workbench, so it is designed and
+  built as its own step, not folded into the field order.
+
 ### Phase B: the big lists on the server
 
 - The trimmed lists are loaded into reference tables by an import script that can be rerun when a
@@ -148,7 +272,6 @@ Evan builds real protocols start to finish; every snag is logged and fixed befor
   inventory first, but the guesser does not read it today.
 - **Suggestions while typing** (B): offer "HEK293T" while "HEK2" is typed, or only guess once a name
   is complete.
-- **More chemical facts** (C): CAS number and formula are in ChEBI and small to add.
 - **Where the list files live** (B): committed to the repo trimmed (about 5 MB, refreshed rarely), or
   downloaded fresh at deploy (no files in the repo, but the deploy depends on the sources being up).
 - **Antibody clones** (C): a hand-built list of common clones, or leave clones as typed.
