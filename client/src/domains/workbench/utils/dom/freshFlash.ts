@@ -8,6 +8,15 @@ const FRESH_FLASH: Keyframe[] = [
   { backgroundColor: 'transparent', boxShadow: 'none' },
 ];
 
+const PINNED_FRESH_FLASH: Keyframe[] = [
+  { backgroundColor: 'hsl(var(--primary) / 0.3)' },
+  { backgroundColor: 'hsl(var(--card))' },
+];
+
+const PINNED_CELLS = '.row-pinned-start, .row-pinned-end';
+
 export function flashFresh(element: Element | null | undefined): void {
-  element?.animate(FRESH_FLASH, { duration: FRESH_FLASH_MS, easing: 'ease-out' });
+  const timing = { duration: FRESH_FLASH_MS, easing: 'ease-out' };
+  element?.animate(FRESH_FLASH, timing);
+  element?.querySelectorAll(PINNED_CELLS).forEach(cell => cell.animate(PINNED_FRESH_FLASH, timing));
 }

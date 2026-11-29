@@ -22,6 +22,7 @@ import {
   reviewRow,
   type MaterialReviewRow,
 } from '../../../../utils/materials/materialReview';
+import { knownNameSuggestions } from '../../../../utils/materials/materialSuggestions';
 
 import type { MaterialTypeSelection } from './materialSelectOptions';
 import type { MaterialItem } from '@odysseus/shared-schemas';
@@ -63,6 +64,14 @@ export function useMaterialAdding(
     return { guess, item, alreadyListed: findAlreadyListed(items, item, keptBoth) };
   }, [text, chosenKind, known, memory, items, keptBoth]);
 
+  const nameSuggestions = useMemo(
+    () =>
+      paste !== undefined || hasMultipleLines(text)
+        ? []
+        : knownNameSuggestions(text, [...(known.yourNames?.values() ?? [])]),
+    [text, paste, known]
+  );
+
   const finishAdding = (freshIds: readonly string[]) => {
     setText('');
     setPendingAlreadyListed(undefined);
@@ -88,6 +97,11 @@ export function useMaterialAdding(
     setText(value);
     setPendingAlreadyListed(undefined);
     if (!value.trim()) setChosenKind(undefined);
+  };
+
+  const pickName = (name: string) => {
+    changeText(name);
+    inputRef.current?.focus();
   };
 
   const chooseKind = (kind: MaterialTypeSelection) => {
@@ -166,10 +180,12 @@ export function useMaterialAdding(
   return {
     text,
     preview,
+    nameSuggestions,
     pendingAlreadyListed,
     paste,
     inputRef,
     changeText,
+    pickName,
     chooseKind,
     clear,
     submit,

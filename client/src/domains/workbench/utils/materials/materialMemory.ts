@@ -36,6 +36,7 @@ export interface LabMemory {
   donors: Record<string, KnownDonor>;
   donorFields: FieldDefinition[];
   startingDonorFields: Record<string, string[]>;
+  names: Record<string, string>;
 }
 
 export const EMPTY_LAB_MEMORY: LabMemory = {
@@ -47,6 +48,7 @@ export const EMPTY_LAB_MEMORY: LabMemory = {
   donors: {},
   donorFields: [],
   startingDonorFields: {},
+  names: {},
 };
 
 const kindKey = (group: string, type: string) => `${group}|${type}`;
@@ -70,6 +72,13 @@ export function toggleStartingField(
 ): LabMemory {
   const next = current.includes(key) ? current.filter(each => each !== key) : [...current, key];
   return { ...memory, [pins]: { ...memory[pins], [group]: next } };
+}
+
+export function rememberName(memory: LabMemory, from: string, to: string): LabMemory {
+  const key = normalizeMaterialKey(from);
+  const name = to.trim();
+  if (!key || !name || name === from.trim()) return memory;
+  return { ...memory, names: { ...memory.names, [key]: name } };
 }
 
 export function rememberKind(
@@ -201,6 +210,7 @@ export function materialKnowledge(
   return {
     knownTypes: knownTypes(memory, protocol),
     fluors: [...protocol.fluors, ...rememberedFluors],
+    yourNames: new Map(Object.entries(memory.names)),
   };
 }
 

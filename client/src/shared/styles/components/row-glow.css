@@ -61,6 +61,55 @@
     inset 3px 0 0 0 hsl(var(--row-tone)), inset 14px 0 30px -12px hsl(var(--row-tone) / 0.35);
 }
 
+td.row-pinned-start,
+td.row-pinned-end {
+  --row-pinned-base: var(--row-pinned-surface, hsl(var(--card)));
+  position: sticky;
+  z-index: 1;
+  background: var(--row-pinned-base);
+}
+
+.row-pinned-start {
+  left: 0;
+}
+
+.row-pinned-end {
+  right: 0;
+}
+
+[data-zebra] > .row-pinned-start,
+[data-zebra] > .row-pinned-end {
+  --row-pinned-base:
+    linear-gradient(
+      hsl(var(--foreground) / var(--alpha-zebra)),
+      hsl(var(--foreground) / var(--alpha-zebra))
+    ),
+    var(--row-pinned-surface, hsl(var(--card)));
+}
+
+.row-glow:hover > .row-pinned-start,
+.row-glow:hover > .row-pinned-end {
+  background:
+    linear-gradient(hsl(var(--row-tone) / 0.06), hsl(var(--row-tone) / 0.06)),
+    var(--row-pinned-base);
+}
+
+.row-glow:hover > .row-pinned-start {
+  box-shadow: inset 3px 0 0 0 hsl(var(--row-tone) / var(--alpha-hover-stripe));
+}
+
+[data-theme='dark'] .row-glow:hover > .row-pinned-start {
+  background:
+    var(--scanline-layer),
+    linear-gradient(hsl(var(--row-tone) / 0.12), hsl(var(--row-tone) / 0.12)),
+    var(--row-pinned-base);
+  box-shadow: var(--row-hover-shadow);
+}
+
+[data-theme='dark'] .row-glow:hover > .row-pinned-end {
+  background: var(--scanline-layer), var(--row-pinned-base);
+}
+
 .row-tools,
 .select-quiet__chrome {
   display: grid;

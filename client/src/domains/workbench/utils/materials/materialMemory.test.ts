@@ -1,5 +1,6 @@
 import { blankProtocol } from '../protocolFile/blankProtocol';
 
+import { guessMaterial } from './materialGuesser';
 import { materialFromGuess } from './materialItems';
 import { fillFromLotMemory, rememberLotValue } from './materialLots';
 import {
@@ -7,6 +8,7 @@ import {
   learnFromMaterials,
   learnedFields,
   rememberKind,
+  rememberName,
   materialKnowledge,
   toggleStartingField,
 } from './materialMemory';
@@ -73,6 +75,26 @@ describe('rememberedKinds', () => {
 
   it('ignores blank names when remembering a type', () => {
     expect(rememberKind(EMPTY_LAB_MEMORY, ' ', 'chem', 'Chemical')).toBe(EMPTY_LAB_MEMORY);
+  });
+});
+
+describe('rememberName', () => {
+  it('gives a name you edited back the next time the same thing is typed', () => {
+    const memory = rememberName(EMPTY_LAB_MEMORY, 'CD4 BV421', 'CD4 BV421 Tregs');
+    const knowledge = materialKnowledge(memory, {
+      materials: blankProtocol().materials,
+      fluors: [],
+    });
+    expect(guessMaterial('CD4 BV421 RPA-T4', knowledge).name).toBe('CD4 BV421 Tregs');
+    expect(guessMaterial('CD8 FITC', knowledge).name).toBe('CD8 FITC');
+  });
+
+  it('keeps a change of capitals and ignores an unchanged or emptied name', () => {
+    expect(rememberName(EMPTY_LAB_MEMORY, 'zombie nir', 'Zombie NIR').names).toEqual({
+      zombienir: 'Zombie NIR',
+    });
+    expect(rememberName(EMPTY_LAB_MEMORY, 'DMSO', 'DMSO')).toBe(EMPTY_LAB_MEMORY);
+    expect(rememberName(EMPTY_LAB_MEMORY, 'DMSO', '  ')).toBe(EMPTY_LAB_MEMORY);
   });
 });
 

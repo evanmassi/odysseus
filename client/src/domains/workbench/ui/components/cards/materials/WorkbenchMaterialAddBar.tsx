@@ -1,6 +1,7 @@
 import { WorkbenchAddBar } from '../../board/WorkbenchAddBar';
 
 import { WorkbenchMaterialGuessPreview } from './WorkbenchMaterialGuessPreview';
+import { WorkbenchMaterialNameSuggestions } from './WorkbenchMaterialNameSuggestions';
 import { WorkbenchMaterialPastePanel } from './WorkbenchMaterialPastePanel';
 
 import type { MaterialAdding } from './useMaterialAdding';
@@ -39,6 +40,7 @@ export function WorkbenchMaterialAddBar({
           if (adding.pasteText(event.clipboardData.getData('text'))) event.preventDefault();
         }}
       />
+      <WorkbenchMaterialNameSuggestions names={adding.nameSuggestions} onPick={adding.pickName} />
       <WorkbenchMaterialGuessPreview
         typed={adding.text}
         preview={adding.preview}

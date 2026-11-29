@@ -172,7 +172,7 @@ describe('panelDetectorLabels', () => {
 describe('newMarkerMaterial', () => {
   it('reads a typed marker the way Materials does', () => {
     const item = newMarkerMaterial('IFN-gamma APC 4S.B3', NOTHING_KNOWN, EMPTY_LAB_MEMORY);
-    expect(item).toMatchObject({ group: 'ab', type: 'Antibody', name: 'IFN-γ APC 4S.B3' });
+    expect(item).toMatchObject({ group: 'ab', type: 'Antibody', name: 'IFN-γ APC' });
     expect(item.values).toMatchObject({ conjugate: 'APC', clone: '4S.B3' });
     expect(newMarkerMaterial('Zombie NIR', NOTHING_KNOWN, EMPTY_LAB_MEMORY).type).toBe('Dye');
   });

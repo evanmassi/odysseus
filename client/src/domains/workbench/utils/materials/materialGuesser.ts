@@ -49,6 +49,7 @@ export interface RememberedMaterialType {
 export interface MaterialKnowledge {
   knownTypes: ReadonlyMap<string, RememberedMaterialType>;
   fluors: readonly ProtocolFluor[];
+  yourNames?: ReadonlyMap<string, string>;
 }
 
 interface MaterialGuessContext {
@@ -75,6 +76,7 @@ interface TokenMatch<T> {
 }
 
 interface LexiconHit {
+  name: string;
   group: MaterialLexiconGroup;
   type: string;
   values: Readonly<Record<string, string>>;
@@ -89,6 +91,7 @@ interface KnownFluor {
 
 interface TargetHit {
   isCytokine: boolean;
+  name?: string;
 }
 
 type Fields = Record<string, string | undefined>;
@@ -138,7 +141,7 @@ function indexLexicon(): ReadonlyMap<string, LexiconHit> {
   for (const { group, type, values, names, isGeneric = false } of MATERIAL_LEXICON) {
     for (const name of splitList(names)) {
       const key = normalizeMaterialKey(name);
-      if (key && !index.has(key)) index.set(key, { group, type, values, isGeneric });
+      if (key && !index.has(key)) index.set(key, { name, group, type, values, isGeneric });
     }
   }
   return index;
@@ -162,12 +165,17 @@ function indexFluors(fluors: readonly Fluor[]): ReadonlyMap<string, KnownFluor> 
 
 function indexTargets(): ReadonlyMap<string, TargetHit> {
   const index = new Map<string, TargetHit>();
-  for (const name of splitList(TARGET_LEXICON)) {
-    index.set(normalizeMaterialKey(name), { isCytokine: false });
-  }
-  for (const name of splitList(CYTOKINE_LEXICON)) {
-    index.set(normalizeMaterialKey(name), { isCytokine: true });
-  }
+  const addAll = (lexicon: string, isCytokine: boolean) => {
+    const listed = new Set<string>();
+    for (const name of splitList(lexicon)) {
+      const key = normalizeMaterialKey(name);
+      if (listed.has(key)) continue;
+      listed.add(key);
+      index.set(key, { isCytokine, name });
+    }
+  };
+  addAll(TARGET_LEXICON, false);
+  addAll(CYTOKINE_LEXICON, true);
   return index;
 }
 
@@ -190,6 +198,10 @@ const conjugateByKey: ReadonlyMap<string, string> = new Map(
 );
 const targetByKey = indexTargets();
 const vendorByKey = indexVendors();
+
+export const LISTED_MATERIAL_NAMES: readonly string[] = [...lexiconByKey.values()].map(
+  hit => hit.name
+);
 
 export const VENDOR_NAMES: readonly string[] = splitList(VENDOR_LEXICON).map(
   chain => splitAliases(chain)[0]
@@ -481,7 +493,9 @@ const fluorFinder =
   };
 
 const findTarget = (key: string): TargetHit | undefined =>
-  isTargetKey(key) ? { isCytokine: isCytokineKey(key) } : undefined;
+  isTargetKey(key)
+    ? { isCytokine: isCytokineKey(key), name: targetByKey.get(key)?.name }
+    : undefined;
 
 const longestThenLatest = <T>(first: TokenMatch<T>, second: TokenMatch<T>): number =>
   second.length - first.length || second.start - first.start;
@@ -715,6 +729,27 @@ function antibodyWhy({ fluorHits, target, hasAnti }: WordAnalysis): string {
   return `${target.text.replace(ANTI_TOKEN_PREFIX, '')} is a ${kind}${hasAnti ? ', with "anti-"' : ''}`;
 }
 
+const REACTIVITY_PREFIXES: Readonly<Record<string, string>> = { Human: 'h', Mouse: 'm', Rat: 'r' };
+const SPECIES_BEFORE_MARKER = /^[hm](?=CD\d)/i;
+const UPPERCASE_LETTER = /[A-Z]/;
+
+function targetNameOf({ text, hit }: TokenMatch<TargetHit>): string {
+  if (hit.name) return hit.name;
+  const bare = text.replace(ANTI_TOKEN_PREFIX, '').replace(SPECIES_BEFORE_MARKER, '');
+  return UPPERCASE_LETTER.test(bare) ? bare : bare.toUpperCase();
+}
+
+const antibodyNameOf = (
+  target: string | undefined,
+  reactivity: string | undefined,
+  conjugateName: string | undefined
+): string | undefined =>
+  target
+    ? [`${(reactivity && REACTIVITY_PREFIXES[reactivity]) ?? ''}${target}`, conjugateName]
+        .filter(Boolean)
+        .join(' ')
+    : undefined;
+
 function antibodyOutcome(words: WordAnalysis): GuessOutcome | undefined {
   const { nameText, target, fluor, amount } = words;
   const secondary = matchSecondary(nameText, target !== undefined);
@@ -726,16 +761,19 @@ function antibodyOutcome(words: WordAnalysis): GuessOutcome | undefined {
   };
   if (secondary) return secondaryOutcome(words, secondary, label);
   if (ISOTYPE_WORD.test(nameText)) return isotypeOutcome(words, label);
+  const targetName = target && targetNameOf(target);
+  const reactivity = reactivityOf(nameText);
   return {
     group: 'ab',
     type: 'Antibody',
     why: antibodyWhy(words),
+    name: antibodyNameOf(targetName, reactivity, label.conjugateName),
     amount,
     fields: {
-      target: target?.text,
+      target: targetName,
       clone: cloneOf(words),
       'host-species': label.hostSpecies,
-      reactivity: reactivityOf(nameText),
+      reactivity,
       conjugate: label.conjugateName,
       laser: fluor?.laser,
     },
@@ -1001,6 +1039,11 @@ const assembleGuess = (
   source: outcome.source ?? 'list',
 });
 
+const listedSpellingOf = ({ nameText, lexiconHit }: WordAnalysis): string =>
+  lexiconHit && normalizeMaterialKey(lexiconHit.text) === normalizeMaterialKey(nameText)
+    ? lexiconHit.hit.name
+    : nameText;
+
 function guessFromText(
   raw: string,
   context: MaterialGuessContext,
@@ -1012,7 +1055,7 @@ function guessFromText(
   const words = analyzeWords(text, indexFluors(fluors.map(yourFluor)));
   return assembleGuess(
     guessFromWords(raw, words, values, context.groupHint),
-    words.nameText,
+    listedSpellingOf(words),
     values
   );
 }
@@ -1030,10 +1073,12 @@ function withTherapeuticAntibody(guess: MaterialGuess): MaterialGuess {
 
 export function guessMaterial(
   raw: string,
-  { knownTypes: kinds, fluors: fluors }: MaterialKnowledge,
+  { knownTypes: kinds, fluors: fluors, yourNames }: MaterialKnowledge,
   context: MaterialGuessContext = {}
 ): MaterialGuess {
-  const guess = withTherapeuticAntibody(guessFromText(raw, context, fluors));
+  const tidy = withTherapeuticAntibody(guessFromText(raw, context, fluors));
+  const yourName = yourNames?.get(normalizeMaterialKey(tidy.name));
+  const guess = yourName ? { ...tidy, name: yourName } : tidy;
   const memory =
     kinds.get(normalizeMaterialKey(guess.name)) ?? kinds.get(normalizeMaterialKey(raw));
   if (!memory || (memory.group === guess.group && memory.type === guess.type)) return guess;

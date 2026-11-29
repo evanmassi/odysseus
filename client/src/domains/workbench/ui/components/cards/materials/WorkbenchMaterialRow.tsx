@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, type ReactNode } from 'react';
 
-import { Plus } from 'lucide-react';
+import { Archive, Trash2, UserPlus } from 'lucide-react';
 
 import { Button, Select, Tooltip, type SelectOption } from '@shared/ui';
 
@@ -20,22 +20,25 @@ import {
   materialText,
 } from '../../../../utils/materials/materialItems';
 import { displayNameOf } from '../../../../utils/materials/materialLookup';
-import { ADD_ICON } from '../../board/addIconClass';
 import { WorkbenchTreeRail } from '../../board/WorkbenchTreeRail';
 import { FLUOR_SQUARE } from '../flowCytometry/flowCytometryTableStyles';
 import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
 
 import {
-  MATERIAL_ACTIONS_CELL,
+  MATERIAL_PINNED_ACTIONS,
+  MATERIAL_PINNED_NAME,
+  isZebraRow,
   MATERIAL_CELL,
   MATERIAL_MUTED,
   MATERIAL_NAME,
   MATERIAL_WARNING_TEXT,
   ROW_ACTION,
+  ROW_ICON,
   materialRowClass,
 } from './materialTableStyles';
 import { isSameCell, type MaterialCell, type MaterialCellEditing } from './useMaterialCellEditing';
 import { WorkbenchMaterialCellField } from './WorkbenchMaterialCellField';
+import { WorkbenchMaterialNameEditor } from './WorkbenchMaterialNameEditor';
 import { WorkbenchMaterialRecipeEditor } from './WorkbenchMaterialRecipeEditor';
 import { WorkbenchMaterialTypeSelector } from './WorkbenchMaterialTypeSelector';
 
@@ -228,11 +231,15 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
   }, [freshStamp]);
 
   return (
-    <tr ref={rowRef} className={materialRowClass(index)}>
+    <tr
+      ref={rowRef}
+      className={materialRowClass(index)}
+      data-zebra={isZebraRow(index) || undefined}
+    >
       <EditableCell
         cell={{ itemId: item.id, key: 'name' }}
         editing={editing}
-        className={MATERIAL_NAME}
+        className={`${MATERIAL_PINNED_NAME} ${MATERIAL_NAME}`}
         lead={
           item.donors?.rows.length ? (
             <WorkbenchTreeRail place="start" color={swatch?.color} />
@@ -245,14 +252,11 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
           </span>
         }
         editor={() => (
-          <input
-            value={item.name}
-            aria-invalid={isNameTaken}
-            placeholder="Name"
-            aria-label="Material name"
-            spellCheck={false}
-            className="inline-edit-field font-semibold"
-            onChange={event => actions.rename(item.id, event.target.value)}
+          <WorkbenchMaterialNameEditor
+            itemId={item.id}
+            name={item.name}
+            isNameTaken={isNameTaken}
+            onRename={name => actions.rename(item.id, name)}
           />
         )}
         onFillDown={fillDown('name')}
@@ -397,17 +401,18 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
         {summary ||
           (!diluentUse && <span className={`italic ${MATERIAL_WARNING_TEXT}`}>Not used</span>)}
       </td>
-      <td className={MATERIAL_ACTIONS_CELL}>
+      <td className={MATERIAL_PINNED_ACTIONS}>
         {item.group === BIO_GROUP && !item.donors && (
-          <Tooltip content="List the donors this material came from, one row each">
+          <Tooltip content={`Add ${DONORS_LABEL}`}>
             <Button
               variant="ghost"
               size="xs"
+              iconOnly
               className={ROW_ACTION}
-              leftIcon={<Plus aria-hidden className={ADD_ICON} />}
+              aria-label={`Add ${DONORS_LABEL} to ${item.name}`}
               onClick={() => actions.startDonors(item.id)}
             >
-              Add {DONORS_LABEL.toLowerCase()}
+              <UserPlus className={ROW_ICON} />
             </Button>
           </Tooltip>
         )}
@@ -426,22 +431,30 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
             </span>
           </Tooltip>
         )}
-        <Button
-          variant="ghost"
-          size="xs"
-          className={ROW_ACTION}
-          onClick={() => actions.setAside(item)}
-        >
-          Set aside
-        </Button>
-        <Button
-          variant="ghost-danger"
-          size="xs"
-          className={ROW_ACTION}
-          onClick={() => actions.remove(item)}
-        >
-          Remove
-        </Button>
+        <Tooltip content="Set aside">
+          <Button
+            variant="ghost"
+            size="xs"
+            iconOnly
+            className={ROW_ACTION}
+            aria-label={`Set aside ${item.name}`}
+            onClick={() => actions.setAside(item)}
+          >
+            <Archive className={ROW_ICON} />
+          </Button>
+        </Tooltip>
+        <Tooltip content="Remove">
+          <Button
+            variant="ghost-danger"
+            size="xs"
+            iconOnly
+            className={ROW_ACTION}
+            aria-label={`Remove ${item.name}`}
+            onClick={() => actions.remove(item)}
+          >
+            <Trash2 className={ROW_ICON} />
+          </Button>
+        </Tooltip>
       </td>
     </tr>
   );

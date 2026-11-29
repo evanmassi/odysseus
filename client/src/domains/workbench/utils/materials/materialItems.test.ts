@@ -314,6 +314,20 @@ describe('materialText and materialColumns', () => {
     ]);
   });
 
+  it('follows the order of the type most of the table holds', () => {
+    const drug = make({ group: 'chem', type: 'Drug or inhibitor', name: 'dasatinib' });
+    const solvent = make({ group: 'chem', type: 'Solvent', name: 'DMSO' });
+    const keys = materialColumns([drug, solvent, { ...drug, id: 'drug-2' }]).map(c => c.key);
+    expect(keys.slice(0, 6)).toEqual([
+      'short-name',
+      'target',
+      'stock-concentration',
+      'vehicle',
+      'final-concentration',
+      'molecular-weight',
+    ]);
+  });
+
   it('ranks an antibody table by the antibody’s order, other types slotted in', () => {
     const antibody = make({ group: 'ab', type: 'Antibody', name: 'CD4' });
     const dye = make({ group: 'ab', type: 'Dye', name: 'Zombie NIR' });

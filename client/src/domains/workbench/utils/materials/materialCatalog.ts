@@ -157,7 +157,6 @@ interface MaterialGroup {
   label: string;
   types: Readonly<Record<string, MaterialType>>;
   other: MaterialType;
-  columnOrder: readonly string[];
 }
 
 const uniqueByKey = (definitions: readonly FieldDefinition[]): FieldDefinition[] =>
@@ -208,7 +207,7 @@ function materialGroupOf(
   types: Readonly<Record<string, MaterialType>> = {}
 ): MaterialGroup {
   const other = materialType(tail, otherOwn);
-  return { key, label, types, other, columnOrder: columnOrderOf([...Object.values(types), other]) };
+  return { key, label, types, other };
 }
 
 const physical =
@@ -770,8 +769,23 @@ const FIELD_BY_KEY: ReadonlyMap<string, FieldDefinition> = new Map(
   ).reverse()
 );
 
+const listedOrder = (listed: readonly string[], type: string): number => {
+  const at = listed.indexOf(type);
+  return at === -1 ? listed.length : at;
+};
+
 export function columnRank(items: readonly MaterialItem[]): (key: string) => number {
-  const order = items.length ? materialGroup(items[0].group).columnOrder : [];
+  const group = items.length ? materialGroup(items[0].group) : undefined;
+  const listed = group ? Object.keys(group.types) : [];
+  const counts = new Map<string, number>();
+  for (const item of items) counts.set(item.type, (counts.get(item.type) ?? 0) + 1);
+  const typesHere = [...counts.keys()].sort(
+    (x, y) =>
+      (counts.get(y) ?? 0) - (counts.get(x) ?? 0) || listedOrder(listed, x) - listedOrder(listed, y)
+  );
+  const order = group
+    ? columnOrderOf([...typesHere.map(type => materialTypeOf(group.key, type)), group.other])
+    : [];
   return key => {
     const at = order.indexOf(key);
     return at === -1 ? order.length : at;

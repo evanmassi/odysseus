@@ -2,7 +2,7 @@ import { blankProtocol } from '../protocolFile/blankProtocol';
 
 import { materialFromGuess } from './materialItems';
 import { EMPTY_LAB_MEMORY } from './materialMemory';
-import { fieldSuggestions } from './materialSuggestions';
+import { fieldSuggestions, knownNameSuggestions } from './materialSuggestions';
 
 const material = (name: string, vendor: string) => {
   const item = materialFromGuess(
@@ -21,5 +21,22 @@ describe('fieldSuggestions', () => {
     expect(suggestions[0]).toBe('Acme Bio');
     expect(suggestions.length).toBeLessThanOrEqual(8);
     expect(fieldSuggestions(protocol, 'vendor', 'acme bio', 'other')).not.toContain('Acme Bio');
+  });
+});
+
+describe('knownNameSuggestions', () => {
+  it('offers listed names that start with what is typed, then ones that contain it', () => {
+    const names = knownNameSuggestions('hek2', []);
+    expect(names[0]).toBe('HEK293');
+    expect(names).toContain('HEK293T');
+  });
+
+  it('puts your own names first and waits for two characters', () => {
+    expect(knownNameSuggestions('cd4', ['CD4 BV421 Tregs'])[0]).toBe('CD4 BV421 Tregs');
+    expect(knownNameSuggestions('h', [])).toEqual([]);
+  });
+
+  it('leaves out the name already typed, whatever its capitals', () => {
+    expect(knownNameSuggestions('hela', [])).not.toContain('HeLa');
   });
 });

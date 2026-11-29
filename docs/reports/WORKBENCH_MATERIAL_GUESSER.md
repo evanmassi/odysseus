@@ -279,6 +279,50 @@ Antibiotic or selection agent and Stimulant (before their Final conc.), Peptide,
 or perm, Oligo, siRNA or guide RNA and Plasmid; it stays offered, one click away, on every other
 non-supply type. A blank Stock conc. reads as missing in the flow math. Not yet: the Spots per well choices wait on the MSD lookup.
 
+**Found by Evan in the app (2026-11-29), next in phase A:**
+
+- **The name is tidied.** Today the name is what was typed, less any catalog #, lot or vendor.
+  An antibody becomes target and conjugate ("CD4 BV421"; the clone, catalog # and lot go only to
+  their fields), a name found on a list takes its official spelling ("zombie NIR" → "Zombie NIR"),
+  and anything unknown is kept as typed. Reactivity gets a short form in the name rather than a
+  spelled-out one (Evan; the form, such as hCD4, is decided when built). A name the scientist edits
+  is never tidied again, and lab memory **remembers the edit** so the same text comes back their way
+  (Evan: "yes it should remember").
+- **Suggestions while typing** (the open question for phase B, answered): the add box offers what
+  the guesser already knows, picking one fills its official name and facts; the big lists join it
+  in phase B.
+- **Table width:** Add field and each row's actions (Add donors, Move to…, Set aside, Remove) sit in
+  the last column after Used in, so a wide table hides them; the proposal pins Name on the left and
+  that column on the right, as Values pins its name column. Approved from the mock
+  (`materials-table-actions.html`, Today / Pinned): Evan, "the pinned layout makes sense".
+
+**Step 2 as built (2026-11-29, no file change, waiting on Evan in the app):**
+
+- **Pinned columns.** Name is pinned left and the action column (Add field, Add donors, Move to…,
+  Set aside, Remove) right, in the main Materials tables (`row-pinned-start`, `row-pinned-end` in
+  `row-glow.css`). A pinned cell is solid so the scrolling fields pass under it, and repeats the
+  row's zebra tint, hover glow and left stripe on top, and the new-row flash (`flashFresh`), so a
+  highlighted row reads as one band.
+- **Found by Evan in the app and fixed the same day:** pinned cells were a different shade (the
+  card's inner surface is a see-through black over the card color, which the first fill missed
+  and then doubled); they now paint the same two layers, solid (`--row-pinned-surface` on the
+  Materials table). The header's dividing line runs under the pinned headers too (drawn above the
+  header cells). A table's column order follows the type most of its rows are, ties going to the
+  group's listing order (`columnRank`), so a table of drugs reads Target, Stock conc., Vehicle,
+  Final conc. instead of the Chemical order. Row actions are icon buttons with their label as the
+  tooltip (Evan): Add Donors, Set aside, Remove; Move to… stays a small dropdown.
+- **Tidy names.** An antibody is named for its target and conjugate, reactivity as a prefix
+  (Evan, option A: h for human, m for mouse, r for rat; no short form is used for other species,
+  which stay in Reactivity only), so "anti-human CD3 FITC UCHT1" is "hCD3 FITC"; a target takes its
+  listed spelling or capitals ("cd8" → "CD8"). A name typed as a whole listed name takes the list's
+  spelling ("zombie nir" → "Zombie NIR", "hela" → "HeLa"); anything else is kept as typed.
+- **Your names remembered.** Finishing an edit of a material's name remembers it in lab memory
+  (`names`, `rememberName`), and the guesser gives it back when the same thing is typed again,
+  in the preview and on adding.
+- **Known names while typing.** Under the add box, up to six listed names (yours first) that start
+  with, then contain, what is typed; clicking one puts it in the box (`knownNameSuggestions`,
+  `WorkbenchMaterialNameSuggestions`, patterned after the Calculations "Often added" row).
+
 ### Phase B: the big lists on the server
 
 - The trimmed lists are loaded into reference tables by an import script that can be rerun when a
@@ -313,8 +357,6 @@ Evan builds real protocols start to finish; every snag is logged and fixed befor
 - **The lab's own inventory as a source** (A or B): the Reagents, Supplies and Donors already in
   Odysseus could fill catalog #, lot and vendor for a material the lab holds. W90 lists the lab's
   inventory first, but the guesser does not read it today.
-- **Suggestions while typing** (B): offer "HEK293T" while "HEK2" is typed, or only guess once a name
-  is complete.
 - **Where the list files live** (B): committed to the repo trimmed (about 5 MB, refreshed rarely), or
   downloaded fresh at deploy (no files in the repo, but the deploy depends on the sources being up).
 - **Antibody clones** (C): a hand-built list of common clones, or leave clones as typed.

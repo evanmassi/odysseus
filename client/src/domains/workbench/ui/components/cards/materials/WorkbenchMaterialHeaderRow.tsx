@@ -8,6 +8,8 @@ import { capsKeepingGreek } from '../../board/capsKeepingGreek';
 import {
   MATERIAL_HEAD_CELL,
   MATERIAL_HEAD_CELL_RIGHT,
+  MATERIAL_HEAD_PINNED_END,
+  MATERIAL_HEAD_PINNED_START,
   MATERIAL_HEAD_ROW,
 } from './materialTableStyles';
 import { WorkbenchMaterialHideColumnButton } from './WorkbenchMaterialHideColumnButton';
@@ -48,7 +50,7 @@ export const WorkbenchMaterialHeaderRow = memo(function WorkbenchMaterialHeaderR
   return (
     <thead>
       <tr className={MATERIAL_HEAD_ROW}>
-        <th className={MATERIAL_HEAD_CELL}>Name</th>
+        <th className={`${MATERIAL_HEAD_PINNED_START} ${MATERIAL_HEAD_CELL}`}>Name</th>
         <th className={MATERIAL_HEAD_CELL}>Type</th>
         {columns.map((column, index) => {
           const isNumber = column.kind === 'number';
@@ -71,7 +73,7 @@ export const WorkbenchMaterialHeaderRow = memo(function WorkbenchMaterialHeaderR
           );
         })}
         <th className={MATERIAL_HEAD_CELL}>Used in</th>
-        <th className={`${MATERIAL_HEAD_CELL_RIGHT} w-px`}>
+        <th className={`${MATERIAL_HEAD_PINNED_END} ${MATERIAL_HEAD_CELL_RIGHT} w-px`}>
           <button
             ref={fieldButtonRef}
             type="button"

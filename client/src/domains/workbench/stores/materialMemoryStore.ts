@@ -7,6 +7,7 @@ import {
   learnFromMaterials,
   rememberFluors,
   rememberKind,
+  rememberName,
   startingDonorFieldsOf,
   toggleStartingField,
   type LabMemory,
@@ -22,6 +23,7 @@ const RANKED_FIELDS_VERSION = 2;
 interface MaterialMemoryState {
   memory: LabMemory;
   rememberKind: (name: string, group: string, type: string) => void;
+  rememberName: (from: string, to: string) => void;
   learnFromMaterials: (items: readonly MaterialItem[]) => void;
   rememberFluors: (fluors: readonly ProtocolFluor[]) => void;
   toggleStartingField: (pins: PinnedFields, group: string, key: string) => void;
@@ -33,6 +35,11 @@ export const useMaterialMemoryStore = create<MaterialMemoryState>()(
       memory: EMPTY_LAB_MEMORY,
       rememberKind: (name, group, type) =>
         set(state => ({ memory: rememberKind(state.memory, name, group, type) })),
+      rememberName: (from, to) =>
+        set(state => {
+          const memory = rememberName(state.memory, from, to);
+          return memory === state.memory ? state : { memory };
+        }),
       learnFromMaterials: items =>
         set(state => {
           const memory = learnFromMaterials(state.memory, items);

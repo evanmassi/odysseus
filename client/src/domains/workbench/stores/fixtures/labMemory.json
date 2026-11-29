@@ -64,5 +64,6 @@
   ],
   "startingDonorFields": {
     "bio": ["donor-id", "viability", "live-cell-conc"]
-  }
+  },
+  "names": {}
 }

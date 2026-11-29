@@ -29,12 +29,26 @@ describe('normalizeMaterialKey', () => {
   });
 });
 
+describe('a tidy name', () => {
+  it('names an antibody for its target and conjugate, reactivity as a prefix', () => {
+    expect(guess('CD4 BV421 RPA-T4').name).toBe('CD4 BV421');
+    expect(guess('anti-human CD3 FITC UCHT1').name).toBe('hCD3 FITC');
+    expect(guess('cd8 pe').name).toBe('CD8 PE');
+  });
+
+  it('takes the listed spelling of a known name and keeps anything else as typed', () => {
+    expect(guess('zombie nir').name).toBe('Zombie NIR');
+    expect(guess('hela').name).toBe('HeLa');
+    expect(guess('my odd reagent').name).toBe('my odd reagent');
+  });
+});
+
 describe('guessMaterial antibodies and labels', () => {
   it('reads a marker, fluor and clone as an antibody', () => {
     expect(guess('CD4 BV421 clone RPA-T4')).toEqual({
       group: 'ab',
       type: 'Antibody',
-      name: 'CD4 BV421 clone RPA-T4',
+      name: 'CD4 BV421',
       values: { target: 'CD4', clone: 'RPA-T4', conjugate: 'BV421', laser: 'Violet 405' },
       why: 'BV421 is a fluor',
       source: 'list',
@@ -45,7 +59,7 @@ describe('guessMaterial antibodies and labels', () => {
     expect(guess('anti-mouse CD8a PE-Cy7 (53-6.7) BioLegend 100722')).toEqual({
       group: 'ab',
       type: 'Antibody',
-      name: 'anti-mouse CD8a PE-Cy7 (53-6.7)',
+      name: 'mCD8a PE-Cy7',
       values: {
         source: 'BioLegend',
         catalog: '100722',
