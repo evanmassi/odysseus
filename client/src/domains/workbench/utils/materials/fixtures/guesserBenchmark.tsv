@@ -260,3 +260,15 @@ flowjo	soft	Software		https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
 GraphPad Prism 10	soft	Software	source=GraphPad	https://pmc.ncbi.nlm.nih.gov/articles/PMC11148770/
 ImageJ\tNIH\tRRID: SCR_003070	soft	Software	source=NIH;rrid=SCR_003070	https://pmc.ncbi.nlm.nih.gov/articles/PMC13520619/
 Human reference genome GRCh38	soft	Dataset		https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+MSD Read Buffer T (4X) 50 mL	chem	Detection reagent	detection=Electrochemiluminescent;source=Meso Scale Discovery	https://www.fishersci.com/shop/products/msd-read-buffer-t-4x-50-ml/50914736
+MSD GOLD Read Buffer B 200 mL	chem	Detection reagent	detection=Electrochemiluminescent;source=Meso Scale Discovery	https://www.fishersci.com/shop/products/msd-gold-read-buffer-b-200-ml/NC1948619
+MSD Diluent 43 10 mL	media	Buffer	source=Meso Scale Discovery	https://www.fishersci.com/shop/products/msd-diluent-43-10ml/NC1132722
+Diluent 2 R51BB	media	Buffer	source=Meso Scale Discovery;catalog=R51BB	https://www.fishersci.com/shop/products/diluent-2-200ml/NC2046408
+MSD Blocker A 250 mL	media	Buffer	source=Meso Scale Discovery	https://lifesciencestrading.com/products/msd-blocker-a-kit-250-ml-includes-phosphate-buffer-5x-and-blocker-a
+MSD GOLD 96-well Streptavidin SECTOR Plate	supplies	Plate	format=96-well;source=Meso Scale Discovery	https://www.avantorsciences.com/be/en/product/EU3574886/msd-gold-96-well-streptavidin-sector-plate-pack-30-plates-1--30-items
+MULTI-SPOT 96-well 10-Spot Plate	supplies	Plate	format=96-well;spots-per-well=10;source=Meso Scale Discovery	https://www.slideshare.net/slideshow/poster-nbc15487lu/55421892
+SULFO-TAG Streptavidin	ab	Secondary reagent	conjugate=SULFO-TAG;source=Meso Scale Discovery	https://www.slideshare.net/slideshow/poster-nbc15487lu/55421892
+MESO SECTOR S 600 Meso Scale Discovery	equip	Instrument	manufacturer=Meso Scale Discovery	https://www.bostonind.com/msd-meso-sector-s-600-microplate-reader-imager-1201-3
+MESO QuickPlex SQ 120MM	equip	Instrument	manufacturer=Meso Scale Discovery	https://burskycenter.wustl.edu/?p=390
+Methodical Mind	soft	Software	source=Meso Scale Discovery	https://help.benchling.com/hc/en-us/articles/25403837151373
+MSD Discovery Workbench	soft	Software	source=Meso Scale Discovery	https://www.pubcompare.ai/product/2SThCZIBPBHhf-iF3lWs/

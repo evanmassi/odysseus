@@ -14,18 +14,16 @@ vehicle moved out of the name, capitalized listed names, and typo suggestions.
 
 **Next, in order:**
 
-1. **Finish phase A's hand lists:** the MSD set (Read Buffer T and MSD GOLD Read Buffer A/B,
-   Diluent 2 and 43, Blocker A, SULFO-TAG reagents, MULTI-SPOT and MULTI-ARRAY plates, MESO SECTOR
-   S 600 and QuickPlex readers, Discovery Workbench and Methodical Mind; the last few unconfirmed by
-   a source) and Spots per well as a 1 / 4 / 7 / 10 pick list (MSD's 96-well spot layouts; 384-well
-   plates come in 1 and 4).
-2. **Donors take Source ID and Internal ID** (its own step, under "Donors line up with the rest of
+1. **Evan checks the MSD set in the app** (built, below under "MSD set as built").
+2. **Kit parts nest under their kit** (required, Evan: "IT NEEDS TO happen or it will clutter the
+   table"; its own step, under "Kit parts nest under their kit" below).
+3. **Donors take Source ID and Internal ID** (its own step, under "Donors line up with the rest of
    the app" below).
-3. **Phase B, the big lists on the server,** which also brings shorthand to its full name through
+4. **Phase B, the big lists on the server,** which also brings shorthand to its full name through
    synonyms ("rapa" → Rapamycin; today it shows as "Rapa").
-4. **Phases C, D and E;** before D, settle with Evan which parts of lab memory are public enough for
+5. **Phases C, D and E;** before D, settle with Evan which parts of lab memory are public enough for
    the server.
-5. **The readiness sweep,** then the export.
+6. **The readiness sweep,** then the export.
 
 ## Why
 
@@ -408,6 +406,26 @@ lowercase gets a capital first letter as a list label (Evan: "Dasatinib"; names 
 capitals, HeLa or iPSCs, stay). A mistyped word five letters or longer gets the listed spelling as a
 clickable Known name ("dasatiniib" offers dasatinib, keeping the rest of what was typed); nothing is
 corrected silently (Evan chose the suggestion).
+
+**MSD set as built (2026-11-29, no file change, decided with Evan).** Every name was checked
+against a vendor or core-facility page first. Read Buffer T and MSD GOLD Read Buffer A and B are
+Detection reagents, and Detection gains an Electrochemiluminescent choice. Diluent 2, 3, 11, 33,
+42, 43 and 45 and Blocker A, B and D-R are Buffers. SULFO-TAG is a known conjugate: a SULFO-TAG
+detection antibody is an Antibody, SULFO-TAG streptavidin a Secondary reagent, and the SULFO-TAG
+NHS-Ester a Chemical. MULTI-SPOT and MULTI-ARRAY plates are Plates, MESO SECTOR S 600, QuickPlex SQ
+120MM and SECTOR Imager 2400 and 6000 are Instruments, and Discovery Workbench and Methodical Mind
+are Software. All of them fill in MSD as Source. Spots per well is a 1 / 4 / 7 / 10 pick list on
+the Immunoassay kit and, one click away, on Plate; "10-spot" in a name fills it. An MSD reagent
+catalog # (R51BB) at the end is read, and a well count right after a vendor ("MSD 96-well plate")
+is the plate's Format, no longer its catalog #. Twelve benchmark entries were added, all right.
+
+**Kit parts nest under their kit (required, Evan 2026-11-29; to design on its own).** Today every
+material is its own row in its group's table, so an MSD kit's plate, diluents, detection antibodies
+and read buffer would land in four different tables beside the kit. Evan: parts that come in a kit
+sit under that kit, or the tables clutter. The likely shape: kit parts share the kit's catalog #
+and lot and show under the kit row, and only reagents bought on their own get their own rows. This
+changes how the Materials tables work, so it is designed and built as its own step, before the
+donor IDs.
 
 ### Phase B: the big lists on the server
 

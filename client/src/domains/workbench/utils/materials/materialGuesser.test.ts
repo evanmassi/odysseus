@@ -214,6 +214,17 @@ describe('guessMaterial reagents and media', () => {
     });
     expect(guess('Human CD8+ T cell isolation kit')).toMatchObject({ type: 'Cell isolation kit' });
     expect(guess('RNeasy Mini Kit')).toMatchObject({ type: 'Kit' });
+    expect(guess('U-PLEX Human Cytokine Panel 10-spot')).toMatchObject({
+      type: 'Immunoassay kit',
+      values: { 'spots-per-well': '10' },
+    });
+    expect(guess('MULTI-ARRAY 96-well 3-spot plate').values['spots-per-well']).toBeUndefined();
+    expect(guess('MSD 96-well 4-spot plate').values).toMatchObject({
+      format: '96-well',
+      'spots-per-well': '4',
+    });
+    expect(guess('MSD 96-well 4-spot plate').values['catalog']).toBeUndefined();
+    expect(guess('SULFO-TAG NHS-Ester')).toMatchObject({ type: 'Chemical' });
     expect(guess('GAPDH forward primer')).toMatchObject({ group: 'mol', type: 'Oligo' });
     expect(guess('Actb_F')).toMatchObject({ type: 'Oligo', why: '"_F" in the name' });
   });

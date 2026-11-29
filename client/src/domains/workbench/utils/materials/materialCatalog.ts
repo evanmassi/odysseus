@@ -274,6 +274,8 @@ const volume = field('Volume');
 const size = field('Size');
 const poreSize = field('Pore size');
 const kitVersion = field('Kit version');
+export const SPOT_COUNTS = ['1', '4', '7', '10'];
+const spotsPerWell = choiceField('Spots per well', SPOT_COUNTS);
 const protocolVersion = field('Protocol version');
 const rrid = field('RRID');
 const stainAmount = ANTIBODY_AMOUNT;
@@ -526,7 +528,14 @@ export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
       ...STARTING_SOURCING
     ),
     'Detection reagent': bio(
-      starts(choiceField('Detection', ['Colorimetric', 'Chemiluminescent', 'Fluorescent'])),
+      starts(
+        choiceField('Detection', [
+          'Colorimetric',
+          'Chemiluminescent',
+          'Electrochemiluminescent',
+          'Fluorescent',
+        ])
+      ),
       starts(field('Read wavelength')),
       ...STARTING_SOURCING
     ),
@@ -596,7 +605,7 @@ export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
       starts(numberField('Sample dilution', '1:N', { key: 'sample-dilution' })),
       starts(topConcentration),
       field('Standard lot'),
-      numberField('Spots per well'),
+      spotsPerWell,
       kitVersion,
       protocolVersion,
       ...STARTING_SOURCING
@@ -670,6 +679,7 @@ export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
       starts(choiceField('Surface', ['TC-treated', 'High-binding', 'Low-binding', 'Untreated'])),
       starts(choiceField('Color', ['Clear', 'White', 'Black'])),
       starts(choiceField('Bottom', ['Flat', 'Round', 'V'])),
+      spotsPerWell,
       choiceField('Sterile', YES_NO),
       ...STARTING_SOURCING
     ),

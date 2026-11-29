@@ -13,7 +13,12 @@ import {
   REPOSITORY_ACCESSIONS,
   type KeywordRule,
 } from './materialGuessRules';
-import { guessSupplyShape, pickFirst, type PickTable } from './materialGuessSupplyShape';
+import {
+  guessSupplyShape,
+  pickFirst,
+  spotsPerWellOf,
+  type PickTable,
+} from './materialGuessSupplyShape';
 import {
   CONJUGATE_LEXICON,
   BRAND_MAKERS,
@@ -376,7 +381,9 @@ const BARE_CATALOG = /^\s*([A-Za-z0-9][\w.\-/]{2,})\s*[;,]?\s*$/;
 const LOT = /\blot\s*(?:#|no\.?)?\s*:?\s*([A-Za-z0-9][\w-]{2,})/i;
 const CATALOG_AFTER_VENDOR = /^(?=[\w.-]*\d)[A-Za-z0-9][\w.-]{2,}$/;
 const SMALL_NUMBER = /^\d{1,3}(\.\d+)?$/;
+const WELL_COUNT = /^\d+-well$/i;
 const TRAILING_CATALOG = /^(?=(?:\D*\d){5})[A-Za-z0-9][\w.-]{4,}$/;
+const MSD_REAGENT_CATALOG = /^R\d{2}[A-Z]{2}(?:-\d)?$/;
 const CAS_NUMBER = /\bCAS(?:\s*(?:no\.?|#|number))?\s*:?\s*(\d{2,7}-\d{2}-\d)\b/i;
 const LONG_DASHES = /[\u2013\u2014]/g;
 const BRACKETS = /[()[\]]/g;
@@ -388,7 +395,8 @@ function withTrailingCatalog(text: string, values: Record<string, string>): stri
   if (values['catalog']) return text;
   const words = text.split(' ');
   const last = words.at(-1) ?? '';
-  if (words.length < 2 || !TRAILING_CATALOG.test(last)) return text;
+  const isCatalog = TRAILING_CATALOG.test(last) || MSD_REAGENT_CATALOG.test(last);
+  if (words.length < 2 || !isCatalog) return text;
   values['catalog'] = last;
   return words.slice(0, -1).join(' ');
 }
@@ -422,7 +430,10 @@ function detachVendor(text: string, values: Record<string, string>): string {
   const after = vendorHit.start + vendorHit.length;
   const nextText = tokens[after]?.text ?? '';
   const isCatalogAfterVendor =
-    (!values['catalog'] && CATALOG_AFTER_VENDOR.test(nextText) && !SMALL_NUMBER.test(nextText)) ||
+    (!values['catalog'] &&
+      CATALOG_AFTER_VENDOR.test(nextText) &&
+      !SMALL_NUMBER.test(nextText) &&
+      !WELL_COUNT.test(nextText)) ||
     LONG_NUMBER.test(nextText);
   if (isCatalogAfterVendor) values['catalog'] = nextText;
   const vendorIndexes = new Set(tokenIndexes(vendorHit));
@@ -1239,11 +1250,13 @@ function multimerOutcome(rule: KeywordRule, words: WordAnalysis): GuessOutcome {
 }
 
 function withDetailsFromText(outcome: GuessOutcome, { nameText }: WordAnalysis): GuessOutcome {
-  const hasSpecies = materialTypeOf(outcome.group, outcome.type).fields.some(
-    definition => definition.key === 'species'
+  const fieldKeys = new Set(
+    materialTypeOf(outcome.group, outcome.type).fields.map(definition => definition.key)
   );
   const species =
-    outcome.fields?.['species'] ?? (hasSpecies ? pickFirst(nameText, SPECIES_WORDS) : undefined);
+    outcome.fields?.['species'] ??
+    (fieldKeys.has('species') ? pickFirst(nameText, SPECIES_WORDS) : undefined);
+  const spots = fieldKeys.has('spots-per-well') ? spotsPerWellOf(nameText) : undefined;
   const drugTarget =
     outcome.type === 'Drug or inhibitor' ? nameText.match(DRUG_TARGET)?.[1] : undefined;
   const pathway = outcome.type === 'Stimulant' ? nameText.match(MARKER_PAIR)?.[0] : undefined;
@@ -1252,6 +1265,7 @@ function withDetailsFromText(outcome: GuessOutcome, { nameText }: WordAnalysis):
     fields: {
       ...(drugTarget && { target: drugTarget }),
       ...(pathway && { 'target-or-pathway': pathway }),
+      ...(spots && { 'spots-per-well': spots }),
       ...outcome.fields,
       ...(species && { species }),
     },

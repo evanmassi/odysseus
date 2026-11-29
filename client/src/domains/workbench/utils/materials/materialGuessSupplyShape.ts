@@ -1,3 +1,5 @@
+import { SPOT_COUNTS } from './materialCatalog';
+
 export type PickTable = readonly (readonly [RegExp, string])[];
 
 interface SupplyShape {
@@ -52,6 +54,13 @@ const PLATE_BOTTOMS: PickTable = [
   [/\b(u|round)[-\s]?bottom/, 'Round'],
   [/\bflat[-\s]?bottom|\bflat\b/, 'Flat'],
 ];
+
+const SPOT_COUNT = /\b(\d{1,2})[-\s]?spots?\b/;
+
+export function spotsPerWellOf(text: string): string | undefined {
+  const count = text.toLowerCase().match(SPOT_COUNT)?.[1];
+  return count && SPOT_COUNTS.includes(count) ? count : undefined;
+}
 
 const FLASK_SIZE = /\bt-?(25|75|150|162|175|182|225)\b/;
 const FLASK_WORD = /\bflasks?\b(?!.*erlenmeyer)/;
@@ -178,6 +187,7 @@ const plateShape = (lower: string, wells: RegExpMatchArray | undefined): SupplyS
     surface: pickFirst(lower, PLATE_SURFACES),
     color: pickFirst(lower, PLATE_COLORS),
     bottom: pickFirst(lower, PLATE_BOTTOMS),
+    'spots-per-well': spotsPerWellOf(lower),
     sterile: sterilityOf(lower),
   },
 });
