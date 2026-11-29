@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-import { groupStartingFields } from '../utils/materials/materialItems';
+import { groupStartingFields, withDefaultStartingFields } from '../utils/materials/materialItems';
 import {
   EMPTY_LAB_MEMORY,
   learnFromMaterials,
@@ -16,7 +16,8 @@ import {
 import type { MaterialItem, ProtocolFluor } from '@odysseus/shared-schemas';
 
 const LAB_MEMORY_KEY = 'odysseus-workbench-lab-memory';
-const LAB_MEMORY_VERSION = 1;
+const LAB_MEMORY_VERSION = 2;
+const RANKED_FIELDS_VERSION = 2;
 
 interface MaterialMemoryState {
   memory: LabMemory;
@@ -59,6 +60,13 @@ export const useMaterialMemoryStore = create<MaterialMemoryState>()(
       name: LAB_MEMORY_KEY,
       version: LAB_MEMORY_VERSION,
       partialize: state => ({ memory: state.memory }),
+      migrate: (persisted, version) => {
+        const memory = (persisted as Partial<MaterialMemoryState> | undefined)?.memory;
+        if (version >= RANKED_FIELDS_VERSION || !memory?.startingFields) return persisted;
+        return {
+          memory: { ...memory, startingFields: withDefaultStartingFields(memory.startingFields) },
+        };
+      },
       // PITFALL: memory saved before a field was added to LabMemory lacks it; fill from the empty shape.
       merge: (persisted, current) => ({
         ...current,

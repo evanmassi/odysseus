@@ -9,8 +9,8 @@ import { useMaterialMemoryStore } from './materialMemoryStore';
 
 const LAB_MEMORY_KEY = 'odysseus-workbench-lab-memory';
 
-async function reloadWith(memory: unknown) {
-  localStorage.setItem(LAB_MEMORY_KEY, JSON.stringify({ state: { memory }, version: 1 }));
+async function reloadWith(memory: unknown, version = 2) {
+  localStorage.setItem(LAB_MEMORY_KEY, JSON.stringify({ state: { memory }, version }));
   await useMaterialMemoryStore.persist.rehydrate();
   return useMaterialMemoryStore.getState().memory;
 }
@@ -20,6 +20,12 @@ describe('lab memory saved in the browser', () => {
 
   it('comes back exactly as it was saved', async () => {
     expect(await reloadWith(savedLabMemory)).toEqual(savedLabMemory);
+  });
+
+  it('adds the ranked starting fields to pins saved before them, once', async () => {
+    const pins = (await reloadWith(savedLabMemory, 1)).startingFields['bio'];
+    expect(pins.slice(0, 3)).toEqual(['source', 'total-cell-conc', 'viability']);
+    expect(pins).toEqual(expect.arrayContaining(['short-name', 'species', 'medium']));
   });
 
   it('still offers what it remembers in a new protocol', async () => {

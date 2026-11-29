@@ -2,7 +2,7 @@ import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
 import { defaultCardTitle } from '../cards/cardTypes';
 import { closeCardsShowing } from '../cards/createCard';
-import { type FluorCatalog } from '../fluors/fluorCatalog';
+import { fluorEmissionColor, type FluorCatalog } from '../fluors/fluorCatalog';
 import { createId } from '../ids/createId';
 import { CONJUGATE_FIELD } from '../materials/conjugateConflicts';
 import { ANTIBODY_GROUP, materialFields } from '../materials/materialCatalog';
@@ -102,11 +102,6 @@ const STAININGS = ['Viability', 'Fc block', 'Surface', SECONDARY_STAINING, 'Intr
 
 const hasField = (item: MaterialItem, key: string) =>
   materialFields(item).some(definition => definition.key === key);
-
-const fluorEmissionColor = (catalog: FluorCatalog, fluorName: string): string | undefined => {
-  const fluor = catalog.find(fluorName);
-  return fluor && wavelengthColor(fluor.peak);
-};
 
 export const markerFluor = (item: MaterialItem): string =>
   hasField(item, CONJUGATE_FIELD) ? (item.values[CONJUGATE_FIELD] ?? '').trim() : item.name.trim();

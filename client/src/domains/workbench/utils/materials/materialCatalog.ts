@@ -24,13 +24,6 @@ import { lowerLead, upperLead } from '../values/valueNames';
 
 import type { FieldDefinition, MaterialItem } from '@odysseus/shared-schemas';
 
-interface MaterialGroup {
-  key: string;
-  label: string;
-  core: readonly FieldDefinition[];
-  types: Readonly<Record<string, readonly FieldDefinition[]>>;
-}
-
 type FieldExtras = Partial<Omit<FieldDefinition, 'label' | 'kind'>>;
 
 export const fieldKey = (label: string): string =>
@@ -115,29 +108,116 @@ const shortName = field('Short name');
 export const SHORT_NAME_FIELD = shortName.key;
 
 const consent = field('Consent or IRB reference');
+const source = field('Source');
+const catalog = field('Catalog #', 'text', { key: 'catalog' });
+const lot = field('Lot');
+const expires = dateField('Expires', { warnsWhenPast: true });
+const storage = field('Storage');
+const hazard = field('Hazard or biosafety', 'text', { key: 'hazard' });
+const notes = field('Notes');
+const panel = field('Panel');
+const recipe = field('Recipe', 'text', { key: 'recipe-note' });
+const laser = choiceField('Laser', LASERS);
+const conjugate = field('Conjugate');
+const species = field('Species');
+const strength = field('Strength');
 const MADE_HERE = [
-  field('Recipe', 'text', { key: 'recipe-note' }),
   numberField(VOLUME_MADE.word, 'mL', { key: 'volume-made' }),
   dateField('Made on'),
   field('Made by'),
   choiceField('Sterile-filtered', YES_NO),
 ];
-const PHYSICAL_CORE = [
-  shortName,
-  field('Source'),
-  field('Catalog #', 'text', { key: 'catalog' }),
-  field('Lot'),
-  dateField('Expires', { warnsWhenPast: true }),
-  field('Storage'),
-  field('Hazard or biosafety', 'text', { key: 'hazard' }),
-  field('Notes'),
+const SOURCING = [source, catalog, lot];
+
+const materialTail = (...extras: FieldDefinition[]): FieldDefinition[] => [
+  ...SOURCING,
+  expires,
+  storage,
+  ...extras,
   stockField('µM'),
   molarMassField('g/mol'),
-  ...MADE_HERE,
+  hazard,
+  recipe,
+  notes,
 ];
-const EQUIPMENT_CORE = [shortName, field('Model'), field('Manufacturer'), field('Notes')];
-const SOFTWARE_CORE = [shortName, field('Source'), field('Notes')];
+const PHYSICAL_TAIL = materialTail();
+const STAIN_TAIL = materialTail(panel);
+const SUPPLY_TAIL = [...SOURCING, storage, notes];
+const model = field('Model');
+const EQUIPMENT_TAIL = [model, field('Manufacturer'), notes];
+const SOFTWARE_TAIL = [source, notes];
 
+interface MaterialType {
+  fields: readonly FieldDefinition[];
+  starting: readonly string[];
+}
+
+interface MaterialGroup {
+  key: string;
+  label: string;
+  types: Readonly<Record<string, MaterialType>>;
+  other: MaterialType;
+  columnOrder: readonly string[];
+}
+
+const uniqueByKey = (definitions: readonly FieldDefinition[]): FieldDefinition[] =>
+  definitions.filter(
+    (definition, at) => definitions.findIndex(other => other.key === definition.key) === at
+  );
+
+const keysOf = (definitions: readonly FieldDefinition[]): string[] =>
+  definitions.map(definition => definition.key);
+
+interface StartingField {
+  starts: FieldDefinition;
+}
+
+type OwnField = FieldDefinition | StartingField;
+
+const starts = (definition: FieldDefinition): StartingField => ({ starts: definition });
+const isStarting = (own: OwnField): own is StartingField => 'starts' in own;
+const definitionOf = (own: OwnField): FieldDefinition => (isStarting(own) ? own.starts : own);
+const STARTING_SOURCING = SOURCING.map(starts);
+
+const materialType = (
+  tail: readonly FieldDefinition[],
+  own: readonly OwnField[]
+): MaterialType => ({
+  fields: uniqueByKey([shortName, ...own.map(definitionOf), ...tail]),
+  starting: [shortName.key, ...own.filter(isStarting).map(entry => entry.starts.key)],
+});
+
+function columnOrderOf(types: readonly MaterialType[]): string[] {
+  const order: string[] = [];
+  for (const { fields } of types) {
+    const keys = keysOf(fields);
+    for (let at = keys.length - 1; at >= 0; at -= 1) {
+      if (order.includes(keys[at])) continue;
+      const next = keys.slice(at + 1).find(key => order.includes(key));
+      order.splice(next ? order.indexOf(next) : order.length, 0, keys[at]);
+    }
+  }
+  return order;
+}
+
+function materialGroupOf(
+  key: string,
+  label: string,
+  tail: readonly FieldDefinition[],
+  otherOwn: readonly OwnField[],
+  types: Readonly<Record<string, MaterialType>> = {}
+): MaterialGroup {
+  const other = materialType(tail, otherOwn);
+  return { key, label, types, other, columnOrder: columnOrderOf([...Object.values(types), other]) };
+}
+
+const physical =
+  (tail: readonly FieldDefinition[]) =>
+  (...own: OwnField[]): MaterialType =>
+    materialType(tail, own);
+const bio = physical(PHYSICAL_TAIL);
+const stain = physical(STAIN_TAIL);
+const supply = physical(SUPPLY_TAIL);
 export const CELL_COUNT_FIELDS = {
   totalConcentration: numberField(TOTAL_CELL_CONCENTRATION.word, 'cells/mL', {
     key: 'total-cell-conc',
@@ -172,293 +252,411 @@ export const DONOR_FIELDS: readonly FieldDefinition[] = [
   ...COUNT_FIELDS,
 ];
 
+const target = field('Target');
+const clone = field('Clone');
+const isotype = field('Isotype');
+const hostSpecies = field('Host species');
+const tissue = field('Tissue');
+const sex = choiceField('Sex', ['Female', 'Male', 'Mixed']);
+const donorId = field('Donor ID');
+const collected = dateField('Collected');
+const passage = numberField('Passage');
+const strain = field('Strain');
+const genotype = field('Genotype');
+const matrix = field('Matrix');
+const sourceSample = field('Source sample');
+const purity = field('Purity');
+const casNumber = field('CAS number');
+const activity = field('Activity', 'text', LOT_SCOPED);
+const sequence = field('Sequence');
+const targetGene = field('Target gene');
+const chemistry = field('Chemistry');
+const volume = field('Volume');
+const size = field('Size');
+const poreSize = field('Pore size');
+const kitVersion = field('Kit version');
+const protocolVersion = field('Protocol version');
+const rrid = field('RRID');
+const stainAmount = ANTIBODY_AMOUNT;
+const topConcentration = numberField(TOP_CONCENTRATION.word, UNIT_PER_ITEM, {
+  key: 'top-concentration',
+  defaultUnit: 'pg/mL',
+  units: ['pg/mL', 'ng/mL', 'µg/mL', 'mM', 'µM', 'nM'],
+});
+
 export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
-  {
-    key: BIO_GROUP,
-    label: 'Biological material',
-    core: PHYSICAL_CORE,
-    types: {
-      'Cell line': [
-        field('Species'),
-        field('Tissue of origin'),
-        field('RRID'),
-        field('Genetic modification'),
-        field('Medium'),
-        field('Culture conditions'),
-        dateField('Authentication date'),
-        dateField('Mycoplasma test date'),
-        numberField('Passage'),
-        ...COUNT_FIELDS,
-      ],
-      'Primary cells': [
-        field('Species'),
-        field('Donor ID'),
-        field('Tissue'),
-        field('Isolation method'),
-        dateField('Collected'),
-        dateField('Frozen'),
-        ...COUNT_FIELDS,
-        consent,
-      ],
-      '3D culture': [
-        field('Species'),
-        field('Source line or donor'),
-        field('Matrix'),
-        numberField('Passage'),
-        numberField('Days in culture'),
-        ...COUNT_FIELDS,
-      ],
-      Tissue: [
-        field('Species'),
-        field('Donor or animal ID'),
-        field('Tissue'),
-        dateField('Collected'),
-        choiceField('Preservation', ['Fresh', 'Frozen', 'FFPE']),
-        field('Section thickness'),
-        consent,
-      ],
-      'Body fluid': [
-        choiceField('Fluid', ['Serum', 'Plasma', 'Whole blood', 'CSF', 'Urine', 'Other']),
-        field('Donor ID'),
-        field('Anticoagulant'),
-        dateField('Collected'),
-        numberField('Freeze-thaw count'),
-        numberField(ANTIBODY_DILUTION.word, '1:N', { key: 'dilution' }),
-        consent,
-      ],
-      Organism: [
-        field('Species'),
-        field('Strain'),
-        choiceField('Sex', ['Female', 'Male', 'Mixed']),
-        field('Age'),
-        field('Genotype'),
-        field('Animal or cohort ID'),
-        field('Protocol number'),
-      ],
-      'Microbial strain': [
-        field('Species'),
-        field('Strain'),
-        field('Genotype'),
-        field('Antibiotic resistance'),
-        field('Stock ID'),
-        numberField('OD at use'),
-        ...COUNT_FIELDS,
-      ],
-      'Virus or vector': [
-        field('Virus type'),
-        field('Construct'),
-        field('Serotype or pseudotype'),
-        numberField('Titer per mL', '', LOT_SCOPED),
-        field('Biosafety level'),
-      ],
-      'Nucleic acid sample': [
-        choiceField('Nucleic acid', ['DNA', 'RNA']),
-        field('Source sample'),
-        stockField('ng/µL'),
-        numberField('A260/280'),
-        numberField('RIN'),
-      ],
-      'Protein sample': [field('Source sample'), field('Lysis buffer'), stockField('mg/mL')],
-    },
-  },
-  {
-    key: ANTIBODY_GROUP,
-    label: 'Antibodies & stains',
-    core: PHYSICAL_CORE,
-    types: {
-      Antibody: [
-        field('Target'),
-        field('Clone'),
-        field('Host species'),
-        field('Reactivity'),
-        field('Isotype'),
-        field('Conjugate'),
-        choiceField('Laser', LASERS),
-        stockField('µg/mL', LOT_SCOPED),
-        molarMassField('kDa'),
-        ANTIBODY_AMOUNT,
-        field('Application'),
-        field('RRID'),
-        field('Panel'),
-      ],
-      'Secondary reagent': [
-        field('Host species'),
-        field('Target species and isotype'),
-        field('Conjugate'),
-        choiceField('Cross-adsorbed', YES_NO),
-        ANTIBODY_AMOUNT,
-        field('Panel'),
-      ],
-      'Isotype control': [
-        field('Isotype'),
-        field('Host species'),
-        field('Conjugate'),
-        stockField('µg/mL'),
-        molarMassField('kDa'),
-        ANTIBODY_AMOUNT,
-        field('Matched antibody'),
-        field('Panel'),
-      ],
-      Dye: [
-        field('Target'),
-        choiceField('Fixable', YES_NO),
-        choiceField('Laser', LASERS),
-        field('Excitation and emission'),
-        stockField('µM'),
-        ANTIBODY_AMOUNT,
-        field('Panel'),
-      ],
-      Multimer: [field('Specificity'), field('Conjugate'), ANTIBODY_AMOUNT, field('Panel')],
-      'Fc block': [field('Species'), stainingAmount('µL')],
-      Beads: [
-        choiceField('Purpose', ['Compensation', 'Counting', 'Calibration', 'Stimulation']),
-        numberField('Beads per µL', '', LOT_SCOPED),
-      ],
-    },
-  },
-  {
-    key: 'chem',
-    label: 'Chemicals & proteins',
-    core: PHYSICAL_CORE,
-    types: {
-      Chemical: [
-        field('CAS number'),
-        molarMassField('g/mol'),
-        field('Formula'),
-        field('Purity'),
-        field('Grade'),
-      ],
-      'Drug or inhibitor': [
-        field('Target'),
-        field('CAS number'),
-        molarMassField('g/mol'),
-        stockField('mM'),
-        field('Vehicle'),
-        finalField('µM'),
-      ],
-      'Recombinant protein': [
-        field('Species'),
-        field('Tag'),
-        field('Expression host'),
-        choiceField('Carrier-free', YES_NO),
-        field('Activity', 'text', LOT_SCOPED),
-        stockField('µg/mL'),
-        molarMassField('kDa'),
-        finalField('ng/mL'),
-      ],
-      Enzyme: [
-        field('Activity', 'text', LOT_SCOPED),
-        field('Reaction buffer'),
-        stockField('mg/mL'),
-      ],
-      'Antibiotic or selection agent': [
-        finalField('µg/mL'),
-        choiceField('Purpose', ['Selection', 'Contamination control']),
-      ],
-      'Transfection reagent': [
-        field('Ratio to nucleic acid'),
-        numberField(VOLUME_PER_WELL.word, 'µL', { key: 'volume-per-well' }),
-      ],
-      Stimulant: [field('Target or pathway'), finalField('ng/mL'), field('Duration')],
-      Peptide: [field('Sequence'), field('Modifications'), field('Purity'), stockField('mM')],
-      Standard: [
-        numberField(TOP_CONCENTRATION.word, UNIT_PER_ITEM, {
-          key: 'top-concentration',
-          defaultUnit: 'pg/mL',
-          units: ['pg/mL', 'ng/mL', 'µg/mL', 'mM', 'µM', 'nM'],
-        }),
-        numberField(RECONSTITUTION_VOLUME.word, 'µL', { key: 'reconstitution-volume' }),
-      ],
-      'Detection reagent': [
-        choiceField('Detection', ['Colorimetric', 'Chemiluminescent', 'Fluorescent']),
-        field('Read wavelength'),
-      ],
-      Solvent: [field('Grade'), field('Purity')],
-    },
-  },
-  {
-    key: 'media',
-    label: 'Media, buffers & solutions',
-    core: PHYSICAL_CORE,
-    types: {
-      Medium: [
-        field('Base medium'),
-        field('Glucose'),
-        field('Glutamine'),
-        choiceField('Phenol red', YES_NO),
-        ...MADE_HERE,
-      ],
-      Buffer: [
-        stainingAmount('µL'),
-        field('Strength'),
-        choiceField('Calcium and magnesium', ['With', 'Without']),
-        numberField('pH'),
-        ...MADE_HERE,
-      ],
-      Supplement: [finalField('%'), choiceField('Heat-inactivated', YES_NO)],
-      'Stock solution': [
-        stockField('mM'),
-        field('Solvent'),
-        dateField('Made on'),
-        field('Aliquot ID'),
-      ],
-      'Fix or perm': [field('Fixative or detergent'), stockField('%'), field('Time')],
-      'Coating or matrix': [
-        field('Matrix'),
-        numberField(PROTEIN_CONCENTRATION.word, 'mg/mL', {
-          ...LOT_SCOPED,
-          key: 'protein-concentration',
-        }),
-        numberField(COATING_CONCENTRATION.word, 'µg/mL', { key: 'coating-concentration' }),
-      ],
-      'Mounting medium': [
-        choiceField('DAPI', ['With', 'Without']),
-        choiceField('Hardening', YES_NO),
-      ],
-    },
-  },
-  {
-    key: 'kits',
-    label: 'Kits & assays',
-    core: PHYSICAL_CORE,
-    types: { Kit: [field('Kit version'), field('Components used'), field('Protocol version')] },
-  },
-  {
-    key: 'mol',
-    label: 'Molecular biology',
-    core: PHYSICAL_CORE,
-    types: {
-      Oligo: [
-        field('Sequence'),
-        field('Target gene'),
-        field('Modifications'),
-        field('Purification'),
-        stockField('µM'),
-        field('Tm'),
-      ],
-      Probe: [field('Sequence'), field('Reporter and quencher'), field('Target')],
-      Plasmid: [
-        field('Backbone'),
-        field('Insert'),
-        field('Resistance'),
-        field('Repository ID'),
-        stockField('ng/µL'),
-        choiceField('Sequence verified', YES_NO),
-      ],
-      'siRNA or guide RNA': [field('Target gene'), field('Sequence'), stockField('µM')],
-      'Master mix': [
-        field('Chemistry'),
-        numberField(VOLUME_PER_REACTION.word, 'µL', { key: 'volume-per-reaction' }),
-      ],
-      Ladder: [field('Size range'), numberField('Amount loaded', 'µL')],
-    },
-  },
-  {
-    key: 'supplies',
-    label: 'Supplies',
-    core: PHYSICAL_CORE,
-    types: {
-      Plate: [
+  materialGroupOf(BIO_GROUP, 'Biological material', PHYSICAL_TAIL, STARTING_SOURCING, {
+    'Cell line': bio(
+      starts(species),
+      starts(field('Tissue of origin')),
+      field('Disease'),
+      sex,
+      starts(field('Medium')),
+      starts(passage),
+      field('Genetic modification'),
+      field('Culture conditions'),
+      ...STARTING_SOURCING,
+      rrid,
+      dateField('Authentication date'),
+      dateField('Mycoplasma test date'),
+      ...COUNT_FIELDS
+    ),
+    'Primary cells': bio(
+      starts(species),
+      starts(tissue),
+      starts(donorId),
+      starts(field('Isolation method')),
+      collected,
+      dateField('Frozen'),
+      ...STARTING_SOURCING,
+      ...COUNT_FIELDS,
+      consent
+    ),
+    '3D culture': bio(
+      starts(species),
+      starts(field('Source line or donor')),
+      starts(matrix),
+      starts(passage),
+      numberField('Days in culture'),
+      ...COUNT_FIELDS,
+      ...MADE_HERE
+    ),
+    Tissue: bio(
+      starts(species),
+      starts(tissue),
+      starts(choiceField('Preservation', ['Fresh', 'Frozen', 'FFPE'])),
+      starts(field('Donor or animal ID')),
+      collected,
+      field('Section thickness'),
+      source,
+      consent
+    ),
+    'Body fluid': bio(
+      starts(choiceField('Fluid', ['Serum', 'Plasma', 'Whole blood', 'CSF', 'Urine', 'Other'])),
+      starts(field('Anticoagulant')),
+      starts(donorId),
+      collected,
+      numberField('Freeze-thaw count'),
+      numberField(ANTIBODY_DILUTION.word, '1:N', { key: 'dilution' }),
+      source,
+      consent
+    ),
+    Organism: bio(
+      starts(species),
+      starts(strain),
+      starts(genotype),
+      starts(sex),
+      starts(field('Age')),
+      starts(source),
+      starts(catalog),
+      field('Animal or cohort ID'),
+      field('Protocol number')
+    ),
+    'Microbial strain': bio(
+      starts(species),
+      starts(strain),
+      starts(genotype),
+      starts(field('Antibiotic resistance')),
+      field('Stock ID'),
+      numberField('OD at use'),
+      source,
+      catalog,
+      ...COUNT_FIELDS
+    ),
+    'Virus or vector': bio(
+      starts(field('Virus type')),
+      starts(field('Construct')),
+      starts(numberField('Titer per mL', '', LOT_SCOPED)),
+      field('Serotype or pseudotype'),
+      field('Biosafety level'),
+      ...SOURCING,
+      ...MADE_HERE
+    ),
+    'Nucleic acid sample': bio(
+      starts(choiceField('Nucleic acid', ['DNA', 'RNA'])),
+      starts(sourceSample),
+      starts(stockField('ng/µL')),
+      numberField('A260/280'),
+      numberField('RIN'),
+      ...MADE_HERE
+    ),
+    'Protein sample': bio(
+      starts(sourceSample),
+      starts(stockField('mg/mL')),
+      field('Lysis buffer'),
+      ...MADE_HERE
+    ),
+  }),
+  materialGroupOf(ANTIBODY_GROUP, 'Antibodies & stains', STAIN_TAIL, STARTING_SOURCING, {
+    Antibody: stain(
+      starts(target),
+      starts(clone),
+      starts(conjugate),
+      starts(isotype),
+      hostSpecies,
+      field('Reactivity'),
+      starts(laser),
+      starts(stainAmount),
+      starts(stockField('µg/mL', LOT_SCOPED)),
+      ...STARTING_SOURCING,
+      starts(molarMassField('kDa')),
+      expires,
+      storage,
+      rrid,
+      field('Application'),
+      panel
+    ),
+    'Secondary reagent': stain(
+      starts(field('Target species and isotype')),
+      starts(conjugate),
+      starts(laser),
+      hostSpecies,
+      choiceField('Cross-adsorbed', YES_NO),
+      starts(stainAmount),
+      starts(stockField('µg/mL')),
+      ...STARTING_SOURCING
+    ),
+    'Isotype control': stain(
+      starts(isotype),
+      starts(conjugate),
+      starts(laser),
+      starts(field('Matched antibody')),
+      hostSpecies,
+      starts(stainAmount),
+      starts(stockField('µg/mL')),
+      ...STARTING_SOURCING,
+      molarMassField('kDa')
+    ),
+    Dye: stain(
+      starts(target),
+      starts(laser),
+      starts(choiceField('Fixable', YES_NO)),
+      field('Excitation and emission'),
+      starts(stainAmount),
+      starts(stockField('µM')),
+      ...STARTING_SOURCING
+    ),
+    Multimer: stain(
+      starts(field('Specificity')),
+      starts(conjugate),
+      starts(laser),
+      starts(stainAmount),
+      starts(stockField('µg/mL')),
+      ...STARTING_SOURCING
+    ),
+    'Fc block': stain(
+      starts(species),
+      starts(stainingAmount('µL')),
+      starts(stockField('mg/mL')),
+      ...STARTING_SOURCING
+    ),
+    Beads: stain(
+      starts(choiceField('Purpose', ['Compensation', 'Counting', 'Calibration', 'Stimulation'])),
+      starts(field('Captures')),
+      numberField('Beads per µL', '', LOT_SCOPED),
+      ...STARTING_SOURCING
+    ),
+  }),
+  materialGroupOf('chem', 'Chemicals & proteins', PHYSICAL_TAIL, STARTING_SOURCING, {
+    Chemical: bio(
+      starts(casNumber),
+      starts(molarMassField('g/mol')),
+      starts(stockField('mM')),
+      field('Formula'),
+      starts(purity),
+      starts(hazard),
+      field('Grade'),
+      ...STARTING_SOURCING
+    ),
+    'Drug or inhibitor': bio(
+      starts(target),
+      starts(stockField('mM')),
+      starts(field('Vehicle')),
+      starts(finalField('µM')),
+      starts(molarMassField('g/mol')),
+      casNumber,
+      ...STARTING_SOURCING
+    ),
+    'Recombinant protein': bio(
+      starts(species),
+      starts(field('Tag')),
+      starts(choiceField('Carrier-free', YES_NO)),
+      starts(stockField('µg/mL')),
+      starts(finalField('ng/mL')),
+      activity,
+      field('Expression host'),
+      starts(molarMassField('kDa')),
+      ...STARTING_SOURCING
+    ),
+    Enzyme: bio(
+      starts(activity),
+      starts(stockField('mg/mL')),
+      starts(field('Reaction buffer')),
+      ...STARTING_SOURCING
+    ),
+    'Antibiotic or selection agent': bio(
+      starts(choiceField('Purpose', ['Selection', 'Contamination control'])),
+      starts(stockField('mg/mL')),
+      starts(finalField('µg/mL')),
+      ...STARTING_SOURCING
+    ),
+    'Transfection reagent': bio(
+      starts(field('Ratio to nucleic acid')),
+      starts(numberField(VOLUME_PER_WELL.word, 'µL', { key: 'volume-per-well' })),
+      ...STARTING_SOURCING
+    ),
+    Stimulant: bio(
+      starts(field('Target or pathway')),
+      starts(stockField('µM')),
+      starts(finalField('ng/mL')),
+      starts(field('Duration')),
+      ...STARTING_SOURCING
+    ),
+    Peptide: bio(
+      starts(sequence),
+      starts(stockField('mM')),
+      field('Modifications'),
+      purity,
+      molarMassField('g/mol'),
+      ...STARTING_SOURCING
+    ),
+    Standard: bio(
+      starts(topConcentration),
+      starts(numberField(RECONSTITUTION_VOLUME.word, 'µL', { key: 'reconstitution-volume' })),
+      ...STARTING_SOURCING
+    ),
+    'Detection reagent': bio(
+      starts(choiceField('Detection', ['Colorimetric', 'Chemiluminescent', 'Fluorescent'])),
+      starts(field('Read wavelength')),
+      ...STARTING_SOURCING
+    ),
+    Solvent: bio(starts(field('Grade')), purity, starts(hazard), ...STARTING_SOURCING),
+  }),
+  materialGroupOf('media', 'Media, buffers & solutions', PHYSICAL_TAIL, STARTING_SOURCING, {
+    Medium: bio(
+      starts(field('Base medium')),
+      field('Glucose'),
+      field('Glutamine'),
+      choiceField('Phenol red', YES_NO),
+      ...STARTING_SOURCING,
+      ...MADE_HERE
+    ),
+    Buffer: bio(
+      starts(strength),
+      starts(choiceField('Calcium and magnesium', ['With', 'Without'])),
+      starts(numberField('pH')),
+      stainingAmount('µL'),
+      ...STARTING_SOURCING,
+      ...MADE_HERE
+    ),
+    Supplement: bio(
+      starts(finalField('%')),
+      starts(choiceField('Heat-inactivated', YES_NO)),
+      ...STARTING_SOURCING
+    ),
+    'Stock solution': bio(
+      starts(stockField('mM')),
+      starts(field('Solvent')),
+      starts(dateField('Made on')),
+      field('Aliquot ID'),
+      field('Made by')
+    ),
+    'Fix or perm': bio(
+      starts(field('Fixative or detergent')),
+      starts(strength),
+      starts(stockField('%')),
+      starts(field('Time')),
+      ...STARTING_SOURCING
+    ),
+    'Coating or matrix': bio(
+      starts(matrix),
+      starts(numberField(COATING_CONCENTRATION.word, 'µg/mL', { key: 'coating-concentration' })),
+      numberField(PROTEIN_CONCENTRATION.word, 'mg/mL', {
+        ...LOT_SCOPED,
+        key: 'protein-concentration',
+      }),
+      ...STARTING_SOURCING
+    ),
+    'Mounting medium': bio(
+      starts(choiceField('DAPI', ['With', 'Without'])),
+      starts(choiceField('Hardening', YES_NO)),
+      ...STARTING_SOURCING
+    ),
+  }),
+  materialGroupOf('kits', 'Kits & assays', PHYSICAL_TAIL, STARTING_SOURCING, {
+    Kit: bio(
+      starts(kitVersion),
+      starts(field('Components used')),
+      protocolVersion,
+      ...STARTING_SOURCING
+    ),
+    'Immunoassay kit': bio(
+      starts(field('Analytes')),
+      starts(species),
+      starts(numberField('Sample dilution', '1:N', { key: 'sample-dilution' })),
+      starts(topConcentration),
+      field('Standard lot'),
+      numberField('Spots per well'),
+      kitVersion,
+      protocolVersion,
+      ...STARTING_SOURCING
+    ),
+    'Cell isolation kit': bio(
+      starts(field('Target cells')),
+      starts(choiceField('Selection', ['Positive', 'Negative', 'Depletion'])),
+      starts(species),
+      field('Starting sample'),
+      field('Separation'),
+      ...STARTING_SOURCING
+    ),
+  }),
+  materialGroupOf('mol', 'Molecular biology', PHYSICAL_TAIL, STARTING_SOURCING, {
+    Oligo: bio(
+      starts(sequence),
+      starts(targetGene),
+      starts(stockField('µM')),
+      field('Modifications'),
+      field('Purification'),
+      field('Tm'),
+      ...STARTING_SOURCING
+    ),
+    Probe: bio(
+      starts(field('Assay ID')),
+      starts(target),
+      starts(field('Reporter and quencher')),
+      sequence,
+      ...STARTING_SOURCING
+    ),
+    Plasmid: bio(
+      starts(field('Insert')),
+      starts(field('Backbone')),
+      starts(field('Resistance')),
+      starts(stockField('ng/µL')),
+      field('Repository ID'),
+      choiceField('Sequence verified', YES_NO),
+      starts(source),
+      ...MADE_HERE
+    ),
+    'siRNA or guide RNA': bio(
+      starts(targetGene),
+      starts(sequence),
+      starts(stockField('µM')),
+      ...STARTING_SOURCING
+    ),
+    'Master mix': bio(
+      starts(chemistry),
+      starts(numberField(VOLUME_PER_REACTION.word, 'µL', { key: 'volume-per-reaction' })),
+      ...STARTING_SOURCING
+    ),
+    Ladder: bio(
+      starts(field('Size range')),
+      starts(numberField('Amount loaded', 'µL')),
+      ...STARTING_SOURCING
+    ),
+  }),
+  materialGroupOf('supplies', 'Supplies', SUPPLY_TAIL, STARTING_SOURCING, {
+    Plate: supply(
+      starts(
         choiceField('Format', [
           '6-well',
           '12-well',
@@ -467,55 +665,81 @@ export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
           '96-well',
           '384-well',
           '1536-well',
-        ]),
-        choiceField('Surface', ['TC-treated', 'High-binding', 'Low-binding', 'Untreated']),
-        choiceField('Color', ['Clear', 'White', 'Black']),
-        choiceField('Bottom', ['Flat', 'Round', 'V']),
-        choiceField('Sterile', YES_NO),
-      ],
-      Tube: [
-        field('Volume'),
-        field('Material'),
-        choiceField('Low-binding', YES_NO),
-        choiceField('Sterile', YES_NO),
-      ],
-      'Flask or dish': [field('Size'), field('Surface'), choiceField('Vented', YES_NO)],
-      Tips: [
-        field('Volume'),
-        choiceField('Filtered', YES_NO),
-        choiceField('Low-retention', YES_NO),
-      ],
-      Filter: [field('Pore size'), field('Membrane'), field('Format')],
-      'Column or cartridge': [field('Chemistry'), field('Capacity')],
-      'Slide or coverslip': [field('Size'), field('Coating'), field('Thickness')],
-      Gel: [field('Percentage'), field('Wells'), field('Chemistry')],
-      Membrane: [choiceField('Membrane type', ['PVDF', 'Nitrocellulose']), field('Pore size')],
-    },
-  },
-  {
-    key: 'equip',
-    label: 'Equipment',
-    core: EQUIPMENT_CORE,
-    types: {
-      Instrument: [
-        field('Asset or serial ID'),
-        field('Location'),
-        field('Settings'),
-        dateField('Calibration date'),
-        field('Software version'),
-      ],
-    },
-  },
-  {
-    key: 'soft',
-    label: 'Software & data',
-    core: SOFTWARE_CORE,
-    types: {
-      Software: [field('Version'), field('Settings or template file')],
-      Dataset: [field('Repository'), field('Accession number'), dateField('Date deposited')],
-    },
-  },
-  { key: 'unsorted', label: 'Unsorted', core: PHYSICAL_CORE, types: {} },
+        ])
+      ),
+      starts(choiceField('Surface', ['TC-treated', 'High-binding', 'Low-binding', 'Untreated'])),
+      starts(choiceField('Color', ['Clear', 'White', 'Black'])),
+      starts(choiceField('Bottom', ['Flat', 'Round', 'V'])),
+      choiceField('Sterile', YES_NO),
+      ...STARTING_SOURCING
+    ),
+    Tube: supply(
+      starts(volume),
+      starts(field('Material')),
+      choiceField('Low-binding', YES_NO),
+      choiceField('Sterile', YES_NO),
+      ...STARTING_SOURCING
+    ),
+    'Flask or dish': supply(
+      starts(size),
+      starts(field('Surface')),
+      choiceField('Vented', YES_NO),
+      ...STARTING_SOURCING
+    ),
+    Tips: supply(
+      starts(volume),
+      starts(choiceField('Filtered', YES_NO)),
+      choiceField('Low-retention', YES_NO),
+      ...STARTING_SOURCING
+    ),
+    Filter: supply(
+      starts(poreSize),
+      starts(field('Membrane')),
+      field('Format'),
+      ...STARTING_SOURCING
+    ),
+    'Column or cartridge': supply(starts(chemistry), field('Capacity'), ...STARTING_SOURCING),
+    'Slide or coverslip': supply(
+      starts(size),
+      starts(field('Coating')),
+      field('Thickness'),
+      ...STARTING_SOURCING
+    ),
+    Gel: supply(
+      starts(field('Percentage')),
+      starts(field('Wells')),
+      chemistry,
+      ...STARTING_SOURCING
+    ),
+    Membrane: supply(
+      starts(choiceField('Membrane type', ['PVDF', 'Nitrocellulose'])),
+      starts(poreSize),
+      ...STARTING_SOURCING
+    ),
+  }),
+  materialGroupOf('equip', 'Equipment', EQUIPMENT_TAIL, [starts(model)], {
+    Instrument: materialType(EQUIPMENT_TAIL, [
+      starts(model),
+      field('Manufacturer'),
+      field('Asset or serial ID'),
+      field('Location'),
+      field('Settings'),
+      dateField('Calibration date'),
+      field('Software version'),
+    ]),
+  }),
+  materialGroupOf('soft', 'Software & data', SOFTWARE_TAIL, [starts(source)], {
+    Software: materialType(SOFTWARE_TAIL, [
+      starts(field('Version')),
+      field('Settings or template file'),
+    ]),
+    Dataset: materialType(SOFTWARE_TAIL, [
+      starts(field('Repository')),
+      starts(field('Accession number')),
+      dateField('Date deposited'),
+    ]),
+  }),
+  materialGroupOf('unsorted', 'Unsorted', PHYSICAL_TAIL, STARTING_SOURCING),
 ];
 
 const CUSTOM_GROUP_PREFIX = 'custom:';
@@ -525,7 +749,7 @@ export function materialGroup(key: string): MaterialGroup {
   const known = GROUP_BY_KEY.get(key);
   if (known) return known;
   const label = key.startsWith(CUSTOM_GROUP_PREFIX) ? key.slice(CUSTOM_GROUP_PREFIX.length) : key;
-  return { key, label, core: PHYSICAL_CORE, types: {} };
+  return materialGroupOf(key, label, PHYSICAL_TAIL, STARTING_SOURCING);
 }
 
 export const materialGroupsOf = (customGroups: readonly string[]): MaterialGroup[] => [
@@ -533,11 +757,38 @@ export const materialGroupsOf = (customGroups: readonly string[]): MaterialGroup
   ...customGroups.map(label => materialGroup(`${CUSTOM_GROUP_PREFIX}${label}`)),
 ];
 
+export function materialTypeOf(group: string, type: string): MaterialType {
+  const { types, other } = materialGroup(group);
+  return types[type] ?? other;
+}
+
+const FIELD_BY_KEY: ReadonlyMap<string, FieldDefinition> = new Map(
+  MATERIAL_GROUPS.flatMap(group =>
+    [...Object.values(group.types), group.other].flatMap(({ fields }) =>
+      fields.map(definition => [definition.key, definition] as const)
+    )
+  ).reverse()
+);
+
+export function columnRank(items: readonly MaterialItem[]): (key: string) => number {
+  const order = items.length ? materialGroup(items[0].group).columnOrder : [];
+  return key => {
+    const at = order.indexOf(key);
+    return at === -1 ? order.length : at;
+  };
+}
+
+export const offeredMaterialFields = (item: MaterialItem): FieldDefinition[] =>
+  uniqueByKey([...materialTypeOf(item.group, item.type).fields, ...item.customFields]);
+
 export function materialFields(item: MaterialItem): FieldDefinition[] {
-  const group = materialGroup(item.group);
-  const own = [...(group.types[item.type] ?? []), ...item.customFields];
-  const ownKeys = new Set(own.map(definition => definition.key));
-  return [...group.core.filter(definition => !ownKeys.has(definition.key)), ...own];
+  const offered = offeredMaterialFields(item);
+  const offeredKeys = new Set(keysOf(offered));
+  const kept = item.shownFields.flatMap(key => {
+    const definition = FIELD_BY_KEY.get(key);
+    return definition && !offeredKeys.has(key) && item.values[key]?.trim() ? [definition] : [];
+  });
+  return [...offered, ...kept];
 }
 
 export const fieldUnit = (item: MaterialItem, definition: FieldDefinition): string =>

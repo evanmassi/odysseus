@@ -4,8 +4,10 @@ import { Plus } from 'lucide-react';
 
 import { Button, Select, Tooltip, type SelectOption } from '@shared/ui';
 
+import { useFluorCatalog } from '../../../../hooks/useFluorCatalog';
 import { useFocusLeave } from '../../../../hooks/useFocusLeave';
 import { flashFresh } from '../../../../utils/dom/freshFlash';
+import { fluorEmissionColor } from '../../../../utils/fluors/fluorCatalog';
 import { usageSummary, type NameUsage } from '../../../../utils/formulas/nameUsage';
 import { displayValue } from '../../../../utils/formulas/quantities';
 import { workedCountsByKey } from '../../../../utils/materials/cellCounts';
@@ -20,6 +22,7 @@ import {
 import { displayNameOf } from '../../../../utils/materials/materialLookup';
 import { ADD_ICON } from '../../board/addIconClass';
 import { WorkbenchTreeRail } from '../../board/WorkbenchTreeRail';
+import { FLUOR_SQUARE } from '../flowCytometry/flowCytometryTableStyles';
 import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
 
 import {
@@ -207,6 +210,7 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
   const rowRef = useRef<HTMLTableRowElement>(null);
   const fields = materialFields(item);
   const workedCounts = workedCountsByKey(item.values);
+  const fluors = useFluorCatalog();
   const summary = [
     plateWellCount ? `Plate: ${plateWellCount} ${plateWellCount === 1 ? 'well' : 'wells'}` : '',
     panelDetectors,
@@ -352,6 +356,18 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
                     {displayValue(worked.text, fieldUnit(item, definition))}
                   </span>
                 </Tooltip>
+              ) : definition.key === CONJUGATE_FIELD && shown ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    aria-hidden
+                    className={FLUOR_SQUARE}
+                    style={{
+                      backgroundColor:
+                        fluorEmissionColor(fluors, shown) ?? 'hsl(var(--muted-foreground))',
+                    }}
+                  />
+                  {shown}
+                </span>
               ) : (
                 shown
               )

@@ -1,4 +1,4 @@
-import { fieldKey, materialFields, materialGroup } from './materialCatalog';
+import { columnRank, fieldKey, materialFields } from './materialCatalog';
 import { showMaterialField } from './materialItems';
 import { learnedFields, type LabMemory } from './materialMemory';
 
@@ -12,7 +12,6 @@ export interface FieldChoice {
 interface FieldTally {
   definition: FieldDefinition;
   count: number;
-  isCore: boolean;
 }
 
 export function fieldChoices(
@@ -22,26 +21,20 @@ export function fieldChoices(
 ): FieldChoice[] {
   const tallies = new Map<string, FieldTally>();
   for (const item of items) {
-    const { core } = materialGroup(item.group);
     for (const definition of materialFields(item)) {
-      const tally = tallies.get(definition.key) ?? {
-        definition,
-        count: 0,
-        isCore: core.includes(definition),
-      };
+      const tally = tallies.get(definition.key) ?? { definition, count: 0 };
       tally.count += 1;
       tallies.set(definition.key, tally);
     }
   }
   for (const item of items) {
     for (const definition of learnedFields(memory, item)) {
-      if (!tallies.has(definition.key)) {
-        tallies.set(definition.key, { definition, count: 0, isCore: false });
-      }
+      if (!tallies.has(definition.key)) tallies.set(definition.key, { definition, count: 0 });
     }
   }
+  const rank = columnRank(items);
   return [...tallies.values()]
-    .sort((x, y) => Number(x.isCore) - Number(y.isCore) || y.count - x.count)
+    .sort((x, y) => rank(x.definition.key) - rank(y.definition.key) || y.count - x.count)
     .map(({ definition }) => ({ definition, isShown: shownKeys.has(definition.key) }));
 }
 

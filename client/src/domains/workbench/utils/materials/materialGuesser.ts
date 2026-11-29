@@ -968,7 +968,8 @@ function guessFromWords(
 ): GuessOutcome {
   const { nameText, lexiconHit, fluor, conjugate, target, hasAnti, keyword, amount } = words;
   if (KIT_WORD.test(nameText) && !(lexiconHit && KIT_IN_NAME.test(lexiconHit.text))) {
-    return { group: 'kits', type: 'Kit', why: '"kit" in the name', source: 'pattern', amount };
+    const type = keyword?.group === 'kits' ? keyword.type : 'Kit';
+    return { group: 'kits', type, why: '"kit" in the name', source: 'pattern', amount };
   }
   const isPlainName = !fluor && !conjugate && !hasAnti;
   if (isPlainName && keyword && !lexiconHit && DECISIVE_KEYWORD_TYPES.has(keyword.type)) {

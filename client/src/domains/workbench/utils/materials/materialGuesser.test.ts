@@ -167,10 +167,16 @@ describe('guessMaterial reagents and media', () => {
   });
 
   it('prefers a known kit name and falls back to name keywords', () => {
-    expect(guess('Human IL-6 ELISA kit')).toMatchObject({
-      type: 'Kit',
-      why: 'ELISA kit: known kit',
+    expect(guess('Human IL-6 ELISA kit')).toMatchObject({ type: 'Immunoassay kit' });
+    expect(guess('V-PLEX Proinflammatory Panel 1 Human Kit')).toMatchObject({
+      type: 'Immunoassay kit',
     });
+    expect(guess('LEGENDplex Human Th Cytokine Panel')).toMatchObject({ type: 'Immunoassay kit' });
+    expect(guess('EasySep Human T Cell Isolation Kit')).toMatchObject({
+      type: 'Cell isolation kit',
+    });
+    expect(guess('Human CD8+ T cell isolation kit')).toMatchObject({ type: 'Cell isolation kit' });
+    expect(guess('RNeasy Mini Kit')).toMatchObject({ type: 'Kit' });
     expect(guess('GAPDH forward primer')).toMatchObject({ group: 'mol', type: 'Oligo' });
     expect(guess('Actb_F')).toMatchObject({ type: 'Oligo', why: '"_F" in the name' });
   });

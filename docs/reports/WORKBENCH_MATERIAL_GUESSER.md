@@ -2,7 +2,7 @@
 
 Plan for making the Materials guesser know what a material is, show the right fields for it, fill
 in what is already known about it, and remember corrections across computers. Started 2026-11-29
-with Evan. Nothing built yet. The export (slice 4) waits until this and a readiness sweep are done.
+with Evan. Phase A step 1 (fields) built 2026-11-29, waiting on Evan in the app. The export (slice 4) waits until this and a readiness sweep are done.
 
 ## Why
 
@@ -229,12 +229,55 @@ weight, Hazard, Notes unless it lists Molecular weight earlier.
   - Gel: **Percentage**, **Wells**, Chemistry.
   - Membrane: **Membrane type**, **Pore size**.
 - **Equipment and Software & data** stay as they are (Evan).
+- **Checked before building (2026-11-29, decided with Evan):**
+  - A Materials table holds a whole group, so each **group** has one ranked column order: its
+    main type's order first, the other types' own fields slotted in where they rank. Today the
+    order follows whichever row comes first. Columns are only the fields some row shows, and
+    shared fields (Target on antibodies and dyes) share one column, so a mixed table grows by a
+    few columns at most; checked in the app once built.
+  - A field a type no longer offers keeps showing on any material that already has a value in it,
+    so nothing in a saved file disappears from view.
+  - **Recipe stays offered** wherever a material can be mixed from others (every group but
+    Supplies, Equipment and Software), never shown at the start: it is where a recipe's
+    ingredients are built, not only a note. The rest of the "made here" set (Volume made, Made on,
+    Made by, Sterile-filtered) is offered only where decided above, and filling a recipe no longer
+    shows Made on by itself (Evan: "made here doesn't really matter that much" as long as the
+    recipe reads clearly).
+  - **Pins are kept.** Starting fields a scientist pinned for a group stay; they are put in the
+    group's ranked order and the starting fields decided here are added to them.
+  - **Source is who made it** (Evan: "no one cares if you bought through Fisher if it came from
+    BioLegend"). The inventory records a manufacturer and a vendor separately; the workbench keeps
+    one Source with its Catalog #, and if it ever reads the inventory it takes the manufacturer and
+    the manufacturer's catalog #, never the vendor's.
+  - **New type: Cell isolation kit** (Kits & assays, EasySep, MACS and the like): **Target cells**,
+    **Selection** (positive, negative or depletion), **Species**, Starting sample, Separation
+    (magnet or column), **Source**, **Catalog #**, **Lot**.
+  - RBC lysis buffer files as Buffer; blocking reagents as Supplement (human AB serum) or Buffer
+    (a BSA blocking buffer).
 - **Donors line up with the rest of the app (Evan, 2026-11-29, to design on its own).** The
   inventory's donors carry a **Source ID** and an **Internal ID**, usually different; the
   workbench has one Donor ID (the field, the donor list under a cell material, lab memory keyed by
   it, plate tooltips). The workbench takes both IDs, and how a vendor's Catalog # and Lot relate
   to them is settled (Evan): it depends on the vendor (the lot, the catalog # or neither may be the donor ID), so the workbench identifies a donor by its Source ID and Internal ID only, and Catalog # and Lot are recorded beside them but never relied on. This touches donors across the workbench, so it is designed and
   built as its own step, not folded into the field order.
+
+**Step 1 as built (2026-11-29, no file change).** Each type is a ranked field list with its
+starting fields marked (`materialCatalog.ts`: `materialType`, `starts`, a tail per group), and
+each group has one column order merged from its types (`columnOrderOf`: a later type's own field
+lands just before the next field it shares). `materialColumns` and the field picker follow it. A
+field a type no longer offers stays while it holds a shown value (`materialFields`), and is
+dropped when the scientist changes the type (`offeredMaterialFields`). Pins saved before this get
+the new starting fields once (lab memory version 2, `withDefaultStartingFields`). Filling a recipe
+no longer shows Made on. A blank Amount now reads as missing ("needs a dil."), since Amount shows
+from the start. A conjugate that is a known fluor shows its color square in Materials
+(`fluorEmissionColor` moved beside the fluor catalog). Immunoassay and isolation kit names in the
+hand list, and "ELISA", "multiplex", "V-PLEX" and "isolation" in a name, file under the new types.
+**Stock conc. shows from the start** on everything diluted from (Evan: "a KEY piece of information
+I need for my assays … one of the most important for doing math"): every stain type (after its
+Amount), Chemical (after Molecular weight), Drug or inhibitor, Recombinant protein, Enzyme,
+Antibiotic or selection agent and Stimulant (before their Final conc.), Peptide, Stock solution, Fix
+or perm, Oligo, siRNA or guide RNA and Plasmid; it stays offered, one click away, on every other
+non-supply type. A blank Stock conc. reads as missing in the flow math. Not yet: the Spots per well choices wait on the MSD lookup.
 
 ### Phase B: the big lists on the server
 

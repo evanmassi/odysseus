@@ -3,7 +3,15 @@ import { withGreekLetters, normalizeMaterialKey } from '@odysseus/shared-schemas
 import { displayValue } from '../formulas/quantities';
 import { createId } from '../ids/createId';
 
-import { UNIT_PER_ITEM, fieldUnit, materialFields, materialGroup } from './materialCatalog';
+import {
+  UNIT_PER_ITEM,
+  columnRank,
+  fieldUnit,
+  materialFields,
+  materialGroup,
+  materialTypeOf,
+  offeredMaterialFields,
+} from './materialCatalog';
 import { type MaterialAmount, type MaterialGuess } from './materialGuesser';
 
 import type { LabMemory, RememberedMaterial } from './materialMemory';
@@ -12,16 +20,6 @@ import type { FieldDefinition, MaterialItem } from '@odysseus/shared-schemas';
 export const UNSORTED_GROUP = 'unsorted';
 export const OTHER_TYPE = 'Other';
 
-const GROUP_DEFAULT_FIELDS: Readonly<Record<string, readonly string[]>> = {
-  equip: ['model'],
-  soft: ['source'],
-};
-const PHYSICAL_DEFAULT_FIELDS = ['source', 'catalog', 'lot'];
-const TYPE_DEFAULT_FIELDS: Readonly<Record<string, readonly string[]>> = {
-  Antibody: [...PHYSICAL_DEFAULT_FIELDS, 'isotype'],
-  Software: ['version'],
-  Dataset: ['repository', 'accession-number'],
-};
 const AMOUNT_FIELDS = [
   'amount',
   'dilution',
@@ -32,19 +30,30 @@ const AMOUNT_FIELDS = [
 ];
 const MOLAR_STOCK_UNITS = new Set(['mM', 'M']);
 export const RECIPE_FIELD = 'recipe-note';
-const MADE_ON_FIELD = 'made-on';
 
 const hasText = (value: string | undefined): value is string => !!value?.trim();
 
 const materialDefaultFields = (group: string, type: string): readonly string[] =>
-  TYPE_DEFAULT_FIELDS[type] ?? GROUP_DEFAULT_FIELDS[group] ?? PHYSICAL_DEFAULT_FIELDS;
+  materialTypeOf(group, type).starting;
+
+const groupDefaultFields = (group: string): string[] => [
+  ...new Set(
+    Object.keys(materialGroup(group).types).flatMap(type => materialDefaultFields(group, type))
+  ),
+];
 
 export const groupStartingFields = (memory: LabMemory, group: string): readonly string[] =>
-  memory.startingFields[group] ?? [
-    ...new Set(
-      Object.keys(materialGroup(group).types).flatMap(type => materialDefaultFields(group, type))
-    ),
-  ];
+  memory.startingFields[group] ?? groupDefaultFields(group);
+
+export const withDefaultStartingFields = (
+  startingFields: Readonly<Record<string, readonly string[]>>
+): Record<string, string[]> =>
+  Object.fromEntries(
+    Object.entries(startingFields).map(([group, pinned]) => [
+      group,
+      [...new Set([...pinned, ...groupDefaultFields(group)])],
+    ])
+  );
 
 const learnedFieldInGroup = (memory: LabMemory, group: string, key: string) =>
   Object.entries(memory.fields)
@@ -87,13 +96,6 @@ function newMaterial(group: string, type: string, name: string, memory: LabMemor
   return item;
 }
 
-function showMadeHereFields(item: MaterialItem): void {
-  const isMadeHere =
-    hasText(item.values[RECIPE_FIELD]) &&
-    materialFields(item).some(definition => definition.key === MADE_ON_FIELD);
-  if (isMadeHere) showMaterialField(item, MADE_ON_FIELD);
-}
-
 export function applyMaterialType(
   item: MaterialItem,
   group: string,
@@ -103,7 +105,7 @@ export function applyMaterialType(
   item.group = group;
   item.type = type;
   const starting = addStartingFields(item, memory);
-  const keys = new Set(materialFields(item).map(definition => definition.key));
+  const keys = new Set(offeredMaterialFields(item).map(definition => definition.key));
   item.shownFields = [...new Set([...item.shownFields, ...starting])].filter(key => keys.has(key));
 }
 
@@ -126,7 +128,6 @@ export function writeMaterialField(
   if (!isOwn && value.trim()) item.customFields.push({ ...definition });
   item.values[definition.key] = value;
   if (value.trim()) showMaterialField(item, definition.key);
-  if (definition.key === RECIPE_FIELD) showMadeHereFields(item);
 }
 
 export function copyMaterialField(item: MaterialItem, source: MaterialItem, key: string): boolean {
@@ -214,7 +215,6 @@ export function materialFromGuess(guess: MaterialGuess, memory: LabMemory): Mate
   }
   if (guess.amount) placeAmount(item, guess.amount);
   recallMaterial(item, memory.materials[normalizeMaterialKey(item.name)]);
-  showMadeHereFields(item);
   return item;
 }
 
@@ -228,5 +228,6 @@ export function materialColumns(items: readonly MaterialItem[]): FieldDefinition
       }
     }
   }
-  return columns;
+  const rank = columnRank(items);
+  return columns.sort((x, y) => rank(x.key) - rank(y.key));
 }

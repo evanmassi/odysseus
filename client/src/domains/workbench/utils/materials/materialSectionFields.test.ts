@@ -26,12 +26,12 @@ const shelf = {
 };
 
 describe('fieldChoices', () => {
-  it('lists type fields before core fields, the most shared first, plus learned fields', () => {
+  it('lists fields in the group’s ranked order, then learned fields', () => {
     const memory: LabMemory = { ...EMPTY_LAB_MEMORY, fields: { 'supplies|Tips': [shelf] } };
     const choices = fieldChoices([material('Tips'), material('Tube')], new Set(['source']), memory);
     const keys = choices.map(choice => choice.definition.key);
-    expect(keys.slice(0, 3)).toEqual(['volume', 'filtered', 'low-retention']);
-    expect(keys.indexOf('custom-shelf')).toBeLessThan(keys.indexOf('source'));
+    expect(keys.slice(0, 3)).toEqual(['short-name', 'volume', 'material']);
+    expect(keys.at(-1)).toBe('custom-shelf');
     expect(choices.find(choice => choice.definition.key === 'source')?.isShown).toBe(true);
   });
 });

@@ -80,7 +80,7 @@ function doseIn(
   }
   const stockField = materialFields(item).find(definition => definition.key === STOCK_FIELD);
   const stock = stockField && fieldName(item, stockField);
-  if (!stock || !names.has(nameKey(stock))) {
+  if (!stock || !item.values[STOCK_FIELD]?.trim() || !names.has(nameKey(stock))) {
     return problemOnly(
       `Needs ${item.name.trim()}'s ${lowerLead(STOCK_CONCENTRATION.word)} in Materials`
     );
@@ -97,7 +97,7 @@ export function markerDose(
   if (ownAmount) return doseIn(item, names, volume, ownAmount.name, ownAmount.unit);
   const amount = markerAmount(item);
   if (!amount) return problemOnly(`${item.type} has no ${ANTIBODY_DILUTION.word} in Materials`);
-  if (!names.has(nameKey(amount.name))) {
+  if (!amount.value.trim() || !names.has(nameKey(amount.name))) {
     return problemOnly(`Needs a ${lowerLead(amount.label)}: set it here or in Materials`);
   }
   return doseIn(item, names, volume, amount.name, amount.unit);

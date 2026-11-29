@@ -1,5 +1,7 @@
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
+import { wavelengthColor } from '../flowCytometry/wavelengthColor';
+
 import { BUILT_IN_FLUOR_GROUPS, type FluorKind } from './fluorList';
 
 import type { ProtocolFluor } from '@odysseus/shared-schemas';
@@ -80,6 +82,14 @@ export function fluorCatalog(fileFluors: readonly ProtocolFluor[]): FluorCatalog
   catalogsByFileFluors.set(fileFluors, catalog);
   return catalog;
 }
+
+export const fluorEmissionColor = (
+  catalog: FluorCatalog,
+  fluorName: string
+): string | undefined => {
+  const fluor = catalog.find(fluorName);
+  return fluor && wavelengthColor(fluor.peak);
+};
 
 export const fluorSpelling = (catalog: FluorCatalog, typed: string): string =>
   catalog.find(typed)?.name ?? typed.trim();

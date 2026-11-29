@@ -56,8 +56,18 @@ export const REPOSITORY_ACCESSIONS: readonly RepositoryRule[] = [
 ];
 
 export const KEYWORD_RULES: readonly KeywordRule[] = [
+  {
+    pattern: /\b(elisa|immunoassay|multiplex|[vurs]-?plex)\b/i,
+    group: 'kits',
+    type: 'Immunoassay kit',
+  },
+  {
+    pattern: /\b(isolation|microbeads|enrichment|depletion)\b/i,
+    group: 'kits',
+    type: 'Cell isolation kit',
+  },
   { pattern: /\bkits?\b/i, group: 'kits', type: 'Kit' },
-  { pattern: /\b(assay|isolation|microbeads|enrichment)\b/i, group: 'kits', type: 'Kit' },
+  { pattern: /\bassay\b/i, group: 'kits', type: 'Kit' },
   { pattern: /\b(standards?|calibrators?)\b/i, group: 'chem', type: 'Standard' },
   { pattern: /\b(fix(ation|ative)?|perm(eabilization)?)\b/i, group: 'media', type: 'Fix or perm' },
   { pattern: /\b(mounting|mountant|antifade)\b/i, group: 'media', type: 'Mounting medium' },
@@ -181,6 +191,8 @@ export const DECISIVE_KEYWORD_TYPES: ReadonlySet<string> = new Set([
   'Ladder',
   'Standard',
   'Kit',
+  'Immunoassay kit',
+  'Cell isolation kit',
 ]);
 
 export const ANTIBODY_STOP_WORDS: ReadonlySet<string> = new Set([

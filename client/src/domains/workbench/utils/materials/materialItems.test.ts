@@ -4,6 +4,7 @@ import {
   copyMaterialField,
   findAlreadyListed,
   groupStartingFields,
+  withDefaultStartingFields,
   materialColumns,
   materialFromGuess,
   materialText,
@@ -37,16 +38,38 @@ const fieldOf = (item: MaterialItem, key: string) => {
 };
 
 describe('materialFromGuess', () => {
-  it('shows the default fields for the type', () => {
-    expect(make().shownFields).toEqual(['source', 'catalog', 'lot']);
-    expect(make({ group: 'equip', type: 'Instrument' }).shownFields).toEqual(['model']);
-    expect(make({ group: 'ab', type: 'Antibody' }).shownFields).toEqual([
+  it('shows the starting fields for the type, Short name first', () => {
+    expect(make().shownFields).toEqual([
+      'short-name',
+      'cas-number',
+      'molecular-weight',
+      'stock-concentration',
+      'purity',
+      'hazard',
       'source',
       'catalog',
       'lot',
+    ]);
+    expect(make({ group: 'equip', type: 'Instrument' }).shownFields).toEqual([
+      'short-name',
+      'model',
+    ]);
+    expect(make({ group: 'ab', type: 'Antibody' }).shownFields).toEqual([
+      'short-name',
+      'target',
+      'clone',
+      'conjugate',
       'isotype',
+      'laser',
+      'amount',
+      'stock-concentration',
+      'source',
+      'catalog',
+      'lot',
+      'molecular-weight',
     ]);
     expect(make({ group: 'soft', type: 'Dataset' }).shownFields).toEqual([
+      'short-name',
       'repository',
       'accession-number',
     ]);
@@ -128,10 +151,20 @@ describe('writeMaterialField', () => {
     expect(tcells.shownFields).toContain('genetic-modification');
   });
 
-  it('shows the made-on field once a recipe is written', () => {
+  it('leaves Made on hidden when a recipe is written', () => {
     const medium = make({ group: 'media', type: 'Medium', name: 'Complete RPMI' });
     writeMaterialField(medium, fieldOf(medium, 'recipe-note'), 'RPMI + 10% FBS');
-    expect(medium.shownFields).toContain('made-on');
+    expect(medium.shownFields).toContain('recipe-note');
+    expect(medium.shownFields).not.toContain('made-on');
+  });
+
+  it('keeps showing a value in a field its type no longer offers', () => {
+    const antibody = make({ group: 'ab', type: 'Antibody', name: 'CD4' });
+    antibody.values['made-on'] = '2026-11-01';
+    antibody.shownFields.push('made-on');
+    expect(materialColumns([antibody]).map(column => column.key)).toContain('made-on');
+    antibody.values['made-on'] = '';
+    expect(materialFields(antibody).map(field => field.key)).not.toContain('made-on');
   });
 });
 
@@ -146,11 +179,32 @@ describe('pinned starting fields', () => {
 
   it('starts a group from the built-in defaults of all its types until something is pinned', () => {
     expect(groupStartingFields(EMPTY_LAB_MEMORY, 'ab')).toEqual([
+      'short-name',
+      'target',
+      'clone',
+      'conjugate',
+      'isotype',
+      'laser',
+      'amount',
+      'stock-concentration',
       'source',
       'catalog',
       'lot',
-      'isotype',
+      'molecular-weight',
+      'target-species-and-isotype',
+      'matched-antibody',
+      'fixable',
+      'specificity',
+      'species',
+      'purpose',
+      'captures',
     ]);
+  });
+
+  it('adds the built-in defaults to fields pinned before, keeping the pins', () => {
+    const upgraded = withDefaultStartingFields({ chem: ['notes'] });
+    expect(upgraded['chem'][0]).toBe('notes');
+    expect(upgraded['chem']).toEqual(expect.arrayContaining(['short-name', 'cas-number', 'lot']));
   });
 
   it('starts new materials with the pinned fields their type has', () => {
@@ -178,7 +232,8 @@ describe('applyMaterialKind', () => {
   it('adds the new type defaults and drops fields the new type does not have', () => {
     const item = make({ group: 'supplies', type: 'Plate', values: { format: '96-well' } });
     applyMaterialType(item, 'equip', 'Instrument', EMPTY_LAB_MEMORY);
-    expect(item.shownFields).toEqual(['model']);
+    expect(item.shownFields).toEqual(['short-name', 'model']);
+    expect(materialFields(item).map(field => field.key)).not.toContain('format');
     expect(item).toMatchObject({ group: 'equip', type: 'Instrument' });
   });
 });
@@ -242,17 +297,29 @@ describe('materialText and materialColumns', () => {
     expect(materialText(item, stock)).toBe('1.00E+9 cells/mL');
   });
 
-  it('collects each shown field once, in first-seen order', () => {
-    const a = make({ group: 'supplies', type: 'Plate', values: { format: '96-well' } });
-    const b = make({ group: 'supplies', type: 'Tips' });
-    b.shownFields.push('volume');
-    expect(materialColumns([a, b]).map(column => column.key)).toEqual([
+  it('collects each shown field once, in the group’s ranked order', () => {
+    const tips = make({ group: 'supplies', type: 'Tips' });
+    const plate = make({ group: 'supplies', type: 'Plate', values: { format: '96-well' } });
+    expect(materialColumns([tips, plate]).map(column => column.key)).toEqual([
+      'short-name',
+      'format',
+      'surface',
+      'color',
+      'bottom',
+      'volume',
+      'filtered',
       'source',
       'catalog',
       'lot',
-      'format',
-      'volume',
     ]);
+  });
+
+  it('ranks an antibody table by the antibody’s order, other types slotted in', () => {
+    const antibody = make({ group: 'ab', type: 'Antibody', name: 'CD4' });
+    const dye = make({ group: 'ab', type: 'Dye', name: 'Zombie NIR' });
+    const keys = materialColumns([dye, antibody]).map(column => column.key);
+    expect(keys.slice(0, 5)).toEqual(['short-name', 'target', 'clone', 'conjugate', 'isotype']);
+    expect(keys.indexOf('fixable')).toBe(keys.indexOf('laser') + 1);
   });
 });
 
