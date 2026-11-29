@@ -56,12 +56,13 @@ import type { FlowCytometryPanel } from '@odysseus/shared-schemas';
 
 interface WorkbenchFlowCytometryPanelProps {
   panel: FlowCytometryPanel;
+  pageId: string;
 }
 
 const NUMBER_HEAD_CELL = `w-24 ${FLOW_CYTOMETRY_NUMBER_HEAD_CELL}`;
 const COLUMNS_BESIDE_AMOUNTS = 10;
 
-export function WorkbenchFlowCytometryPanel({ panel }: WorkbenchFlowCytometryPanelProps) {
+export function WorkbenchFlowCytometryPanel({ panel, pageId }: WorkbenchFlowCytometryPanelProps) {
   const actions = useFlowCytometryActions(panel.id);
   const materialList = useWorkbenchStore(state => state.protocol.materials);
   const materials = useMemo(() => listedMaterials({ materials: materialList }), [materialList]);
@@ -96,10 +97,6 @@ export function WorkbenchFlowCytometryPanel({ panel }: WorkbenchFlowCytometryPan
       },
     }),
     [materials, catalog, panel.cytometer]
-  );
-  const materialNames = useMemo(
-    () => new Map(materials.map(item => [item.id, item.name.trim()])),
-    [materials]
   );
   const candidates = useMemo(
     () =>
@@ -266,7 +263,6 @@ export function WorkbenchFlowCytometryPanel({ panel }: WorkbenchFlowCytometryPan
             panel={panel}
             layout={layout}
             materials={materials}
-            materialNames={materialNames}
             stainPlaces={stainPlaces}
             stainings={stainings}
             actions={actions}
@@ -275,7 +271,9 @@ export function WorkbenchFlowCytometryPanel({ panel }: WorkbenchFlowCytometryPan
             panel={panel}
             layout={layout}
             samples={samples}
-            materialNames={materialNames}
+            materials={materials}
+            pageId={pageId}
+            actions={actions}
           />
         </>
       )}

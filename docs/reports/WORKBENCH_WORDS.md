@@ -600,6 +600,15 @@ Status per concept: **to settle** (a real choice), **keep** (one word already, j
   Surface mix", "… mix wells", "… mix antibodies") and the Calculations group title all say Mix, so
   a staining mix and a Materials mix never read as two kinds of thing. "Cocktail vol./well" stays an
   accepted spelling; saved term keys keep their old ids. A scientist may still name one a cocktail.
+- **Settled 2026-11-28 (Evan): Staining vol./well**, for the one number "volume of the staining
+  mix each well gets" only (Evan: "I often refer to that specific thing as staining volume");
+  "Mix vol./well" and "Cocktail vol./well" stay accepted. Mixes stay mixes.
+- **Settled 2026-11-28 (Evan): say each thing once.** A name or label leaves out what its
+  surroundings already say: inside the Mixes section a mix row shows only its step (the stain is the
+  heading, Mix the section); "also for …" shows only when other stains share the mix; a stain named
+  for its step makes "Surface mix", not "Surface Surface mix". Full names ("Full stain Surface mix")
+  are kept where nothing around them says it: Materials, Values, Calculations, steps.
+- **Settled 2026-11-28: the Stains table's Plus column is Other reagents.**
 - **Settled 2026-11-28 (Evan): the staining step is picked** from Viability, Fc block, Surface,
   Secondary, Intracellular, in protocol order (was typed, offering Viability, Surface, ICS); a step a
   file already uses that is not listed stays, after the five.

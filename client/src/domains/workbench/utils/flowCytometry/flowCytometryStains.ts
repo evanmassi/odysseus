@@ -63,13 +63,37 @@ export const stepsInUse = (panel: FlowCytometryPanel): string[] =>
 export const stepStain = (panel: FlowCytometryPanel, staining: string): Stain =>
   newStain(staining, rowIdsInStep(panel, staining));
 
-export function stainSteps(panel: FlowCytometryPanel, stain: Stain): string[] {
-  const keys = new Set(
-    dosedRows(panel)
+export interface StainBranch {
+  step: string;
+  rowIds: ReadonlySet<string>;
+  plus: Stain['plus'];
+}
+
+export function stainBranches(panel: FlowCytometryPanel, stain: Stain): StainBranch[] {
+  const rows = dosedRows(panel);
+  const present = new Set([
+    ...rows
       .filter(row => stain.markerIds.includes(row.stainedWith))
-      .map(row => normalizeMaterialKey(row.staining))
+      .map(row => normalizeMaterialKey(row.staining)),
+    ...stain.plus.map(plus => normalizeMaterialKey(plus.staining)),
+  ]);
+  present.delete('');
+  const steps = [...panelStainings(panel), ...stain.plus.map(plus => plus.staining.trim())].filter(
+    (step, at, all) => {
+      const key = normalizeMaterialKey(step);
+      return present.has(key) && all.findIndex(other => normalizeMaterialKey(other) === key) === at;
+    }
   );
-  return panelStainings(panel).filter(staining => keys.has(normalizeMaterialKey(staining)));
+  return steps.map(step => {
+    const key = normalizeMaterialKey(step);
+    return {
+      step,
+      rowIds: new Set(
+        rows.filter(row => normalizeMaterialKey(row.staining) === key).map(row => row.stainedWith)
+      ),
+      plus: stain.plus.filter(plus => normalizeMaterialKey(plus.staining) === key),
+    };
+  });
 }
 
 export const unstainedControl = (): Stain => newStain('Unstained', []);

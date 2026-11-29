@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 
+import { normalizeMaterialKey } from '@odysseus/shared-schemas';
+
 import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { BUILT_IN_CYTOMETERS } from '../../../../utils/flowCytometry/cytometerCatalog';
@@ -19,6 +21,7 @@ import { unpaintStains } from '../../../../utils/plateMap/stainSide';
 
 import type {
   FlowCytometryPanel,
+  Protocol,
   Stain,
   FieldDefinition,
   MaterialItem,
@@ -50,8 +53,13 @@ export interface FlowCytometryActions {
   removeStain: (stainId: string) => void;
   addPlus: (stainId: string, materialId: string, staining: string) => void;
   createPlus: (stainId: string, text: string, staining: string) => void;
-  setPlusStaining: (stainId: string, plusId: string, staining: string) => void;
+  setPlusAmount: (stainId: string, plusId: string, amount: string) => void;
+  setPlusUnit: (stainId: string, plusId: string, unit: string) => void;
   removePlus: (stainId: string, plusId: string) => void;
+  setPanelBuffer: (materialId: string | undefined) => void;
+  createPanelBuffer: (text: string) => void;
+  setMixBuffer: (stainIds: readonly string[], staining: string, materialId: string) => void;
+  createMixBuffer: (stainIds: readonly string[], staining: string, text: string) => void;
 }
 
 const fieldFor = (item: MaterialItem, key: string): FieldDefinition =>
@@ -64,11 +72,33 @@ const fieldFor = (item: MaterialItem, key: string): FieldDefinition =>
     options: [],
   };
 
+function setStainBuffers(
+  panel: FlowCytometryPanel,
+  stainIds: readonly string[],
+  staining: string,
+  materialId: string
+): void {
+  const key = normalizeMaterialKey(staining);
+  for (const stain of panel.stains.filter(candidate => stainIds.includes(candidate.id))) {
+    const buffers = { ...stain.buffers };
+    if (materialId === panel.buffer) delete buffers[key];
+    else buffers[key] = materialId;
+    if (Object.keys(buffers).length) stain.buffers = buffers;
+    else delete stain.buffers;
+  }
+}
+
 export function useFlowCytometryActions(panelId: string): FlowCytometryActions {
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
   const memory = useMaterialMemoryStore(state => state.memory);
 
   return useMemo(() => {
+    const ensureGuessed = (draft: Protocol, text: string) => {
+      const known = materialKnowledge(memory, draft);
+      return ensureMaterial(draft, text, name =>
+        materialFromGuess(guessMaterial(name, known), memory)
+      );
+    };
     const updatePanel = (recipe: (panel: FlowCytometryPanel) => void) =>
       updateProtocol(draft => {
         const panel = draft.flowCytometryPanels.find(candidate => candidate.id === panelId);
@@ -187,23 +217,44 @@ export function useFlowCytometryActions(panelId: string): FlowCytometryActions {
         }),
       createPlus: (stainId, text, staining) =>
         updateProtocol(draft => {
-          const known = materialKnowledge(memory, draft);
-          const material = ensureMaterial(draft, text, name =>
-            materialFromGuess(guessMaterial(name, known), memory)
-          );
+          const material = ensureGuessed(draft, text);
           const panel = draft.flowCytometryPanels.find(candidate => candidate.id === panelId);
           panel?.stains
             .find(stain => stain.id === stainId)
             ?.plus.push({ id: createId(), materialId: material.id, staining });
         }),
-      setPlusStaining: (stainId, plusId, staining) =>
+      setPlusAmount: (stainId, plusId, amount) =>
         updateStain(stainId, stain => {
           const plus = stain.plus.find(candidate => candidate.id === plusId);
-          if (plus) plus.staining = staining;
+          if (plus) plus.amount = amount;
+        }),
+      setPlusUnit: (stainId, plusId, unit) =>
+        updateStain(stainId, stain => {
+          const plus = stain.plus.find(candidate => candidate.id === plusId);
+          if (plus) plus.unit = unit;
         }),
       removePlus: (stainId, plusId) =>
         updateStain(stainId, stain => {
           stain.plus = stain.plus.filter(candidate => candidate.id !== plusId);
+        }),
+      setPanelBuffer: materialId =>
+        updatePanel(panel => {
+          if (materialId) panel.buffer = materialId;
+          else delete panel.buffer;
+        }),
+      createPanelBuffer: text =>
+        updateProtocol(draft => {
+          const material = ensureGuessed(draft, text);
+          const panel = draft.flowCytometryPanels.find(candidate => candidate.id === panelId);
+          if (panel) panel.buffer = material.id;
+        }),
+      setMixBuffer: (stainIds, staining, materialId) =>
+        updatePanel(panel => setStainBuffers(panel, stainIds, staining, materialId)),
+      createMixBuffer: (stainIds, staining, text) =>
+        updateProtocol(draft => {
+          const material = ensureGuessed(draft, text);
+          const panel = draft.flowCytometryPanels.find(candidate => candidate.id === panelId);
+          if (panel) setStainBuffers(panel, stainIds, staining, material.id);
         }),
     };
   }, [panelId, memory, updateProtocol]);

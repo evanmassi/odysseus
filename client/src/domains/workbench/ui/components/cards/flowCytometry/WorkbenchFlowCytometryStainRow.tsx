@@ -1,173 +1,231 @@
-import type { CSSProperties } from 'react';
+import { Fragment, type CSSProperties } from 'react';
 
-import { normalizeMaterialKey, type Stain } from '@odysseus/shared-schemas';
 import { X } from 'lucide-react';
 
 import { Select, Tooltip, type SelectOption } from '@shared/ui';
 
 import { useShowTarget } from '../../../../hooks/useShowTarget';
+import {
+  markerAmount,
+  REAGENT_UNITS,
+  reagentUnit,
+} from '../../../../utils/flowCytometry/markerAmount';
 import { WorkbenchMaterialPick } from '../../board/WorkbenchMaterialPick';
+import { TREE_BRANCH_INDENT, WorkbenchTreeRail } from '../../board/WorkbenchTreeRail';
 
 import {
   FLOW_CYTOMETRY_CELL,
   FLUOR_SQUARE,
   HOVER_ROW,
-  STAINING_PICK_WIDTH,
+  stepColor,
 } from './flowCytometryTableStyles';
+import { WorkbenchFlowCytometryAmountField } from './WorkbenchFlowCytometryAmountField';
 import { WorkbenchFlowCytometryTextCell } from './WorkbenchFlowCytometryTextCell';
 
 import type { FlowCytometryActions } from './useFlowCytometryActions';
-import type { MarkerColumn } from '../../../../utils/flowCytometry/flowCytometryStains';
+import type {
+  MarkerColumn,
+  StainBranch,
+} from '../../../../utils/flowCytometry/flowCytometryStains';
 import type { StainedPlace } from '../../../../utils/plateMap/stainSide';
+import type { MaterialItem, Stain } from '@odysseus/shared-schemas';
 
 interface WorkbenchFlowCytometryStainRowProps {
   stain: Stain;
-  steps: readonly string[];
+  branches: readonly StainBranch[];
   columns: readonly MarkerColumn[];
   places: readonly StainedPlace[];
-  materialNames: ReadonlyMap<string, string>;
+  materials: ReadonlyMap<string, MaterialItem>;
   materialOptions: SelectOption[];
-  stainingOptions: SelectOption[];
+  firstStep: string;
   actions: FlowCytometryActions;
 }
 
 const REMOVE_BUTTON = 'text-muted-foreground hover:text-danger-text';
+const BRANCH_RAIL_LEFT = 14;
+const UNIT_OPTIONS: SelectOption[] = REAGENT_UNITS.map(unit => ({
+  value: unit,
+  label: unit === 'µL' ? 'µL per test' : unit,
+}));
+const STEP_LABEL =
+  'block text-label-xs font-semibold uppercase tracking-wide text-[color:var(--step)]';
 
 export function WorkbenchFlowCytometryStainRow({
   stain,
-  steps,
+  branches,
   columns,
   places,
-  materialNames,
+  materials,
   materialOptions,
-  stainingOptions,
+  firstStep,
   actions,
 }: WorkbenchFlowCytometryStainRowProps) {
   const showTarget = useShowTarget();
   const stainName = stain.name.trim() || 'this stain';
-  const plusIds = new Set(stain.plus.map(plus => plus.materialId));
-  const addedStep = steps[0] ?? String(stainingOptions[0]?.value ?? '');
-  const isOneStep = steps.length <= 1;
-  const isInOwnStep = (staining: string) =>
-    normalizeMaterialKey(staining) === normalizeMaterialKey(addedStep);
+  const isTree = branches.length > 1;
+  const inBranches = new Set(branches.flatMap(branch => [...branch.rowIds]));
 
-  return (
-    <tr className={HOVER_ROW}>
-      <td className={FLOW_CYTOMETRY_CELL}>
-        <WorkbenchFlowCytometryTextCell
-          value={stain.name}
-          label="Stain name"
-          placeholder="Stain name"
-          className="font-semibold"
-          onChange={name => actions.renameStain(stain.id, name)}
-        />
-      </td>
-      {columns.map(column => {
-        const isIn = stain.markerIds.includes(column.marker.row.id);
-        return (
-          <td
-            key={column.marker.row.id}
-            className="bg-[color-mix(in_srgb,var(--laser)_4%,transparent)] p-0 text-center"
-            style={{ '--laser': column.laserColor } as CSSProperties}
-          >
-            <button
-              type="button"
-              role="checkbox"
-              aria-checked={isIn}
-              aria-label={`${column.label} in ${stainName}`}
-              className="grid h-7 w-full place-items-center hover:bg-foreground/[0.06]"
-              onClick={() => actions.toggleStainMarker(stain.id, column.marker.row.id)}
-            >
-              <span
-                aria-hidden
-                className={`${FLUOR_SQUARE} h-3 w-3 ${
-                  isIn ? '' : 'outline outline-1 -outline-offset-1 outline-muted-foreground/40'
-                }`}
-                style={isIn ? { backgroundColor: column.color } : undefined}
-              />
-            </button>
-          </td>
-        );
-      })}
-      <td className={FLOW_CYTOMETRY_CELL}>
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {stain.plus.map(plus => {
-            const name = materialNames.get(plus.materialId) ?? 'removed from Materials';
-            return (
-              <span key={plus.id} className="inline-flex items-center gap-1">
-                <span>{name}</span>
-                {!(isOneStep && isInOwnStep(plus.staining)) && (
-                  <Tooltip content="Which of this stain's mixes it goes in">
-                    <span className="inline-flex items-center gap-1">
-                      <span className="text-muted-foreground">in</span>
-                      <Select
-                        size="xs"
-                        isQuiet
-                        value={plus.staining || null}
-                        placeholder="Pick"
-                        className={STAINING_PICK_WIDTH}
-                        options={stainingOptions}
-                        aria-label={`Mix of ${stainName} that ${name} goes in`}
-                        onChange={staining =>
-                          actions.setPlusStaining(stain.id, plus.id, String(staining ?? ''))
-                        }
-                      />
-                    </span>
-                  </Tooltip>
-                )}
-                <Tooltip content="Remove from this stain">
-                  <button
-                    type="button"
-                    aria-label={`Remove ${name} from ${stainName}`}
-                    className={REMOVE_BUTTON}
-                    onClick={() => actions.removePlus(stain.id, plus.id)}
-                  >
-                    <X aria-hidden className="h-3 w-3" />
-                  </button>
-                </Tooltip>
-              </span>
-            );
-          })}
-          <WorkbenchMaterialPick
-            label="Add material"
-            newLabel="New material…"
-            example="Fc block"
-            options={materialOptions.filter(option => !plusIds.has(String(option.value)))}
-            onPick={materialId => actions.addPlus(stain.id, materialId, addedStep)}
-            onCreate={text => actions.createPlus(stain.id, text, addedStep)}
-          />
-        </span>
-      </td>
-      <td className={`${FLOW_CYTOMETRY_CELL} text-right`}>
-        {places.length ? (
-          <span className="inline-flex flex-wrap justify-end gap-x-2">
-            {places.map(place => (
-              <button
-                key={`${place.plateMapId}:${place.name}`}
-                type="button"
-                className="whitespace-nowrap hover:text-primary"
-                onClick={() => showTarget({ type: 'plateMap', shows: place.plateMapId })}
-              >
-                {place.name} · {place.count}
-              </button>
-            ))}
-          </span>
-        ) : (
-          <span className="text-warning-text">not placed</span>
-        )}
-      </td>
-      <td className={`${FLOW_CYTOMETRY_CELL} w-px px-2`}>
-        <Tooltip content="Remove this stain">
+  const tick = (column: MarkerColumn, isOffered: boolean) => {
+    const rowId = column.marker.row.id;
+    const isIn = stain.markerIds.includes(rowId);
+    return (
+      <td
+        key={rowId}
+        className="bg-[color-mix(in_srgb,var(--laser)_4%,transparent)] p-0 text-center"
+        style={{ '--laser': column.laserColor } as CSSProperties}
+      >
+        {isOffered ? (
           <button
             type="button"
-            aria-label={`Remove ${stainName}`}
-            className={`${REMOVE_BUTTON} opacity-0 focus-visible:opacity-100 group-hover:opacity-100`}
-            onClick={() => actions.removeStain(stain.id)}
+            role="checkbox"
+            aria-checked={isIn}
+            aria-label={`${column.label} in ${stainName}`}
+            className="grid h-7 w-full place-items-center hover:bg-foreground/[0.06]"
+            onClick={() => actions.toggleStainMarker(stain.id, rowId)}
           >
-            <X aria-hidden className="h-3.5 w-3.5" />
+            <span
+              aria-hidden
+              className={`${FLUOR_SQUARE} h-3 w-3 ${
+                isIn ? '' : 'outline outline-1 -outline-offset-1 outline-muted-foreground/40'
+              }`}
+              style={isIn ? { backgroundColor: column.color } : undefined}
+            />
           </button>
-        </Tooltip>
+        ) : (
+          <span aria-hidden className="text-muted-foreground/30">
+            ·
+          </span>
+        )}
       </td>
-    </tr>
+    );
+  };
+
+  const reagents = (plus: Stain['plus'], step: string) => {
+    const usedHere = new Set(plus.map(entry => entry.materialId));
+    return (
+      <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        {plus.map(entry => {
+          const material = materials.get(entry.materialId);
+          const name = material?.name.trim() ?? 'removed from Materials';
+          const unit = reagentUnit(entry, material);
+          const fallback = material && markerAmount(material);
+          return (
+            <span key={entry.id} className="inline-flex items-center gap-1.5">
+              <span>{name}</span>
+              <WorkbenchFlowCytometryAmountField
+                amount={{ value: entry.amount ?? '', unit, label: 'Amount' }}
+                placeholder={fallback?.unit === unit ? fallback.value || undefined : undefined}
+                isUnitShown={false}
+                name={name}
+                onChange={value => actions.setPlusAmount(stain.id, entry.id, value)}
+              />
+              <Select
+                size="xs"
+                isQuiet
+                value={unit}
+                options={UNIT_OPTIONS}
+                aria-label={`Unit of ${name} in ${stainName}`}
+                className="w-28"
+                onChange={choice => actions.setPlusUnit(stain.id, entry.id, String(choice ?? ''))}
+              />
+              <Tooltip content="Remove from this stain">
+                <button
+                  type="button"
+                  aria-label={`Remove ${name} from ${stainName}`}
+                  className={REMOVE_BUTTON}
+                  onClick={() => actions.removePlus(stain.id, entry.id)}
+                >
+                  <X aria-hidden className="h-3 w-3" />
+                </button>
+              </Tooltip>
+            </span>
+          );
+        })}
+        <WorkbenchMaterialPick
+          label="+ Add"
+          newLabel="New material…"
+          example="Fc block"
+          options={materialOptions.filter(option => !usedHere.has(String(option.value)))}
+          onPick={materialId => actions.addPlus(stain.id, materialId, step)}
+          onCreate={text => actions.createPlus(stain.id, text, step)}
+        />
+      </span>
+    );
+  };
+
+  return (
+    <Fragment>
+      <tr className={HOVER_ROW}>
+        <td className={FLOW_CYTOMETRY_CELL}>
+          <WorkbenchFlowCytometryTextCell
+            value={stain.name}
+            label="Stain name"
+            placeholder="Stain name"
+            className="font-semibold"
+            onChange={name => actions.renameStain(stain.id, name)}
+          />
+        </td>
+        {columns.map(column => tick(column, !isTree || !inBranches.has(column.marker.row.id)))}
+        <td className={FLOW_CYTOMETRY_CELL}>
+          {!isTree && reagents(stain.plus, branches[0]?.step ?? firstStep)}
+        </td>
+        <td className={`${FLOW_CYTOMETRY_CELL} text-right`}>
+          {places.length ? (
+            <span className="inline-flex flex-wrap justify-end gap-x-2">
+              {places.map(place => (
+                <button
+                  key={`${place.plateMapId}:${place.name}`}
+                  type="button"
+                  className="whitespace-nowrap hover:text-primary"
+                  onClick={() => showTarget({ type: 'plateMap', shows: place.plateMapId })}
+                >
+                  {place.name} · {place.count}
+                </button>
+              ))}
+            </span>
+          ) : (
+            <span className="text-warning-text">not placed</span>
+          )}
+        </td>
+        <td className={`${FLOW_CYTOMETRY_CELL} w-px px-2`}>
+          <Tooltip content="Remove this stain">
+            <button
+              type="button"
+              aria-label={`Remove ${stainName}`}
+              className={`${REMOVE_BUTTON} opacity-0 focus-visible:opacity-100 group-hover:opacity-100`}
+              onClick={() => actions.removeStain(stain.id)}
+            >
+              <X aria-hidden className="h-3.5 w-3.5" />
+            </button>
+          </Tooltip>
+        </td>
+      </tr>
+      {isTree &&
+        branches.map((branch, at) => (
+          <tr
+            key={branch.step}
+            className={HOVER_ROW}
+            style={{ '--step': stepColor(branch.step) } as CSSProperties}
+          >
+            <td className={`${FLOW_CYTOMETRY_CELL} relative`}>
+              <WorkbenchTreeRail
+                place={at === branches.length - 1 ? 'end' : 'middle'}
+                color={stepColor(branch.step)}
+                left={BRANCH_RAIL_LEFT}
+              />
+              <span
+                className={STEP_LABEL}
+                style={{ paddingLeft: BRANCH_RAIL_LEFT + TREE_BRANCH_INDENT }}
+              >
+                {branch.step}
+              </span>
+            </td>
+            {columns.map(column => tick(column, branch.rowIds.has(column.marker.row.id)))}
+            <td className={FLOW_CYTOMETRY_CELL}>{reagents(branch.plus, branch.step)}</td>
+            <td className={FLOW_CYTOMETRY_CELL} />
+            <td className={FLOW_CYTOMETRY_CELL} />
+          </tr>
+        ))}
+    </Fragment>
   );
 }

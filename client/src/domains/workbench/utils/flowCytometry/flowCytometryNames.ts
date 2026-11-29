@@ -9,6 +9,7 @@ import { listedMaterials } from '../materials/materialLookup';
 import { ownerNamed } from '../materials/plateLinks';
 import { stainedSampleCounts } from '../plateMap/stainSide';
 import {
+  EXTRA,
   MIX,
   MIX_VOLUME_PER_WELL,
   perLabwareKind,
@@ -22,11 +23,10 @@ import { GENERAL, joinValueName, lowerLead } from '../values/valueNames';
 
 import { panelMixes } from './flowCytometryMixes';
 import { dosedRows } from './flowCytometryPanel';
-import { markerDose, type MarkerDose } from './markerAmount';
+import { markerDose, reagentUnit, type MarkerDose } from './markerAmount';
 
 import type { FlowCytometryPanel, MaterialItem, Protocol, Stain } from '@odysseus/shared-schemas';
 
-const SHARE_UNIT = '%';
 const PIPETTED_UNIT = 'µL';
 
 type SampleCounts = ReadonlyMap<string, ReadonlyMap<SampleNoun, number>>;
@@ -41,16 +41,23 @@ export const stainAmountId = (rowId: string, noun: SampleNoun): string =>
 export const mixWellsId = (panelId: string, mixKey: string, noun: SampleNoun): string =>
   `${panelId}:${mixKey}:wells${nounEnd(noun)}`;
 
-export const mixAntibodiesId = (panelId: string, mixKey: string, noun: SampleNoun): string =>
-  `${panelId}:${mixKey}:antibodies${nounEnd(noun)}`;
+export const plusAmountId = (plusId: string): string => `${plusId}:own-amount`;
+
+export const mixMakeId = (panelId: string, mixKey: string): string => `${panelId}:${mixKey}:make`;
+
+export const mixPullId = (panelId: string, mixKey: string, itemId: string): string =>
+  `${panelId}:${mixKey}:pull:${itemId}`;
+
+export const mixBufferId = (panelId: string, mixKey: string, noun: SampleNoun): string =>
+  `${panelId}:${mixKey}:buffer${nounEnd(noun)}`;
+
+export const mixBufferPullId = (panelId: string, mixKey: string): string =>
+  `${panelId}:${mixKey}:buffer:pull`;
 
 export function stainSampleNouns(stains: readonly Stain[], samples: SampleCounts): SampleNoun[] {
   const found = SAMPLE_NOUNS.filter(noun => stains.some(stain => samples.get(stain.id)?.has(noun)));
   return found.length ? found : ['well'];
 }
-
-export const mixAntibodiesName = (mixName: string, noun: SampleNoun, isSplit: boolean): string =>
-  `${mixName} antibodies${isSplit ? ` in the ${pluralOf(noun)}` : ''}`;
 
 function panelNames(
   protocol: Protocol,
@@ -88,28 +95,61 @@ function panelNames(
       noun
     )?.name.trim();
   };
-  const missingVolume = (staining: string, noun: SampleNoun) => {
-    const { word } = perLabwareKind(MIX_VOLUME_PER_WELL, noun);
-    return `Needs "${joinValueName(staining, word)}" or "${word}" in Values`;
-  };
+  const missingVolume = (noun: SampleNoun) =>
+    `Needs a ${perLabwareKind(MIX_VOLUME_PER_WELL, noun).word}`;
+  const plusUses = panel.stains.flatMap(stain =>
+    stain.plus.map(plus => ({
+      ...plus,
+      owner: `${stain.name.trim()} ${plus.staining.trim()}`.trim(),
+    }))
+  );
+  const plusAmounts: BoardName[] = [];
+  const ownAmounts = new Map<string, { name: string; unit: string }>();
+  for (const plus of plusUses) {
+    const material = materials.get(plus.materialId);
+    if (!material || !plus.amount?.trim()) continue;
+    const name = `${plus.owner} ${material.name.trim()} amount`;
+    if (!claim(name)) continue;
+    const unit = reagentUnit(plus, material);
+    plusAmounts.push({
+      kind: 'value',
+      id: plusAmountId(plus.id),
+      name,
+      value: plus.amount,
+      unit,
+      origin,
+    });
+    ownAmounts.set(plus.id, { name, unit });
+  }
+  const ingredients = [...dosedRows(panel), ...plusUses];
   const doses = new Map(
-    dosedRows(panel).flatMap(row => {
-      const material = materials.get(row.materialId);
-      const staining = row.staining.trim();
+    ingredients.flatMap(item => {
+      const material = materials.get(item.materialId);
+      const staining = item.staining.trim();
       if (!material) return [];
       const byNoun = new Map<SampleNoun, MarkerDose>(
         nounsFor(staining).map(noun => [
           noun,
-          markerDose(material, ownNames, staining ? volumeFor(staining, noun) : undefined),
+          markerDose(
+            material,
+            ownNames,
+            staining ? volumeFor(staining, noun) : undefined,
+            ownAmounts.get(item.id)
+          ),
         ])
       );
-      return [[row.id, byNoun] as const];
+      return [[item.id, byNoun] as const];
     })
   );
+  const doseOf = (itemId: string, noun: SampleNoun) => doses.get(itemId)?.get(noun);
 
   const mixes = stainings.flatMap(({ staining, mixes: stainingMixes }) => {
     const nouns = nounsFor(staining);
-    const isSplit = nouns.length > 1;
+    const extra = findTerm(kinds, EXTRA, [ownerNamed(protocol, staining), GENERAL])?.name.trim();
+    const withExtra = (sum: string) => (extra ? `(${sum}) × (1 + ${extra})` : sum);
+    const volumeMissing = nouns
+      .map(noun => (volumeFor(staining, noun) ? undefined : missingVolume(noun)))
+      .find(Boolean);
     return stainingMixes.flatMap(mix => {
       if (!mix.name) return [];
       const group: WorkedOutGroup = {
@@ -118,52 +158,92 @@ function panelNames(
         title: MIX,
         settings: origin,
       };
-      const rows = mix.rows.filter(row => doses.has(row.id));
-      return nouns.flatMap((noun): BoardName[] => {
+      const entries: BoardName[] = [];
+      const wellsOf = new Map<SampleNoun, string>();
+      for (const noun of nouns) {
         const wellsName = `${mix.name} ${pluralOf(noun)}`;
-        const count: BoardName[] = claim(wellsName)
-          ? [
-              {
-                kind: 'count',
-                id: mixWellsId(panel.id, mix.key, noun),
-                name: wellsName,
-                count: mix.stains.reduce(
-                  (sum, stain) => sum + (samples.get(stain.id)?.get(noun) ?? 0),
-                  0
-                ),
-                workedOut: group,
-                origin,
-              },
-            ]
-          : [];
-        if (!rows.length) return count;
-        const antibodiesName = mixAntibodiesName(mix.name, noun, isSplit);
-        if (!claim(antibodiesName)) return count;
-        const doseOf = (rowId: string) => doses.get(rowId)?.get(noun);
-        const unshared = rows.find(row => !doseOf(row.id)?.share);
-        const unsharedDose = unshared && doseOf(unshared.id);
-        const problem =
-          unshared &&
-          (unsharedDose?.problem
-            ? `${materials.get(unshared.materialId)?.name.trim()} ${lowerLead(unsharedDose.problem)}`
-            : missingVolume(unshared.staining.trim(), noun));
-        return [
-          ...count,
-          {
-            kind: 'calculation',
-            id: mixAntibodiesId(panel.id, mix.key, noun),
-            name: antibodiesName,
-            formula: problem ? '' : rows.map(row => doseOf(row.id)?.share).join(' + '),
-            unit: SHARE_UNIT,
-            workedOut: group,
-            origin,
-            ...(problem && { problem }),
-          },
-        ];
-      });
+        const count = mix.stains.reduce(
+          (sum, stain) => sum + (samples.get(stain.id)?.get(noun) ?? 0),
+          0
+        );
+        if (!claim(wellsName)) {
+          wellsOf.set(noun, String(count));
+          continue;
+        }
+        wellsOf.set(noun, wellsName);
+        entries.push({
+          kind: 'count',
+          id: mixWellsId(panel.id, mix.key, noun),
+          name: wellsName,
+          count,
+          workedOut: group,
+          origin,
+        });
+      }
+      const items = [...mix.rows, ...mix.plus].filter(item => doses.has(item.id));
+      const itemProblem = (item: { id: string; materialId: string }) => {
+        for (const noun of nouns) {
+          const dose = doseOf(item.id, noun);
+          if (dose?.problem) {
+            return `${materials.get(item.materialId)?.name.trim()} ${lowerLead(dose.problem)}`;
+          }
+          if (!dose?.perWell) return volumeMissing ?? missingVolume(noun);
+        }
+        return undefined;
+      };
+      const scaled = (perWellOf: (noun: SampleNoun) => string) =>
+        withExtra(nouns.map(noun => `(${perWellOf(noun)}) × ${wellsOf.get(noun)}`).join(' + '));
+      const add = (id: string, name: string, formula: string, problem: string | undefined) => {
+        if (!claim(name)) return;
+        entries.push({
+          kind: 'calculation',
+          id,
+          name,
+          formula: problem ? '' : formula,
+          unit: PIPETTED_UNIT,
+          workedOut: group,
+          origin,
+          ...(problem && { problem }),
+        });
+      };
+      add(
+        mixMakeId(panel.id, mix.key),
+        `${mix.name} to make`,
+        scaled(noun => volumeFor(staining, noun) ?? ''),
+        volumeMissing
+      );
+      for (const item of items) {
+        add(
+          mixPullId(panel.id, mix.key, item.id),
+          `${mix.name} ${materials.get(item.materialId)?.name.trim()} to pull`,
+          scaled(noun => doseOf(item.id, noun)?.perWell ?? ''),
+          itemProblem(item)
+        );
+      }
+      const bufferProblem = volumeMissing ?? items.map(itemProblem).find(Boolean);
+      const bufferPerWell = (noun: SampleNoun) => {
+        const volume = volumeFor(staining, noun) ?? '';
+        const taken = items.map(item => `(${doseOf(item.id, noun)?.perWell ?? ''})`);
+        return taken.length ? `${volume} − (${taken.join(' + ')})` : volume;
+      };
+      for (const noun of nouns) {
+        add(
+          mixBufferId(panel.id, mix.key, noun),
+          `${mix.name} buffer ${lowerLead(perLabwareKind(VOLUME_PER_WELL, noun).word)}`,
+          bufferPerWell(noun),
+          bufferProblem
+        );
+      }
+      add(
+        mixBufferPullId(panel.id, mix.key),
+        `${mix.name} buffer to pull`,
+        scaled(bufferPerWell),
+        bufferProblem
+      );
+      return entries;
     });
   });
-  const perWell = dosedRows(panel).flatMap(row => {
+  const perWell = ingredients.flatMap(row => {
     const material = materials.get(row.materialId);
     const byNoun = doses.get(row.id);
     if (!material || !byNoun) return [];
@@ -171,11 +251,14 @@ function panelNames(
     const staining = row.staining.trim();
     return [...byNoun].flatMap(([noun, dose]): BoardName[] => {
       const { word } = perLabwareKind(VOLUME_PER_WELL, noun);
-      const name = joinValueName(materialName, word);
+      const name = joinValueName(
+        'owner' in row ? `${row.owner} ${materialName}` : materialName,
+        word
+      );
       if (!claim(name)) return [];
       const problem = !staining
-        ? 'Needs a staining, e.g. Surface'
-        : (dose.problem ?? (dose.perWell ? undefined : missingVolume(staining, noun)));
+        ? 'Needs a staining step'
+        : (dose.problem ?? (dose.perWell ? undefined : missingVolume(noun)));
       return [
         {
           kind: 'calculation',
@@ -196,7 +279,7 @@ function panelNames(
       ];
     });
   });
-  return [...mixes, ...perWell];
+  return [...plusAmounts, ...mixes, ...perWell];
 }
 
 export function flowCytometryCalculationNames(

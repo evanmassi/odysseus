@@ -389,6 +389,7 @@ export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
         ...MADE_HERE,
       ],
       Buffer: [
+        stainingAmount('µL'),
         field('Strength'),
         choiceField('Calcium and magnesium', ['With', 'Without']),
         numberField('pH'),

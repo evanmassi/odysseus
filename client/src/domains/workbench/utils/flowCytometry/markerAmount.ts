@@ -23,7 +23,6 @@ export interface MarkerAmount {
 }
 
 export interface MarkerDose {
-  share: string | undefined;
   perWell: string | undefined;
   problem: string | undefined;
 }
@@ -47,28 +46,30 @@ export function markerAmount(item: MaterialItem): MarkerAmount | undefined {
   };
 }
 
+const DEFAULT_REAGENT_UNIT = 'µL';
+
+export const REAGENT_UNITS = ['µL', '1:N', 'µg/mL', 'ng/mL'] as const;
+
+export const reagentUnit = (plus: { unit?: string }, item: MaterialItem | undefined): string =>
+  plus.unit ?? (item && markerAmount(item)?.unit) ?? DEFAULT_REAGENT_UNIT;
+
 const problemOnly = (problem: string): MarkerDose => ({
-  share: undefined,
   perWell: undefined,
   problem,
 });
 
-export function markerDose(
+function doseIn(
   item: MaterialItem,
   names: ReadonlyMap<string, BoardName>,
-  volume: string | undefined
+  volume: string | undefined,
+  name: string,
+  unit: string
 ): MarkerDose {
-  const amount = markerAmount(item);
-  if (!amount) return problemOnly(`${item.type} has no ${ANTIBODY_DILUTION.word} in Materials`);
-  if (!names.has(nameKey(amount.name))) {
-    return problemOnly(`Needs a ${lowerLead(amount.label)}: set it here or in Materials`);
-  }
-  const { name, unit } = amount;
   if (unit === RATIO_NOTATION) {
-    return { share: name, perWell: volume && `${volume} × ${name}`, problem: undefined };
+    return { perWell: volume && `${volume} × ${name}`, problem: undefined };
   }
   if (isVolume(unit)) {
-    return { share: volume && `${name} ÷ ${volume}`, perWell: name, problem: undefined };
+    return { perWell: name, problem: undefined };
   }
   const stockField = materialFields(item).find(definition => definition.key === STOCK_FIELD);
   const stock = stockField && fieldName(item, stockField);
@@ -77,9 +78,20 @@ export function markerDose(
       `Needs ${item.name.trim()}'s ${lowerLead(STOCK_CONCENTRATION.word)} in Materials`
     );
   }
-  return {
-    share: `${name} ÷ ${stock}`,
-    perWell: volume && `${volume} × ${name} ÷ ${stock}`,
-    problem: undefined,
-  };
+  return { perWell: volume && `${volume} × ${name} ÷ ${stock}`, problem: undefined };
+}
+
+export function markerDose(
+  item: MaterialItem,
+  names: ReadonlyMap<string, BoardName>,
+  volume: string | undefined,
+  ownAmount?: { name: string; unit: string }
+): MarkerDose {
+  if (ownAmount) return doseIn(item, names, volume, ownAmount.name, ownAmount.unit);
+  const amount = markerAmount(item);
+  if (!amount) return problemOnly(`${item.type} has no ${ANTIBODY_DILUTION.word} in Materials`);
+  if (!names.has(nameKey(amount.name))) {
+    return problemOnly(`Needs a ${lowerLead(amount.label)}: set it here or in Materials`);
+  }
+  return doseIn(item, names, volume, amount.name, amount.unit);
 }

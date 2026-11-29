@@ -120,7 +120,7 @@ const answer = (board: ReturnType<typeof calculateBoard>, name: string) => {
 };
 
 describe('flow panel names', () => {
-  it('reads each marker’s dil. from Materials and gives each mix its wells and share', () => {
+  it('reads each marker’s dil. from Materials and gives each mix its wells', () => {
     const board = calculateBoard(collectBoardNames(protocol()));
     expect(board.names.get(nameKey('CD3 BV421 dil.'))).toMatchObject({
       kind: 'value',
@@ -131,8 +131,9 @@ describe('flow panel names', () => {
       kind: 'count',
       count: 2,
     });
-    expect(answer(board, 'Full stain Surface mix antibodies')).toBe('1.5%');
-    expect(answer(board, 'FMO CD3 Surface mix antibodies')).toBe('0.5%');
+    expect(board.names.get(nameKey('Full stain Surface mix to make'))).toMatchObject({
+      problem: 'Needs a Staining vol./well',
+    });
   });
 
   it('points its go-to at the panel, whether or not a card shows it', () => {
@@ -153,11 +154,11 @@ describe('flow panel names', () => {
 
   it('leaves a name that is already the scientist’s own to them', () => {
     const calculations = {
-      items: [{ id: 'mine', name: 'Full stain Surface mix antibodies', formula: '2', unit: '' }],
+      items: [{ id: 'mine', name: 'Full stain Surface mix to make', formula: '2', unit: '' }],
       materialSections: [],
     };
     const board = calculateBoard(collectBoardNames(protocol({ calculations })));
-    expect(board.names.get(nameKey('Full stain Surface mix antibodies'))?.id).toBe('mine');
+    expect(board.names.get(nameKey('Full stain Surface mix to make'))?.id).toBe('mine');
     expect(board.takenNameIds.size).toBe(0);
   });
 
@@ -183,7 +184,7 @@ describe('flow panel names', () => {
     const entry = missing.names.get(nameKey('CD3 BV421 vol./well'));
     expect(entry && missing.results.get(entry.id)).toMatchObject({
       status: 'error',
-      message: 'Needs "Surface mix vol./well" or "Mix vol./well" in Values',
+      message: 'Needs a Staining vol./well',
     });
   });
 
@@ -225,7 +226,7 @@ describe('flow panel names', () => {
     const entry = missing.names.get(nameKey('CD3 BV421 vol./tube'));
     expect(entry && missing.results.get(entry.id)).toMatchObject({
       status: 'error',
-      message: 'Needs "Surface mix vol./tube" or "Mix vol./tube" in Values',
+      message: 'Needs a Staining vol./tube',
     });
   });
 
@@ -236,12 +237,12 @@ describe('flow panel names', () => {
     },
   };
 
-  it('takes a per-test volume as the vol./well and its share of the mix', () => {
+  it('takes a per-test volume as the vol./well and tops the mix up with buffer', () => {
     const perTest = antibody('CD4 FITC', { amount: '5' }, { amount: 'µL' });
     perTest.id = cd4.id;
     const board = calculateBoard(collectBoardNames(protocol(surfaceVolume, [cd3, perTest])));
     expect(answer(board, 'CD4 FITC vol./well')).toBe('5 µL');
-    expect(answer(board, 'Full stain Surface mix antibodies')).toBe('11%');
+    expect(answer(board, 'Full stain Surface mix buffer vol./well')).toBe('44.5 µL');
   });
 
   it('works a final conc. back through the stock conc.', () => {
@@ -253,8 +254,8 @@ describe('flow panel names', () => {
     atConc.id = cd3.id;
     const board = calculateBoard(collectBoardNames(protocol(surfaceVolume, [atConc, cd4])));
     expect(answer(board, 'CD3 BV421 vol./well')).toBe('0.05 µL');
-    expect(answer(board, 'FMO CD3 Surface mix antibodies')).toBe('0.5%');
-    expect(answer(board, 'Full stain Surface mix antibodies')).toBe('0.6%');
+    expect(answer(board, 'FMO CD3 Surface mix buffer vol./well')).toBe('49.8 µL');
+    expect(answer(board, 'Full stain Surface mix buffer vol./well')).toBe('49.7 µL');
     const noStock = antibody('CD3 BV421', { amount: '0.5' }, { amount: 'µg/mL' });
     noStock.id = cd3.id;
     const missing = calculateBoard(collectBoardNames(protocol(surfaceVolume, [noStock, cd4])));
@@ -263,14 +264,92 @@ describe('flow panel names', () => {
     });
   });
 
-  it('waits for every antibody before giving a mix its share', () => {
+  it('waits for every antibody before giving a mix its buffer', () => {
     const blank = antibody('CD4 FITC', {}, {});
     blank.id = cd4.id;
     const board = calculateBoard(collectBoardNames(protocol(surfaceVolume, [cd3, blank])));
-    expect(board.names.get(nameKey('Full stain Surface mix antibodies'))).toMatchObject({
+    expect(board.names.get(nameKey('Full stain Surface mix buffer to pull'))).toMatchObject({
       problem: 'CD4 FITC needs a dil.: set it here or in Materials',
     });
-    expect(answer(board, 'FMO CD3 Surface mix antibodies')).toBe('error');
+    expect(answer(board, 'FMO CD3 Surface mix buffer to pull')).toBe('error');
+    expect(answer(board, 'Full stain Surface mix CD3 BV421 to pull')).toBe('1 µL');
+  });
+});
+
+describe('mix totals', () => {
+  const withExtra = {
+    values: {
+      items: [
+        { id: 'volume', name: 'Staining vol./well', value: '50', unit: 'µL' },
+        { id: 'extra', name: 'Extra (dead vol.)', value: '10', unit: '%' },
+      ],
+      rows: [],
+    },
+  };
+
+  it('makes enough for every well plus extra, and says how much of each to pull', () => {
+    const board = calculateBoard(collectBoardNames(protocol(withExtra)));
+    expect(answer(board, 'Full stain Surface mix to make')).toBe('110 µL');
+    expect(answer(board, 'Full stain Surface mix CD3 BV421 to pull')).toBe('1.1 µL');
+    expect(answer(board, 'Full stain Surface mix CD4 FITC to pull')).toBe('0.55 µL');
+    expect(answer(board, 'Full stain Surface mix buffer to pull')).toBe('108 µL');
+    expect(answer(board, 'FMO CD3 Surface mix to make')).toBe('55 µL');
+  });
+
+  it('works out a reagent added to a stain like an antibody', () => {
+    const fcBlock = materialFromGuess(
+      { group: 'ab', type: 'Fc block', name: 'Fc block', values: {}, why: '', source: 'list' },
+      EMPTY_LAB_MEMORY
+    );
+    Object.assign(fcBlock.values, { amount: '5' });
+    fcBlock.shownFields.push('amount');
+    const withFcBlock = produce(protocol(withExtra, [cd3, cd4, fcBlock]), draft => {
+      draft.flowCytometryPanels[0].stains[0].plus.push({
+        id: 'fc',
+        materialId: fcBlock.id,
+        staining: 'Surface',
+      });
+    });
+    const board = calculateBoard(collectBoardNames(withFcBlock));
+    expect(answer(board, 'Full stain Surface Fc block vol./well')).toBe('5 µL');
+    expect(answer(board, 'Full stain Surface mix Fc block to pull')).toBe('11 µL');
+    expect(answer(board, 'Full stain Surface mix buffer vol./well')).toBe('44.3 µL');
+  });
+});
+
+describe('an added reagent’s own amount', () => {
+  it('doses each use by its own amount, a dilution of the staining volume or a volume per test', () => {
+    const buffer = materialFromGuess(
+      { group: 'media', type: 'Buffer', name: 'BV buffer', values: {}, why: '', source: 'list' },
+      EMPTY_LAB_MEMORY
+    );
+    const values = {
+      values: {
+        items: [{ id: 'volume', name: 'Staining vol./well', value: '50', unit: 'µL' }],
+        rows: [],
+      },
+    };
+    const withBuffer = produce(protocol(values, [cd3, cd4, buffer]), draft => {
+      const [full, fmo] = draft.flowCytometryPanels[0].stains;
+      full.plus.push({
+        id: 'half',
+        materialId: buffer.id,
+        staining: 'Surface',
+        amount: '2',
+        unit: '1:N',
+      });
+      fmo.plus.push({
+        id: 'fixed',
+        materialId: buffer.id,
+        staining: 'Surface',
+        amount: '10',
+        unit: 'µL',
+      });
+    });
+    const board = calculateBoard(collectBoardNames(withBuffer));
+    expect(answer(board, 'Full stain Surface BV buffer vol./well')).toBe('25 µL');
+    expect(answer(board, 'FMO CD3 Surface BV buffer vol./well')).toBe('10 µL');
+    expect(answer(board, 'Full stain Surface mix buffer vol./well')).toBe('24.2 µL');
   });
 });
 

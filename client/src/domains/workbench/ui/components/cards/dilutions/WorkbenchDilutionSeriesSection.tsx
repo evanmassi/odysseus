@@ -3,15 +3,16 @@ import { Button, Tooltip, type AutocompleteOption } from '@shared/ui';
 import { SHARED_PREP_VALUES } from '../../../../utils/dilutions/dilutionCalculations';
 import { ROUND_TO, WORKING_STRENGTH } from '../../../../utils/terms/termList';
 import { META_LABEL } from '../../board/metaLabelClass';
+import {
+  WorkbenchSetting,
+  WorkbenchSettingControl,
+  WorkbenchSettingInput,
+  WorkbenchSettingLabel,
+} from '../../board/WorkbenchSetting';
 import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
 
 import { WorkbenchDilutionDiluentField } from './WorkbenchDilutionDiluentField';
 import { WorkbenchDilutionSeriesRow } from './WorkbenchDilutionSeriesRow';
-import {
-  WorkbenchDilutionSetting,
-  WorkbenchDilutionSettingInput,
-  WorkbenchDilutionSettingLabel,
-} from './WorkbenchDilutionSetting';
 import { WorkbenchDilutionStockField } from './WorkbenchDilutionStockField';
 import { WorkbenchDilutionStripPreview } from './WorkbenchDilutionStripPreview';
 
@@ -78,21 +79,16 @@ export function WorkbenchDilutionSeriesSection({
   const sharedField = (key: SharedPrepKey) => {
     const field = prep.shared[key];
     const label = SHARED_PREP_VALUES[key].term.word;
-    const control =
-      field.edit.kind === 'readOnly' ? (
-        <Tooltip content={field.edit.hint}>
-          <span className="font-mono text-data text-foreground">{field.value}</span>
-        </Tooltip>
-      ) : (
-        <WorkbenchDilutionSettingInput
-          label={label}
-          value={field.value}
-          placeholder={key === 'extra' ? NO_EXTRA : undefined}
-          onChange={value => onSharedChange(field, value)}
-        />
-      );
+    const control = (
+      <WorkbenchSettingControl
+        label={label}
+        setting={field}
+        placeholder={key === 'extra' ? NO_EXTRA : undefined}
+        onChange={value => onSharedChange(field, value)}
+      />
+    );
     return (
-      <WorkbenchDilutionSetting key={key} label={label} unit={field.unit}>
+      <WorkbenchSetting key={key} label={label} unit={field.unit}>
         {field.isAssaySetup ? (
           <Tooltip content={`Shared by every dilution, kept in ${assaySetupTitle} in Values`}>
             <span className="inline-flex">{control}</span>
@@ -100,7 +96,7 @@ export function WorkbenchDilutionSeriesSection({
         ) : (
           control
         )}
-      </WorkbenchDilutionSetting>
+      </WorkbenchSetting>
     );
   };
 
@@ -157,19 +153,19 @@ export function WorkbenchDilutionSeriesSection({
         {sharedField('totalWellVolume')}
         {sharedField('volumePerWell')}
         <div className="flex flex-col gap-1">
-          <WorkbenchDilutionSettingLabel label={WORKING_STRENGTH.word} />
+          <WorkbenchSettingLabel label={WORKING_STRENGTH.word} />
           <b className="flex h-7 items-center font-mono text-data text-primary">
             {prep.kind === 'ready' ? prep.strength : '—'}
           </b>
         </div>
         {sharedField('extra')}
-        <WorkbenchDilutionSetting label={ROUND_TO.word} unit="µL">
-          <WorkbenchDilutionSettingInput
+        <WorkbenchSetting label={ROUND_TO.word} unit="µL">
+          <WorkbenchSettingInput
             label={ROUND_TO.word}
             value={prep.settings.roundTo}
             onChange={onRoundToChange}
           />
-        </WorkbenchDilutionSetting>
+        </WorkbenchSetting>
         <WorkbenchDilutionDiluentField
           value={diluent}
           placeholder={diluentPlaceholder}

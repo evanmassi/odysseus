@@ -12,6 +12,9 @@ interface WorkbenchMaterialPickProps {
   onPick: (materialId: string) => void;
   onCreate: (text: string) => void;
   clear?: { label: string; onClear: () => void };
+  value?: string;
+  isQuiet?: boolean;
+  className?: string;
 }
 
 const NEW_MATERIAL = '__new-material__';
@@ -25,6 +28,9 @@ export function WorkbenchMaterialPick({
   onPick,
   onCreate,
   clear,
+  value,
+  isQuiet = true,
+  className,
 }: WorkbenchMaterialPickProps) {
   const [isTyping, setIsTyping] = useState(false);
   const [text, setText] = useState('');
@@ -63,13 +69,15 @@ export function WorkbenchMaterialPick({
   return (
     <Select
       size="xs"
-      isQuiet
-      value={null}
+      isQuiet={isQuiet}
+      isSearchable
+      value={value ?? null}
       placeholder={label}
+      className={className}
       options={[
         ...options,
-        { value: NEW_MATERIAL, label: newLabel },
-        ...(clear ? [{ value: CLEAR, label: clear.label }] : []),
+        { value: NEW_MATERIAL, label: newLabel, isAlwaysShown: true },
+        ...(clear ? [{ value: CLEAR, label: clear.label, isAlwaysShown: true }] : []),
       ]}
       aria-label={label}
       onChange={choice => {

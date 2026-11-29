@@ -29,6 +29,7 @@ export function WorkbenchMaterialTypeSelector({
   return (
     <Select
       size="xs"
+      isSearchable
       options={kindOptions(customGroups)}
       value={kindValue(kind)}
       aria-label="Type"

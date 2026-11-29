@@ -19,5 +19,5 @@ export function WorkbenchFlowCytometryCardPanel({ card }: WorkbenchFlowCytometry
       </p>
     );
   }
-  return <WorkbenchFlowCytometryPanel panel={panel} />;
+  return <WorkbenchFlowCytometryPanel panel={panel} pageId={card.page} />;
 }

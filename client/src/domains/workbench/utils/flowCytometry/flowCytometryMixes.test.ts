@@ -73,6 +73,25 @@ describe('panelMixes', () => {
   });
 });
 
+describe('mix names', () => {
+  it('names a mix for its step alone when its stain is named for that step', () => {
+    expect(summary(panel([stain('surface', ['cd3', 'cd4'])]))[0].mixes).toEqual([
+      ['surface mix', ['surface']],
+    ]);
+  });
+});
+
+describe('mixes with added reagents', () => {
+  it('keeps stains apart when an added reagent’s amount differs', () => {
+    const fc = (amount: string) => [
+      { id: amount, materialId: 'fc', staining: 'Surface', amount, unit: 'µL' },
+    ];
+    const mixes = summary(panel([stain('A', ['cd3'], fc('5')), stain('B', ['cd3'], fc('10'))]))[0]
+      .mixes;
+    expect(mixes.map(([, stains]) => stains)).toEqual([['A'], ['B']]);
+  });
+});
+
 describe('a secondary in the mixes', () => {
   it('joins its own staining only in the stains that have its primary', () => {
     const flowPanel = panel([stain('Full stain', ['cd3', 'cd19']), stain('FMO CD19', ['cd3'])]);

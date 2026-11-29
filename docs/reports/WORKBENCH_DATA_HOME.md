@@ -890,6 +890,41 @@ Walked through the Flow panel with Evan, who found the stain-mix section "VERY c
 - **Stains (open):** starting a Viability or blocking stain means picking Full stain and renaming
   it. Evan's thought: offer named starts (Full, Surface, Viability, Block, Secondary) grouped the
   way the controls are.
+- **10b as built (2026-11-28, optional fields, no file version change):** a panel saves its default
+  `buffer` and a stain its per-step `buffers` override (older files open with none picked); the
+  Buffer type gets the staining Amount so a second buffer can be a fixed amount per test. Each mix
+  works out, per container and summed, `<mix> to make` (Staining vol./well × wells × (1 + Extra)),
+  `<mix> <reagent> to pull` for every antibody and added material (added materials now get a
+  per-well amount like antibodies), `<mix> buffer vol./well` (Staining vol./well minus the fixed
+  amounts) and `<mix> buffer to pull`; the antibody share ("… antibodies", `MIX_ANTIBODIES`,
+  `MarkerDose.share`) is gone. The Mixes section is layout C from `mixes-section-mock.html`: a
+  settings line (Staining vol./well and Extra edit their Values numbers in place, `settingOf` /
+  `writeSetting` in `utils/values/valueSettings.ts`, shared with the Dilutions card, whose setting
+  box moved to `board/WorkbenchSetting`; Buffer is the panel default), then a table grouped by stain,
+  each mix a block (tinted header naming the step, step-colored bar, space between) with Made up in,
+  Wells, Per well and To pull, each reagent's amount editable in its row, the buffer to add last or
+  "Over by … per well"; a mix shared by stains is listed under its first and read "same mix as …"
+  under the others (`flowCytometryMixSheet.ts`). With it the sweep's fixes: "No staining step yet",
+  "Needs a staining step", "Needs a Staining vol./well", Other reagents, Staining vol./well.
+  Then, from Evan in the app (same round):
+  - The shared dropdown can search (`isSearchable`, typing narrows the list, an option marked
+    `isAlwaysShown` stays): used by every material picker and the Materials Type picker, so a new
+    material's category is found by typing. The buffer pickers are `WorkbenchMaterialPick` showing
+    the current choice, wider, with "New material…" (and "No buffer" on the default).
+  - The Stains table is a tree (`stain-tree-mock.html`, Evan: "more or less what I was envisioning
+    for the full stain"): the stain row is what is painted on the plate; a stain using more than one
+    step gets a branch per step in its color (`stainBranches`), each offering only that step's
+    markers and holding that step's other reagents with "+ Add", so one material can go in two
+    steps (BV buffer under Surface and Intracellular) and the "in [step]" picker is gone
+    (`setPlusStaining` removed); the stain row keeps ticks for markers of steps it doesn't use yet;
+    a one-step stain stays one row. Evan decided against several stains per well: a step shared by
+    stains already pools into one mix.
+  - An added reagent saves its own amount and unit on its line (`plus[].amount`, `plus[].unit`,
+    optional), because one material can be used differently per step (50 µL per test in Surface,
+    1:2 of the staining volume in Intracellular); empty, it falls back to the material's Amount.
+    Its per-well volume is named per use ("Full stain Surface BV buffer vol./well"), stains whose
+    added amounts differ no longer pool into one mix, and the Mixes table shows the amount.
+    Materials' one-line mix (10c) is next.
 - **Later (Evan):** a pass over the material guesser so every type's fields fit what it shows and
   what a scientist needs.
 

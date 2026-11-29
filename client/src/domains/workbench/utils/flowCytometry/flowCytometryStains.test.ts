@@ -10,7 +10,7 @@ import {
   fullStain,
   markerColumns,
   singleStains,
-  stainSteps,
+  stainBranches,
   stepsInUse,
   stepStain,
   unstainedControl,
@@ -106,10 +106,24 @@ describe('step starts', () => {
   });
 });
 
-describe('stainSteps', () => {
-  it('lists the steps a stain’s markers go in, in the steps’ order', () => {
-    expect(stainSteps(card, fullStain(columns))).toEqual(['Surface', 'ICS']);
-    expect(stainSteps(card, stepStain(card, 'Surface'))).toEqual(['Surface']);
-    expect(stainSteps(card, unstainedControl())).toEqual([]);
+describe('stainBranches', () => {
+  it('gives a stain a branch per step it uses, each offering that step’s markers', () => {
+    const branches = stainBranches(card, fullStain(columns));
+    expect(branches.map(branch => [branch.step, [...branch.rowIds]])).toEqual([
+      ['Surface', ['cd3', 'cd4']],
+      ['ICS', ['foxp3']],
+    ]);
+    expect(stainBranches(card, unstainedControl())).toEqual([]);
+  });
+
+  it('adds a branch for a step only an added reagent goes in', () => {
+    const stain = {
+      ...stepStain(card, 'Surface'),
+      plus: [{ id: 'fc', materialId: 'fc-block', staining: 'Fc block' }],
+    };
+    expect(stainBranches(card, stain).map(branch => [branch.step, branch.plus.length])).toEqual([
+      ['Fc block', 1],
+      ['Surface', 0],
+    ]);
   });
 });

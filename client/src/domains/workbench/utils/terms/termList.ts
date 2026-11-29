@@ -242,9 +242,10 @@ export const WELLS_USED: Term = { key: 'wells-used', word: 'Wells used', alsoAcc
 
 export const MIX_VOLUME_PER_WELL: Term = {
   key: 'cocktail-volume-per-well',
-  word: 'Mix vol./well',
-  meaning: 'Volume of the mix each well gets',
+  word: 'Staining vol./well',
+  meaning: 'Volume of the staining mix each well gets',
   alsoAccepted: [
+    'Mix vol./well',
     'Cocktail vol./well',
     'Stain volume',
     'Cocktail volume per well',
@@ -261,13 +262,6 @@ export const MIX_WELLS: Term = {
   word: 'Mix wells',
   alsoAccepted: [],
   formerly: ['Cocktail wells', 'Wells'],
-};
-
-export const MIX_ANTIBODIES: Term = {
-  key: 'cocktail-antibodies',
-  word: 'Mix antibodies',
-  alsoAccepted: [],
-  formerly: ['Cocktail antibodies', 'Antibodies'],
 };
 
 export const WORKING_STRENGTH: Term = {
@@ -469,7 +463,6 @@ export const TERMS: readonly Term[] = [
   WELLS_USED,
   MIX_VOLUME_PER_WELL,
   MIX_WELLS,
-  MIX_ANTIBODIES,
   WORKING_STRENGTH,
   WORKING_DILUTION,
   WORKING_CONCENTRATION,

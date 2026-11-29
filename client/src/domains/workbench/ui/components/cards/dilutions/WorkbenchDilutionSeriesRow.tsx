@@ -7,12 +7,8 @@ import { Tooltip } from '@shared/ui';
 import { isUnreadableAmount } from '../../../../utils/formulas/quantities';
 import { DILUTION_FACTOR, POINTS, REPLICATES } from '../../../../utils/terms/termList';
 import { CARD_ICONS } from '../../board/cardIcons';
+import { WorkbenchSetting, WorkbenchSettingInput } from '../../board/WorkbenchSetting';
 import { WorkbenchValueAmountField } from '../values/WorkbenchValueAmountField';
-
-import {
-  WorkbenchDilutionSetting,
-  WorkbenchDilutionSettingInput,
-} from './WorkbenchDilutionSetting';
 
 import type {
   CountField,
@@ -45,7 +41,7 @@ function CountSetting({ label, unit, count, places, onChange }: CountSettingProp
 
   if (counted !== undefined && !isTyped && !isTypingOver) {
     return (
-      <WorkbenchDilutionSetting label={label} unit={unit}>
+      <WorkbenchSetting label={label} unit={unit}>
         <Tooltip content={`Counted from ${where} · click to type over it`}>
           <button
             type="button"
@@ -56,13 +52,13 @@ function CountSetting({ label, unit, count, places, onChange }: CountSettingProp
             {counted}
           </button>
         </Tooltip>
-      </WorkbenchDilutionSetting>
+      </WorkbenchSetting>
     );
   }
 
   return (
-    <WorkbenchDilutionSetting label={label} unit={unit}>
-      <WorkbenchDilutionSettingInput
+    <WorkbenchSetting label={label} unit={unit}>
+      <WorkbenchSettingInput
         label={label}
         value={isTyped || !isTypingOver ? count.value : String(counted ?? '')}
         placeholder={counted === undefined ? 'needed' : String(counted)}
@@ -83,7 +79,7 @@ function CountSetting({ label, unit, count, places, onChange }: CountSettingProp
           </button>
         </Tooltip>
       )}
-    </WorkbenchDilutionSetting>
+    </WorkbenchSetting>
   );
 }
 
@@ -104,7 +100,7 @@ export function WorkbenchDilutionSeriesRow({
   );
   return (
     <div className="flex flex-wrap gap-x-7 gap-y-2">
-      <WorkbenchDilutionSetting label={view.topWord}>
+      <WorkbenchSetting label={view.topWord}>
         <WorkbenchValueAmountField
           value={view.top}
           unit={view.unit}
@@ -114,15 +110,15 @@ export function WorkbenchDilutionSeriesRow({
           onValueChange={value => onChange('top', value)}
           onUnitChange={onTopUnitChange}
         />
-      </WorkbenchDilutionSetting>
-      <WorkbenchDilutionSetting label={DILUTION_FACTOR.word}>
+      </WorkbenchSetting>
+      <WorkbenchSetting label={DILUTION_FACTOR.word}>
         1:
-        <WorkbenchDilutionSettingInput
+        <WorkbenchSettingInput
           label={DILUTION_FACTOR.word}
           value={view.dilutionFactor}
           onChange={value => onChange('dilutionFactor', value)}
         />
-      </WorkbenchDilutionSetting>
+      </WorkbenchSetting>
       {countSetting('points', POINTS.word)}
       {countSetting('replicates', REPLICATES.word, 'per point')}
     </div>

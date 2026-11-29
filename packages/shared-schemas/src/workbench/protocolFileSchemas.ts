@@ -261,9 +261,19 @@ const flowCytometryPanelSchema = z.object({
       name: z.string(),
       color: z.string().optional(),
       markerIds: z.array(z.string()),
-      plus: z.array(z.object({ id, materialId: z.string(), staining: z.string() })),
+      plus: z.array(
+        z.object({
+          id,
+          materialId: z.string(),
+          staining: z.string(),
+          amount: z.string().optional(),
+          unit: z.string().optional(),
+        })
+      ),
+      buffers: z.record(z.string(), z.string()).optional(),
     })
   ),
+  buffer: z.string().optional(),
 });
 
 const flowCytometryPanelCardSchema = z.object({

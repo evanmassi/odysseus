@@ -9,7 +9,7 @@ import {
   fullStain,
   markerColumns,
   singleStains,
-  stainSteps,
+  stainBranches,
   stepsInUse,
   stepStain,
   unstainedControl,
@@ -32,7 +32,6 @@ interface WorkbenchFlowCytometryStainsProps {
   panel: FlowCytometryPanel;
   layout: PanelLayout;
   materials: readonly MaterialItem[];
-  materialNames: ReadonlyMap<string, string>;
   stainPlaces: ReadonlyMap<string, readonly StainedPlace[]>;
   stainings: readonly string[];
   actions: FlowCytometryActions;
@@ -42,7 +41,6 @@ export function WorkbenchFlowCytometryStains({
   panel,
   layout,
   materials,
-  materialNames,
   stainPlaces,
   stainings,
   actions,
@@ -52,7 +50,7 @@ export function WorkbenchFlowCytometryStains({
     () => materials.map(item => ({ value: item.id, label: item.name.trim() })),
     [materials]
   );
-  const stainingOptions = stainings.map(staining => ({ value: staining, label: staining }));
+  const materialsById = useMemo(() => new Map(materials.map(item => [item.id, item])), [materials]);
   const [fmoMenuAt, setFmoMenuAt] = useState<CSSProperties>();
   const fmoRef = useRef<HTMLSpanElement>(null);
 
@@ -169,7 +167,7 @@ export function WorkbenchFlowCytometryStains({
                     </span>
                   </th>
                 ))}
-                <th className={FLOW_CYTOMETRY_HEAD_CELL}>Plus</th>
+                <th className={FLOW_CYTOMETRY_HEAD_CELL}>Other reagents</th>
                 <th className={FLOW_CYTOMETRY_NUMBER_HEAD_CELL}>On the plate</th>
                 <th className={FLOW_CYTOMETRY_HEAD_CELL} />
               </tr>
@@ -179,12 +177,12 @@ export function WorkbenchFlowCytometryStains({
                 <WorkbenchFlowCytometryStainRow
                   key={stain.id}
                   stain={stain}
-                  steps={stainSteps(panel, stain)}
+                  branches={stainBranches(panel, stain)}
                   columns={columns}
                   places={stainPlaces.get(stain.id) ?? []}
-                  materialNames={materialNames}
+                  materials={materialsById}
                   materialOptions={materialOptions}
-                  stainingOptions={stainingOptions}
+                  firstStep={stainings[0] ?? ''}
                   actions={actions}
                 />
               ))}

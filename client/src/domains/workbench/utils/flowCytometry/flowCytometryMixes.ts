@@ -60,9 +60,10 @@ function stainingMixes(panel: FlowCytometryPanel, staining: string): StainingMix
     const key = [
       stainingKey,
       ...rows.map(row => row.id).sort(),
-      ...plus.map(entry => entry.materialId).sort(),
+      ...plus.map(entry => `${entry.materialId}@${entry.amount ?? ''}${entry.unit ?? ''}`).sort(),
     ].join('|');
-    const base = `${stain.name.trim()} ${staining}`.trim();
+    const stainName = stain.name.trim();
+    const base = isInStaining(stainName) ? stainName : `${stainName} ${staining}`.trim();
     const mix = mixes.get(key) ?? {
       key,
       name: base && `${base} ${lowerLead(MIX)}`,

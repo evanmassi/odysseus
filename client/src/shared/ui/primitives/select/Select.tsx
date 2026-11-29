@@ -163,6 +163,7 @@ export const Select = forwardRef<SelectRef, SelectProps>(
       fullWidth = defaultSelectProps.fullWidth,
       isQuiet = defaultSelectProps.isQuiet,
       fitsWidestOption = defaultSelectProps.fitsWidestOption,
+      isSearchable = defaultSelectProps.isSearchable,
       label,
       labelClassName,
       error,
@@ -179,6 +180,8 @@ export const Select = forwardRef<SelectRef, SelectProps>(
 
     const [isOpen, setIsOpen] = useState(false);
     const [highlightedIndex, setHighlightedIndex] = useState(-1);
+    const [query, setQuery] = useState('');
+    const searchRef = useRef<HTMLInputElement>(null);
 
     const selectRef = useRef<HTMLDivElement>(null);
     const mergedSelectRef = useMergedRef(ref, selectRef);
@@ -201,6 +204,25 @@ export const Select = forwardRef<SelectRef, SelectProps>(
     const errorId = `${id}-error`;
 
     const isTiered = useMemo(() => options.some(option => option.depth), [options]);
+
+    const shownOptions = useMemo(() => {
+      const wanted = query.trim().toLowerCase();
+      if (!isSearchable || !wanted) return options;
+      return options.filter(
+        option =>
+          !!option.isAlwaysShown ||
+          option.label.toLowerCase().includes(wanted) ||
+          !!option.group?.toLowerCase().includes(wanted)
+      );
+    }, [isSearchable, options, query]);
+
+    useEffect(() => {
+      if (!isOpen) {
+        setQuery('');
+        return;
+      }
+      if (isSearchable) searchRef.current?.focus();
+    }, [isOpen, isSearchable]);
 
     const selectedOptions = useMemo(() => {
       // PITFALL: '' is a valid value, so only null and undefined mean nothing is selected.
@@ -241,7 +263,7 @@ export const Select = forwardRef<SelectRef, SelectProps>(
             if (!isOpen) {
               setIsOpen(true);
             } else {
-              setHighlightedIndex(prev => (prev < options.length - 1 ? prev + 1 : prev));
+              setHighlightedIndex(prev => (prev < shownOptions.length - 1 ? prev + 1 : prev));
             }
             break;
 
@@ -254,11 +276,12 @@ export const Select = forwardRef<SelectRef, SelectProps>(
 
           case 'Enter':
           case ' ':
+            if (isSearchable && isOpen && e.key === ' ') break;
             e.preventDefault();
             if (!isOpen) {
               setIsOpen(true);
             } else if (highlightedIndex >= 0) {
-              handleOptionSelect(options[highlightedIndex]);
+              handleOptionSelect(shownOptions[highlightedIndex]);
             }
             break;
 
@@ -272,6 +295,15 @@ export const Select = forwardRef<SelectRef, SelectProps>(
 
           default: {
             if (e.key.length > 1) break;
+            if (isSearchable) {
+              if (!isOpen) {
+                setIsOpen(true);
+                setQuery(e.key);
+                e.preventDefault();
+              }
+              setHighlightedIndex(0);
+              break;
+            }
 
             e.preventDefault();
             typeaheadRef.current += e.key;
@@ -296,7 +328,7 @@ export const Select = forwardRef<SelectRef, SelectProps>(
           }
         }
       },
-      [isOpen, highlightedIndex, options, handleOptionSelect]
+      [isOpen, isSearchable, highlightedIndex, options, shownOptions, handleOptionSelect]
     );
 
     useEffect(() => {
@@ -487,6 +519,22 @@ export const Select = forwardRef<SelectRef, SelectProps>(
               maxHeight: DROPDOWN_MAX_HEIGHT,
             }}
           >
+            {isSearchable && (
+              <input
+                ref={searchRef}
+                value={query}
+                placeholder="Type to search"
+                aria-label={`Search ${ariaLabel ?? label ?? 'options'}`}
+                spellCheck={false}
+                autoComplete="off"
+                className="mx-2 mb-1 border-b border-line-faint bg-transparent px-1 py-1 text-body-sm text-foreground outline-none placeholder:text-foreground/40"
+                onChange={event => {
+                  setQuery(event.target.value);
+                  setHighlightedIndex(0);
+                }}
+                onKeyDown={handleKeyDown}
+              />
+            )}
             <ScrollArea className="flex-1 min-h-0">
               <div
                 ref={optionsRef}
@@ -495,17 +543,17 @@ export const Select = forwardRef<SelectRef, SelectProps>(
                 // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- Empty label should fallback to 'Select'
                 aria-label={`${label || 'Select'} options`}
               >
-                {options.length === 0 ? (
+                {shownOptions.length === 0 ? (
                   <div className="px-3 py-2 text-body-sm text-foreground/40">No options found</div>
                 ) : (
-                  options.map((option, index) => {
+                  shownOptions.map((option, index) => {
                     const isSelected = selectedOptions.some(
                       selected => selected.value === option.value
                     );
                     const isHighlighted = index === highlightedIndex;
                     // PITFALL: headings render as siblings so option indices stay aligned with keyboard navigation.
                     const startsGroup =
-                      !!option.group && option.group !== options[index - 1]?.group;
+                      !!option.group && option.group !== shownOptions[index - 1]?.group;
 
                     return (
                       <Fragment key={option.value}>

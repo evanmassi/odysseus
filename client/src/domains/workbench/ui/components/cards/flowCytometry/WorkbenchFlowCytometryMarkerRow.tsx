@@ -4,8 +4,6 @@ import { Pencil, X } from 'lucide-react';
 
 import { Button, Select, Tooltip, type SelectOption } from '@shared/ui';
 
-import { dilutionFactor } from '../../../../utils/flowCytometry/flowCytometryPanel';
-import { RATIO_NOTATION } from '../../../../utils/formulas/quantities';
 import { CONJUGATE_FIELD } from '../../../../utils/materials/conjugateConflicts';
 import { AMOUNT_FIELD } from '../../../../utils/materials/materialCatalog';
 import { WorkbenchMaterialPick } from '../../board/WorkbenchMaterialPick';
@@ -14,7 +12,6 @@ import { WorkbenchConjugateField } from '../../fluors/WorkbenchConjugateField';
 
 import {
   FLOW_CYTOMETRY_CELL,
-  FLOW_CYTOMETRY_FIELD,
   FLOW_CYTOMETRY_PICK_FIELD,
   FLUOR_SQUARE,
   HOVER_ROW,
@@ -23,6 +20,7 @@ import {
   SUB_LIT_ROW,
   SUB_LIT_ROW_EDGE,
 } from './flowCytometryTableStyles';
+import { WorkbenchFlowCytometryAmountField } from './WorkbenchFlowCytometryAmountField';
 import { WorkbenchFlowCytometryTextCell } from './WorkbenchFlowCytometryTextCell';
 
 import type { FlowCytometryActions } from './useFlowCytometryActions';
@@ -68,33 +66,10 @@ function AmountCell({
   name: string;
   onChange: (value: string) => void;
 }) {
-  const placeholder = amount?.unit === RATIO_NOTATION ? 'N' : '';
   return (
     <td className={`${FLOW_CYTOMETRY_CELL} text-right font-mono`}>
       {amount ? (
-        <span className="inline-flex items-center justify-end gap-0.5">
-          {amount.unit === RATIO_NOTATION && '1:'}
-          <span className="inline-edit" data-align="end">
-            <input
-              value={amount.value}
-              placeholder={placeholder}
-              aria-label={`${amount.label} of ${name}`}
-              spellCheck={false}
-              autoComplete="off"
-              className={`${FLOW_CYTOMETRY_FIELD} text-right font-mono`}
-              style={{
-                width: `calc(${Math.max(1, (amount.value || placeholder).length)}ch + 2px)`,
-              }}
-              onChange={event => {
-                const typed = event.target.value;
-                onChange(amount.unit === RATIO_NOTATION ? dilutionFactor(typed) : typed);
-              }}
-            />
-          </span>
-          {amount.unit !== RATIO_NOTATION && (
-            <span className="text-muted-foreground">{amount.unit}</span>
-          )}
-        </span>
+        <WorkbenchFlowCytometryAmountField amount={amount} name={name} onChange={onChange} />
       ) : (
         <span className="text-muted-foreground">—</span>
       )}

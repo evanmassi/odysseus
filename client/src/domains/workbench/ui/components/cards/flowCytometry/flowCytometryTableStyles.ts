@@ -68,3 +68,15 @@ export const LASER_LEAD =
   'relative z-[1] w-28 whitespace-nowrap border-l-[3px] border-l-[color:var(--laser)] [background:linear-gradient(color-mix(in_srgb,var(--laser)_16%,transparent),color-mix(in_srgb,var(--laser)_16%,transparent)),hsl(var(--card))] px-3 py-2 align-top';
 
 export const FLUOR_SQUARE = 'inline-block h-2.5 w-2.5 flex-none';
+
+const STEP_COLORS: Readonly<Record<string, string>> = {
+  viability: '#d98880',
+  'fc block': '#d6aa64',
+  surface: '#86b6dc',
+  secondary: '#a99ad6',
+  intracellular: '#92bf86',
+};
+const OTHER_STEP_COLOR = '#7f8794';
+
+export const stepColor = (staining: string): string =>
+  STEP_COLORS[staining.trim().toLowerCase()] ?? OTHER_STEP_COLOR;

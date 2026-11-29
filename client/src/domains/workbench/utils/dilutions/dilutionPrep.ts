@@ -1,7 +1,6 @@
 import { unitScale, type Protocol } from '@odysseus/shared-schemas';
 
-import { quantityOfName, type BoardName, type SolvedBoard } from '../formulas/boardCalculation';
-import { describeName } from '../formulas/nameDisplay';
+import { quantityOfName, type SolvedBoard } from '../formulas/boardCalculation';
 import { readReference } from '../formulas/nameReferences';
 import { RATIO_NOTATION, readableAmount } from '../formulas/quantities';
 import { displayNameOf } from '../materials/materialLookup';
@@ -17,7 +16,7 @@ import {
   VOLUME_PER_WELL,
 } from '../terms/termList';
 import { lowerLead } from '../values/valueNames';
-import { valueSourceOf, type ValueSource } from '../values/valueSources';
+import { settingOf, type Setting } from '../values/valueSettings';
 
 import {
   ownPrepValueName,
@@ -51,17 +50,9 @@ export interface PrepWarning {
   text: string;
 }
 
-export type SharedPrepEdit =
-  | { kind: 'source'; source: ValueSource }
-  | { kind: 'new'; name: string; unit: string }
-  | { kind: 'readOnly'; hint: string };
-
-export interface SharedPrepField {
+export interface SharedPrepField extends Setting {
   key: SharedPrepKey;
-  value: string;
-  unit: string;
   isAssaySetup: boolean;
-  edit: SharedPrepEdit;
 }
 
 interface PrepBase {
@@ -112,13 +103,6 @@ const lineAnswer = (board: SolvedBoard, run: DilutionRun, line: PrepLine) =>
 const inMicroliters = (answer: LineAnswer) =>
   'magnitude' in answer ? answer.magnitude / MICROLITER : undefined;
 
-const READ_ONLY_HINTS: Readonly<Record<BoardName['kind'], string>> = {
-  calculation: 'Worked out in Calculations',
-  value: 'Set on the card it comes from',
-  count: 'Counted from the plate',
-  item: 'Set on the card it comes from',
-};
-
 function sharedPrepField(
   protocol: Pick<Protocol, 'materials' | 'plateMaps' | 'series' | 'values'>,
   board: SolvedBoard,
@@ -127,18 +111,12 @@ function sharedPrepField(
 ): SharedPrepField {
   const found = sharedPrepSource(board.kinds, linkOwner(protocol, run, run.subject), key);
   const { term, unit } = SHARED_PREP_VALUES[key];
-  if (!found) {
-    const name = key === 'totalWellVolume' ? term.word : ownPrepValueName(run.subject, key);
-    return { key, value: '', unit, isAssaySetup: false, edit: { kind: 'new', name, unit } };
-  }
-  const { entry, isAssaySetup } = found;
-  const source = valueSourceOf(protocol, entry.id);
-  if (source && entry.kind === 'value') {
-    const edit: SharedPrepEdit = { kind: 'source', source };
-    return { key, value: entry.value, unit: entry.unit, isAssaySetup, edit };
-  }
-  const edit: SharedPrepEdit = { kind: 'readOnly', hint: READ_ONLY_HINTS[entry.kind] };
-  return { key, value: describeName(board, entry).text, unit: '', isAssaySetup, edit };
+  const name = key === 'totalWellVolume' ? term.word : ownPrepValueName(run.subject, key);
+  return {
+    key,
+    isAssaySetup: !!found?.isAssaySetup,
+    ...settingOf(protocol, board, found?.entry, { name, unit }),
+  };
 }
 
 function sharedMicroliters(

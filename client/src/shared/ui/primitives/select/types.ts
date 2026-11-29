@@ -13,6 +13,7 @@ export interface SelectOption {
   icon?: ReactNode;
   // PITFALL: options must arrive already grouped; the list is not reordered by group.
   group?: string;
+  isAlwaysShown?: boolean;
 }
 
 export interface SelectProps {
@@ -26,6 +27,7 @@ export interface SelectProps {
   fullWidth?: boolean;
   isQuiet?: boolean;
   fitsWidestOption?: boolean;
+  isSearchable?: boolean;
   label?: string;
   labelClassName?: string;
   error?: string;
@@ -50,5 +52,6 @@ export const defaultSelectProps = {
   fullWidth: false,
   isQuiet: false,
   fitsWidestOption: false,
+  isSearchable: false,
   placeholder: 'Select an option...',
 } satisfies Partial<SelectProps>;
