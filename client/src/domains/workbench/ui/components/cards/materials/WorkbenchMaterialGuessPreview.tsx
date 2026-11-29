@@ -78,17 +78,22 @@ function PreviewLine({
         </span>
       ))}
       <span className="italic">{guess.why}</span>
-      <span className="ml-auto font-mono text-label-2xs uppercase tracking-label-wide text-foreground/40">
-        Enter to add
-      </span>
     </>
   );
 }
 
 export function WorkbenchMaterialGuessPreview(props: WorkbenchMaterialGuessPreviewProps) {
+  const isReadyToAdd = !!props.preview && !props.pendingAlreadyListed;
   return (
-    <div className="mt-2 flex min-h-5 max-w-3xl flex-wrap items-center gap-x-3.5 gap-y-1 text-body-sm text-muted-foreground">
-      <PreviewLine {...props} />
+    <div className="mt-2 flex min-h-5 max-w-3xl items-start gap-3.5 text-body-sm text-muted-foreground">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3.5 gap-y-1">
+        <PreviewLine {...props} />
+      </div>
+      {isReadyToAdd && (
+        <span className="flex h-7 flex-none items-center font-mono text-label-2xs uppercase tracking-label-wide text-foreground/40">
+          Enter to add
+        </span>
+      )}
     </div>
   );
 }

@@ -40,7 +40,10 @@ export function WorkbenchMaterialAddBar({
           if (adding.pasteText(event.clipboardData.getData('text'))) event.preventDefault();
         }}
       />
-      <WorkbenchMaterialNameSuggestions names={adding.nameSuggestions} onPick={adding.pickName} />
+      <WorkbenchMaterialNameSuggestions
+        suggestions={adding.nameSuggestions}
+        onPick={adding.pickName}
+      />
       <WorkbenchMaterialGuessPreview
         typed={adding.text}
         preview={adding.preview}

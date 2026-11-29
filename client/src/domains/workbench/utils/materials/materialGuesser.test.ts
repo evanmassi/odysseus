@@ -41,6 +41,29 @@ describe('a tidy name', () => {
     expect(guess('hela').name).toBe('HeLa');
     expect(guess('my odd reagent').name).toBe('my odd reagent');
   });
+
+  it('moves a vehicle out of the name and capitalizes a listed lowercase name', () => {
+    expect(guess('dasatinib 10 mM in DMSO')).toMatchObject({
+      type: 'Drug or inhibitor',
+      name: 'Dasatinib',
+      values: { vehicle: 'DMSO' },
+      amount: { value: '10', unit: 'mM' },
+    });
+    expect(guess('pen/strep').name).toBe('Pen/strep');
+    expect(guess('dasatinib in 10mM dmso')).toMatchObject({
+      name: 'Dasatinib',
+      values: { vehicle: 'DMSO' },
+      amount: { value: '10', unit: 'mM' },
+    });
+  });
+
+  it('never leaves an empty value behind for a name with no vendor or brand', () => {
+    for (const text of ['pen/strep', 'my odd reagent', 'CD4 BV421']) {
+      expect(Object.values(guess(text).values).every(value => typeof value === 'string')).toBe(
+        true
+      );
+    }
+  });
 });
 
 describe('guessMaterial antibodies and labels', () => {
@@ -99,7 +122,7 @@ describe('guessMaterial antibodies and labels', () => {
       group: 'ab',
       type: 'Dye',
       name: 'Zombie Aqua',
-      values: { target: 'Viability', fixable: 'Yes', laser: 'Violet 405' },
+      values: { target: 'Viability', fixable: 'Yes', laser: 'Violet 405', source: 'BioLegend' },
       amount: { value: '500', unit: '1:N' },
       why: 'Zombie Aqua: known viability dye',
       source: 'list',

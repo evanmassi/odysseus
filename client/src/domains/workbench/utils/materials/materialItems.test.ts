@@ -210,7 +210,7 @@ describe('pinned starting fields', () => {
   it('starts new materials with the pinned fields their type has', () => {
     const memory = pinned({ ab: ['source', 'clone', 'isotype'] });
     expect(newOf('Antibody', memory).shownFields).toEqual(['source', 'clone', 'isotype']);
-    expect(newOf('Isotype control', memory).shownFields).toEqual(['source', 'isotype']);
+    expect(newOf('Isotype control', memory).shownFields).toEqual(['source', 'clone', 'isotype']);
   });
 
   it('brings a pinned field of your own along with its definition', () => {

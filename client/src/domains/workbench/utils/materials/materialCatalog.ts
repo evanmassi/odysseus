@@ -417,6 +417,7 @@ export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
     ),
     'Isotype control': stain(
       starts(isotype),
+      clone,
       starts(conjugate),
       starts(laser),
       starts(field('Matched antibody')),

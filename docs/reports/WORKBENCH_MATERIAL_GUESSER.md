@@ -2,7 +2,30 @@
 
 Plan for making the Materials guesser know what a material is, show the right fields for it, fill
 in what is already known about it, and remember corrections across computers. Started 2026-11-29
-with Evan. Phase A step 1 (fields) built 2026-11-29, waiting on Evan in the app. The export (slice 4) waits until this and a readiness sweep are done.
+with Evan. The export (slice 4) waits until this and a readiness sweep are done.
+
+## Where it stands (resume here)
+
+**Built and checked by Evan in the app (2026-11-29):** phase A step 1, every type's ranked fields
+(committed `6f195fcc`); step 2, pinned Name and row-action columns with icon buttons, tidy and
+remembered names, Known names while typing (`90b19776`); the benchmark of 261 public entries with
+its fixes (type right on 258, fields on 613 of 635), "PD-1 (CD279)" targets, brand makers, a
+vehicle moved out of the name, capitalized listed names, and typo suggestions.
+
+**Next, in order:**
+
+1. **Finish phase A's hand lists:** the MSD set (Read Buffer T and MSD GOLD Read Buffer A/B,
+   Diluent 2 and 43, Blocker A, SULFO-TAG reagents, MULTI-SPOT and MULTI-ARRAY plates, MESO SECTOR
+   S 600 and QuickPlex readers, Discovery Workbench and Methodical Mind; the last few unconfirmed by
+   a source) and Spots per well as a 1 / 4 / 7 / 10 pick list (MSD's 96-well spot layouts; 384-well
+   plates come in 1 and 4).
+2. **Donors take Source ID and Internal ID** (its own step, under "Donors line up with the rest of
+   the app" below).
+3. **Phase B, the big lists on the server,** which also brings shorthand to its full name through
+   synonyms ("rapa" → Rapamycin; today it shows as "Rapa").
+4. **Phases C, D and E;** before D, settle with Evan which parts of lab memory are public enough for
+   the server.
+5. **The readiness sweep,** then the export.
 
 ## Why
 
@@ -323,6 +346,69 @@ non-supply type. A blank Stock conc. reads as missing in the flow math. Not yet:
   with, then contain, what is typed; clicking one puts it in the box (`knownNameSuggestions`,
   `WorkbenchMaterialNameSuggestions`, patterned after the Calculations "Often added" row).
 
+**Decided with Evan (2026-11-29), for the benchmark fixes:**
+
+- **A target with a common name reads common name first, CD number after:** "PD-1 (CD279)" (Evan:
+  "showing the CD number where applicable is quite useful for people"). A marker usually called by
+  its CD number stays just that (CD4, CD8, CD25). The antibody's tidy name uses the common name
+  alone ("PD-1 BV421") so it stays short; the Target field carries both.
+- **Known names from lab memory are not needed** (Evan: nearly everything should already be known);
+  remembered renames already cover a spelling he wants to keep.
+- **Benchmark, first run:** 261 public entries (vendor pages and open-access key resources tables,
+  every catalog # and RRID copied from its source), type right on 215 (82%); gaps grouped as dyes
+  sold as kits, a concentration in the text derailing the type, unknown lab shorthand, mis-read
+  types (PBMC as Body fluid, MicroBeads and V-PLEX as plain Kit, iPSC lines as Primary cells),
+  antibody formats (mass-cytometry metals, "clone X/BV785", secondaries' targets, multimers),
+  source and catalog # reading (vendor spellings not merged, catalog # before an RRID), and CAS
+  numbers and a drug's target never read. Some misses were the test set's own (AF488 against Alexa
+  Fluor 488, a target on recombinant proteins), to be lined up with the app's fields first.
+
+**Benchmark fixes as built (2026-11-29, no file change).** The 261 entries live in
+`utils/materials/fixtures/guesserBenchmark.tsv`, lined up with the app's fields (a secondary's
+target is Target species and isotype, a multimer's is Specificity, kits and Fc block read Species,
+instruments Manufacturer, AF488 reads as Alexa Fluor 488); `guesserBenchmark.test.ts` records every
+miss in `guesserBenchmark.misses.txt`, so a regression fails the test and a fix shows as a removed
+line. **Type right on 258 of 261 (was 215), fields right on 613 of 635.** What changed:
+
+- Lists: the plain Kit list lost MSD, V-PLEX and MicroBeads to the new kit types; "-80" (a freezer
+  that matched "pH 8.0") became "-80 freezer"; PBMC's long form, iPSC and hESC lines as Cell lines,
+  rapa, puro, Cell Activation Cocktail, ImmunoCult as a Stimulant, 2-NBDG, RetroNectin as Coating,
+  VECTASHIELD Vibrance, Cell-ID Intercalator, DiOC6, TruStain spellings, genome builds as Datasets,
+  and therapeutic antibody brands (Keytruda, Opdivo…).
+- Rules: a multimer, ladder, master mix, peptide, capture beads, immunoassay kit or cell isolation
+  kit word decides the type over any listed word; a cell isolation needs a cell word ("T cell
+  isolation", not "RNA isolation"); hybridoma means Cell line; "enterotoxin" means Stimulant; a kit
+  of a dye or a fix/perm set is that, not a Kit; a mouse strain (C57BL/6, BALB/c, NSG) or "K.
+  pneumoniae" reads as an organism or microbe when nothing listed matches; "antibody",
+  "monoclonal" or "polyclonal" means Antibody; "Normal Rabbit IgG" is an isotype control;
+  "anti-APC" is a secondary.
+- Reading: a concentration "in DMSO" no longer makes a mix (a mix needs a medium or buffer base),
+  and a solvent is never the material when something else is named; mass-cytometry metals (144Nd,
+  89Y) are conjugates; "clone X/BV785" splits; a clone in parentheses wins; isotype controls gain a
+  Clone field and read MOPC-21 and friends; CAS numbers are read; long dashes read as hyphens; a
+  catalog # before "(RRID…)", after any known vendor, or trailing with five or more digits is read;
+  vendor spellings merge (Becton Dickinson, BD Pharmingen and BD Horizon are BD; Integrated DNA
+  Technologies is IDT) and seven vendors were added; a vendor that is part of a longer known name
+  stays in the name; brands fill in their maker when no vendor is written (LEGENDplex, TruStain,
+  Zombie → BioLegend; EasySep → STEMCELL; UltraComp, Dynabeads → Invitrogen; V-PLEX → MSD…);
+  species is read for any type that has a Species field; a drug's target from "mTOR inhibitor"; a
+  stimulant's CD3/CD28.
+- Targets read common name first: "PD-1 (CD279)" for 27 named markers (`MARKER_COMMON_NAMES`); the
+  antibody's tidy name uses the common name.
+- **Left as known misses (25):** knowledge the big lists or a protein list would bring (DNA-PKcs,
+  phospho-S6, GAPDH as a gene, K. pneumoniae spelled out, Native C1q, tagBFP), real ambiguity
+  (Keytruda's "MSD" is Merck, not Meso Scale; a BD product listed under its distributor; pSPAX2 "a
+  kind gift"), typos ("DB Biosciences"), and formats too rare to rule for (FastImmune CD28/CD49d,
+  a Vβ screening panel, "CD28.2" as a clone).
+
+**Found by Evan in the app and fixed the same day:** "dasatinib 10 mM in DMSO" was named
+"dasatinib in DMSO". An "in <solvent>" at the end (also "in 10mM DMSO", the amount kept) now goes to Vehicle (and Solvent, for a stock
+solution) and leaves the name, so the listed spelling takes over; a listed name written all in
+lowercase gets a capital first letter as a list label (Evan: "Dasatinib"; names with their own
+capitals, HeLa or iPSCs, stay). A mistyped word five letters or longer gets the listed spelling as a
+clickable Known name ("dasatiniib" offers dasatinib, keeping the rest of what was typed); nothing is
+corrected silently (Evan chose the suggestion).
+
 ### Phase B: the big lists on the server
 
 - The trimmed lists are loaded into reference tables by an import script that can be rerun when a
@@ -341,8 +427,13 @@ non-supply type. A blank Stock conc. reads as missing in the flow math. Not yet:
 
 ### Phase D: corrections on the server, shared across the lab
 
-- Lab memory moves from this browser to the server, kept per lab (per person for someone with no
-  lab), and what this browser already remembers is uploaded once on first sign-in.
+- **Only public information goes to the server** (Evan, 2026-11-29: "some information is private
+  and I don't want that on the server … public information is fine"). Which parts of lab memory
+  count as public is settled with Evan before this phase is built; the likely line is that a
+  corrected type and a name's spelling are public, while donors, lot values, remembered field
+  values and anything else from a real experiment stay in the browser.
+- What does move is kept per lab (per person for someone with no lab), and what this browser
+  already remembers of it is uploaded once on first sign-in.
 
 ### Phase E: pasted lists
 

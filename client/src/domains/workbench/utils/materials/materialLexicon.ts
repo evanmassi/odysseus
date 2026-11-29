@@ -47,7 +47,7 @@ export const MATERIAL_LEXICON: readonly MaterialLexiconEntry[] = [
     type: 'Cell line',
     values: { species: 'Human' },
     names:
-      'HeLa|HEK293|HEK 293|HEK293T|293T|293FT|HEK-Blue|Expi293|Expi293F|Jurkat|Jurkat E6.1|K562|THP-1|U937|A549|MCF-7|MCF 10A|MDA-MB-231|MDA-MB-468|T47D|BT-474|SK-BR-3|HepG2|Huh7|Hep3B|HCT116|HT-29|Caco-2|SW480|SW620|LoVo|DLD-1|SH-SY5Y|PC-3|LNCaP|DU145|22Rv1|U2OS|U-2 OS|Saos-2|HL-60|Raji|Daudi|Ramos|MOLT-4|CCRF-CEM|Kasumi-1|KG-1|MOLM-13|MV4-11|OCI-AML3|NALM6|Nalm-6|RPMI 8226|U266|MM.1S|NK-92|A431|A375|SK-MEL-28|U87|U-87 MG|U251|T98G|NCI-H460|H460|NCI-H1299|H1299|Calu-3|BEAS-2B|HaCaT|IMR-90|WI-38|MRC-5|HAP1|Panc-1|MIA PaCa-2|OVCAR-3|SKOV3|SK-OV-3|RPE-1|hTERT RPE-1|ARPE-19|HT-1080|Karpas 299|SUP-T1|WTC-11|FaDu|Cal-27',
+      'HeLa|HEK293|HEK 293|HEK293T|293T|293FT|HEK-Blue|Expi293|Expi293F|Jurkat|Jurkat E6.1|K562|THP-1|U937|A549|MCF-7|MCF 10A|MDA-MB-231|MDA-MB-468|T47D|BT-474|SK-BR-3|HepG2|Huh7|Hep3B|HCT116|HT-29|Caco-2|SW480|SW620|LoVo|DLD-1|SH-SY5Y|PC-3|LNCaP|DU145|22Rv1|U2OS|U-2 OS|Saos-2|HL-60|Raji|Daudi|Ramos|MOLT-4|CCRF-CEM|Kasumi-1|KG-1|MOLM-13|MV4-11|OCI-AML3|NALM6|Nalm-6|RPMI 8226|U266|MM.1S|NK-92|A431|A375|SK-MEL-28|U87|U-87 MG|U251|T98G|NCI-H460|H460|NCI-H1299|H1299|Calu-3|BEAS-2B|HaCaT|IMR-90|WI-38|MRC-5|HAP1|Panc-1|MIA PaCa-2|OVCAR-3|SKOV3|SK-OV-3|RPE-1|hTERT RPE-1|ARPE-19|HT-1080|Karpas 299|SUP-T1|WTC-11|FaDu|Cal-27|iPSC|iPSCs|hiPSC|hiPSCs|hESC|hESCs',
   },
   {
     group: 'bio',
@@ -82,7 +82,7 @@ export const MATERIAL_LEXICON: readonly MaterialLexiconEntry[] = [
     type: 'Primary cells',
     values: {},
     names:
-      'PBMC|PBMCs|splenocytes|thymocytes|bone marrow cells|BMDM|BMDMs|BMDC|BMDCs|HUVEC|HUVECs|T cells|CD4+ T cells|CD8+ T cells|naive T cells|B cells|NK cells|monocytes|macrophages|dendritic cells|neutrophils|eosinophils|basophils|mast cells|hepatocytes|keratinocytes|fibroblasts|astrocytes|microglia|neurons|cardiomyocytes|iPSC|iPSCs|hESC|hESCs|MSC|MSCs|cord blood|buffy coat|leukapheresis|Tregs|Treg|TILs|lymph node cells|whole splenocytes|HSPC|HSPCs|CD34+ cells',
+      'PBMC|PBMCs|splenocytes|thymocytes|bone marrow cells|BMDM|BMDMs|BMDC|BMDCs|HUVEC|HUVECs|T cells|CD4+ T cells|CD8+ T cells|naive T cells|B cells|NK cells|monocytes|macrophages|dendritic cells|neutrophils|eosinophils|basophils|mast cells|hepatocytes|keratinocytes|fibroblasts|astrocytes|microglia|neurons|cardiomyocytes|MSC|MSCs|cord blood|buffy coat|leukapheresis|Tregs|Treg|TILs|lymph node cells|whole splenocytes|HSPC|HSPCs|CD34+ cells|peripheral blood mononuclear cells|human peripheral blood mononuclear cells',
   },
   {
     group: 'bio',
@@ -210,16 +210,23 @@ export const MATERIAL_LEXICON: readonly MaterialLexiconEntry[] = [
   ...FLUOR_MATERIAL_ENTRIES,
   {
     group: 'ab',
+    type: 'Antibody',
+    values: {},
+    names:
+      'Keytruda|Opdivo|Yervoy|Tecentriq|Imfinzi|Bavencio|Libtayo|Herceptin|Rituxan|Avastin|Erbitux|Vectibix|Humira|Remicade|Stelara|Darzalex|Kadcyla|Enhertu',
+  },
+  {
+    group: 'ab',
     type: 'Dye',
     values: { target: 'DNA' },
-    names: 'SYBR Green I|EdU|BrdU',
+    names: 'SYBR Green I|EdU|BrdU|Cell-ID Intercalator|Cell-ID Intercalator-Ir|Intercalator-Ir',
   },
   {
     group: 'ab',
     type: 'Dye',
     values: { target: 'Mitochondria' },
     names:
-      'MitoTracker|MitoTracker Red|MitoTracker Green|MitoTracker Deep Red|MitoTracker Red CMXRos|TMRM|TMRE|JC-1|MitoSOX|MitoSOX Red',
+      'MitoTracker|MitoTracker Red|MitoTracker Green|MitoTracker Deep Red|MitoTracker Red CMXRos|TMRM|TMRE|JC-1|MitoSOX|MitoSOX Red|DiOC6(3)|DiOC6',
   },
   {
     group: 'ab',
@@ -258,7 +265,7 @@ export const MATERIAL_LEXICON: readonly MaterialLexiconEntry[] = [
     type: 'Fc block',
     values: {},
     names:
-      'Fc block|FcR block|Fc receptor block|FcR blocking reagent|TruStain FcX|Human TruStain FcX|Human Fc Block|Mouse Fc Block|anti-CD16/32|CD16/32|2.4G2|True-Stain Monocyte Blocker|Fc blocker',
+      'Fc block|FcR block|Fc receptor block|FcR blocking reagent|TruStain FcX|Human TruStain FcX|Human Fc Block|Mouse Fc Block|anti-CD16/32|CD16/32|2.4G2|True-Stain Monocyte Blocker|Fc blocker|TruStain|Human TruStain|TruStain FcX PLUS|Human BD Fc Block|BD Fc Block|FcR Blocking Reagent',
   },
   {
     group: 'ab',
@@ -286,7 +293,7 @@ export const MATERIAL_LEXICON: readonly MaterialLexiconEntry[] = [
     type: 'Beads',
     values: { purpose: 'Stimulation' },
     names:
-      'Dynabeads Human T-Activator CD3/CD28|Dynabeads Mouse T-Activator CD3/CD28|T-Activator|Dynabeads|CD3/CD28 beads|TransAct|ImmunoCult CD3/CD28 T Cell Activator',
+      'Dynabeads Human T-Activator CD3/CD28|Dynabeads Mouse T-Activator CD3/CD28|T-Activator|Dynabeads|CD3/CD28 beads|TransAct',
   },
   {
     group: 'chem',
@@ -307,7 +314,7 @@ export const MATERIAL_LEXICON: readonly MaterialLexiconEntry[] = [
     type: 'Drug or inhibitor',
     values: {},
     names:
-      'staurosporine|brefeldin A|BFA|monensin|GolgiPlug|GolgiStop|protein transport inhibitor|rapamycin|sirolimus|everolimus|wortmannin|LY294002|MG132|MG-132|bortezomib|cycloheximide|CHX|actinomycin D|nocodazole|paclitaxel|taxol|colchicine|cisplatin|carboplatin|oxaliplatin|doxorubicin|etoposide|5-FU|5-fluorouracil|gemcitabine|methotrexate|dexamethasone|hydrocortisone|forskolin|Y-27632|ROCK inhibitor|CHIR99021|CHIR|SB431542|LDN-193189|dorsomorphin|XAV939|IWP-2|DAPT|imatinib|dasatinib|ibrutinib|ruxolitinib|tofacitinib|trametinib|selumetinib|vemurafenib|dabrafenib|U0126|PD0325901|SP600125|SB203580|BAY 11-7082|Z-VAD-FMK|Q-VD-OPh|chloroquine|bafilomycin A1|3-MA|3-methyladenine|tunicamycin|thapsigargin|oligomycin|FCCP|rotenone|antimycin A|2-DG|2-deoxyglucose|metformin|cyclosporin A|CsA|FK506|tacrolimus|tamoxifen|4-OHT|4-hydroxytamoxifen|doxycycline|dox|IPTG|ATRA|calcitriol|JQ1|olaparib|palbociclib|venetoclax|ABT-199|navitoclax|nutlin-3|SAHA|vorinostat|TSA|trichostatin A|5-azacytidine|decitabine|tazemetostat|DMOG|NAC|N-acetylcysteine|Trolox|aspirin|ibuprofen|indomethacin|celecoxib|FTY720|fingolimod|anisomycin|puromycin aminonucleoside|blebbistatin|cytochalasin D|latrunculin A|nigericin|valinomycin|ouabain|tetrodotoxin|TTX|bicuculline|CNQX|APV|D-AP5|NMDA|glutamate|carbachol|isoproterenol|propranolol|epinephrine|norepinephrine|dopamine|serotonin|histamine|acetylcholine|insulin glargine|dapagliflozin|empagliflozin|vehicle',
+      'staurosporine|brefeldin A|BFA|monensin|GolgiPlug|GolgiStop|protein transport inhibitor|rapamycin|sirolimus|everolimus|wortmannin|LY294002|MG132|MG-132|bortezomib|cycloheximide|CHX|actinomycin D|nocodazole|paclitaxel|taxol|colchicine|cisplatin|carboplatin|oxaliplatin|doxorubicin|etoposide|5-FU|5-fluorouracil|gemcitabine|methotrexate|dexamethasone|hydrocortisone|forskolin|Y-27632|ROCK inhibitor|CHIR99021|CHIR|SB431542|LDN-193189|dorsomorphin|XAV939|IWP-2|DAPT|imatinib|dasatinib|ibrutinib|ruxolitinib|tofacitinib|trametinib|selumetinib|vemurafenib|dabrafenib|U0126|PD0325901|SP600125|SB203580|BAY 11-7082|Z-VAD-FMK|Q-VD-OPh|chloroquine|bafilomycin A1|3-MA|3-methyladenine|tunicamycin|thapsigargin|oligomycin|FCCP|rotenone|antimycin A|2-DG|2-deoxyglucose|metformin|cyclosporin A|CsA|FK506|tacrolimus|tamoxifen|4-OHT|4-hydroxytamoxifen|doxycycline|dox|IPTG|ATRA|calcitriol|JQ1|olaparib|palbociclib|venetoclax|ABT-199|navitoclax|nutlin-3|SAHA|vorinostat|TSA|trichostatin A|5-azacytidine|decitabine|tazemetostat|DMOG|NAC|N-acetylcysteine|Trolox|aspirin|ibuprofen|indomethacin|celecoxib|FTY720|fingolimod|anisomycin|puromycin aminonucleoside|blebbistatin|cytochalasin D|latrunculin A|nigericin|valinomycin|ouabain|tetrodotoxin|TTX|bicuculline|CNQX|APV|D-AP5|NMDA|glutamate|carbachol|isoproterenol|propranolol|epinephrine|norepinephrine|dopamine|serotonin|histamine|acetylcholine|insulin glargine|dapagliflozin|empagliflozin|vehicle|rapa',
   },
   {
     group: 'chem',
@@ -335,21 +342,21 @@ export const MATERIAL_LEXICON: readonly MaterialLexiconEntry[] = [
     type: 'Antibiotic or selection agent',
     values: { purpose: 'Selection' },
     names:
-      'puromycin|blasticidin|blasticidin S|G418|geneticin|hygromycin|hygromycin B|zeocin|ampicillin|carbenicillin|kanamycin|chloramphenicol|tetracycline|spectinomycin|vancomycin|nourseothricin|bleomycin|ganciclovir|6-thioguanine|HAT|HAT supplement',
+      'puromycin|blasticidin|blasticidin S|G418|geneticin|hygromycin|hygromycin B|zeocin|ampicillin|carbenicillin|kanamycin|chloramphenicol|tetracycline|spectinomycin|vancomycin|nourseothricin|bleomycin|ganciclovir|6-thioguanine|HAT|HAT supplement|puro',
   },
   {
     group: 'chem',
     type: 'Transfection reagent',
     values: {},
     names:
-      'Lipofectamine|Lipofectamine 2000|Lipofectamine 3000|Lipofectamine RNAiMAX|Lipofectamine LTX|Lipofectamine MessengerMAX|RNAiMAX|PEI|polyethylenimine|PEI MAX|PEIpro|FuGENE|FuGENE HD|FuGENE 6|jetPRIME|jetPEI|jetOPTIMUS|TransIT-LT1|TransIT-X2|TransIT|X-tremeGENE|X-tremeGENE HP|Polybrene|hexadimethrine bromide|LentiBOOST|RetroNectin|Viromer|calcium phosphate|ExpiFectamine|ExpiFectamine 293|Lipofectamine CRISPRMAX|DharmaFECT|siPORT|Effectene|TurboFect|GeneJuice',
+      'Lipofectamine|Lipofectamine 2000|Lipofectamine 3000|Lipofectamine RNAiMAX|Lipofectamine LTX|Lipofectamine MessengerMAX|RNAiMAX|PEI|polyethylenimine|PEI MAX|PEIpro|FuGENE|FuGENE HD|FuGENE 6|jetPRIME|jetPEI|jetOPTIMUS|TransIT-LT1|TransIT-X2|TransIT|X-tremeGENE|X-tremeGENE HP|Polybrene|hexadimethrine bromide|LentiBOOST|Viromer|calcium phosphate|ExpiFectamine|ExpiFectamine 293|Lipofectamine CRISPRMAX|DharmaFECT|siPORT|Effectene|TurboFect|GeneJuice',
   },
   {
     group: 'chem',
     type: 'Stimulant',
     values: {},
     names:
-      "PMA|phorbol 12-myristate 13-acetate|ionomycin|PMA/ionomycin|PMA/Iono|LPS|lipopolysaccharide|poly(I:C)|poly I:C|polyIC|poly(dA:dT)|CpG|CpG ODN|ODN 1826|ODN 2006|ODN 2395|R848|resiquimod|imiquimod|Pam3CSK4|Pam2CSK4|flagellin|zymosan|curdlan|MDP|muramyl dipeptide|cGAMP|2'3'-cGAMP|DMXAA|PHA|phytohemagglutinin|PHA-L|ConA|concanavalin A|SEB|staphylococcal enterotoxin B|SEA|Cell Stimulation Cocktail|nigericin|MSU|MSU crystals|alum|Alhydrogel|CFA|complete Freund's adjuvant|IFA|incomplete Freund's adjuvant|anti-CD3/CD28|PepTivator|peptide pool|PepMix|CEF peptide pool|tuberculin|PPD|heat-killed|TNF stimulation",
+      "PMA|phorbol 12-myristate 13-acetate|ionomycin|PMA/ionomycin|PMA/Iono|LPS|lipopolysaccharide|poly(I:C)|poly I:C|polyIC|poly(dA:dT)|CpG|CpG ODN|ODN 1826|ODN 2006|ODN 2395|R848|resiquimod|imiquimod|Pam3CSK4|Pam2CSK4|flagellin|zymosan|curdlan|MDP|muramyl dipeptide|cGAMP|2'3'-cGAMP|DMXAA|PHA|phytohemagglutinin|PHA-L|ConA|concanavalin A|SEB|staphylococcal enterotoxin B|SEA|Cell Stimulation Cocktail|nigericin|MSU|MSU crystals|alum|Alhydrogel|CFA|complete Freund's adjuvant|IFA|incomplete Freund's adjuvant|anti-CD3/CD28|PepTivator|peptide pool|PepMix|CEF peptide pool|tuberculin|PPD|heat-killed|TNF stimulation|Cell Activation Cocktail|ImmunoCult Human CD3/CD28 T Cell Activator|ImmunoCult CD3/CD28 T Cell Activator|ImmunoCult Human CD3/CD28/CD2 T Cell Activator|T cell activator",
   },
   {
     group: 'chem',
@@ -383,7 +390,7 @@ export const MATERIAL_LEXICON: readonly MaterialLexiconEntry[] = [
     group: 'chem',
     type: 'Detection reagent',
     values: { detection: 'Fluorescent' },
-    names: 'Amplex Red|AmplexRed|QuantaRed|Amplex UltraRed|fluorescein substrate|4-MUP|MUG',
+    names: 'Amplex Red|AmplexRed|QuantaRed|Amplex UltraRed|fluorescein substrate|4-MUP|MUG|2-NBDG',
   },
   {
     group: 'media',
@@ -445,35 +452,35 @@ export const MATERIAL_LEXICON: readonly MaterialLexiconEntry[] = [
     type: 'Coating or matrix',
     values: {},
     names:
-      'Matrigel|Corning Matrigel|Matrigel GFR|growth factor reduced Matrigel|Geltrex|Cultrex|Cultrex BME|collagen|collagen I|collagen type I|rat tail collagen|collagen IV|poly-L-lysine|PLL|poly-D-lysine|PDL|poly-L-ornithine|PLO|poly-HEMA|fibronectin|laminin|laminin-521|laminin-511|iMatrix-511|vitronectin|Vitronectin XF|gelatin|0.1% gelatin|Synthemax|CellStart|Cell-Tak|hyaluronic acid|alginate|agar|methylcellulose|MethoCult|hydrogel|PEG hydrogel',
+      'Matrigel|Corning Matrigel|Matrigel GFR|growth factor reduced Matrigel|Geltrex|Cultrex|Cultrex BME|collagen|collagen I|collagen type I|rat tail collagen|collagen IV|poly-L-lysine|PLL|poly-D-lysine|PDL|poly-L-ornithine|PLO|poly-HEMA|fibronectin|laminin|laminin-521|laminin-511|iMatrix-511|vitronectin|Vitronectin XF|gelatin|0.1% gelatin|Synthemax|CellStart|Cell-Tak|hyaluronic acid|alginate|agar|methylcellulose|MethoCult|hydrogel|PEG hydrogel|RetroNectin|Retronectin',
   },
   {
     group: 'media',
     type: 'Mounting medium',
     values: {},
     names:
-      'ProLong Gold|ProLong Gold Antifade|ProLong Diamond|ProLong Glass|VECTASHIELD|Vectashield|Fluoromount-G|Fluoromount|Mowiol|SlowFade|SlowFade Gold|Permount|antifade|antifade mountant|mounting medium|mountant|Aqua-Poly/Mount|Fluoroshield|EverBrite|DPX|Cytoseal',
+      'ProLong Gold|ProLong Gold Antifade|ProLong Diamond|ProLong Glass|VECTASHIELD|Vectashield|Fluoromount-G|Fluoromount|Mowiol|SlowFade|SlowFade Gold|Permount|antifade|antifade mountant|mounting medium|mountant|Aqua-Poly/Mount|Fluoroshield|EverBrite|DPX|Cytoseal|VECTASHIELD Vibrance|Vectashield Vibrance|VECTASHIELD HardSet',
   },
   {
     group: 'kits',
     type: 'Kit',
     values: {},
     names:
-      "CellTiter-Glo|CellTiter-Glo 2.0|CellTiter-Glo 3D|CellTiter 96|CellTiter 96 AQueous One|CellTiter-Blue|CytoTox 96|CytoTox-Glo|LDH assay|LDH-Glo|Caspase-Glo|Caspase-Glo 3/7|RealTime-Glo|Dual-Glo|Dual-Luciferase|Dual-Luciferase Reporter Assay|Nano-Glo|Nano-Glo Dual-Luciferase|Luciferase Assay System|BCA|Pierce BCA|BCA Protein Assay|Micro BCA|Bradford|Bradford assay|Qubit dsDNA HS|Qubit dsDNA BR|Qubit RNA HS|Qubit Protein|Quant-iT PicoGreen|PicoGreen|RiboGreen|RNeasy|RNeasy Mini|RNeasy Micro|RNeasy Plus|RNeasy Plus Mini|DNeasy|DNeasy Blood & Tissue|QIAamp|QIAamp DNA Mini|QIAamp Viral RNA|QIAprep|QIAprep Spin Miniprep|QIAquick|QIAquick Gel Extraction|QIAquick PCR Purification|MinElute|Monarch|Monarch Plasmid Miniprep|Monarch Total RNA Miniprep|ZymoPURE|Zymo|Direct-zol|Direct-zol RNA Miniprep|Quick-RNA|PureLink|PureLink RNA Mini|miniprep|midiprep|maxiprep|HiSpeed Plasmid Maxi|EndoFree Plasmid Maxi|NucleoSpin|NucleoBond|iScript|iScript cDNA Synthesis|High-Capacity cDNA Reverse Transcription|SuperScript IV VILO|SuperScript VILO|LunaScript|PrimeScript RT|QuantiTect|LEGEND MAX|Cytometric Bead Array|MSD|V-PLEX|U-PLEX|Olink|MicroBeads|Pan T Cell Isolation Kit|CD4+ T Cell Isolation Kit|Naive CD4+ T Cell Isolation Kit|MojoSort|Annexin V Apoptosis Detection Kit|Click-iT EdU|Click-iT Plus EdU|BrdU Flow Kit|APC BrdU Flow Kit|Mycoplasma detection kit|MycoAlert|MycoStrip|MycoProbe|Nextera XT|Nextera|Illumina DNA Prep|TruSeq|TruSeq Stranded mRNA|NEBNext|NEBNext Ultra II|NEBNext Ultra II Directional RNA|Chromium Next GEM|Chromium Single Cell 3'|Chromium Single Cell 5'|SMART-Seq|SMART-Seq v4|In-Fusion|In-Fusion HD|NEBuilder HiFi|TOPO TA|TOPO TA Cloning|Zero Blunt TOPO|Gateway|LR Clonase|BP Clonase|Lenti-X GoStix|Lenti-X qRT-PCR Titration|P3 Primary Cell 4D-Nucleofector X Kit|Amaxa Nucleofector Kit|Neon Transfection Kit|Q5 Site-Directed Mutagenesis|QuikChange|QuikChange Lightning|Glutathione assay|GSH-Glo|ATP assay|Seahorse XF Cell Mito Stress Test|Mito Stress Test|Glycolysis Stress Test|Seahorse XF Glycolytic Rate|Pierce Protein A/G|Protein A/G beads|Protein A beads|Protein G beads|Dynabeads Protein G|Dynabeads Protein A|Anti-FLAG M2 Affinity Gel|Ni-NTA|Ni-NTA agarose|glutathione sepharose|SPRIselect|AMPure XP|ChIP kit|SimpleChIP|CUT&RUN|CUT&Tag|ATAC-seq kit|Senescence β-Galactosidase Staining Kit|TUNEL|TUNEL assay|In Situ Cell Death Detection Kit|ApoTox-Glo|Griess reagent|Griess assay|Bio-Rad Protein Assay|DC Protein Assay|RNAscope Multiplex Fluorescent|Opal|Opal 7-Color",
+      "CellTiter-Glo|CellTiter-Glo 2.0|CellTiter-Glo 3D|CellTiter 96|CellTiter 96 AQueous One|CellTiter-Blue|CytoTox 96|CytoTox-Glo|LDH assay|LDH-Glo|Caspase-Glo|Caspase-Glo 3/7|RealTime-Glo|Dual-Glo|Dual-Luciferase|Dual-Luciferase Reporter Assay|Nano-Glo|Nano-Glo Dual-Luciferase|Luciferase Assay System|BCA|Pierce BCA|BCA Protein Assay|Micro BCA|Bradford|Bradford assay|Qubit dsDNA HS|Qubit dsDNA BR|Qubit RNA HS|Qubit Protein|Quant-iT PicoGreen|PicoGreen|RiboGreen|RNeasy|RNeasy Mini|RNeasy Micro|RNeasy Plus|RNeasy Plus Mini|DNeasy|DNeasy Blood & Tissue|QIAamp|QIAamp DNA Mini|QIAamp Viral RNA|QIAprep|QIAprep Spin Miniprep|QIAquick|QIAquick Gel Extraction|QIAquick PCR Purification|MinElute|Monarch|Monarch Plasmid Miniprep|Monarch Total RNA Miniprep|ZymoPURE|Zymo|Direct-zol|Direct-zol RNA Miniprep|Quick-RNA|PureLink|PureLink RNA Mini|miniprep|midiprep|maxiprep|HiSpeed Plasmid Maxi|EndoFree Plasmid Maxi|NucleoSpin|NucleoBond|iScript|iScript cDNA Synthesis|High-Capacity cDNA Reverse Transcription|SuperScript IV VILO|SuperScript VILO|LunaScript|PrimeScript RT|QuantiTect|LEGEND MAX|Cytometric Bead Array|U-PLEX|Olink|Pan T Cell Isolation Kit|CD4+ T Cell Isolation Kit|Naive CD4+ T Cell Isolation Kit|MojoSort|Annexin V Apoptosis Detection Kit|Click-iT EdU|Click-iT Plus EdU|BrdU Flow Kit|APC BrdU Flow Kit|Mycoplasma detection kit|MycoAlert|MycoStrip|MycoProbe|Nextera XT|Nextera|Illumina DNA Prep|TruSeq|TruSeq Stranded mRNA|NEBNext|NEBNext Ultra II|NEBNext Ultra II Directional RNA|Chromium Next GEM|Chromium Single Cell 3'|Chromium Single Cell 5'|SMART-Seq|SMART-Seq v4|In-Fusion|In-Fusion HD|NEBuilder HiFi|TOPO TA|TOPO TA Cloning|Zero Blunt TOPO|Gateway|LR Clonase|BP Clonase|Lenti-X GoStix|Lenti-X qRT-PCR Titration|P3 Primary Cell 4D-Nucleofector X Kit|Amaxa Nucleofector Kit|Neon Transfection Kit|Q5 Site-Directed Mutagenesis|QuikChange|QuikChange Lightning|Glutathione assay|GSH-Glo|ATP assay|Seahorse XF Cell Mito Stress Test|Mito Stress Test|Glycolysis Stress Test|Seahorse XF Glycolytic Rate|Pierce Protein A/G|Protein A/G beads|Protein A beads|Protein G beads|Dynabeads Protein G|Dynabeads Protein A|Anti-FLAG M2 Affinity Gel|Ni-NTA|Ni-NTA agarose|glutathione sepharose|SPRIselect|AMPure XP|ChIP kit|SimpleChIP|CUT&RUN|CUT&Tag|ATAC-seq kit|Senescence β-Galactosidase Staining Kit|TUNEL|TUNEL assay|In Situ Cell Death Detection Kit|ApoTox-Glo|Griess reagent|Griess assay|Bio-Rad Protein Assay|DC Protein Assay|RNAscope Multiplex Fluorescent|Opal|Opal 7-Color",
   },
   {
     group: 'kits',
     type: 'Immunoassay kit',
     values: {},
     names:
-      'DuoSet|DuoSet ELISA|Quantikine|Quantikine ELISA|ELISA MAX|ELISA kit|ELISA|LEGENDplex|Bio-Plex|Bio-Plex Pro|Milliplex|CBA|ProcartaPlex|Simoa|AlphaLISA|HTRF|p24 ELISA',
+      'DuoSet|DuoSet ELISA|Quantikine|Quantikine ELISA|ELISA MAX|ELISA kit|ELISA|LEGENDplex|Bio-Plex|Bio-Plex Pro|Milliplex|CBA|ProcartaPlex|Simoa|AlphaLISA|HTRF|p24 ELISA|V-PLEX|U-PLEX|R-PLEX|S-PLEX|MILLIPLEX|MILLIPLEX MAP',
   },
   {
     group: 'kits',
     type: 'Cell isolation kit',
     values: {},
     names:
-      'EasySep|EasySep Human T Cell Isolation Kit|EasySep Mouse CD4+ T Cell Isolation Kit|RosetteSep|MACS MicroBeads|Dynabeads Untouched',
+      'EasySep|EasySep Human T Cell Isolation Kit|EasySep Mouse CD4+ T Cell Isolation Kit|RosetteSep|MACS MicroBeads|Dynabeads Untouched|MicroBeads',
   },
   {
     group: 'mol',
@@ -550,7 +557,7 @@ export const MATERIAL_LEXICON: readonly MaterialLexiconEntry[] = [
     type: 'Instrument',
     values: {},
     names:
-      'centrifuge|benchtop centrifuge|microcentrifuge|minicentrifuge|ultracentrifuge|refrigerated centrifuge|plate centrifuge|swinging bucket centrifuge|flow cytometer|cytometer|cell sorter|sorter|spectral cytometer|spectral analyzer|mass cytometer|plate reader|microplate reader|luminometer|spectrophotometer|fluorometer|qPCR machine|qPCR instrument|real-time PCR system|thermocycler|thermal cycler|PCR machine|droplet reader|droplet generator|digital PCR|sequencer|microscope|fluorescence microscope|inverted microscope|light microscope|confocal|confocal microscope|spinning disk|spinning disk confocal|widefield microscope|dissecting microscope|stereo microscope|stereomicroscope|slide scanner|high-content imager|live-cell imager|gel imager|western blot imager|blot imager|imager|gel box|electrophoresis chamber|electrophoresis tank|power supply|transfer apparatus|semi-dry transfer|electroporator|cell counter|automated cell counter|CO2 incubator|incubator|shaking incubator|bacterial incubator|hypoxia chamber|hypoxia incubator|orbital shaker|shaker|plate shaker|rocker|rocking platform|nutator|rotator|tube rotator|vortex|vortexer|vortex mixer|heat block|dry bath|heating block|water bath|bead bath|sonicator|probe sonicator|bath sonicator|homogenizer|bead beater|tissue dissociator|biosafety cabinet|BSC|tissue culture hood|TC hood|laminar flow hood|fume hood|PCR hood|PCR workstation|-80 freezer|-80 °C freezer|-80|-20 freezer|-20 °C freezer|freezer|refrigerator|fridge|4 °C fridge|cold room|liquid nitrogen|liquid nitrogen tank|LN2|LN2 dewar|dewar|Mr. Frosty|CoolCell|controlled-rate freezer|autoclave|balance|analytical balance|scale|pH meter|stir plate|magnetic stirrer|hot plate|hot plate stirrer|pipette controller|Pipet-Aid|pipet-aid|multichannel pipette|electronic pipette|repeater pipette|pipettor|pipettors|plate washer|microplate washer|ELISA washer|magnet|magnetic separator|cell separator|MACS separator|liquid handler|pipetting robot|lyophilizer|freeze dryer|vacuum concentrator|vacuum pump|vacuum aspirator|aspirator|chromatography system|mass spectrometer|osmometer|cell analyzer|metabolic analyzer|in vivo imager|ultrasound|irradiator|X-ray irradiator|cesium irradiator|UV crosslinker|UV transilluminator|transilluminator|blue light transilluminator|ice machine|dry ice|microwave|timer|thermometer',
+      'centrifuge|benchtop centrifuge|microcentrifuge|minicentrifuge|ultracentrifuge|refrigerated centrifuge|plate centrifuge|swinging bucket centrifuge|flow cytometer|cytometer|cell sorter|sorter|spectral cytometer|spectral analyzer|mass cytometer|plate reader|microplate reader|luminometer|spectrophotometer|fluorometer|qPCR machine|qPCR instrument|real-time PCR system|thermocycler|thermal cycler|PCR machine|droplet reader|droplet generator|digital PCR|sequencer|microscope|fluorescence microscope|inverted microscope|light microscope|confocal|confocal microscope|spinning disk|spinning disk confocal|widefield microscope|dissecting microscope|stereo microscope|stereomicroscope|slide scanner|high-content imager|live-cell imager|gel imager|western blot imager|blot imager|imager|gel box|electrophoresis chamber|electrophoresis tank|power supply|transfer apparatus|semi-dry transfer|electroporator|cell counter|automated cell counter|CO2 incubator|incubator|shaking incubator|bacterial incubator|hypoxia chamber|hypoxia incubator|orbital shaker|shaker|plate shaker|rocker|rocking platform|nutator|rotator|tube rotator|vortex|vortexer|vortex mixer|heat block|dry bath|heating block|water bath|bead bath|sonicator|probe sonicator|bath sonicator|homogenizer|bead beater|tissue dissociator|biosafety cabinet|BSC|tissue culture hood|TC hood|laminar flow hood|fume hood|PCR hood|PCR workstation|-80 freezer|-80 °C freezer|-20 freezer|-20 °C freezer|freezer|refrigerator|fridge|4 °C fridge|cold room|liquid nitrogen|liquid nitrogen tank|LN2|LN2 dewar|dewar|Mr. Frosty|CoolCell|controlled-rate freezer|autoclave|balance|analytical balance|scale|pH meter|stir plate|magnetic stirrer|hot plate|hot plate stirrer|pipette controller|Pipet-Aid|pipet-aid|multichannel pipette|electronic pipette|repeater pipette|pipettor|pipettors|plate washer|microplate washer|ELISA washer|magnet|magnetic separator|cell separator|MACS separator|liquid handler|pipetting robot|lyophilizer|freeze dryer|vacuum concentrator|vacuum pump|vacuum aspirator|aspirator|chromatography system|mass spectrometer|osmometer|cell analyzer|metabolic analyzer|in vivo imager|ultrasound|irradiator|X-ray irradiator|cesium irradiator|UV crosslinker|UV transilluminator|transilluminator|blue light transilluminator|ice machine|dry ice|microwave|timer|thermometer|-80 freezer|-80 °C freezer',
     isGeneric: true,
   },
   {
@@ -565,12 +572,12 @@ export const MATERIAL_LEXICON: readonly MaterialLexiconEntry[] = [
     type: 'Dataset',
     values: {},
     names:
-      'GEO|SRA|ArrayExpress|PRIDE|Zenodo|figshare|Dryad|Mendeley Data|ImmPort|dbGaP|EGA|PDB|EMDB|FlowRepository|Cytobank dataset|ProteomeXchange|MassIVE|BioStudies|Single Cell Portal|CELLxGENE|Human Cell Atlas|deposited data|raw data|dataset|source data',
+      'GEO|SRA|ArrayExpress|PRIDE|Zenodo|figshare|Dryad|Mendeley Data|ImmPort|dbGaP|EGA|PDB|EMDB|FlowRepository|Cytobank dataset|ProteomeXchange|MassIVE|BioStudies|Single Cell Portal|CELLxGENE|Human Cell Atlas|deposited data|raw data|dataset|source data|GRCh38|GRCh37|GRCm38|GRCm39|hg19|hg38|mm10|mm39|reference genome|human reference genome|mouse reference genome',
   },
 ];
 
 export const CONJUGATE_LEXICON =
-  'HRP=horseradish peroxidase|AP=alkaline phosphatase|Biotin=biotinylated|Digoxigenin=DIG|Ultra-LEAF|LEAF';
+  'HRP=horseradish peroxidase=Peroxidase|AP=alkaline phosphatase|Biotin=biotinylated|Digoxigenin=DIG|Ultra-LEAF|LEAF';
 
 export const TARGET_LEXICON =
   'GFP|EGFP|YFP|RFP|mCherry|tdTomato|HLA-DR|HLA-A2|HLA-ABC|HLA-E|HLA-G|MHC I|MHC II|MHCII|MHC class I|MHC class II|I-A/I-E|IA/IE|H-2Kb|H-2Db|H-2Kd|TCRb|TCRβ|TCR beta|TCRab|TCRαβ|TCRgd|TCRγδ|TCR Vβ|Vα2|Vα7.2|Vβ5|Vδ1|Vδ2|Vγ9|CCR2|CCR4|CCR5|CCR6|CCR7|CCR9|CCR10|CXCR3|CXCR4|CXCR5|CXCR6|CX3CR1|PD-1|PD-L1|PD-L2|CTLA-4|LAG-3|TIM-3|TIGIT|2B4|ICOS|OX40|4-1BB|GITR|KLRG1|NKG2D|NKG2A|NKG2C|NKp30|NKp44|NKp46|NK1.1|DX5|Ly6C|Ly-6C|Ly6G|Ly-6G|Ly6A/E|Gr-1|F4/80|B220|Sca-1|c-Kit|Thy1.1|Thy1.2|Thy-1|IgD|IgM|IgG|IgA|IgE|FcεRI|FceRIa|FoxP3|T-bet|GATA3|GATA-3|RORγt|RORgt|Eomes|TCF1|TCF-1|TCF7|TOX|Bcl-6|Bcl-2|Blimp-1|IRF4|IRF8|PU.1|Ki-67|Ki67|Helios|Granzyme B|GzmB|Granzyme A|Granzyme K|Perforin|Granulysin|EpCAM|E-cadherin|N-cadherin|vimentin|pan-cytokeratin|cytokeratin|CK19|CK8|β-actin|beta-actin|actin|GAPDH|tubulin|α-tubulin|β-tubulin|β-III tubulin|vinculin|lamin B1|histone H3|H3|H3K27me3|H3K4me3|H3K27ac|H3K9me3|γH2AX|gH2AX|p53|p21|p16|caspase-3|cleaved caspase-3|PARP|cleaved PARP|LC3B|LC3|p62|SQSTM1|mTOR|AKT|pAKT|p-AKT|ERK|pERK|p-ERK|ERK1/2|STAT1|STAT3|STAT5|STAT6|pSTAT1|pSTAT3|pSTAT5|pSTAT6|S6|pS6|NF-κB|NF-kB|p65|IκBα|Myc|c-Myc|MYC|GFP tag|FLAG|HA|HA tag|His tag|6xHis|V5|Myc tag|Strep-tag|GST|Ig kappa|Igκ|Ig lambda|Igλ|CD45.1|CD45.2|Ter119|TER-119|Siglec-F|SiglecF|Siglec-H|MerTK|XCR1|Clec9a|DEC-205|IL-7Rα|IL-7Ra|CLA|PSGL-1|Ly108|SLAMF6|SLAMF7|CD45RA|CD45RO|CD45RB|BTLA|VISTA|CD39|CD73|NRP1|Nrp1|ST2|KLRB1|MAIT|iNKT|PLZF|ROR-γt|AhR|Sox2|Oct4|Nanog|Pax6|Nestin|GFAP|NeuN|MAP2|Iba1|Olig2|MBP|Synapsin|PSD-95|Tuj1|α-SMA|alpha-SMA|SMA|CD31 PECAM|PECAM-1|VE-cadherin|vWF|LYVE-1|Podoplanin|Prox1|collagen I antibody|fibronectin antibody|E-selectin|P-selectin|ICAM-1|VCAM-1|LFA-1|VLA-4|integrin β7|α4β7|β7 integrin|Annexin A1|HMGB1|calreticulin|HSP70|HSP90|ubiquitin|K48-ubiquitin|K63-ubiquitin|phospho-tyrosine|pY|Ser473|Thr308|cyclin D1|cyclin B1|CDK4|CDK6|Rb|pRb|E2F1|Survivin|BAX|BAK|BIM|Mcl-1|XIAP|Caspase-8|Caspase-9|RIPK1|RIPK3|MLKL|pMLKL|NLRP3|ASC|Gasdermin D|GSDMD|IL-1β|pro-IL-1β|cGAS|STING|IRF3|pIRF3|TBK1|pTBK1|MAVS|RIG-I|MDA5|TLR4|TLR7|TLR9|MyD88|TRIF|PD1|PDL1|CTLA4|LAG3|TIM3|Tim-3|41BB|OX-40';
@@ -578,5 +585,11 @@ export const TARGET_LEXICON =
 export const CYTOKINE_LEXICON =
   'IFN-α|IFN-alpha|IFNa|IFN-β|IFN-beta|IFNb|IFN-γ|IFN-gamma|IFNg|IFNγ|interferon gamma|interferon alpha|interferon beta|IFN-λ|IFN-lambda|TNF|TNF-α|TNFa|TNF-alpha|TNFα|LT-α|lymphotoxin|TGF-β|TGF-β1|TGFb|TGFb1|TGF-beta|TGF-beta1|GM-CSF|M-CSF|G-CSF|Flt3L|Flt3 ligand|FLT3L|SCF|stem cell factor|TPO|thrombopoietin|EPO|erythropoietin|EGF|FGF|bFGF|FGF2|FGF-2|FGF4|FGF7|FGF10|KGF|VEGF|VEGF-A|VEGF165|PDGF|PDGF-BB|PDGF-AA|HGF|IGF-1|IGF-I|IGF-2|BMP2|BMP-2|BMP4|BMP-4|BMP7|Wnt3a|Wnt-3a|Activin A|Noggin|R-spondin|R-spondin 1|Rspo1|RSPO1|Nodal|Shh|SHH|sonic hedgehog|BDNF|GDNF|NGF|NT-3|CNTF|LIF|oncostatin M|OSM|CXCL1|CXCL2|CXCL8|CXCL9|CXCL10|CXCL12|CXCL13|SDF-1|SDF-1α|CCL2|CCL3|CCL4|CCL5|RANTES|CCL17|CCL19|CCL20|CCL21|CCL22|MCP-1|MIP-1α|MIP-1β|IP-10|RANKL|TRAIL|FasL|BAFF|APRIL|TSLP|IL-33 |GDF15|Midkine|angiopoietin|Ang-1|Ang-2|DLL1|DLL4|Jagged-1|Jagged1|SLIT2|Netrin-1|Semaphorin 3A|Sema3A|ephrin-B2|Gas6|VEGF-C|PlGF|amphiregulin|AREG|heregulin|neuregulin|NRG1|TWEAK|LIGHT|IL-1RA|IL1RA|IL-2 complex|IL-15/IL-15Rα|IL-15 superagonist';
 
+export const MARKER_COMMON_NAMES =
+  'PD-1=CD279|PD-L1=CD274|PD-L2=CD273|CTLA-4=CD152|LAG-3=CD223|TIM-3=CD366|ICOS=CD278|OX40=CD134|4-1BB=CD137|CCR4=CD194|CCR5=CD195|CCR6=CD196|CCR7=CD197|CXCR3=CD183|CXCR4=CD184|CXCR5=CD185|NKp46=CD335|NKp44=CD336|NKp30=CD337|NKG2D=CD314|NKG2A=CD159a|DNAM-1=CD226|2B4=CD244|BTLA=CD272|GITR=CD357|CD40L=CD154|FasL=CD178';
+
+export const BRAND_MAKERS =
+  'BioLegend=LEGENDplex=TruStain=True-Stain=Zombie=Ultra-LEAF|STEMCELL=EasySep=RosetteSep=ImmunoCult=Lymphoprep=SepMate|Invitrogen=UltraComp=OneComp=eBeads=LIVE/DEAD=CellTrace=Lipofectamine=Dynabeads=Qubit|Miltenyi=MACS=MicroBeads=PepTivator=gentleMACS=TransAct|R&D Systems=DuoSet=Quantikine|Meso Scale Discovery=V-PLEX=U-PLEX=R-PLEX=S-PLEX=MESO QuickPlex=MESO SECTOR|BD=FastImmune=Cytofix/Cytoperm=GolgiPlug=GolgiStop=LSRFortessa=FACSymphony=FACSCanto=FACSAria=FACSDiva|Yeasen=Hieff|Agilent=Seahorse|QIAGEN=RNeasy=QIAzol=QIAamp=DNeasy=QIAquick|Promega=CellTiter-Glo=Nano-Glo=Dual-Glo=Caspase-Glo|Corning=Matrigel=Falcon|InvivoGen=Primocin=Normocin=Plasmocin|Standard BioTools=Cell-ID|Takara=RetroNectin|Vector Laboratories=VECTASHIELD|Cytek=SpectroFlo|10x Genomics=Chromium';
+
 export const VENDOR_LEXICON =
-  'Thermo Fisher=Thermo=ThermoFisher=Thermo Fisher Scientific=Thermo Scientific|Invitrogen|Gibco|Life Technologies|Applied Biosystems|Molecular Probes|eBioscience|Pierce|Nunc|Ambion|BioLegend|BD=BD Biosciences=Becton Dickinson|BD Pharmingen=Pharmingen|BD Horizon|Sigma=Sigma-Aldrich|Millipore=MilliporeSigma=Merck=Merck Millipore=EMD Millipore|Corning|Falcon|Costar|Promega|Qiagen|QIAGEN|NEB=New England Biolabs|Bio-Rad=BioRad|Abcam|Cell Signaling=Cell Signaling Technology=CST|R&D Systems=R&D=R and D Systems|Bio-Techne|PeproTech|Miltenyi=Miltenyi Biotec|STEMCELL=STEMCELL Technologies=StemCell|Takara=Takara Bio|Clontech|Lonza|ATCC|Addgene|IDT=Integrated DNA Technologies|Eurofins|GenScript|Twist Bioscience=Twist|Agilent|Beckman Coulter=Beckman|Sartorius|Eppendorf|Greiner=Greiner Bio-One|Sarstedt|VWR|Avantor|Fisher=Fisher Scientific|Roche|Illumina|10x Genomics|Enzo|Enzo Life Sciences|Cayman=Cayman Chemical|Selleck=Selleckchem=Selleck Chemicals|MedChemExpress=MCE|Tocris|InvivoGen|Biotium|Cytiva|GE Healthcare|Bethyl|Proteintech|Novus=Novus Biologicals|Leinco|Bio X Cell=BioXCell|Sino Biological|ACROBiosystems=Acro|Akoya|Standard BioTools=Fluidigm|Sony|Zeiss|Leica|Nikon|Olympus|Evident|Cytek|Tonbo|Santa Cruz=Santa Cruz Biotechnology=SCBT|Jackson ImmunoResearch=Jackson|Vector Laboratories=Vector Labs|Rockland|Southern Biotech=SouthernBiotech|Biosearch Technologies|Horizon Discovery|Dharmacon|Synthego|Origene=OriGene|VectorBuilder|Charles River|Jackson Laboratory=The Jackson Laboratory=JAX|Taconic|Envigo|Inotiv|Zymo Research|Lucigen|Kapa Biosystems|Meso Scale Discovery|Quanterix|Olink Proteomics|PerkinElmer=Revvity|Tecan|BioTek|Molecular Devices|Hamilton|Opentrons|Labcyte|Rainin|Gilson|Mettler Toledo|Nalgene|Ibidi|Matek|Electron Microscopy Sciences=EMS|Ted Pella|Polysciences|Alfa Aesar|TCI|Acros|Spectrum Chemical|Biowest|HyClone|Atlas Biologicals|Gemini Bio=GeminiBio|Wisent|Capricorn|PAN-Biotech|Irvine Scientific|Biological Industries|Sartorius Stedim|Pall|Millex|Whatman|GE Whatman|Thermo Nunc|Ibidi GmbH|MatTek|Celltreat|TPP|Biofil|Axygen|USA Scientific|Bioline|Meridian Bioscience|Quantabio|Vazyme|Yeasen|Abclonal=ABclonal|Boster|Elabscience|Biossance|Biogems|Absolute Antibody|Exbio|Beckman Coulter Life Sciences|Sysmex|Partec|Luminex|Bio-Techne R&D';
+  'Thermo Fisher=Thermo=ThermoFisher=Thermo Fisher Scientific=Thermo Scientific=ThermoFischer=Thermo Fischer=ThermoFischer Scientific|Invitrogen|Gibco|Life Technologies|Applied Biosystems|Molecular Probes|eBioscience|Pierce|Nunc|Ambion|BioLegend|BD=BD Biosciences=Becton Dickinson=BD Pharmingen=Pharmingen=BD Horizon|Sigma=Sigma-Aldrich=Merck-Sigma|Millipore=MilliporeSigma=Merck=Merck Millipore=EMD Millipore|Corning|Falcon|Costar|Promega|Qiagen|QIAGEN|NEB=New England Biolabs|Bio-Rad=BioRad|Abcam|Cell Signaling=Cell Signaling Technology=CST=Cell Signaling Technologies|R&D Systems=R&D=R and D Systems|Bio-Techne|PeproTech|Miltenyi=Miltenyi Biotec|STEMCELL=STEMCELL Technologies=StemCell|Takara=Takara Bio|Clontech|Lonza|ATCC|Addgene|IDT=Integrated DNA Technologies|Eurofins|GenScript|Twist Bioscience=Twist|Agilent|Beckman Coulter=Beckman|Sartorius|Eppendorf|Greiner=Greiner Bio-One|Sarstedt|VWR|Avantor|Fisher=Fisher Scientific|Roche|Illumina|10x Genomics|Enzo|Enzo Life Sciences|Cayman=Cayman Chemical|Selleck=Selleckchem=Selleck Chemicals|MedChemExpress=MCE|Tocris|InvivoGen|Biotium|Cytiva|GE Healthcare|Bethyl|Proteintech|Novus=Novus Biologicals|Leinco|Bio X Cell=BioXCell|Sino Biological|ACROBiosystems=Acro|Akoya|Standard BioTools=Fluidigm|Sony|Zeiss|Leica|Nikon|Olympus|Evident|Cytek|Tonbo|Santa Cruz=Santa Cruz Biotechnology=SCBT|Jackson ImmunoResearch=Jackson|Vector Laboratories=Vector Labs|Rockland|Southern Biotech=SouthernBiotech|Biosearch Technologies|Horizon Discovery|Dharmacon|Synthego|Origene=OriGene|VectorBuilder|Charles River|Jackson Laboratory=The Jackson Laboratory=JAX|Taconic|Envigo|Inotiv|Zymo Research|Lucigen|Kapa Biosystems|Meso Scale Discovery=MSD|Quanterix|Olink Proteomics|PerkinElmer=Revvity|Tecan|BioTek|Molecular Devices|Hamilton|Opentrons|Labcyte|Rainin|Gilson|Mettler Toledo|Nalgene|Ibidi|Matek|Electron Microscopy Sciences=EMS|Ted Pella|Polysciences|Alfa Aesar|TCI|Acros|Spectrum Chemical|Biowest|HyClone|Atlas Biologicals|Gemini Bio=GeminiBio|Wisent|Capricorn|PAN-Biotech|Irvine Scientific|Biological Industries|Sartorius Stedim|Pall|Millex|Whatman|GE Whatman|Thermo Nunc|Ibidi GmbH|MatTek|Celltreat|TPP|Biofil|Axygen|USA Scientific|Bioline|Meridian Bioscience|Quantabio|Vazyme|Yeasen|Abclonal=ABclonal|Boster|Elabscience|Biossance|Biogems|Absolute Antibody|Exbio|Beckman Coulter Life Sciences|Sysmex|Partec|Luminex|Bio-Techne R&D|Worthington=Worthington Biochemical|Sangon=Sangon Biotech|T&L Biotechnology|Boston BioProducts|Toxin Technology|GraphPad|Immudex|Janvier Labs=Janvier';

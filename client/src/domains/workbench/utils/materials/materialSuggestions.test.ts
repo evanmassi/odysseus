@@ -26,17 +26,27 @@ describe('fieldSuggestions', () => {
 
 describe('knownNameSuggestions', () => {
   it('offers listed names that start with what is typed, then ones that contain it', () => {
-    const names = knownNameSuggestions('hek2', []);
+    const names = knownNameSuggestions('hek2', []).map(suggestion => suggestion.name);
     expect(names[0]).toBe('HEK293');
     expect(names).toContain('HEK293T');
   });
 
   it('puts your own names first and waits for two characters', () => {
-    expect(knownNameSuggestions('cd4', ['CD4 BV421 Tregs'])[0]).toBe('CD4 BV421 Tregs');
+    expect(knownNameSuggestions('cd4', ['CD4 BV421 Tregs'])[0]?.name).toBe('CD4 BV421 Tregs');
     expect(knownNameSuggestions('h', [])).toEqual([]);
   });
 
   it('leaves out the name already typed, whatever its capitals', () => {
-    expect(knownNameSuggestions('hela', [])).not.toContain('HeLa');
+    expect(knownNameSuggestions('hela', []).map(suggestion => suggestion.name)).not.toContain(
+      'HeLa'
+    );
+  });
+
+  it('offers the listed spelling of a mistyped word, keeping the rest of what was typed', () => {
+    expect(knownNameSuggestions('dasatiniib 10 mM in DMSO', [])[0]).toEqual({
+      name: 'dasatinib',
+      text: 'dasatinib 10 mM in DMSO',
+    });
+    expect(knownNameSuggestions('dasatinib 10 mM', []).map(s => s.name)).not.toContain('dasatinib');
   });
 });

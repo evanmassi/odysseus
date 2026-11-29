@@ -62,10 +62,18 @@ export const KEYWORD_RULES: readonly KeywordRule[] = [
     type: 'Immunoassay kit',
   },
   {
-    pattern: /\b(isolation|microbeads|enrichment|depletion)\b/i,
+    pattern:
+      /\b(microbeads|untouched|rosettesep)\b|\b(cells?|t|b|nk|monocytes?|cd\d+\+?)\s+(cell\s+)?(isolation|enrichment|depletion)\b/i,
     group: 'kits',
     type: 'Cell isolation kit',
   },
+  {
+    pattern: /\b(tetramers?|dextramers?|pentamers?|multimers?|easymers?)\b/i,
+    group: 'ab',
+    type: 'Multimer',
+  },
+  { pattern: /\bcapture beads?\b/i, group: 'ab', type: 'Beads' },
+  { pattern: /\bhybridomas?\b/i, group: 'bio', type: 'Cell line' },
   { pattern: /\bkits?\b/i, group: 'kits', type: 'Kit' },
   { pattern: /\bassay\b/i, group: 'kits', type: 'Kit' },
   { pattern: /\b(standards?|calibrators?)\b/i, group: 'chem', type: 'Standard' },
@@ -107,7 +115,11 @@ export const KEYWORD_RULES: readonly KeywordRule[] = [
     type: 'Antibiotic or selection agent',
   },
   { pattern: /\b(transfection|transduction)\b/i, group: 'chem', type: 'Transfection reagent' },
-  { pattern: /\b(stimulation|stimulant|activator|adjuvant)\b/i, group: 'chem', type: 'Stimulant' },
+  {
+    pattern: /\b(stimulation|stimulant|activator|adjuvant|enterotoxin|superantigen)\b/i,
+    group: 'chem',
+    type: 'Stimulant',
+  },
   {
     pattern: /^[A-Z][a-z]{2}[A-Z0-9]{0,2}[IVX]{1,4}(-HF)?$/,
     group: 'chem',
@@ -181,6 +193,16 @@ export const KEYWORD_RULES: readonly KeywordRule[] = [
     type: 'Other',
   },
 ];
+
+export const OVERRIDING_KEYWORD_TYPES: ReadonlySet<string> = new Set([
+  'Multimer',
+  'Ladder',
+  'Master mix',
+  'Peptide',
+  'Immunoassay kit',
+  'Cell isolation kit',
+  'Beads',
+]);
 
 export const DECISIVE_KEYWORD_TYPES: ReadonlySet<string> = new Set([
   'Oligo',

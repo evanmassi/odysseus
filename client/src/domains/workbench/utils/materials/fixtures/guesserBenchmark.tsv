@@ -1,0 +1,262 @@
+text	expected_group	expected_type	expected_fields	source_url
+BV421 Mouse Anti-Human CD14\tBD Biosciences\tCat# 565283; RRID: AB_2739154	ab	Antibody	target=CD14;conjugate=BV421;host-species=mouse;reactivity=human;source=BD Biosciences;catalog=565283;rrid=AB_2739154	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+APC Mouse Anti-Human CD4\tBiolegend\tCat# 317416; RRID:AB_571945	ab	Antibody	target=CD4;conjugate=APC;host-species=mouse;reactivity=human;source=BioLegend;catalog=317416;rrid=AB_571945	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+BUV805 Mouse Anti-Human CD8\tBD Biosciences\tCat# 612890; RRID: AB_2870178	ab	Antibody	target=CD8;conjugate=BUV805;host-species=mouse;reactivity=human;source=BD Biosciences;catalog=612890;rrid=AB_2870178	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+PE/Dazzle™ 594 Mouse Anti-Human HLA-A,B,C\tBiolegend\tCat# 311439; RRID: AB_2566307	ab	Antibody	target=HLA-A,B,C;conjugate=PE-Dazzle 594;host-species=mouse;reactivity=human;source=BioLegend;catalog=311439;rrid=AB_2566307	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+PE-Cy7 Mouse Anti-Human CCR7 (CD197)\tBD Biosciences\tCat# 567314; RRID: AB_3683784	ab	Antibody	target=CCR7;conjugate=PE-Cy7;host-species=mouse;reactivity=human;source=BD Biosciences;catalog=567314;rrid=AB_3683784	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+SuperBright 645 Rat Anti-Mouse NKp46 (CD335)\tThermo Fisher\tCat# 64-3351-80; RRID: AB_2688144	ab	Antibody	target=NKp46;conjugate=Super Bright 645;host-species=rat;reactivity=mouse;source=Thermo Fisher;catalog=64-3351-80;rrid=AB_2688144	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+Ultra-LEAF™ Purified anti-human CD3 Antibody\tBiolegend\tCat# 300438; RRID: AB_11146991	ab	Antibody	target=CD3;reactivity=human;source=BioLegend;catalog=300438;rrid=AB_11146991	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+CD4 SK3 144 ND\tStandard BioTools\tCat# 3144029B; RRID: AB_3677804	ab	Antibody	target=CD4;clone=SK3;conjugate=144Nd;source=Standard BioTools;catalog=3144029B;rrid=AB_3677804	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+TNFa MAb11 114 Cd\tStandard BioTools\tCat# 3114002B; RRID: AB_3661842	ab	Antibody	target=TNF-α;clone=MAb11;conjugate=114Cd;source=Standard BioTools;catalog=3114002B;rrid=AB_3661842	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+HLA-DR BV421 (L243)\tBiolegend\tCat# 307635; RRID:AB_10897449	ab	Antibody	target=HLA-DR;clone=L243;conjugate=BV421;source=BioLegend;catalog=307635;rrid=AB_10897449	https://pmc.ncbi.nlm.nih.gov/articles/PMC7405822/
+CD4 BV510 (OKT4) Biolegend 317444	ab	Antibody	target=CD4;clone=OKT4;conjugate=BV510;source=BioLegend;catalog=317444	https://pmc.ncbi.nlm.nih.gov/articles/PMC7405822/
+CD14 PerCp-Cy5.5 (MφP9)\tBecton Dickinson\tCat# 562692; RRID:AB_2737726	ab	Antibody	target=CD14;clone=MφP9;conjugate=PerCP-Cy5.5;source=BD Biosciences;catalog=562692;rrid=AB_2737726	https://pmc.ncbi.nlm.nih.gov/articles/PMC7405822/
+CD1c AlexaFluor700 (L161)\tBiolegend\tCat# 331530; RRID:AB_2563657	ab	Antibody	target=CD1c;clone=L161;conjugate=Alexa Fluor 700;source=BioLegend;catalog=331530;rrid=AB_2563657	https://pmc.ncbi.nlm.nih.gov/articles/PMC7405822/
+CD45 89Y (HI30)\tFluidigm\tCat# 3089003; RRID:AB_2661851	ab	Antibody	target=CD45;clone=HI30;conjugate=89Y;source=Standard BioTools;catalog=3089003;rrid=AB_2661851	https://pmc.ncbi.nlm.nih.gov/articles/PMC7405822/
+Rabbit anti-human CD68 (clone EPR20545)\tAbcam\tab213363 (RRID:AB_2801637)	ab	Antibody	target=CD68;clone=EPR20545;host-species=rabbit;reactivity=human;source=Abcam;catalog=ab213363;rrid=AB_2801637	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+Rat anti-human/mouse/rat CD3 (clone CD3-12)\tAbcam\tab255972	ab	Antibody	target=CD3;clone=CD3-12;host-species=rat;reactivity=human, mouse, rat;source=Abcam;catalog=ab255972	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+Anti-human CD279 (PD-1) PE (clone EH12.2H7)\tBiolegend\t329906 (RRID:AB_940483)	ab	Antibody	target=PD-1;clone=EH12.2H7;conjugate=PE;reactivity=human;source=BioLegend;catalog=329906;rrid=AB_940483	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+Anti-human IFNγ Alexa Fluor 647 (clone 4S.B3)\tBiolegend\t502516 (RRID:AB_493031)	ab	Antibody	target=IFN-γ;clone=4S.B3;conjugate=Alexa Fluor 647;reactivity=human;source=BioLegend;catalog=502516;rrid=AB_493031	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+TotalSeq™-C0251 anti-human hashtag 1 (clone LNH-94, 2M2)\tBiolegend\t394661 (RRID:AB_2801031)	ab	Antibody	clone=LNH-94, 2M2;reactivity=human;source=BioLegend;catalog=394661;rrid=AB_2801031	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+FastImmune™ CD28/CD49d (clone L293, L25) BD Biosciences 347690	ab	Antibody	target=CD28/CD49d;clone=L293, L25;source=BD Biosciences;catalog=347690	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+Camelid anti-tagBFP Alexa Fluor 647 (clone 1H7)	ab	Antibody	target=tagBFP;clone=1H7;conjugate=Alexa Fluor 647;host-species=camelid	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+Anti-human CD3 (clone OKT3)\tMiltenyi\t130-093-387 (RRID:AB_1036144)	ab	Antibody	target=CD3;clone=OKT3;reactivity=human;source=Miltenyi Biotec;catalog=130-093-387;rrid=AB_1036144	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+Brilliant Violet 421™ anti-mouse CD279 (PD-1) Antibody (clone: 29F.1A12)\tBioLegend\tCat#: 135221; RRID: AB_2562568	ab	Antibody	target=PD-1;clone=29F.1A12;conjugate=BV421;reactivity=mouse;source=BioLegend;catalog=135221;rrid=AB_2562568	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+Alexa Fluor® 700 anti-human/mouse Granzyme B Recombinant Antibody (clone: QA16A02)\tBioLegend\tCat#: 372222; RRID: AB_2728388	ab	Antibody	target=Granzyme B;clone=QA16A02;conjugate=Alexa Fluor 700;reactivity=human, mouse;source=BioLegend;catalog=372222;rrid=AB_2728388	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+Alexa Fluor® 488 anti-STAT3 Phospho (Tyr705) Antibody (clone: 13A3-1)	ab	Antibody	target=STAT3 pY705;clone=13A3-1;conjugate=Alexa Fluor 488	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+TOX Monoclonal Antibody (TXRX10), eFluor™ 660, eBioscience™\tThermo Fisher\tCat#: 50-6502-82; RRID: AB_2574265	ab	Antibody	target=TOX;clone=TXRX10;conjugate=eFluor 660;source=Thermo Fisher;catalog=50-6502-82;rrid=AB_2574265	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+BD Horizon™ RB705 Rat Anti-Mouse CD8a (clone: 53–6.7)\tBD pharmingen\tCat#: 570255	ab	Antibody	target=CD8a;clone=53-6.7;conjugate=RB705;host-species=rat;reactivity=mouse;source=BD Biosciences;catalog=570255	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+Anti-CD4-clone RMA4-5/BV785\tBioLegend\tCat# 100552; RRID: AB_2563053	ab	Antibody	target=CD4;clone=RMA4-5;conjugate=BV785;source=BioLegend;catalog=100552;rrid=AB_2563053	https://pmc.ncbi.nlm.nih.gov/articles/PMC13811344/
+Anti-FOXP3-clone FJK-16S/APC\teBioscience\tCat# 17–5773–82; RRID: AB_469457	ab	Antibody	target=FOXP3;clone=FJK-16s;conjugate=APC;source=eBioscience;catalog=17-5773-82;rrid=AB_469457	https://pmc.ncbi.nlm.nih.gov/articles/PMC13811344/
+Anti-CD45.1-clone A20/APC\tDB Biosciences\tCat# 558701; RRID: AB_1645214	ab	Antibody	target=CD45.1;clone=A20;conjugate=APC;source=BD Biosciences;catalog=558701;rrid=AB_1645214	https://pmc.ncbi.nlm.nih.gov/articles/PMC13811344/
+BD Mouse Vβ TCR Screening Panel\tBD Biosciences\tCat# 557004; RRID: AB_647180	ab	Antibody	target=TCR Vβ;reactivity=mouse;source=BD Biosciences;catalog=557004;rrid=AB_647180	https://pmc.ncbi.nlm.nih.gov/articles/PMC13811344/
+DNA-PKcs (E6U3A) Rabbit Monoclonal Antibody #38168\tCell Signaling Technologies\tCat# 38168, RRID: AB_2799128	ab	Antibody	target=DNA-PKcs;clone=E6U3A;host-species=rabbit;source=Cell Signaling Technology;catalog=38168;rrid=AB_2799128	https://pmc.ncbi.nlm.nih.gov/articles/PMC12969053/
+Rabbit monoclonal anti-p-ERK T202/Y204\tCell Signaling Technology\tCat#4370; RRID: AB_2315112	ab	Antibody	target=ERK pT202/pY204;host-species=rabbit;source=Cell Signaling Technology;catalog=4370;rrid=AB_2315112	https://pmc.ncbi.nlm.nih.gov/articles/PMC11604483/
+Alexa Fluor® 647 anti-Phospho-S6 ribosomal protein (D68F8)\tCell Signaling Technology\tCat #5044; RRID: AB_10829359	ab	Antibody	target=S6 ribosomal protein (phospho);clone=D68F8;conjugate=Alexa Fluor 647;source=Cell Signaling Technology;catalog=5044;rrid=AB_10829359	https://pmc.ncbi.nlm.nih.gov/articles/PMC10576612/
+CD8a Monoclonal Antibody (OKT8), PE-Cyanine7, eBioscience 25-0086-42	ab	Antibody	target=CD8a;clone=OKT8;conjugate=PE-Cy7;source=eBioscience;catalog=25-0086-42	https://www.thermofisher.com/antibody/product/25-0086-42
+CD8a OKT8 PE-Cy7, 5 µL/test	ab	Antibody	target=CD8a;clone=OKT8;conjugate=PE-Cy7	https://www.thermofisher.com/antibody/product/25-0086-42
+Brilliant Violet 421™ anti-human CD4 Antibody (RPA-T4) BioLegend 300532	ab	Antibody	target=CD4;clone=RPA-T4;conjugate=BV421;reactivity=human;source=BioLegend;catalog=300532	https://www.biolegend.com/nl-nl/products/brilliant-violet-421-anti-human-cd4-antibody-7151
+hCD4 BV421	ab	Antibody	target=CD4;conjugate=BV421;reactivity=human	https://www.biolegend.com/nl-nl/products/brilliant-violet-421-anti-human-cd4-antibody-7151
+anti-mouse CD8a PerCP-Cy5.5 53-6.7 1:200	ab	Antibody	target=CD8a;clone=53-6.7;conjugate=PerCP-Cy5.5;reactivity=mouse	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+cd45 bv510 30-f11	ab	Antibody	target=CD45;clone=30-F11;conjugate=BV510	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+FOXP3 APC FJK-16s 1:100 in perm buffer	ab	Antibody	target=FOXP3;clone=FJK-16s;conjugate=APC	https://pmc.ncbi.nlm.nih.gov/articles/PMC13811344/
+anti-CD3 OKT3 1 µg/mL plate-bound	ab	Antibody	target=CD3;clone=OKT3	https://pmc.ncbi.nlm.nih.gov/articles/PMC8149371/
+CD28.2 2 µg/mL soluble	ab	Antibody	target=CD28;clone=CD28.2	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+CD11b BV421 M1/70	ab	Antibody	target=CD11b;clone=M1/70;conjugate=BV421	https://pmc.ncbi.nlm.nih.gov/articles/PMC13811344/
+nivolumab	ab	Antibody		https://pmc.ncbi.nlm.nih.gov/articles/PMC11148770/
+anti-PD-1 (Nivolumab)\tSelleck Chemicals\t#A2002; RRID:AB_2810223	ab	Antibody	target=PD-1;source=Selleck;catalog=A2002;rrid=AB_2810223	https://pmc.ncbi.nlm.nih.gov/articles/PMC11148770/
+Pembrolizumab Selleck Chem A2005	ab	Antibody	source=Selleck;catalog=A2005	https://pmc.ncbi.nlm.nih.gov/articles/PMC12283745/
+Keytruda\tMSD\tN/A	ab	Antibody	source=MSD (Merck Sharp & Dohme)	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+anti-PD-L1 (Avelumab) antibody\tMedChemExpress\tHY-108730	ab	Antibody	target=PD-L1;source=MedChemExpress;catalog=HY-108730	https://pmc.ncbi.nlm.nih.gov/articles/PMC12281410/
+Panitumumab\tSelleck Chemicals\tCat#A2018	ab	Antibody	source=Selleck;catalog=A2018	https://pmc.ncbi.nlm.nih.gov/articles/PMC11604483/
+Goat anti-Mouse IgG (H+L) Cross-Adsorbed Secondary Antibody, Alexa Fluor 488 A-11001	ab	Secondary reagent	target-species-and-isotype=mouse IgG (H+L);conjugate=Alexa Fluor 488;host-species=goat;source=Invitrogen;catalog=A-11001	https://www.thermofisher.com/order/catalog/product/A11001
+goat anti-mouse IgG AF488 1:500	ab	Secondary reagent	target-species-and-isotype=mouse IgG;conjugate=Alexa Fluor 488;host-species=goat	https://www.thermofisher.com/order/catalog/product/A11001
+Donkey anti-rabbit Alexa Fluor 555 (polyclonal)\tThermoFisher Scientific\tA32794 (RRID:AB_2762834)	ab	Secondary reagent	target-species-and-isotype=rabbit IgG;conjugate=Alexa Fluor 555;host-species=donkey;source=Thermo Fisher;catalog=A32794;rrid=AB_2762834	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+Goat anti-mouse IgG PE (polyclonal) Southern Biotech 1030-09	ab	Secondary reagent	target-species-and-isotype=mouse IgG;conjugate=PE;host-species=goat;source=SouthernBiotech;catalog=1030-09	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+Peroxidase AffiniPure™ Goat Anti-Rabbit IgG (H+L)\tJackson Immuno Research\tCat# 111-035-003; RRID: AB_2313567	ab	Secondary reagent	target-species-and-isotype=rabbit IgG (H+L);conjugate=HRP;host-species=goat;source=Jackson ImmunoResearch;catalog=111-035-003;rrid=AB_2313567	https://pmc.ncbi.nlm.nih.gov/articles/PMC12147900/
+anti-rabbit HRP 1:5000	ab	Secondary reagent	target-species-and-isotype=rabbit IgG;conjugate=HRP	https://pmc.ncbi.nlm.nih.gov/articles/PMC12147900/
+PE streptavidin\tBiolegend\t405203	ab	Secondary reagent	conjugate=PE;source=BioLegend;catalog=405203	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+SA-BV421	ab	Secondary reagent	conjugate=BV421	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+Anti-APC 163Dy Fluidigm 3163001B	ab	Secondary reagent	target-species-and-isotype=APC;conjugate=163Dy;source=Standard BioTools;catalog=3163001B	https://pmc.ncbi.nlm.nih.gov/articles/PMC7405822/
+Brilliant Violet 421™ Rat IgG2a, κ Isotype Ctrl Antibody (clone: RTK2758)\tBioLegend\tCat#: 400549; RRID: AB_2885080	ab	Isotype control	clone=RTK2758;conjugate=BV421;isotype=Rat IgG2a, κ;host-species=rat;source=BioLegend;catalog=400549;rrid=AB_2885080	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+APC Mouse IgG1, κ Isotype Ctrl Antibody (clone: MOPC-21) BioLegend 400120	ab	Isotype control	clone=MOPC-21;conjugate=APC;isotype=Mouse IgG1, κ;host-species=mouse;source=BioLegend;catalog=400120	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+Anti-isotype (fox)-clone eBR2a/APC\teBioscience\tCat# 17–4321–81; RRID: AB_470181	ab	Isotype control	clone=eBR2a;conjugate=APC;source=eBioscience;catalog=17-4321-81;rrid=AB_470181	https://pmc.ncbi.nlm.nih.gov/articles/PMC13811344/
+mouse IgG1 isotype FITC MOPC-21	ab	Isotype control	clone=MOPC-21;conjugate=FITC;isotype=Mouse IgG1;host-species=mouse	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+Normal Rabbit IgG\tCell Signaling Technology\tCat#2729; RRID: AB_1031062	ab	Isotype control	isotype=Rabbit IgG;host-species=rabbit;source=Cell Signaling Technology;catalog=2729;rrid=AB_1031062	https://pmc.ncbi.nlm.nih.gov/articles/PMC11604483/
+Human TruStain FcX\tBiolegend\t422302 (RRID:AB_2818986)	ab	Fc block	species=human;source=BioLegend;catalog=422302;rrid=AB_2818986	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+TruStain FcX PLUS (anti-mouse CD16/32, clone S17011E) BioLegend 156603	ab	Fc block	species=mouse;source=BioLegend;catalog=156603	https://pmc.ncbi.nlm.nih.gov/articles/PMC13811344/
+Human BD Fc Block\tBD Biosciences\tCat# 564220; RRID: AB_2869554	ab	Fc block	species=human;source=BD Biosciences;catalog=564220;rrid=AB_2869554	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+FcR Blocking Reagent, human Miltenyi 130-059-901	ab	Fc block	species=human;source=Miltenyi Biotec;catalog=130-059-901	https://pmc.ncbi.nlm.nih.gov/articles/PMC7405822/
+True-Stain Monocyte Blocker	ab	Fc block	source=BioLegend	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+trustain	ab	Fc block		https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+UltraComp eBeads™ Compensation Beads 01-2222-42	ab	Beads	source=Invitrogen;catalog=01-2222-42	https://www.thermofisher.com/order/catalog/product/01-2222-42
+UltraComp eBeads™ Plus Compensation Beads\tInvitrogen\tCat#: 01-3333-42	ab	Beads	source=Invitrogen;catalog=01-3333-42	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+ArC™ Amine Reactive Compensation Bead Kit Invitrogen A10346	ab	Beads	source=Invitrogen;catalog=A10346	https://pmc.ncbi.nlm.nih.gov/articles/PMC10897614/
+comp beads, 1 drop (50 µL) per test	ab	Beads		https://www.thermofisher.com/order/catalog/product/01-2222-42
+LEGENDplex™ human IFNγ capture beads B3\tBiolegend\t740545	ab	Beads	source=BioLegend;catalog=740545	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+Dynabeads Mouse T-Activator CD3/CD28 11452D	ab	Beads	catalog=11452D	https://pmc.ncbi.nlm.nih.gov/articles/PMC13811344/
+chicken OVA MHC class II [I-Ab/AAHAEINEA] tetramer-PE\tNIH Tetramer Core Facility\tN/A	ab	Multimer	specificity=I-Ab/OVA AAHAEINEA;conjugate=PE;source=NIH Tetramer Core Facility	https://pmc.ncbi.nlm.nih.gov/articles/PMC12702243/
+Brilliant Violet conjugated NP311-325 tetramer	ab	Multimer	specificity=NP311-325	https://pmc.ncbi.nlm.nih.gov/articles/PMC10576612/
+HLA class I easYmers\tImmudex\tTable S2	ab	Multimer	source=Immudex	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+I-Ab OVA tetramer	ab	Multimer	specificity=I-Ab/OVA	https://pmc.ncbi.nlm.nih.gov/articles/PMC12702243/
+Zombie NIR™ Fixable Viability Kit\tBioLegend\tCat#: 423105	ab	Dye	source=BioLegend;catalog=423105	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+zombie nir 1:1000	ab	Dye		https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+Live/Dead Fixable Near-IR Dead cell stain Kit\tInvitrogen\tCat# L34975	ab	Dye	source=Invitrogen;catalog=L34975	https://pmc.ncbi.nlm.nih.gov/articles/PMC12147900/
+L/D Aqua	ab	Dye		https://pmc.ncbi.nlm.nih.gov/articles/PMC10576612/
+LD Blue Viability\tThermo Fisher\tCat# L23105; RRID: AB_3717566	ab	Dye	source=Thermo Fisher;catalog=L23105;rrid=AB_3717566	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+BD Fixable Viability Stain 780\tThermo Fisher\tCat# BDB565388; RRID: AB_2869673	ab	Dye	source=BD Biosciences;catalog=BDB565388;rrid=AB_2869673	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+BD Horizon Fixable Viability Stain 510 564406	ab	Dye	source=BD Biosciences;catalog=564406	https://www.bdbiosciences.com/en-gb/products/reagents/flow-cytometry-reagents/research-reagents/single-color-antibodies-ruo/fixable-viability-stain-510.564406
+7-AAD\tBD Biosciences\tCat# 559925; RRID: AB_2869266	ab	Dye	source=BD Biosciences;catalog=559925;rrid=AB_2869266	https://pmc.ncbi.nlm.nih.gov/articles/PMC13811344/
+PI	ab	Dye		https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+Annexin V Brilliant Violet 421\tBiolegend\t640924 (RRID:AB_2893503)	ab	Dye	conjugate=BV421;source=BioLegend;catalog=640924;rrid=AB_2893503	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+CellTrace™ Violet Cell Proliferation Kit Thermo Fisher C34557	ab	Dye	source=Thermo Fisher;catalog=C34557	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+CTV 5 µM	ab	Dye		https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+DAPI\tInvitrogen\tCat#D3571	ab	Dye	source=Invitrogen;catalog=D3571	https://pmc.ncbi.nlm.nih.gov/articles/PMC11604483/
+Cell-ID™ Intercalator–Ir Standard BioTools 201192C	ab	Dye	source=Standard BioTools;catalog=201192C	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+DiOC6(3) (3,3′-Dihexyloxacarbocyanine Iodide)\tFisher\tCat # D273; CAS 53213-82-4	ab	Dye	catalog=D273;cas-number=53213-82-4	https://pmc.ncbi.nlm.nih.gov/articles/PMC8149371/
+HeLa	bio	Cell line		https://www.atcc.org/products/ccl-2
+HeLa ATCC CCL-2	bio	Cell line	source=ATCC;catalog=CCL-2	https://www.atcc.org/products/ccl-2
+HEK 293T\tATCC\tCat#: CRL-3216 (RRID:CVCL_0063)	bio	Cell line	source=ATCC;catalog=CRL-3216;rrid=CVCL_0063	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+hek293t cells	bio	Cell line		https://pmc.ncbi.nlm.nih.gov/articles/PMC11604483/
+K562 ATCC CCL-243	bio	Cell line	source=ATCC;catalog=CCL-243	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+Jurkat, Clone E6-1\tAtcc\tCat#TIB-152; RRID: CVCL_0367	bio	Cell line	source=ATCC;catalog=TIB-152;rrid=CVCL_0367	https://pmc.ncbi.nlm.nih.gov/articles/PMC12969053/
+jurkat	bio	Cell line		https://pmc.ncbi.nlm.nih.gov/articles/PMC12969053/
+B16-F10\tAtcc\tCat# CRL-6475; RRID: CVCL_0159	bio	Cell line	source=ATCC;catalog=CRL-6475;rrid=CVCL_0159	https://pmc.ncbi.nlm.nih.gov/articles/PMC12969053/
+MC38\tSigma\tCAT# SCC172_ RRID: CVCL_B288	bio	Cell line	source=Sigma-Aldrich;catalog=SCC172;rrid=CVCL_B288	https://pmc.ncbi.nlm.nih.gov/articles/PMC12969053/
+A549 ATCC CCL-185	bio	Cell line	source=ATCC;catalog=CCL-185	https://pmc.ncbi.nlm.nih.gov/articles/PMC12281410/
+CT26	bio	Cell line		https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+P815 mastocytoma cells\tATCC\tATCC-TIB-64	bio	Cell line	source=ATCC;catalog=TIB-64	https://pmc.ncbi.nlm.nih.gov/articles/PMC13811344/
+Cos-7 cells ATCC CRL-1651	bio	Cell line	source=ATCC;catalog=CRL-1651	https://pmc.ncbi.nlm.nih.gov/articles/PMC10897614/
+W6/32 hybridoma\tATCC\tHB-95 (RRID:CVCL_7872)	bio	Cell line	source=ATCC;catalog=HB-95;rrid=CVCL_7872	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+BU1c2 iPSCs	bio	Cell line		https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+Peripheral Blood Mononuclear cells\tStemCell Technologies\tCat# 200-0093	bio	Primary cells	source=STEMCELL Technologies;catalog=200-0093	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+Human Peripheral Blood Mononuclear Cells, Frozen Stemcell 70025.1	bio	Primary cells	species=human;source=STEMCELL Technologies;catalog=70025.1	https://pmc.ncbi.nlm.nih.gov/articles/PMC12969053/
+PBMCs	bio	Primary cells		https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+CD8+ T cells\tStemCell Technologies\t200-0164	bio	Primary cells	source=STEMCELL Technologies;catalog=200-0164	https://pmc.ncbi.nlm.nih.gov/articles/PMC12281410/
+CD56+ NK cells StemCell Technologies 70037	bio	Primary cells	source=STEMCELL Technologies;catalog=70037	https://pmc.ncbi.nlm.nih.gov/articles/PMC12281410/
+macrophages\tStemCell Technologies\t70042	bio	Primary cells	source=STEMCELL Technologies;catalog=70042	https://pmc.ncbi.nlm.nih.gov/articles/PMC12281410/
+TILs	bio	Primary cells		https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+ascites fluid	bio	Body fluid		https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+C57BL/6J mice\tCharles River\tN/A	bio	Organism	species=mouse;source=Charles River	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+NOD.Cg-Prkdcscid IL2Rgtm1Wjl/SzJ; NSG\tThe Jackson Laboratory\tStrain# 005557	bio	Organism	species=mouse;source=The Jackson Laboratory;catalog=005557	https://pmc.ncbi.nlm.nih.gov/articles/PMC12147900/
+BALB/c	bio	Organism	species=mouse	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+Mouse, CD45.1- C57BL/6N.Cg-Ptprca-Pepcb/Rj\tJanvier\tJanvier Labs, 2023	bio	Organism	species=mouse;source=Janvier Labs	https://pmc.ncbi.nlm.nih.gov/articles/PMC13811344/
+K. pneumoniae–396 (K1 strain)	bio	Microbial strain	species=Klebsiella pneumoniae	https://pmc.ncbi.nlm.nih.gov/articles/PMC12702243/
+NYESO1GFP lentivirus Origene RC213318L4V	bio	Virus or vector	source=OriGene;catalog=RC213318L4V	https://pmc.ncbi.nlm.nih.gov/articles/PMC12281410/
+Native human C1q abcam ab282858	bio	Protein sample	species=human;source=Abcam;catalog=ab282858	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+DMSO	chem	Solvent		https://www.sigmaaldrich.com/product/sigma/D2650
+Dimethyl sulfoxide Hybri-Max D2650 CAS 67-68-5	chem	Solvent	source=Sigma-Aldrich;catalog=D2650;cas-number=67-68-5	https://www.sigmaaldrich.com/product/sigma/D2650
+DMSO\tMillipore Sigma\t20–139	chem	Solvent	source=MilliporeSigma;catalog=20-139	https://pmc.ncbi.nlm.nih.gov/articles/PMC10897614/
+dasatinib\tSelleck Chem\tS1021	chem	Drug or inhibitor	source=Selleck;catalog=S1021	https://pmc.ncbi.nlm.nih.gov/articles/PMC10897614/
+dasatinib 10 mM in DMSO	chem	Drug or inhibitor		https://pmc.ncbi.nlm.nih.gov/articles/PMC10897614/
+RAPAMYCIN, mTOR inhibitor\tSelleck-Chem\tCat#S1039	chem	Drug or inhibitor	target=mTOR;source=Selleck;catalog=S1039	https://pmc.ncbi.nlm.nih.gov/articles/PMC12969053/
+rapa 100 nM	chem	Drug or inhibitor		https://pmc.ncbi.nlm.nih.gov/articles/PMC12969053/
+LY294002	chem	Drug or inhibitor		https://pmc.ncbi.nlm.nih.gov/articles/PMC12969053/
+Nedisertib (M3814) DNA-PK inhibitor\tSelleck-Chem\tCat#S8586	chem	Drug or inhibitor	target=DNA-PK;source=Selleck;catalog=S8586	https://pmc.ncbi.nlm.nih.gov/articles/PMC12969053/
+FCCP	chem	Drug or inhibitor		https://pmc.ncbi.nlm.nih.gov/articles/PMC10576612/
+ROCK inhibitor\tSigma\tCat# Y0503	chem	Drug or inhibitor	target=ROCK;source=Sigma-Aldrich;catalog=Y0503	https://pmc.ncbi.nlm.nih.gov/articles/PMC12283745/
+Y-27632 10 µM	chem	Drug or inhibitor		https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+Brefeldin A\tSigma\tCat# B7651	chem	Drug or inhibitor	source=Sigma-Aldrich;catalog=B7651	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+BFA	chem	Drug or inhibitor		https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+GolgiPlug (containing brefeldin A) BD Biosciences 555029	chem	Drug or inhibitor	source=BD Biosciences;catalog=555029	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+2-NBDG Cayman 11046	chem	Detection reagent	source=Cayman Chemical;catalog=11046	https://pmc.ncbi.nlm.nih.gov/articles/PMC10576612/
+Phorbol 12-myristate 13-acetate (PMA)\tMerck-Sigma\tCat# P8139	chem	Stimulant	source=Sigma-Aldrich;catalog=P8139	https://pmc.ncbi.nlm.nih.gov/articles/PMC13811344/
+PMA/iono	chem	Stimulant		https://pmc.ncbi.nlm.nih.gov/articles/PMC13811344/
+Cell Activation Cocktail (without Brefeldin A) Biolegend 423301	chem	Stimulant	source=BioLegend;catalog=423301	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+ImmunoCult™ Human CD3/CD28 T cell Activator StemCell Technologies 10971	chem	Stimulant	target-or-pathway=CD3/CD28;source=STEMCELL Technologies;catalog=10971	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+LPS 100 ng/mL	chem	Stimulant		https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+R848\tInvivoGen\ttlrl-r848-5	chem	Stimulant	source=InvivoGen;catalog=tlrl-r848-5	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+Staphyloccocal Enterotoxin B Toxin Technology BT202; CAS 11100-45-1	chem	Stimulant	source=Toxin Technology;catalog=BT202;cas-number=11100-45-1	https://pmc.ncbi.nlm.nih.gov/articles/PMC8149371/
+SEB 1 µg/mL	chem	Stimulant		https://pmc.ncbi.nlm.nih.gov/articles/PMC8149371/
+Lipofectamine RNAiMAX\tInvitrogen\tCat#13778075	chem	Transfection reagent	source=Invitrogen;catalog=13778075	https://pmc.ncbi.nlm.nih.gov/articles/PMC11604483/
+X-tremeGENE HP DNA transfection reagent Sigma 6366546001	chem	Transfection reagent	source=Sigma-Aldrich;catalog=6366546001	https://pmc.ncbi.nlm.nih.gov/articles/PMC11604483/
+polybrene 8 µg/mL	chem	Transfection reagent		https://pmc.ncbi.nlm.nih.gov/articles/PMC12281410/
+Puromycin Sigma-Aldrich P9620	chem	Antibiotic or selection agent	source=Sigma-Aldrich;catalog=P9620	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+puro 2 µg/mL	chem	Antibiotic or selection agent		https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+Primocin InvivoGen Ant-pm-2	chem	Antibiotic or selection agent	source=InvivoGen;catalog=ant-pm-2	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+Gibco™ Penicillin-Streptomycin (10,000 U/mL)\tGibco\tCat# 15140122	chem	Antibiotic or selection agent	source=Gibco;catalog=15140122	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+pen/strep	chem	Antibiotic or selection agent		https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+Doxycycline Sigma-Aldrich D9891	chem	Drug or inhibitor	source=Sigma-Aldrich;catalog=D9891	https://pmc.ncbi.nlm.nih.gov/articles/PMC11604483/
+Nuclease-Free Water Invitrogen AM9937	chem	Solvent	source=Invitrogen;catalog=AM9937	https://pmc.ncbi.nlm.nih.gov/articles/PMC7405822/
+Tween20\tSigma-Aldrich\tCat# P1379-500M	chem	Chemical	source=Sigma-Aldrich;catalog=P1379-500M	https://pmc.ncbi.nlm.nih.gov/articles/PMC7405822/
+Ficoll-Paque PLUS\tGE Healthcare\tCat # 17-1440-03	chem	Chemical	source=GE Healthcare;catalog=17-1440-03	https://pmc.ncbi.nlm.nih.gov/articles/PMC8149371/
+Lymphoprep™ density gradient medium STEMCELL Technologies 07801	chem	Chemical	source=STEMCELL Technologies;catalog=07801	https://pmc.ncbi.nlm.nih.gov/articles/PMC13314794/
+Collagenase IV Worthington LS004188	chem	Enzyme	source=Worthington Biochemical;catalog=LS004188	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+DNase I\tWorthington Biochemical\tLS002145	chem	Enzyme	source=Worthington Biochemical;catalog=LS002145	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+Cas9 nuclease\tIntegrated DNA Technologies\tCat # 1081059	chem	Enzyme	source=IDT;catalog=1081059	https://pmc.ncbi.nlm.nih.gov/articles/PMC10576612/
+trypsin	chem	Enzyme		https://pmc.ncbi.nlm.nih.gov/articles/PMC12969053/
+D-luciferin Perkin Elmer 122799	chem	Detection reagent	source=PerkinElmer;catalog=122799	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+DNAJB1-PRKACA fusion peptides	chem	Peptide		https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+Human CMV pp65 peptide Sangon Biotech T510162-0001	chem	Peptide	source=Sangon Biotech;catalog=T510162-0001	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+Recombinant Human IL-2 Protein, CF\tR&D Systems\tCat# BT-002-100	chem	Recombinant protein	species=human;source=R&D Systems;catalog=BT-002-100	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+rhIL-2 100 U/mL	chem	Recombinant protein	species=human	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+IL-2	chem	Recombinant protein		https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+rIL-2\tGibco\t#PHC0021	chem	Recombinant protein	source=Gibco;catalog=PHC0021	https://pmc.ncbi.nlm.nih.gov/articles/PMC11148770/
+Recombinant mouse IL-2 T&L Biotechnology TLM820-0050	chem	Recombinant protein	species=mouse;source=T&L Biotechnology;catalog=TLM820-0050	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+Recombinant Human IL-7 Protein R&D Systems 207-IL	chem	Recombinant protein	species=human;source=R&D Systems;catalog=207-IL	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+hIL-7 10 ng/mL	chem	Recombinant protein	species=human	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+Human IL-15\tPeproTech\t200–15	chem	Recombinant protein	species=human;source=PeproTech;catalog=200-15	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+Human IL-4 R&D Systems 204-IL-010	chem	Recombinant protein	species=human;source=R&D Systems;catalog=204-IL-010	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+Recombinant Human SCF Protein R&D Systems 255-SC	chem	Recombinant protein	species=human;source=R&D Systems;catalog=255-SC	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+Recombinant Human BMP-4 Protein\tR&D Systems\tCat# 314-BP	chem	Recombinant protein	species=human;source=R&D Systems;catalog=314-BP	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+Recombinant Human FGF basic/FGF2 (146 aa) Protein R&D Systems 233-FB	chem	Recombinant protein	species=human;source=R&D Systems;catalog=233-FB	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+bFGF	chem	Recombinant protein		https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+Recombinant human TNF\tBiolegend\tCat # 570102	chem	Recombinant protein	species=human;source=BioLegend;catalog=570102	https://pmc.ncbi.nlm.nih.gov/articles/PMC8149371/
+RPMI 1640 Medium\tGIBCO\tCat# 11875093	media	Medium	source=Gibco;catalog=11875093	https://pmc.ncbi.nlm.nih.gov/articles/PMC7405822/
+RPMI	media	Medium		https://pmc.ncbi.nlm.nih.gov/articles/PMC7405822/
+rpmi 1640 + 10% FBS	media	Medium		https://pmc.ncbi.nlm.nih.gov/articles/PMC7405822/
+X-VIVO 15 serum-free hematopoietic cell medium\tLonza\t04-418Q	media	Medium	source=Lonza;catalog=04-418Q	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+X-VIVO15	media	Medium		https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+CryoStor® CS10\tStemCell Technologies\tCat# 07930	media	Medium	source=STEMCELL Technologies;catalog=07930	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+Corning™ Premium Fetal Bovine Serum (FBS)\tCorning\tCat# 35016CV	media	Supplement	source=Corning;catalog=35016CV	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+FBS	media	Supplement		https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+glutamax	media	Supplement		https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+MEM Non-Essential Amino Acids Solution (100X)\tGibco\tCat# 11140076	media	Supplement	source=Gibco;catalog=11140076	https://pmc.ncbi.nlm.nih.gov/articles/PMC12147900/
+NEAA	media	Supplement		https://pmc.ncbi.nlm.nih.gov/articles/PMC12147900/
+D-PBS\tCorning\t21-031-CV	media	Buffer	source=Corning;catalog=21-031-CV	https://pmc.ncbi.nlm.nih.gov/articles/PMC12281410/
+PBS	media	Buffer		https://pmc.ncbi.nlm.nih.gov/articles/PMC10576612/
+dpbs w/o ca/mg	media	Buffer		https://pmc.ncbi.nlm.nih.gov/articles/PMC7405822/
+BD Horizon Brilliant Stain Buffer\tBecton Dickinson\tCat# 563794	media	Buffer	source=BD Biosciences;catalog=563794	https://pmc.ncbi.nlm.nih.gov/articles/PMC7405822/
+ACK Lysing Buffer Gibco A1049201	media	Buffer	source=Gibco;catalog=A1049201	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+0.5M EDTA (pH 8.0) Boston BioProducts BM-150	media	Stock solution	source=Boston BioProducts;catalog=BM-150	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+Pierce 16% Formaldehyde (w/v), Methanol-free\tThermo Fisher\tCat# 28908	media	Fix or perm	source=Thermo Fisher;catalog=28908	https://pmc.ncbi.nlm.nih.gov/articles/PMC7405822/
+4% PFA	media	Fix or perm		https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+eBioscience FOXP3/transcription Factor Staining Buffer set ThermoFischer Scientific 00–5523–00	media	Fix or perm	source=eBioscience;catalog=00-5523-00	https://pmc.ncbi.nlm.nih.gov/articles/PMC13811344/
+Cytofix/Cytoperm fixation kit\tBD Biosciences\t554714	media	Fix or perm	source=BD Biosciences;catalog=554714	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+Corning® Matrigel® Basement Membrane Matrix\tCorning\tCat#356234	media	Coating or matrix	source=Corning;catalog=356234	https://pmc.ncbi.nlm.nih.gov/articles/PMC13314794/
+matrigel	media	Coating or matrix		https://pmc.ncbi.nlm.nih.gov/articles/PMC12281410/
+Retronectin\tTakara\tT100A	media	Coating or matrix	source=Takara;catalog=T100A	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+Vectashield Vibrance® mounting media with DAPI Vector H-1800	media	Mounting medium	source=Vector Laboratories;catalog=H-1800	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+LEGENDplex™ HU Th Cytokine Panel (12-plex) w/ FP V02\tBiolegend\tCat# 741027	kits	Immunoassay kit	species=human;source=BioLegend;catalog=741027	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+LEGENDplex™ Human Inflammation Panel 1 (Mix&Match) Biolegend 740809	kits	Immunoassay kit	species=human;source=BioLegend;catalog=740809	https://pmc.ncbi.nlm.nih.gov/articles/PMC7405822/
+legendplex	kits	Immunoassay kit	source=BioLegend	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+V-PLEX Proinflammatory Panel 1 Human Kit\tMeso Scale Discovery (MSD)\tCat# K15049D	kits	Immunoassay kit	species=human;source=Meso Scale Discovery;catalog=K15049D	https://pmc.ncbi.nlm.nih.gov/articles/PMC12147900/
+U-PLEX CAR-T Cell Combo 1 (hu) MSD K15338K	kits	Immunoassay kit	species=human;source=Meso Scale Discovery;catalog=K15338K	https://pmc.ncbi.nlm.nih.gov/articles/PMC12147900/
+MSD V-Plex assay	kits	Immunoassay kit	source=Meso Scale Discovery	https://pmc.ncbi.nlm.nih.gov/articles/PMC12281410/
+V-PLEX SARS-CoV-2 (Spike) Panel 27 (IgG) Kit\tMeso Scale Discovery (MSD)\tCat#K15437U	kits	Immunoassay kit	source=Meso Scale Discovery;catalog=K15437U	https://pmc.ncbi.nlm.nih.gov/articles/PMC13314794/
+MILLIPLEX MAP Human Cytokine/Chemokine Magnetic Bead Panel Millipore HCYTOMAG-60K	kits	Immunoassay kit	species=human;source=MilliporeSigma;catalog=HCYTOMAG-60K	https://pmc.ncbi.nlm.nih.gov/articles/PMC8149371/
+Human IFN gamma Uncoated ELISA Kit\tInvitrogen\tCat#: 88-7316-88	kits	Immunoassay kit	species=human;source=Invitrogen;catalog=88-7316-88	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+IFNg ELISA	kits	Immunoassay kit		https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+EasySep™ Human T cell Isolation Kit\tSTEMCELL Technologies\tCat#17951	kits	Cell isolation kit	species=human;source=STEMCELL Technologies;catalog=17951	https://pmc.ncbi.nlm.nih.gov/articles/PMC13314794/
+EasySep™ Human CD8+ T cell Enrichment Kit STEMCELL Technologies 19053	kits	Cell isolation kit	species=human;source=STEMCELL Technologies;catalog=19053	https://pmc.ncbi.nlm.nih.gov/articles/PMC12147900/
+EasySep™ Mouse CD4+ T cell Isolation Kit\tStemcell Technologies\tCat#19765	kits	Cell isolation kit	species=mouse;source=STEMCELL Technologies;catalog=19765	https://pmc.ncbi.nlm.nih.gov/articles/PMC12969053/
+easysep cd8	kits	Cell isolation kit	source=STEMCELL Technologies	https://pmc.ncbi.nlm.nih.gov/articles/PMC12969053/
+MACS CD14 microbeads Miltenyi Biotec 130-050-201	kits	Cell isolation kit	source=Miltenyi Biotec;catalog=130-050-201	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+CD3 MicroBeads, human\tMiltenyi Biotec\tCat# 130-050-101	kits	Cell isolation kit	species=human;source=Miltenyi Biotec;catalog=130-050-101	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+Dynabeads Untouched Mouse T cells\tThermoFischer Scientific\tCat#11413D	kits	Cell isolation kit	species=mouse;source=Thermo Fisher;catalog=11413D	https://pmc.ncbi.nlm.nih.gov/articles/PMC13811344/
+Tumor Dissociation Kit, mouse\tMiltenyi Biotec\tCat#: 130-096-730	kits	Kit	source=Miltenyi Biotec;catalog=130-096-730	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+RNeasy Micro Kit\tQIAgen\t74004	kits	Kit	source=QIAGEN;catalog=74004	https://pmc.ncbi.nlm.nih.gov/articles/PMC12281410/
+Seahorse XF Cell Mito Stress Test Kit\tAgilent\tCat# 103015–100	kits	Kit	source=Agilent;catalog=103015-100	https://pmc.ncbi.nlm.nih.gov/articles/PMC13811344/
+Chromium Next GEM Single Cell 3′ GEM, Library & Gel Bead Kit v3.1 10x genomics 1000121	kits	Kit	source=10x Genomics;catalog=1000121	https://pmc.ncbi.nlm.nih.gov/articles/PMC7405822/
+pSPAX2\tA kind gift from Didier Trono\tAddgene plasmid #12260 (RRID:Addgene_12260)	mol	Plasmid	source=Addgene;catalog=12260;rrid=Addgene_12260	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+psPAX2	mol	Plasmid		https://pmc.ncbi.nlm.nih.gov/articles/PMC12969053/
+lentiCRISPR v2 (Addgene #52961)	mol	Plasmid	source=Addgene;catalog=52961	https://www.addgene.org/52961/
+lentiCRISPRv2	mol	Plasmid		https://www.addgene.org/52961/
+pLVX-EF1α-IRES-Puro\tTakara\t631253	mol	Plasmid	source=Takara;catalog=631253	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+pLKO.1	mol	Plasmid		https://pmc.ncbi.nlm.nih.gov/articles/PMC13520619/
+Alt-R CRISPR-Cas9 tracrRNA\tIntegrated DNA Technologies\tCat # 1072534	mol	siRNA or guide RNA	source=IDT;catalog=1072534	https://pmc.ncbi.nlm.nih.gov/articles/PMC10576612/
+NT sgRNA	mol	siRNA or guide RNA		https://pmc.ncbi.nlm.nih.gov/articles/PMC12147900/
+Primers for qPCR GAPDH F\tSangon Biotech\t5′-ATGTTCGTCATGGGTGTGAA-3′	mol	Oligo	target-gene=GAPDH;source=Sangon Biotech	https://pmc.ncbi.nlm.nih.gov/articles/PMC13520619/
+CAA ATG GCA CAG GGT TCT GG	mol	Oligo		https://pmc.ncbi.nlm.nih.gov/articles/PMC13811344/
+TaqMan Gene Expression Master Mix\tThermoFisher\tCat#4369016	mol	Master mix	source=Thermo Fisher;catalog=4369016	https://pmc.ncbi.nlm.nih.gov/articles/PMC12702243/
+KAPA HiFi HotStart Ready Mix Roche KK2601	mol	Master mix	source=Roche;catalog=KK2601	https://pmc.ncbi.nlm.nih.gov/articles/PMC7405822/
+Hieff® qPCR SYBR-Green Master Mix (High Rox Plus	mol	Master mix	source=Yeasen Biotechnology	https://pmc.ncbi.nlm.nih.gov/articles/PMC13520619/
+sybr green master mix	mol	Master mix		https://pmc.ncbi.nlm.nih.gov/articles/PMC13520619/
+High Sensitivity RNA Screen Ladder Agilent 5067-5581	mol	Ladder	source=Agilent;catalog=5067-5581	https://pmc.ncbi.nlm.nih.gov/articles/PMC12147900/
+96 well U-bottom tissue culture plates\tCorning\t0720095	supplies	Plate	source=Corning;catalog=0720095	https://pmc.ncbi.nlm.nih.gov/articles/PMC12281410/
+Corning 3799 96-well clear round bottom TC-treated microplate	supplies	Plate	source=Corning;catalog=3799	https://ecatalog.corning.com/life-sciences/b2c/US/en/p/3799
+Ultra-Low Attachment 75cm2 U-Flask Corning 3814	supplies	Flask or dish	source=Corning;catalog=3814	https://pmc.ncbi.nlm.nih.gov/articles/PMC11148770/
+Falcon® 100 μm Cell Strainer\tCorning\t#352360	supplies	Filter	source=Corning;catalog=352360	https://pmc.ncbi.nlm.nih.gov/articles/PMC11148770/
+Omix C18 stage tips Agilent A5700310	supplies	Tips	source=Agilent;catalog=A5700310	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
+LS Columns\tMiltenyi Biotec\tCat# 130-042-401	supplies	Column or cartridge	source=Miltenyi Biotec;catalog=130-042-401	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+4-12% Bis-Tris gel Invitrogen NP0336BOX	supplies	Gel	source=Invitrogen;catalog=NP0336BOX	https://pmc.ncbi.nlm.nih.gov/articles/PMC12147900/
+PVDF membrane\tSigma-Aldrich\t#IPVH00010	supplies	Membrane	source=MilliporeSigma;catalog=IPVH00010	https://pmc.ncbi.nlm.nih.gov/articles/PMC13520619/
+LSRFortessa™ Cell Analyzer BD Biosciences	equip	Instrument	manufacturer=BD Biosciences	https://pmc.ncbi.nlm.nih.gov/articles/PMC11148770/
+Fortessa	equip	Instrument		https://pmc.ncbi.nlm.nih.gov/articles/PMC11148770/
+CytoFLEX S\tBeckman Coulter\thttps://www.beckmancoulter.cn/bls/BLS_cytoflexS/	equip	Instrument	manufacturer=Beckman Coulter	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+ZE5 flow cytometer Bio-Rad 12004279	equip	Instrument	manufacturer=Bio-Rad;catalog=12004279	https://pmc.ncbi.nlm.nih.gov/articles/PMC11148770/
+FlowJo v10.8.1\tBD Biosciences\thttps://www.flowjo.com/RRID: SCR_008520	soft	Software	source=BD Biosciences;rrid=SCR_008520	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+flowjo	soft	Software		https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+GraphPad Prism 10	soft	Software	source=GraphPad	https://pmc.ncbi.nlm.nih.gov/articles/PMC11148770/
+ImageJ\tNIH\tRRID: SCR_003070	soft	Software	source=NIH;rrid=SCR_003070	https://pmc.ncbi.nlm.nih.gov/articles/PMC13520619/
+Human reference genome GRCh38	soft	Dataset		https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/

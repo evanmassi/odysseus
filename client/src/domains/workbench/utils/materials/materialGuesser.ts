@@ -2,19 +2,23 @@ import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
 import { BUILT_IN_CATALOG, laserLabel, yourFluor, type Fluor } from '../fluors/fluorCatalog';
 
+import { materialTypeOf } from './materialCatalog';
 import {
   ANTIBODY_STOP_WORDS,
   DECISIVE_KEYWORD_TYPES,
   KEY_RESOURCES_HEADER_ROW,
   KEY_RESOURCES_HEADINGS,
   KEYWORD_RULES,
+  OVERRIDING_KEYWORD_TYPES,
   REPOSITORY_ACCESSIONS,
   type KeywordRule,
 } from './materialGuessRules';
 import { guessSupplyShape, pickFirst, type PickTable } from './materialGuessSupplyShape';
 import {
   CONJUGATE_LEXICON,
+  BRAND_MAKERS,
   CYTOKINE_LEXICON,
+  MARKER_COMMON_NAMES,
   MATERIAL_LEXICON,
   TARGET_LEXICON,
   VENDOR_LEXICON,
@@ -198,6 +202,12 @@ const conjugateByKey: ReadonlyMap<string, string> = new Map(
 );
 const targetByKey = indexTargets();
 const vendorByKey = indexVendors();
+const makerByBrandKey: ReadonlyMap<string, string> = new Map(
+  splitList(BRAND_MAKERS).flatMap(chain => {
+    const [maker, ...brands] = splitAliases(chain);
+    return brands.map((brand): [string, string] => [normalizeMaterialKey(brand), maker]);
+  })
+);
 
 export const LISTED_MATERIAL_NAMES: readonly string[] = [...lexiconByKey.values()].map(
   hit => hit.name
@@ -225,7 +235,7 @@ export const listWithAnd = (words: readonly string[]): string =>
 const CD_MARKER_KEY = /^cd\d{1,3}[a-z]{0,2}$/;
 const INTERLEUKIN_KEY = /^il\d{1,2}[a-z0-9]{0,3}$/;
 const CYTOKINE_SPECIES_PREFIX =
-  /^(rh|rm|h|m)(?=il\d|ifn|tnf|gmcsf|mcsf|gcsf|tgf|flt3|scf|egf|fgf|vegf|bmp|tpo|epo)/;
+  /^(rh|rm|h|m|r)(?=il\d|ifn|tnf|gmcsf|mcsf|gcsf|tgf|flt3|scf|egf|fgf|vegf|bmp|tpo|epo)/;
 const MARKER_SPECIES_PREFIX = /^([hm])(?=cd\d)/;
 const ANTI_TOKEN_PREFIX = /^(anti|α)[-‐–]?/i;
 
@@ -362,40 +372,65 @@ const WHITESPACE_RUNS = /\s+/g;
 const RRID = /\bRRID\s*:\s*([A-Za-z]+_[\w-]+)/i;
 const CATALOG =
   /(?:\bcat(?:alog)?\.?\s*(?:no\.?|#|number)?\s*:?\s*([A-Za-z0-9][\w.\-/]{2,})|#\s*([A-Za-z0-9][\w.\-/]{3,}))/i;
-const BARE_CATALOG = /^\s*([A-Za-z0-9][\w.\-/]{2,})\s*;?\s*$/;
+const BARE_CATALOG = /^\s*([A-Za-z0-9][\w.\-/]{2,})\s*[;,]?\s*$/;
 const LOT = /\blot\s*(?:#|no\.?)?\s*:?\s*([A-Za-z0-9][\w-]{2,})/i;
-const CATALOG_AFTER_VENDOR = /^[A-Za-z]{0,4}-?\d{3,}[\w.-]*$/;
-const PLAIN_NUMBER = /^\d+(\.\d+)?$/;
+const CATALOG_AFTER_VENDOR = /^(?=[\w.-]*\d)[A-Za-z0-9][\w.-]{2,}$/;
+const SMALL_NUMBER = /^\d{1,3}(\.\d+)?$/;
+const TRAILING_CATALOG = /^(?=(?:\D*\d){5})[A-Za-z0-9][\w.-]{4,}$/;
+const CAS_NUMBER = /\bCAS(?:\s*(?:no\.?|#|number))?\s*:?\s*(\d{2,7}-\d{2}-\d)\b/i;
+const LONG_DASHES = /[\u2013\u2014]/g;
+const BRACKETS = /[()[\]]/g;
 const LONG_NUMBER = /^\d{5,}$/;
 const LIST_MARKS = /\s*[|·•]\s*/g;
 const EDGE_PUNCTUATION = /^[\s,;:-]+|[\s,;:-]+$/g;
 
+function withTrailingCatalog(text: string, values: Record<string, string>): string {
+  if (values['catalog']) return text;
+  const words = text.split(' ');
+  const last = words.at(-1) ?? '';
+  if (words.length < 2 || !TRAILING_CATALOG.test(last)) return text;
+  values['catalog'] = last;
+  return words.slice(0, -1).join(' ');
+}
+
 function readIdentifierColumn(identifier: string, values: Record<string, string>): void {
   const rrid = identifier.match(RRID);
   if (rrid) values['rrid'] = rrid[1];
-  const catalog = identifier.match(CATALOG) ?? identifier.replace(RRID, '').match(BARE_CATALOG);
+  const cas = identifier.match(CAS_NUMBER);
+  if (cas) values['cas-number'] = cas[1];
+  const catalog =
+    identifier.match(CATALOG) ??
+    identifier.replace(RRID, ' ').replace(BRACKETS, ' ').match(BARE_CATALOG);
   if (catalog) values['catalog'] = catalog[1] ?? catalog[2];
 }
 
 function detachVendor(text: string, values: Record<string, string>): string {
   const tokens = tokenize(text);
-  const insideKnownNames = new Set<number>();
-  findMatches(tokens, key => lexiconByKey.get(key), insideKnownNames);
+  const knownNames = findMatches(tokens, key => lexiconByKey.get(key), new Set());
   const vendorHit = findMatches(
     tokens,
     key => vendorByKey.get(key),
     new Set(),
     LONGEST_VENDOR_TOKENS
   ).find(hit => hit.length < tokens.length);
-  if (!vendorHit) return text;
+  if (!vendorHit) {
+    const maker = findMatches(tokens, key => makerByBrandKey.get(key), new Set())[0]?.hit;
+    if (maker) values['source'] ??= maker;
+    return text;
+  }
   values['source'] ??= vendorHit.hit;
   const after = vendorHit.start + vendorHit.length;
   const nextText = tokens[after]?.text ?? '';
   const isCatalogAfterVendor =
-    (!values['catalog'] && CATALOG_AFTER_VENDOR.test(nextText) && !PLAIN_NUMBER.test(nextText)) ||
+    (!values['catalog'] && CATALOG_AFTER_VENDOR.test(nextText) && !SMALL_NUMBER.test(nextText)) ||
     LONG_NUMBER.test(nextText);
   if (isCatalogAfterVendor) values['catalog'] = nextText;
-  if (tokenIndexes(vendorHit).some(index => insideKnownNames.has(index))) return text;
+  const vendorIndexes = new Set(tokenIndexes(vendorHit));
+  const isPartOfLongerName = knownNames.some(
+    name =>
+      name.length >= vendorHit.length && tokenIndexes(name).some(index => vendorIndexes.has(index))
+  );
+  if (isPartOfLongerName) return text;
   const vendorWords = tokens.slice(vendorHit.start, isCatalogAfterVendor ? after + 1 : after);
   return removeWords(
     text,
@@ -407,10 +442,15 @@ function readIdentifiers(
   raw: string,
   { vendor, identifier }: MaterialGuessContext
 ): { text: string; values: Record<string, string> } {
-  let text = raw.replace(WHITESPACE_RUNS, ' ').trim();
+  let text = raw.replace(LONG_DASHES, '-').replace(WHITESPACE_RUNS, ' ').trim();
   const values: Record<string, string> = {};
-  if (vendor) values['source'] = vendor;
-  if (identifier) readIdentifierColumn(identifier, values);
+  if (vendor) values['source'] = vendorByKey.get(normalizeMaterialKey(vendor)) ?? vendor;
+  if (identifier) readIdentifierColumn(identifier.replace(LONG_DASHES, '-'), values);
+  const cas = text.match(CAS_NUMBER);
+  if (cas) {
+    values['cas-number'] = cas[1];
+    text = text.replace(cas[0], ' ');
+  }
   const rrid = text.match(RRID);
   if (rrid) {
     values['rrid'] = rrid[1];
@@ -423,11 +463,26 @@ function readIdentifiers(
   }
   const lot = text.match(LOT);
   if (lot) text = text.replace(lot[0], ' ');
-  text = detachVendor(text, values)
+  text = detachVendor(
+    withTrailingCatalog(text.replace(WHITESPACE_RUNS, ' ').trim(), values),
+    values
+  )
     .replace(LIST_MARKS, ' ')
     .replace(WHITESPACE_RUNS, ' ')
     .replace(EDGE_PUNCTUATION, '');
-  return { text, values };
+  return { text: withoutVehicle(text, values), values };
+}
+
+const IN_VEHICLE = /\s+in\s+(\d[\d.,]*\s*[a-zµμ%/]+\s+)?([^,;()]+)$/i;
+
+function withoutVehicle(text: string, values: Record<string, string>): string {
+  const vehicle = text.match(IN_VEHICLE);
+  const solvent = vehicle && lexiconByKey.get(normalizeMaterialKey(vehicle[2]));
+  if (!vehicle || solvent?.type !== 'Solvent') return text;
+  values['vehicle'] ??= solvent.name;
+  values['solvent'] ??= solvent.name;
+  const amount = vehicle[1]?.trim();
+  return `${text.slice(0, vehicle.index)}${amount ? ` ${amount}` : ''}`;
 }
 
 const FOUR_CHARACTER_ID = /^\d[A-Za-z0-9]{3}$/;
@@ -500,9 +555,36 @@ const findTarget = (key: string): TargetHit | undefined =>
 const longestThenLatest = <T>(first: TokenMatch<T>, second: TokenMatch<T>): number =>
   second.length - first.length || second.start - first.start;
 
+const CLONE_JOINED = /-clone\b/gi;
+const FLUOR_AFTER_SLASH = /(\w)\/(?!CD\d)(?=(?:[A-Z][A-Za-z]*\d+|APC|PE|FITC|PerCP|HRP)\b)/g;
+const MULTIMER_JOINED = /\b(tetramers?|dextramers?|pentamers?|multimers?)-/gi;
+const METAL_TAG =
+  /\b(\d{2,3})(?:\s?(La|Pr|Nd|Sm|Eu|Gd|Tb|Dy|Ho|Er|Tm|Yb|Lu|Cd|Pt|Bi)|(Y|In|Ir|Rh))\b/i;
+
+function metalTagOf(nameText: string): string | undefined {
+  const metal = nameText.match(METAL_TAG);
+  if (!metal) return undefined;
+  const element = metal[2] ?? metal[3];
+  return `${metal[1]}${element.charAt(0).toUpperCase()}${element.slice(1).toLowerCase()}`;
+}
+
+const isSolventHit = (match: TokenMatch<LexiconHit>) => match.hit.type === 'Solvent';
+
+const preferredLexiconHit = (
+  first: TokenMatch<LexiconHit>,
+  second: TokenMatch<LexiconHit>
+): number =>
+  Number(isSolventHit(first)) - Number(isSolventHit(second)) || longestThenLatest(first, second);
+
 function analyzeWords(text: string, yours: ReadonlyMap<string, KnownFluor>): WordAnalysis {
   const { amount, text: withoutAmount } = extractAmount(text);
-  const nameText = withoutAmount.replace(WHITESPACE_RUNS, ' ').trim() || text;
+  const nameText =
+    withoutAmount
+      .replace(CLONE_JOINED, ' clone')
+      .replace(MULTIMER_JOINED, '$1 ')
+      .replace(FLUOR_AFTER_SLASH, '$1 ')
+      .replace(WHITESPACE_RUNS, ' ')
+      .trim() || text;
   const tokens = tokenize(nameText);
   const used = new Set<number>();
   const lexiconHits = findMatches(tokens, key => lexiconByKey.get(key), used);
@@ -527,11 +609,11 @@ function analyzeWords(text: string, yours: ReadonlyMap<string, KnownFluor>): Wor
     amount,
     tokens,
     lexiconHits,
-    lexiconHit: [...lexiconHits].sort(longestThenLatest)[0],
+    lexiconHit: [...lexiconHits].sort(preferredLexiconHit)[0],
     fluorHits,
     fluor: fluorHits[0]?.hit,
     conjugateHits,
-    conjugate: conjugateHits[0]?.hit,
+    conjugate: conjugateHits[0]?.hit ?? (targetHits.length ? metalTagOf(nameText) : undefined),
     targetHits,
     target: targetHits[0],
     hasAnti: ANTI_WORD.test(nameText) && !DOUBLE_ANTI.test(nameText),
@@ -546,6 +628,9 @@ const SPECIES_WORDS: PickTable = [
   [/\b(non-human primate|nhp|rhesus|cynomolgus|monkey)\b/i, 'Non-human primate'],
 ];
 const KIT_WORD = /\bkits?\b/i;
+const ORGANISM_STRAIN =
+  /\b(C57BL\/\d\w*|BALB\/c\w*|NOD[.\w/-]*scid\w*|NSG|DBA\/\d\w*|C3H\/\w+|FVB\/N\w*|129S\d\w*|CD-1|Swiss Webster)\b/i;
+const MICROBE_NAME = /^[A-Z]\.\s?[a-z]{4,}\b/;
 const KIT_IN_NAME = /kit/i;
 const RECOMBINANT_NAME = /\brecombinant\b|^r[hm]/i;
 const ANTI_TARGET_WORDS = /\b(anti|α)-?\s*\w+/gi;
@@ -592,6 +677,8 @@ function labelledReagentOutcome(
 }
 
 const ISOTYPE_WORD = /\bisotype\b/i;
+const ISOTYPE_CLONE =
+  /\b(MOPC-\d+|MOPC-173|RTK\d{4}|MPC-11|eBR2a|RTK2071|RTK2758|HTK888|MOPC-141|P3\.6\.2\.8\.1)\b/i;
 const SECONDARY =
   /\banti-?\s*(mouse|rabbit|rat|goat|human|chicken|donkey|hamster|armenian hamster|sheep|guinea pig|llama)\s*(ig[gmay]?\d?\w?|igg\s*\(h\s*\+\s*l\)|\(h\s*\+\s*l\)|h\s*\+\s*l|fc|f\(ab'?\)2|kappa|lambda)/i;
 const SECONDARY_SPECIES_ONLY =
@@ -611,12 +698,14 @@ const ISOTYPE_HOSTS: PickTable = [
   [/hamster/i, 'Armenian hamster'],
 ];
 const CLONE_AFTER_WORD = /\bclone\s*:?\s*([A-Za-z0-9][\w./-]*)/i;
+const CLONE_IN_PARENTHESES = /\(([A-Za-z0-9][\w./-]{1,13})\)/g;
 const DIGIT = /\d/;
 const LETTER = /[A-Za-z]/;
 const NUMERIC_CLONE = /^\d{1,4}[-.]\d[\w.-]*$/;
 const NOT_A_CLONE = /^(anti|α|totalseq)/i;
 const LONGEST_CLONE = 14;
 const HOST_BEFORE_ANTI = /\b(mouse|rat|rabbit|goat|donkey|hamster|chicken|sheep)\s+anti/gi;
+const ANTIBODY_WORD = /\b(antibody|antibodies|monoclonal|polyclonal)\b/i;
 const HUMAN_MARKER_NAME = /\bh(cd\d|il-?\d)/i;
 const MOUSE_MARKER_NAME = /\bm(cd\d|il-?\d)/i;
 
@@ -628,7 +717,7 @@ function readsAsAntibody({
   target,
   hasAnti,
 }: WordAnalysis): boolean {
-  if (ISOTYPE_WORD.test(nameText)) return true;
+  if (ISOTYPE_WORD.test(nameText) || ANTIBODY_WORD.test(nameText)) return true;
   const isLabelled = fluor !== undefined || conjugate !== undefined;
   if (target) {
     if (isLabelled || hasAnti) return true;
@@ -645,6 +734,9 @@ const matchSecondary = (nameText: string, hasTarget: boolean): RegExpMatchArray 
   nameText.match(SECONDARY) ??
   (hasTarget ? undefined : (nameText.match(SECONDARY_SPECIES_ONLY) ?? undefined));
 
+const ANTI_LABEL = /\banti-?\s*(APC|PE|FITC|biotin)\b/i;
+const NORMAL_IGG = /\bnormal\s+(mouse|rabbit|rat|goat|donkey|sheep|hamster|human)\s+igg\b/i;
+
 function conjugateNameOf({ nameText, fluor, conjugate }: WordAnalysis): string | undefined {
   if (fluor) return fluor.name;
   if (BIOTIN.test(nameText)) return 'Biotin';
@@ -657,6 +749,7 @@ function secondaryOutcome(
   { hostSpecies, conjugateName }: AntibodyLabel
 ): GuessOutcome {
   const isotypePart = secondary[2] ? ` ${secondary[2].replace(WHITESPACE_RUNS, '')}` : '';
+  const species = secondary[1] ? titleCase(secondary[1]) : undefined;
   return {
     group: 'ab',
     type: 'Secondary reagent',
@@ -664,7 +757,7 @@ function secondaryOutcome(
     amount,
     fields: {
       'host-species': hostSpecies,
-      'target-species-and-isotype': `${titleCase(secondary[1])}${isotypePart}`,
+      'target-species-and-isotype': species ? `${species}${isotypePart}` : undefined,
       conjugate: conjugateName,
       'cross-adsorbed': CROSS_ADSORBED.test(nameText) ? 'Yes' : undefined,
     },
@@ -688,6 +781,7 @@ const isotypeOutcome = (
   amount,
   fields: {
     isotype: isotypeNameOf(nameText),
+    clone: nameText.match(CLONE_AFTER_WORD)?.[1] ?? nameText.match(ISOTYPE_CLONE)?.[0],
     'host-species': hostSpecies ?? pickFirst(nameText, ISOTYPE_HOSTS),
     conjugate: conjugateName,
   },
@@ -695,6 +789,7 @@ const isotypeOutcome = (
 
 const isCloneToken = (token: Token, index: number, consumed: ReadonlySet<number>): boolean =>
   !consumed.has(index) &&
+  !metalTagOf(token.text) &&
   !ANTIBODY_STOP_WORDS.has(token.key) &&
   DIGIT.test(token.text) &&
   (LETTER.test(token.text) || NUMERIC_CLONE.test(token.text)) &&
@@ -712,6 +807,13 @@ function cloneOf({
   const afterWord = nameText.match(CLONE_AFTER_WORD)?.[1];
   if (afterWord) return afterWord;
   const consumed = new Set([...fluorHits, ...conjugateHits, ...targetHits].flatMap(tokenIndexes));
+  const inParentheses = [...nameText.matchAll(CLONE_IN_PARENTHESES)]
+    .map(match => match[1])
+    .find(text => {
+      const token = { text, key: normalizeMaterialKey(text) };
+      return isCloneToken(token, -1, consumed) && !findTarget(toTargetToken(token).key);
+    });
+  if (inParentheses) return inParentheses;
   return tokens.find((token, index) => isCloneToken(token, index, consumed))?.text;
 }
 
@@ -733,10 +835,26 @@ const REACTIVITY_PREFIXES: Readonly<Record<string, string>> = { Human: 'h', Mous
 const SPECIES_BEFORE_MARKER = /^[hm](?=CD\d)/i;
 const UPPERCASE_LETTER = /[A-Z]/;
 
-function targetNameOf({ text, hit }: TokenMatch<TargetHit>): string {
-  if (hit.name) return hit.name;
+interface MarkerNames {
+  full: string;
+  short: string;
+}
+
+const markerByKey: ReadonlyMap<string, MarkerNames> = new Map(
+  splitList(MARKER_COMMON_NAMES).flatMap(chain => {
+    const [common, cd] = splitAliases(chain);
+    const names = { full: `${common} (${cd})`, short: common };
+    return [
+      [normalizeMaterialKey(common), names],
+      [normalizeMaterialKey(cd), names],
+    ] as const;
+  })
+);
+
+function targetNamesOf({ text, hit }: TokenMatch<TargetHit>): MarkerNames {
   const bare = text.replace(ANTI_TOKEN_PREFIX, '').replace(SPECIES_BEFORE_MARKER, '');
-  return UPPERCASE_LETTER.test(bare) ? bare : bare.toUpperCase();
+  const name = hit.name ?? (UPPERCASE_LETTER.test(bare) ? bare : bare.toUpperCase());
+  return markerByKey.get(normalizeMaterialKey(name)) ?? { full: name, short: name };
 }
 
 const antibodyNameOf = (
@@ -750,8 +868,23 @@ const antibodyNameOf = (
         .join(' ')
     : undefined;
 
+function normalIggOutcome({ nameText, amount }: WordAnalysis): GuessOutcome | undefined {
+  const normal = nameText.match(NORMAL_IGG);
+  if (!normal) return undefined;
+  const host = titleCase(normal[1]);
+  return {
+    group: 'ab',
+    type: 'Isotype control',
+    why: `"${normal[0]}" is a control`,
+    amount,
+    fields: { isotype: `${host} IgG`, 'host-species': host },
+  };
+}
+
 function antibodyOutcome(words: WordAnalysis): GuessOutcome | undefined {
   const { nameText, target, fluor, amount } = words;
+  const normalIgg = normalIggOutcome(words);
+  if (normalIgg) return normalIgg;
   const secondary = matchSecondary(nameText, target !== undefined);
   if (!secondary && !readsAsAntibody(words)) return undefined;
   const host = nameText.match(HOST)?.[1];
@@ -761,16 +894,29 @@ function antibodyOutcome(words: WordAnalysis): GuessOutcome | undefined {
   };
   if (secondary) return secondaryOutcome(words, secondary, label);
   if (ISOTYPE_WORD.test(nameText)) return isotypeOutcome(words, label);
-  const targetName = target && targetNameOf(target);
+  const antiLabel = nameText.match(ANTI_LABEL);
+  if (antiLabel) {
+    return {
+      group: 'ab',
+      type: 'Secondary reagent',
+      why: `"${antiLabel[0].trim()}" binds a label`,
+      amount,
+      fields: {
+        'target-species-and-isotype': antiLabel[1],
+        conjugate: metalTagOf(nameText) ?? label.conjugateName,
+      },
+    };
+  }
+  const targetNames = target && targetNamesOf(target);
   const reactivity = reactivityOf(nameText);
   return {
     group: 'ab',
     type: 'Antibody',
     why: antibodyWhy(words),
-    name: antibodyNameOf(targetName, reactivity, label.conjugateName),
+    name: antibodyNameOf(targetNames?.short, reactivity, label.conjugateName),
     amount,
     fields: {
-      target: targetName,
+      target: targetNames?.full,
       clone: cloneOf(words),
       'host-species': label.hostSpecies,
       reactivity,
@@ -895,7 +1041,13 @@ function mixtureOutcome(
   const ingredients = lexiconHits.filter(
     match => match.hit.group === 'media' || match.hit.group === 'chem'
   );
-  if (ingredients.length < 2 || !MIXTURE_MARK.test(text) || hit.type === 'Fix or perm') {
+  const hasBase = ingredients.some(match => match.hit.group === 'media');
+  if (
+    ingredients.length < 2 ||
+    !hasBase ||
+    !MIXTURE_MARK.test(text) ||
+    hit.type === 'Fix or perm'
+  ) {
     return undefined;
   }
   return {
@@ -1005,7 +1157,32 @@ function guessFromWords(
   groupHint: MaterialLexiconGroup | undefined
 ): GuessOutcome {
   const { nameText, lexiconHit, fluor, conjugate, target, hasAnti, keyword, amount } = words;
-  if (KIT_WORD.test(nameText) && !(lexiconHit && KIT_IN_NAME.test(lexiconHit.text))) {
+  if (keyword?.type === 'Multimer') return multimerOutcome(keyword, words);
+  if (keyword && OVERRIDING_KEYWORD_TYPES.has(keyword.type)) return keywordOutcome(keyword, words);
+  if (!lexiconHit && ORGANISM_STRAIN.test(nameText)) {
+    return {
+      group: 'bio',
+      type: 'Organism',
+      why: `${nameText.match(ORGANISM_STRAIN)?.[0]} is a mouse strain`,
+      source: 'pattern',
+      fields: { species: 'Mouse', strain: nameText.match(ORGANISM_STRAIN)?.[0] },
+    };
+  }
+  if (!lexiconHit && MICROBE_NAME.test(nameText)) {
+    return {
+      group: 'bio',
+      type: 'Microbial strain',
+      why: 'reads as a species name',
+      source: 'pattern',
+    };
+  }
+  const isKitOfSomethingElse =
+    lexiconHit?.hit.group === 'ab' || lexiconHit?.hit.type === 'Fix or perm';
+  if (
+    KIT_WORD.test(nameText) &&
+    !isKitOfSomethingElse &&
+    !(lexiconHit && KIT_IN_NAME.test(lexiconHit.text))
+  ) {
     const type = keyword?.group === 'kits' ? keyword.type : 'Kit';
     return { group: 'kits', type, why: '"kit" in the name', source: 'pattern', amount };
   }
@@ -1039,9 +1216,54 @@ const assembleGuess = (
   source: outcome.source ?? 'list',
 });
 
+const DRUG_TARGET = /\b([A-Za-z0-9-]{2,12})\s+inhibitor\b/i;
+const MARKER_PAIR = /\bCD\d+[a-z]?(?:\/CD\d+[a-z]?)+\b/i;
+const MULTIMER_WORDS =
+  /\b(tetramers?|dextramers?|pentamers?|multimers?|easymers?|conjugated|MHC class I+|MHC-I+)\b/gi;
+
+function multimerOutcome(rule: KeywordRule, words: WordAnalysis): GuessOutcome {
+  const conjugateName = conjugateNameOf(words);
+  const labels = [...words.fluorHits, ...words.conjugateHits].map(match => match.text);
+  const specificity = removeWords(words.nameText.replace(MULTIMER_WORDS, ' '), labels)
+    .replace(/[[\]]/g, ' ')
+    .replace(WHITESPACE_RUNS, ' ')
+    .trim();
+  return {
+    ...keywordOutcome(rule, words),
+    fields: {
+      specificity: specificity || undefined,
+      conjugate: conjugateName,
+      laser: words.fluor?.laser,
+    },
+  };
+}
+
+function withDetailsFromText(outcome: GuessOutcome, { nameText }: WordAnalysis): GuessOutcome {
+  const hasSpecies = materialTypeOf(outcome.group, outcome.type).fields.some(
+    definition => definition.key === 'species'
+  );
+  const species =
+    outcome.fields?.['species'] ?? (hasSpecies ? pickFirst(nameText, SPECIES_WORDS) : undefined);
+  const drugTarget =
+    outcome.type === 'Drug or inhibitor' ? nameText.match(DRUG_TARGET)?.[1] : undefined;
+  const pathway = outcome.type === 'Stimulant' ? nameText.match(MARKER_PAIR)?.[0] : undefined;
+  return {
+    ...outcome,
+    fields: {
+      ...(drugTarget && { target: drugTarget }),
+      ...(pathway && { 'target-or-pathway': pathway }),
+      ...outcome.fields,
+      ...(species && { species }),
+    },
+  };
+}
+
+const asListed = (name: string): string =>
+  UPPERCASE_LETTER.test(name) ? name : `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+
 const listedSpellingOf = ({ nameText, lexiconHit }: WordAnalysis): string =>
   lexiconHit && normalizeMaterialKey(lexiconHit.text) === normalizeMaterialKey(nameText)
-    ? lexiconHit.hit.name
+    ? asListed(lexiconHit.hit.name)
     : nameText;
 
 function guessFromText(
@@ -1054,7 +1276,7 @@ function guessFromText(
   if (patternOutcome) return assembleGuess(patternOutcome, text, values);
   const words = analyzeWords(text, indexFluors(fluors.map(yourFluor)));
   return assembleGuess(
-    guessFromWords(raw, words, values, context.groupHint),
+    withDetailsFromText(guessFromWords(raw, words, values, context.groupHint), words),
     listedSpellingOf(words),
     values
   );

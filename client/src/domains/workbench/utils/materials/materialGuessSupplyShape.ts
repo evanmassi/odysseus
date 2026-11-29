@@ -34,7 +34,7 @@ const LOW_RETENTION = /low[-\s]?retention/;
 
 const PLATE_WELLS = /\b(6|12|24|48|96|384|1536)[-\s]?well\b/;
 const PLATE_WORD =
-  /\b(plates?|microplates?|maxisorp)\b(?!\s*(reader|washer|seal|sealer|shaker|centrifuge|handler|imager|rotor))/;
+  /\b(plates?|microplates?|maxisorp)\b(?![-\s]*(reader|washer|seal|sealer|shaker|centrifuge|handler|imager|rotor|bound|coated))/;
 const HEATING_PLATE = /\b(hot|stir|heating)\s+plate/;
 const PLATE_SURFACES: PickTable = [
   [/tc[-\s]?treated|tissue[-\s]culture[-\s]treated|cell culture[-\s]treated/, 'TC-treated'],

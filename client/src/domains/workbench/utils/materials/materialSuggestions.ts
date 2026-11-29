@@ -41,7 +41,47 @@ const LISTED_NAME_KEYS = LISTED_MATERIAL_NAMES.map(name => ({
   key: normalizeMaterialKey(name),
 }));
 
-export function knownNameSuggestions(typed: string, yourNames: readonly string[]): string[] {
+export interface NameSuggestion {
+  name: string;
+  text: string;
+}
+
+const SHORTEST_TYPO_WORD = 5;
+const LISTED_KEYS = new Set(LISTED_NAME_KEYS.map(entry => entry.key));
+
+function isWithinEdits(typed: string, listed: string, allowed: number): boolean {
+  if (Math.abs(typed.length - listed.length) > allowed) return false;
+  let previous = Array.from({ length: listed.length + 1 }, (_, at) => at);
+  for (let row = 1; row <= typed.length; row += 1) {
+    const current = [row];
+    for (let column = 1; column <= listed.length; column += 1) {
+      const swap = typed[row - 1] === listed[column - 1] ? 0 : 1;
+      current[column] = Math.min(
+        previous[column] + 1,
+        current[column - 1] + 1,
+        previous[column - 1] + swap
+      );
+    }
+    if (Math.min(...current) > allowed) return false;
+    previous = current;
+  }
+  return previous[listed.length] <= allowed;
+}
+
+function typoSuggestions(typed: string): NameSuggestion[] {
+  return typed.split(' ').flatMap(word => {
+    const key = normalizeMaterialKey(word);
+    if (key.length < SHORTEST_TYPO_WORD || LISTED_KEYS.has(key)) return [];
+    const allowed = key.length <= 6 ? 1 : 2;
+    const listed = LISTED_NAME_KEYS.find(entry => isWithinEdits(key, entry.key, allowed));
+    return listed ? [{ name: listed.name, text: typed.replace(word, listed.name) }] : [];
+  });
+}
+
+export function knownNameSuggestions(
+  typed: string,
+  yourNames: readonly string[]
+): NameSuggestion[] {
   const query = normalizeMaterialKey(typed);
   if (query.length < SHORTEST_NAME_QUERY) return [];
   const pool = [
@@ -55,5 +95,9 @@ export function knownNameSuggestions(typed: string, yourNames: readonly string[]
   const containing = pool.filter(
     entry => !entry.key.startsWith(query) && entry.key.includes(query)
   );
-  return [...starting, ...containing].slice(0, NAME_SUGGESTION_LIMIT).map(entry => entry.name);
+  const matches = [...starting, ...containing].map(entry => ({
+    name: entry.name,
+    text: entry.name,
+  }));
+  return [...typoSuggestions(typed.trim()), ...matches].slice(0, NAME_SUGGESTION_LIMIT);
 }
