@@ -11,6 +11,8 @@ import { ADD_ICON } from '../../board/addIconClass';
 import { META_LABEL } from '../../board/metaLabelClass';
 import { TREE_BRANCH_INDENT, TREE_RAIL_X, WorkbenchTreeRail } from '../../board/WorkbenchTreeRail';
 
+import { MATERIAL_PINNED_END, MATERIAL_PINNED_NAME } from './materialTableStyles';
+
 import type { FieldChoice } from '../../../../utils/materials/materialSectionFields';
 import type { MaterialItem } from '@odysseus/shared-schemas';
 
@@ -163,12 +165,17 @@ export function WorkbenchMaterialKitParts({
                 <table className="border-collapse">
                   <thead>
                     <tr>
-                      {HEADINGS.map(heading => (
-                        <th key={heading} className={HEAD_CELL}>
+                      {HEADINGS.map((heading, index) => (
+                        <th
+                          key={heading}
+                          className={
+                            index === 0 ? `${HEAD_CELL} ${MATERIAL_PINNED_NAME}` : HEAD_CELL
+                          }
+                        >
                           {heading}
                         </th>
                       ))}
-                      <th className={`${HEAD_CELL} w-px`} />
+                      <th className={`${HEAD_CELL} ${MATERIAL_PINNED_END} w-px`} />
                     </tr>
                   </thead>
                   <tbody>{children}</tbody>

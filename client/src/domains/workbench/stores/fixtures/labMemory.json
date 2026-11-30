@@ -10,13 +10,20 @@
       "group": "bio",
       "type": "Cell line",
       "values": {
-        "source": "Supplier A",
-        "total-cell-conc": "1.00E+6"
+        "source": "Supplier A"
       },
       "units": {},
       "customFields": [],
-      "shownFields": ["source", "total-cell-conc"]
+      "shownFields": ["source", "lot", "total-cell-conc"]
     }
+  },
+  "lots": {
+    "celllinea": [
+      {
+        "values": { "lot": "L5", "expires": "2027-03-01" },
+        "units": {}
+      }
+    ]
   },
   "fields": {
     "chem|Drug or inhibitor": [
@@ -24,7 +31,7 @@
         "key": "batch-note",
         "label": "Batch note",
         "kind": "text",
-        "scope": "protocol",
+        "scope": "material",
         "unit": "",
         "options": []
       }
@@ -45,9 +52,8 @@
       "name": "Donor 1",
       "material": "PBMC",
       "values": {
-        "donor-id": "D-01",
-        "total-cell-conc": "1.00E+7",
-        "live-cell-conc": "9.00E+6"
+        "internal-id": "D-01",
+        "cells-per-vial": "1.00E+7"
       },
       "units": {}
     }
@@ -57,13 +63,13 @@
       "key": "freeze-note",
       "label": "Freeze note",
       "kind": "text",
-      "scope": "protocol",
+      "scope": "material",
       "unit": "",
       "options": []
     }
   ],
   "startingDonorFields": {
-    "bio": ["donor-id", "viability", "live-cell-conc"]
+    "bio": ["internal-id", "viability", "live-cell-conc"]
   },
   "names": {},
   "kitParts": {

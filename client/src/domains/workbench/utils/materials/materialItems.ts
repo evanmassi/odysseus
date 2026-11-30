@@ -10,9 +10,11 @@ import {
   materialFields,
   materialGroup,
   materialTypeOf,
+  fieldScopes,
   offeredMaterialFields,
 } from './materialCatalog';
 import { type MaterialAmount, type MaterialGuess } from './materialGuesser';
+import { isSameLot, rememberedLotWith, rememberedLotsOf } from './materialLots';
 
 import type { LabMemory, RememberedMaterial } from './materialMemory';
 import type { FieldDefinition, MaterialItem } from '@odysseus/shared-schemas';
@@ -202,6 +204,36 @@ function recallMaterial(item: MaterialItem, recalled: RememberedMaterial | undef
   item.shownFields = [...new Set([...item.shownFields, ...recalled.shownFields])];
 }
 
+function fillFromRememberedLot(item: MaterialItem, memory: LabMemory): void {
+  const remembered = rememberedLotsOf(memory, item).find(lot => isSameLot(item.values, lot.values));
+  if (!remembered) return;
+  for (const [key, value] of Object.entries(remembered.values)) {
+    if (hasText(item.values[key])) continue;
+    item.values[key] = value;
+    if (remembered.units[key]) item.units[key] = remembered.units[key];
+    showMaterialField(item, key);
+  }
+}
+
+export function switchLot(
+  item: MaterialItem,
+  memory: LabMemory,
+  key: string,
+  previous: string
+): void {
+  const value = item.values[key] ?? '';
+  if (normalizeMaterialKey(previous) === normalizeMaterialKey(value)) return;
+  const lots = rememberedLotsOf(memory, item);
+  if (!rememberedLotWith(lots, key, value) && !rememberedLotWith(lots, key, previous)) return;
+  const scopeOf = fieldScopes(item);
+  for (const field of Object.keys(item.values)) {
+    if (field === key || scopeOf(field) !== 'lot') continue;
+    delete item.values[field];
+    delete item.units[field];
+  }
+  fillFromRememberedLot(item, memory);
+}
+
 export function materialFromGuess(guess: MaterialGuess, memory: LabMemory): MaterialItem {
   const item = newMaterial(guess.group, guess.type, guess.name, memory);
   const fields = materialFields(item);
@@ -215,6 +247,7 @@ export function materialFromGuess(guess: MaterialGuess, memory: LabMemory): Mate
   }
   if (guess.amount) placeAmount(item, guess.amount);
   recallMaterial(item, memory.materials[normalizeMaterialKey(item.name)]);
+  fillFromRememberedLot(item, memory);
   return item;
 }
 

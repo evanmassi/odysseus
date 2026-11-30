@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
 
 import { withGreekLetters } from '@odysseus/shared-schemas';
-import { Plus } from 'lucide-react';
 
 import { columnLabel } from '../../../../utils/materials/materialCatalog';
-import { ADD_ICON } from '../../board/addIconClass';
 import { capsKeepingGreek } from '../../board/capsKeepingGreek';
 
+import { MATERIAL_PINNED_END } from './materialTableStyles';
+import { WorkbenchMaterialAddFieldButton } from './WorkbenchMaterialAddFieldButton';
 import { WorkbenchMaterialFieldCell } from './WorkbenchMaterialFieldCell';
 import { WorkbenchMaterialFieldSelector } from './WorkbenchMaterialFieldSelector';
 
@@ -71,19 +71,12 @@ export function WorkbenchMaterialPartFields({
                     {capsKeepingGreek(columnLabel([part], column))}
                   </th>
                 ))}
-                <th className={HEAD_CELL}>
-                  <button
-                    ref={fieldButtonRef}
-                    type="button"
-                    className={`inline-flex items-center gap-1 type-label text-label-2xs transition-colors hover:text-foreground ${
-                      fieldQuery === undefined ? 'text-foreground/55' : 'text-foreground'
-                    }`}
-                    aria-expanded={fieldQuery !== undefined}
-                    onClick={() => setFieldQuery(fieldQuery === undefined ? '' : undefined)}
-                  >
-                    <Plus aria-hidden className={ADD_ICON} />
-                    Add field
-                  </button>
+                <th className={`${HEAD_CELL} ${MATERIAL_PINNED_END}`}>
+                  <WorkbenchMaterialAddFieldButton
+                    buttonRef={fieldButtonRef}
+                    isOpen={fieldQuery !== undefined}
+                    onToggle={() => setFieldQuery(fieldQuery === undefined ? '' : undefined)}
+                  />
                 </th>
               </tr>
             </thead>
@@ -102,7 +95,7 @@ export function WorkbenchMaterialPartFields({
                     onFillDown={() => undefined}
                   />
                 ))}
-                <td />
+                <td className={MATERIAL_PINNED_END} />
               </tr>
             </tbody>
           </table>

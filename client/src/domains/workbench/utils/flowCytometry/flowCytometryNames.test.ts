@@ -106,7 +106,6 @@ const protocol = (
         ...panelCards,
         plateCard,
       ],
-      lotMemory: {},
       keptBoth: [],
       ignoredSuggestions: [],
     },

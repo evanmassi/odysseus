@@ -1,9 +1,11 @@
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
-import { DONOR_ID_FIELD, STARTING_DONOR_FIELDS } from './materialDonors';
+import { DONOR_FIELDS, INTERNAL_ID_FIELD, SOURCE_ID_FIELD, fieldScopes } from './materialCatalog';
+import { STARTING_DONOR_FIELDS, donorIdsOf } from './materialDonors';
 import { type MaterialKnowledge, type RememberedMaterialType } from './materialGuesser';
 import { UNSORTED_GROUP } from './materialItems';
 import { isKit, kitMemoryKey, kitPartsOf } from './materialKits';
+import { hasLotKey, isSameLot } from './materialLots';
 
 import type {
   FieldDefinition,
@@ -21,6 +23,11 @@ export interface RememberedMaterial {
   shownFields: string[];
 }
 
+export interface RememberedLot {
+  values: Record<string, string>;
+  units: Record<string, string>;
+}
+
 export interface KnownDonor {
   name: string;
   material: string;
@@ -31,6 +38,7 @@ export interface KnownDonor {
 export interface LabMemory {
   knownTypes: Record<string, RememberedMaterialType>;
   materials: Record<string, RememberedMaterial>;
+  lots: Record<string, RememberedLot[]>;
   fields: Record<string, FieldDefinition[]>;
   startingFields: Record<string, string[]>;
   fluors: Record<string, ProtocolFluor>;
@@ -44,6 +52,7 @@ export interface LabMemory {
 export const EMPTY_LAB_MEMORY: LabMemory = {
   knownTypes: {},
   materials: {},
+  lots: {},
   fields: {},
   startingFields: {},
   fluors: {},
@@ -55,6 +64,108 @@ export const EMPTY_LAB_MEMORY: LabMemory = {
 };
 
 const kindKey = (group: string, type: string) => `${group}|${type}`;
+
+const SINGLE_DONOR_ID_FIELDS: readonly string[] = ['donor-id', 'donor-or-animal-id'];
+
+const mapRecord = <T>(record: Record<string, T> = {}, change: (value: T) => T) =>
+  Object.fromEntries(Object.entries(record).map(([key, value]) => [key, change(value)]));
+
+const withInternalId = (record: Record<string, string>) =>
+  Object.fromEntries(
+    Object.entries(record).map(([key, value]) => [
+      SINGLE_DONOR_ID_FIELDS.includes(key) ? INTERNAL_ID_FIELD : key,
+      value,
+    ])
+  );
+
+const withBothIds = (keys: readonly string[]) => [
+  ...new Set(
+    keys.flatMap(key =>
+      SINGLE_DONOR_ID_FIELDS.includes(key) ? [INTERNAL_ID_FIELD, SOURCE_ID_FIELD] : [key]
+    )
+  ),
+];
+
+export const withSplitDonorIds = (memory: Partial<LabMemory>): Partial<LabMemory> => ({
+  ...memory,
+  materials: mapRecord(memory.materials, material => ({
+    ...material,
+    values: withInternalId(material.values),
+    units: withInternalId(material.units),
+    shownFields: withBothIds(material.shownFields),
+  })),
+  startingFields: mapRecord(memory.startingFields, withBothIds),
+  donors: mapRecord(memory.donors, donor => ({
+    ...donor,
+    values: withInternalId(donor.values),
+    units: withInternalId(donor.units),
+  })),
+  startingDonorFields: mapRecord(memory.startingDonorFields, withBothIds),
+});
+
+const OLD_WHOLE_PROTOCOL_SCOPE = 'protocol';
+
+const withMaterialScope = (definitions: readonly FieldDefinition[] = []): FieldDefinition[] =>
+  definitions.map(definition =>
+    (definition.scope as string) === OLD_WHOLE_PROTOCOL_SCOPE
+      ? { ...definition, scope: 'material' }
+      : definition
+  );
+
+export const withRenamedScopes = (memory: Partial<LabMemory>): Partial<LabMemory> => ({
+  ...memory,
+  fields: mapRecord(memory.fields, withMaterialScope),
+  donorFields: withMaterialScope(memory.donorFields),
+  materials: mapRecord(memory.materials, material => ({
+    ...material,
+    customFields: withMaterialScope(material.customFields),
+  })),
+});
+
+interface ValuesAndUnits {
+  values: Record<string, string>;
+  units: Record<string, string>;
+}
+
+const valuesWhere = (from: ValuesAndUnits, isKept: (key: string) => boolean): ValuesAndUnits => ({
+  values: Object.fromEntries(Object.entries(from.values).filter(([key]) => isKept(key))),
+  units: Object.fromEntries(Object.entries(from.units).filter(([key]) => isKept(key))),
+});
+
+const keptForDonor = (custom: readonly FieldDefinition[]) => {
+  const scopes = new Map([...DONOR_FIELDS, ...custom].map(field => [field.key, field.scope]));
+  return (key: string) => {
+    const scope = scopes.get(key);
+    return !!scope && scope !== 'run';
+  };
+};
+
+function withLot(lots: readonly RememberedLot[], lot: RememberedLot): RememberedLot[] {
+  const others = lots.filter(other => !isSameLot(other.values, lot.values));
+  const at = lots.findIndex(other => isSameLot(other.values, lot.values));
+  if (at < 0) return [...lots, lot];
+  return [...others.slice(0, at), lot, ...others.slice(at)];
+}
+
+const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+export function withValuesByScope(memory: Partial<LabMemory>): Partial<LabMemory> {
+  const materials: Record<string, RememberedMaterial> = {};
+  const lots: Record<string, RememberedLot[]> = { ...memory.lots };
+  for (const [name, material] of Object.entries(memory.materials ?? {})) {
+    const scopeOf = fieldScopes(material);
+    materials[name] = { ...material, ...valuesWhere(material, key => scopeOf(key) === 'material') };
+    const lot = valuesWhere(material, key => scopeOf(key) === 'lot');
+    if (hasLotKey(lot.values)) lots[name] = withLot(lots[name] ?? [], lot);
+  }
+  const isKept = keptForDonor(memory.donorFields ?? []);
+  return {
+    ...memory,
+    materials,
+    lots,
+    donors: mapRecord(memory.donors, donor => ({ ...donor, ...valuesWhere(donor, isKept) })),
+  };
+}
 
 export const learnedFields = (
   memory: LabMemory,
@@ -97,6 +208,9 @@ export function rememberKind(
   };
 }
 
+const donorKeysOf = (values: Readonly<Record<string, string>>): string[] =>
+  donorIdsOf(values).map(normalizeMaterialKey);
+
 function learnDonors(memory: LabMemory, items: readonly MaterialItem[]): LabMemory {
   const knownDonors = { ...memory.donors };
   const donorFields = [...memory.donorFields];
@@ -104,15 +218,21 @@ function learnDonors(memory: LabMemory, items: readonly MaterialItem[]): LabMemo
   for (const item of items) {
     if (!item.donors || item.isSetAside) continue;
     for (const row of item.donors.rows) {
-      const donorId = row.values[DONOR_ID_FIELD]?.trim();
-      if (!donorId) continue;
+      const ids = donorKeysOf(row.values);
+      const [key] = ids;
+      if (!key) continue;
       const learned = {
         name: row.name,
         material: item.name.trim(),
-        values: { ...row.values },
-        units: { ...row.units },
+        ...valuesWhere(row, keptForDonor(item.donors.customFields)),
       };
-      const key = normalizeMaterialKey(donorId);
+      for (const [knownKey, knownDonor] of Object.entries(knownDonors)) {
+        if (knownKey === key || !donorKeysOf(knownDonor.values).some(id => ids.includes(id))) {
+          continue;
+        }
+        delete knownDonors[knownKey];
+        hasLearned = true;
+      }
       if (JSON.stringify(knownDonors[key]) !== JSON.stringify(learned)) {
         knownDonors[key] = learned;
         hasLearned = true;
@@ -135,21 +255,29 @@ export function learnFromMaterials(memory: LabMemory, items: readonly MaterialIt
 
 function learnMaterials(memory: LabMemory, items: readonly MaterialItem[]): LabMemory {
   const materials = { ...memory.materials };
+  const lots = { ...memory.lots };
   const fields = { ...memory.fields };
   let hasLearned = false;
   for (const item of items) {
     if (!item.name.trim() || item.isSetAside || item.group === UNSORTED_GROUP) continue;
     const key = normalizeMaterialKey(item.name);
+    const scopeOf = fieldScopes(item);
     const learned = {
       group: item.group,
       type: item.type,
-      values: { ...item.values },
-      units: { ...item.units },
+      ...valuesWhere(item, field => scopeOf(field) === 'material'),
       customFields: item.customFields.map(definition => ({ ...definition })),
       shownFields: [...item.shownFields],
     };
-    if (JSON.stringify(materials[key]) !== JSON.stringify(learned)) {
+    if (!sameJson(materials[key], learned)) {
       materials[key] = learned;
+      hasLearned = true;
+    }
+    const lot = valuesWhere(item, field => scopeOf(field) === 'lot');
+    const knownLots = lots[key] ?? [];
+    const nextLots = hasLotKey(lot.values) ? withLot(knownLots, lot) : knownLots;
+    if (!sameJson(knownLots, nextLots)) {
+      lots[key] = nextLots;
       hasLearned = true;
     }
     const kind = kindKey(item.group, item.type);
@@ -164,7 +292,7 @@ function learnMaterials(memory: LabMemory, items: readonly MaterialItem[]): LabM
       hasLearned = true;
     }
   }
-  return hasLearned ? { ...memory, materials, fields } : memory;
+  return hasLearned ? { ...memory, materials, lots, fields } : memory;
 }
 
 function learnKitParts(memory: LabMemory, items: readonly MaterialItem[]): LabMemory {
@@ -192,16 +320,15 @@ export function knownDonors(
 ): KnownDonor[] {
   const query = normalizeMaterialKey(typed);
   if (!query) return [];
-  const listedIds = new Set(
-    listed.map(row => normalizeMaterialKey(row.values[DONOR_ID_FIELD] ?? '')).filter(Boolean)
-  );
-  return Object.entries(memory.donors)
-    .filter(
-      ([key, knownDonor]) =>
-        !listedIds.has(key) &&
-        (key.includes(query) || normalizeMaterialKey(knownDonor.name).includes(query))
-    )
-    .map(([, knownDonor]) => knownDonor)
+  const listedIds = new Set(listed.flatMap(row => donorKeysOf(row.values)));
+  return Object.values(memory.donors)
+    .filter(knownDonor => {
+      const ids = donorKeysOf(knownDonor.values);
+      return (
+        !ids.some(id => listedIds.has(id)) &&
+        [...ids, normalizeMaterialKey(knownDonor.name)].some(text => text.includes(query))
+      );
+    })
     .slice(0, DONOR_OFFER_LIMIT);
 }
 

@@ -30,7 +30,9 @@ export const MATERIAL_MUTED = 'text-body-sm text-muted-foreground';
 
 export const MATERIAL_ACTIONS_CELL = 'w-px whitespace-nowrap px-2 text-right';
 
-export const MATERIAL_PINNED_ACTIONS = `row-pinned-end ${MATERIAL_ACTIONS_CELL}`;
+export const MATERIAL_PINNED_END = 'row-pinned-end';
+
+export const MATERIAL_PINNED_ACTIONS = `${MATERIAL_PINNED_END} ${MATERIAL_ACTIONS_CELL}`;
 
 export const MATERIAL_PINNED_NAME = 'row-pinned-start';
 

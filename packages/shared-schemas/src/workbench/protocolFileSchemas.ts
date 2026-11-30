@@ -1,18 +1,19 @@
 import { z } from 'zod';
 
 export const PROTOCOL_FILE_FORMAT = 'odysseus-workbench-protocol';
-export const PROTOCOL_FILE_VERSION = 18;
+export const PROTOCOL_FILE_VERSION = 19;
 
 const id = z.string().min(1);
 const textMap = z.record(z.string(), z.string());
 
 const FIELD_KINDS = ['text', 'number', 'date', 'choice'] as const;
+const FIELD_SCOPES = ['material', 'lot', 'run'] as const;
 
 const fieldDefinitionSchema = z.object({
   key: z.string(),
   label: z.string(),
   kind: z.enum(FIELD_KINDS),
-  scope: z.enum(['protocol', 'lot']),
+  scope: z.enum(FIELD_SCOPES),
   unit: z.string(),
   options: z.array(z.string()),
   defaultUnit: z.string().optional(),
@@ -314,7 +315,6 @@ const protocolSchema = z.object({
   plateMaps: z.array(plateMapSchema),
   flowCytometryPanels: z.array(flowCytometryPanelSchema),
   cards: z.array(protocolCardSchema),
-  lotMemory: z.record(z.string(), z.record(z.string(), textMap)),
   keptBoth: z.array(z.string()),
   ignoredSuggestions: z.array(z.string()),
   fluors: z.array(protocolFluorSchema),

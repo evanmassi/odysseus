@@ -31,11 +31,11 @@ import {
 import {
   DONORS_LABEL,
   addCustomDonorField,
-  addDonor,
   addDonorsNamed,
   donorTargetsOf,
   moveIntoDonors,
   donorFieldChoices,
+  recallDonor,
   startDonors,
   toggleDonorField,
   writeDonorField,
@@ -49,6 +49,7 @@ import {
   copyMaterialField,
   materialColumns,
   materialFromGuess,
+  switchLot,
   writeMaterialField,
 } from '../../../../utils/materials/materialItems';
 import {
@@ -60,11 +61,7 @@ import {
   moveIntoKit,
 } from '../../../../utils/materials/materialKits';
 import { listedMaterials } from '../../../../utils/materials/materialLookup';
-import {
-  LOT_FIELD,
-  fillFromLotMemory,
-  rememberLotValue,
-} from '../../../../utils/materials/materialLots';
+import { LOT_FIELD, LOT_KEYS } from '../../../../utils/materials/materialLots';
 import {
   knownDonors,
   materialKnowledge,
@@ -137,6 +134,11 @@ const toggled = (ids: ReadonlySet<string>, id: string): ReadonlySet<string> =>
   ids.has(id) ? new Set([...ids].filter(other => other !== id)) : new Set([...ids, id]);
 
 const NAME_CELL = 'name';
+
+const cellValue = ({ itemId, key }: MaterialCell): string =>
+  useWorkbenchStore.getState().protocol.materials.items.find(item => item.id === itemId)?.values[
+    key
+  ] ?? '';
 
 export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) {
   const materials = useWorkbenchStore(state => state.protocol.materials);
@@ -292,9 +294,9 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
   );
 
   const finishCell = useCallback(
-    (cell: MaterialCell) => {
-      if (cell.key === LOT_FIELD) {
-        updateItem(cell.itemId, (item, draft) => fillFromLotMemory(draft.lotMemory, item));
+    (cell: MaterialCell, enteredWith: string) => {
+      if (LOT_KEYS.includes(cell.key)) {
+        updateItem(cell.itemId, item => switchLot(item, memory, cell.key, enteredWith));
       } else if (cell.key === CONJUGATE_FIELD) {
         updateItem(cell.itemId, (item, draft) => {
           const typed = item.values[cell.key] ?? '';
@@ -314,9 +316,9 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
         });
       }
     },
-    [updateItem, catalog, memory.fluors]
+    [updateItem, catalog, memory]
   );
-  const editing = useMaterialCellEditing(cellOrder, finishCell);
+  const editing = useMaterialCellEditing(cellOrder, finishCell, cellValue);
   const isEditingCell = editing.cell !== undefined;
 
   useEffect(() => {
@@ -338,12 +340,7 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
         item.name = name;
       }),
     writeField: (itemId, definition, value) =>
-      updateItem(itemId, (item, draft) => {
-        writeMaterialField(item, definition, value);
-        if (definition.scope === 'lot') {
-          rememberLotValue(draft.lotMemory, item, definition.key, value);
-        }
-      }),
+      updateItem(itemId, item => writeMaterialField(item, definition, value)),
     setUnit: (itemId, key, unit) =>
       updateItem(itemId, item => {
         item.units[key] = unit;
@@ -466,7 +463,7 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
       ),
     recall: (itemId, remembered) =>
       updateItem(itemId, item => {
-        if (item.donors) addDonor(item.donors, remembered.name, remembered);
+        if (item.donors) recallDonor(item.donors, remembered);
       }),
     rename: (itemId, donorId, name) =>
       updateDonor(itemId, donorId, donor => {

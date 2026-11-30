@@ -40,7 +40,7 @@ const field = (
   key: fieldKey(label),
   label,
   kind,
-  scope: 'protocol',
+  scope: 'material',
   unit: '',
   options: [],
   ...extras,
@@ -58,6 +58,7 @@ export const ANTIBODY_GROUP = 'ab';
 export const BIO_GROUP = 'bio';
 export const KITS_GROUP = 'kits';
 const LOT_SCOPED: FieldExtras = { scope: 'lot' };
+const RUN_SCOPED: FieldExtras = { scope: 'run' };
 const YES_NO = ['Yes', 'No'];
 const LASERS = [
   'UV 355',
@@ -75,6 +76,7 @@ const stockField = (defaultUnit: string, extras: FieldExtras = {}) =>
     key: 'stock-concentration',
     defaultUnit,
     units: CONCENTRATION_UNIT_IDS,
+    ...LOT_SCOPED,
     ...extras,
   });
 const finalField = (defaultUnit: string) =>
@@ -82,6 +84,7 @@ const finalField = (defaultUnit: string) =>
     key: 'final-concentration',
     defaultUnit,
     units: CONCENTRATION_UNIT_IDS,
+    ...RUN_SCOPED,
   });
 const molarMassField = (defaultUnit: string) =>
   numberField(MOLECULAR_WEIGHT.word, UNIT_PER_ITEM, {
@@ -94,6 +97,7 @@ const stainingAmount = (defaultUnit: '1:N' | 'µL') =>
   numberField(ANTIBODY_DILUTION.word, UNIT_PER_ITEM, {
     key: AMOUNT_FIELD,
     defaultUnit,
+    ...RUN_SCOPED,
     units: ['µL', '1:N', 'µg/mL', 'ng/mL'],
     nameByUnit: {
       '1:N': lowerLead(ANTIBODY_DILUTION.word),
@@ -111,11 +115,11 @@ export const SHORT_NAME_FIELD = shortName.key;
 const consent = field('Consent or IRB reference');
 const source = field('Source');
 const catalog = field('Catalog #', 'text', { key: 'catalog' });
-const lot = field('Lot');
-const expires = dateField('Expires', { warnsWhenPast: true });
+const lot = field('Lot', 'text', LOT_SCOPED);
+const expires = dateField('Expires', { warnsWhenPast: true, ...LOT_SCOPED });
 const storage = field('Storage');
 const hazard = field('Hazard or biosafety', 'text', { key: 'hazard' });
-const notes = field('Notes');
+const notes = field('Notes', 'text', RUN_SCOPED);
 const panel = field('Panel');
 const recipe = field('Recipe', 'text', { key: 'recipe-note' });
 const laser = choiceField('Laser', LASERS);
@@ -123,10 +127,10 @@ const conjugate = field('Conjugate');
 const species = field('Species');
 const strength = field('Strength');
 const MADE_HERE = [
-  numberField(VOLUME_MADE.word, 'mL', { key: 'volume-made' }),
-  dateField('Made on'),
-  field('Made by'),
-  choiceField('Sterile-filtered', YES_NO),
+  numberField(VOLUME_MADE.word, 'mL', { key: 'volume-made', ...LOT_SCOPED }),
+  dateField('Made on', LOT_SCOPED),
+  field('Made by', 'text', LOT_SCOPED),
+  choiceField('Sterile-filtered', YES_NO, LOT_SCOPED),
 ];
 const SOURCING = [source, catalog, lot];
 
@@ -178,6 +182,8 @@ const starts = (definition: FieldDefinition): StartingField => ({ starts: defini
 const isStarting = (own: OwnField): own is StartingField => 'starts' in own;
 const definitionOf = (own: OwnField): FieldDefinition => (isStarting(own) ? own.starts : own);
 const STARTING_SOURCING = SOURCING.map(starts);
+const donorSource = { ...source, ...LOT_SCOPED };
+const donorCatalog = { ...catalog, ...LOT_SCOPED };
 
 const materialType = (
   tail: readonly FieldDefinition[],
@@ -221,14 +227,16 @@ const supply = physical(SUPPLY_TAIL);
 export const CELL_COUNT_FIELDS = {
   totalConcentration: numberField(TOTAL_CELL_CONCENTRATION.word, 'cells/mL', {
     key: 'total-cell-conc',
+    ...RUN_SCOPED,
   }),
-  viability: numberField(VIABILITY.word, '%'),
+  viability: numberField(VIABILITY.word, '%', RUN_SCOPED),
   liveConcentration: numberField(LIVE_CELL_CONCENTRATION.word, 'cells/mL', {
     key: 'live-cell-conc',
+    ...RUN_SCOPED,
   }),
-  volume: numberField(VOLUME.word, 'mL', { key: 'volume' }),
-  totalCells: numberField(TOTAL_CELLS.word, 'cells', { key: 'total-cells' }),
-  liveCells: numberField(LIVE_CELLS.word, 'cells', { key: 'live-cells' }),
+  volume: numberField(VOLUME.word, 'mL', { key: 'volume', ...RUN_SCOPED }),
+  totalCells: numberField(TOTAL_CELLS.word, 'cells', { key: 'total-cells', ...RUN_SCOPED }),
+  liveCells: numberField(LIVE_CELLS.word, 'cells', { key: 'live-cells', ...RUN_SCOPED }),
 } as const;
 
 export type CellCount = keyof typeof CELL_COUNT_FIELDS;
@@ -244,11 +252,17 @@ export const CELL_TYPES: readonly string[] = [
   'Microbial strain',
 ];
 
+const internalId = field('Internal ID', 'text', LOT_SCOPED);
+const sourceId = field('Source ID', 'text', LOT_SCOPED);
+export const INTERNAL_ID_FIELD = internalId.key;
+export const SOURCE_ID_FIELD = sourceId.key;
+
 export const DONOR_FIELDS: readonly FieldDefinition[] = [
-  field('Donor ID'),
-  field('Source'),
-  field('Lot / vial', 'text', { key: 'lot-vial' }),
-  numberField('Cells per vial', 'cells'),
+  internalId,
+  sourceId,
+  source,
+  field('Lot / vial', 'text', { key: 'lot-vial', ...LOT_SCOPED }),
+  numberField('Cells per vial', 'cells', LOT_SCOPED),
   ...COUNT_FIELDS,
 ];
 
@@ -258,9 +272,8 @@ const isotype = field('Isotype');
 const hostSpecies = field('Host species');
 const tissue = field('Tissue');
 const sex = choiceField('Sex', ['Female', 'Male', 'Mixed']);
-const donorId = field('Donor ID');
-const collected = dateField('Collected');
-const passage = numberField('Passage');
+const collected = dateField('Collected', LOT_SCOPED);
+const passage = numberField('Passage', '', RUN_SCOPED);
 const strain = field('Strain');
 const genotype = field('Genotype');
 const matrix = field('Matrix');
@@ -284,6 +297,7 @@ const topConcentration = numberField(TOP_CONCENTRATION.word, UNIT_PER_ITEM, {
   key: 'top-concentration',
   defaultUnit: 'pg/mL',
   units: ['pg/mL', 'ng/mL', 'µg/mL', 'mM', 'µM', 'nM'],
+  ...RUN_SCOPED,
 });
 
 export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
@@ -299,27 +313,30 @@ export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
       field('Culture conditions'),
       ...STARTING_SOURCING,
       rrid,
-      dateField('Authentication date'),
-      dateField('Mycoplasma test date'),
+      dateField('Authentication date', LOT_SCOPED),
+      dateField('Mycoplasma test date', LOT_SCOPED),
       ...COUNT_FIELDS
     ),
     'Primary cells': bio(
       starts(species),
       starts(tissue),
-      starts(donorId),
+      starts(internalId),
+      starts(sourceId),
       starts(field('Isolation method')),
       collected,
-      dateField('Frozen'),
-      ...STARTING_SOURCING,
+      dateField('Frozen', LOT_SCOPED),
+      starts(donorSource),
+      starts(donorCatalog),
+      starts(lot),
       ...COUNT_FIELDS,
       consent
     ),
     '3D culture': bio(
       starts(species),
-      starts(field('Source line or donor')),
+      starts(field('Source line or donor', 'text', LOT_SCOPED)),
       starts(matrix),
       starts(passage),
-      numberField('Days in culture'),
+      numberField('Days in culture', '', RUN_SCOPED),
       ...COUNT_FIELDS,
       ...MADE_HERE
     ),
@@ -327,20 +344,24 @@ export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
       starts(species),
       starts(tissue),
       starts(choiceField('Preservation', ['Fresh', 'Frozen', 'FFPE'])),
-      starts(field('Donor or animal ID')),
+      starts(internalId),
+      starts(sourceId),
       collected,
-      field('Section thickness'),
-      source,
+      field('Section thickness', 'text', RUN_SCOPED),
+      donorSource,
+      donorCatalog,
       consent
     ),
     'Body fluid': bio(
       starts(choiceField('Fluid', ['Serum', 'Plasma', 'Whole blood', 'CSF', 'Urine', 'Other'])),
       starts(field('Anticoagulant')),
-      starts(donorId),
+      starts(internalId),
+      starts(sourceId),
       collected,
-      numberField('Freeze-thaw count'),
-      numberField(ANTIBODY_DILUTION.word, '1:N', { key: 'dilution' }),
-      source,
+      numberField('Freeze-thaw count', '', RUN_SCOPED),
+      numberField(ANTIBODY_DILUTION.word, '1:N', { key: 'dilution', ...RUN_SCOPED }),
+      donorSource,
+      donorCatalog,
       consent
     ),
     Organism: bio(
@@ -351,7 +372,7 @@ export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
       starts(field('Age')),
       starts(source),
       starts(catalog),
-      field('Animal or cohort ID'),
+      field('Animal or cohort ID', 'text', LOT_SCOPED),
       field('Protocol number')
     ),
     'Microbial strain': bio(
@@ -359,8 +380,8 @@ export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
       starts(strain),
       starts(genotype),
       starts(field('Antibiotic resistance')),
-      field('Stock ID'),
-      numberField('OD at use'),
+      field('Stock ID', 'text', LOT_SCOPED),
+      numberField('OD at use', '', RUN_SCOPED),
       source,
       catalog,
       ...COUNT_FIELDS
@@ -378,8 +399,8 @@ export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
       starts(choiceField('Nucleic acid', ['DNA', 'RNA'])),
       starts(sourceSample),
       starts(stockField('ng/µL')),
-      numberField('A260/280'),
-      numberField('RIN'),
+      numberField('A260/280', '', LOT_SCOPED),
+      numberField('RIN', '', LOT_SCOPED),
       ...MADE_HERE
     ),
     'Protein sample': bio(
@@ -399,7 +420,7 @@ export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
       field('Reactivity'),
       starts(laser),
       starts(stainAmount),
-      starts(stockField('µg/mL', LOT_SCOPED)),
+      starts(stockField('µg/mL')),
       ...STARTING_SOURCING,
       starts(molarMassField('kDa')),
       expires,
@@ -504,15 +525,15 @@ export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
       ...STARTING_SOURCING
     ),
     'Transfection reagent': bio(
-      starts(field('Ratio to nucleic acid')),
-      starts(numberField(VOLUME_PER_WELL.word, 'µL', { key: 'volume-per-well' })),
+      starts(field('Ratio to nucleic acid', 'text', RUN_SCOPED)),
+      starts(numberField(VOLUME_PER_WELL.word, 'µL', { key: 'volume-per-well', ...RUN_SCOPED })),
       ...STARTING_SOURCING
     ),
     Stimulant: bio(
       starts(field('Target or pathway')),
       starts(stockField('µM')),
       starts(finalField('ng/mL')),
-      starts(field('Duration')),
+      starts(field('Duration', 'text', RUN_SCOPED)),
       ...STARTING_SOURCING
     ),
     Peptide: bio(
@@ -567,20 +588,25 @@ export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
     'Stock solution': bio(
       starts(stockField('mM')),
       starts(field('Solvent')),
-      starts(dateField('Made on')),
-      field('Aliquot ID'),
-      field('Made by')
+      starts(dateField('Made on', LOT_SCOPED)),
+      field('Aliquot ID', 'text', LOT_SCOPED),
+      field('Made by', 'text', LOT_SCOPED)
     ),
     'Fix or perm': bio(
       starts(field('Fixative or detergent')),
       starts(strength),
       starts(stockField('%')),
-      starts(field('Time')),
+      starts(field('Time', 'text', RUN_SCOPED)),
       ...STARTING_SOURCING
     ),
     'Coating or matrix': bio(
       starts(matrix),
-      starts(numberField(COATING_CONCENTRATION.word, 'µg/mL', { key: 'coating-concentration' })),
+      starts(
+        numberField(COATING_CONCENTRATION.word, 'µg/mL', {
+          key: 'coating-concentration',
+          ...RUN_SCOPED,
+        })
+      ),
       numberField(PROTEIN_CONCENTRATION.word, 'mg/mL', {
         ...LOT_SCOPED,
         key: 'protein-concentration',
@@ -596,16 +622,16 @@ export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
   materialGroupOf(KITS_GROUP, 'Kits & assays', PHYSICAL_TAIL, STARTING_SOURCING, {
     Kit: bio(
       starts(kitVersion),
-      starts(field('Components used')),
+      starts(field('Components used', 'text', RUN_SCOPED)),
       protocolVersion,
       ...STARTING_SOURCING
     ),
     'Immunoassay kit': bio(
       starts(field('Analytes')),
       starts(species),
-      starts(numberField('Sample dilution', '1:N', { key: 'sample-dilution' })),
+      starts(numberField('Sample dilution', '1:N', { key: 'sample-dilution', ...RUN_SCOPED })),
       starts(topConcentration),
-      field('Standard lot'),
+      field('Standard lot', 'text', LOT_SCOPED),
       spotsPerWell,
       kitVersion,
       protocolVersion,
@@ -643,7 +669,7 @@ export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
       starts(field('Resistance')),
       starts(stockField('ng/µL')),
       field('Repository ID'),
-      choiceField('Sequence verified', YES_NO),
+      choiceField('Sequence verified', YES_NO, LOT_SCOPED),
       starts(source),
       ...MADE_HERE
     ),
@@ -655,12 +681,14 @@ export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
     ),
     'Master mix': bio(
       starts(chemistry),
-      starts(numberField(VOLUME_PER_REACTION.word, 'µL', { key: 'volume-per-reaction' })),
+      starts(
+        numberField(VOLUME_PER_REACTION.word, 'µL', { key: 'volume-per-reaction', ...RUN_SCOPED })
+      ),
       ...STARTING_SOURCING
     ),
     Ladder: bio(
       starts(field('Size range')),
-      starts(numberField('Amount loaded', 'µL')),
+      starts(numberField('Amount loaded', 'µL', RUN_SCOPED)),
       ...STARTING_SOURCING
     ),
   }),
@@ -804,8 +832,17 @@ export function columnRank(items: readonly MaterialItem[]): (key: string) => num
   };
 }
 
-export const offeredMaterialFields = (item: MaterialItem): FieldDefinition[] =>
+type FieldOwner = Pick<MaterialItem, 'group' | 'type' | 'customFields'>;
+
+export const offeredMaterialFields = (item: FieldOwner): FieldDefinition[] =>
   uniqueByKey([...materialTypeOf(item.group, item.type).fields, ...item.customFields]);
+
+export type FieldScope = FieldDefinition['scope'];
+
+export function fieldScopes(item: FieldOwner): (key: string) => FieldScope | undefined {
+  const offered = new Map(offeredMaterialFields(item).map(field => [field.key, field.scope]));
+  return key => offered.get(key) ?? FIELD_BY_KEY.get(key)?.scope;
+}
 
 export function materialFields(item: MaterialItem): FieldDefinition[] {
   const offered = offeredMaterialFields(item);

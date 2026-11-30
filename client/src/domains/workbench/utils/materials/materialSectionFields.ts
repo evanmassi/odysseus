@@ -82,7 +82,7 @@ export function addCustomSectionField(items: MaterialItem[], label: string): voi
     key: `custom-${fieldKey(label)}`,
     label,
     kind: 'text',
-    scope: 'protocol',
+    scope: 'material',
     unit: '',
     options: [],
   };

@@ -67,7 +67,7 @@ const fieldFor = (item: MaterialItem, key: string): FieldDefinition =>
     key,
     label: key.charAt(0).toUpperCase() + key.slice(1),
     kind: 'text',
-    scope: 'protocol',
+    scope: 'material',
     unit: '',
     options: [],
   };

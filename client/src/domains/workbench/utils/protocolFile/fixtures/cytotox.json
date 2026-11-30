@@ -1,6 +1,6 @@
 {
   "format": "odysseus-workbench-protocol",
-  "version": 18,
+  "version": 19,
   "savedAt": "2026-11-24T00:00:00.000Z",
   "protocol": {
     "title": "T cell killing assay",
@@ -164,14 +164,15 @@
             "catalog",
             "lot",
             "storage",
-            "donor-id",
+            "internal-id",
+            "source-id",
             "isolation-method",
             "total-cell-conc",
             "viability"
           ],
           "values": {
             "storage": "LN2",
-            "donor-id": "D-104",
+            "internal-id": "D-104",
             "isolation-method": "Negative selection",
             "total-cell-conc": "2.5M",
             "viability": "90"
@@ -1095,7 +1096,6 @@
         "type": "flowDiagram"
       }
     ],
-    "lotMemory": {},
     "keptBoth": [],
     "ignoredSuggestions": [],
     "fluors": [],

@@ -10,6 +10,9 @@ import {
   rememberName,
   startingDonorFieldsOf,
   toggleStartingField,
+  withSplitDonorIds,
+  withRenamedScopes,
+  withValuesByScope,
   type LabMemory,
   type PinnedFields,
 } from '../utils/materials/materialMemory';
@@ -17,8 +20,9 @@ import {
 import type { MaterialItem, ProtocolFluor } from '@odysseus/shared-schemas';
 
 const LAB_MEMORY_KEY = 'odysseus-workbench-lab-memory';
-const LAB_MEMORY_VERSION = 2;
+const LAB_MEMORY_VERSION = 4;
 const RANKED_FIELDS_VERSION = 2;
+const SCOPED_MEMORY_VERSION = 4;
 
 interface MaterialMemoryState {
   memory: LabMemory;
@@ -68,11 +72,17 @@ export const useMaterialMemoryStore = create<MaterialMemoryState>()(
       version: LAB_MEMORY_VERSION,
       partialize: state => ({ memory: state.memory }),
       migrate: (persisted, version) => {
-        const memory = (persisted as Partial<MaterialMemoryState> | undefined)?.memory;
-        if (version >= RANKED_FIELDS_VERSION || !memory?.startingFields) return persisted;
-        return {
-          memory: { ...memory, startingFields: withDefaultStartingFields(memory.startingFields) },
-        };
+        let memory: Partial<LabMemory> | undefined = (
+          persisted as { memory?: Partial<LabMemory> } | undefined
+        )?.memory;
+        if (!memory) return persisted;
+        if (version < RANKED_FIELDS_VERSION && memory.startingFields) {
+          memory = { ...memory, startingFields: withDefaultStartingFields(memory.startingFields) };
+        }
+        if (version < SCOPED_MEMORY_VERSION) {
+          memory = withValuesByScope(withRenamedScopes(withSplitDonorIds(memory)));
+        }
+        return { memory };
       },
       // PITFALL: memory saved before a field was added to LabMemory lacks it; fill from the empty shape.
       merge: (persisted, current) => ({

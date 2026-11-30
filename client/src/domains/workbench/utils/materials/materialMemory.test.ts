@@ -1,8 +1,7 @@
 import { blankProtocol } from '../protocolFile/blankProtocol';
 
 import { guessMaterial } from './materialGuesser';
-import { materialFromGuess } from './materialItems';
-import { fillFromLotMemory, rememberLotValue } from './materialLots';
+import { materialFromGuess, switchLot } from './materialItems';
 import {
   EMPTY_LAB_MEMORY,
   learnFromMaterials,
@@ -22,7 +21,7 @@ const shelf = {
   key: 'custom-shelf',
   label: 'Shelf',
   kind: 'text' as const,
-  scope: 'protocol' as const,
+  scope: 'material' as const,
   unit: '',
   options: [],
 };
@@ -44,6 +43,37 @@ describe('learnFromMaterials', () => {
     const hidden = { ...material('KCl'), customFields: [{ ...shelf, key: 'custom-bin' }] };
     const memory = learnFromMaterials(EMPTY_LAB_MEMORY, [shown, hidden, shown]);
     expect(learnedFields(memory, shown).map(field => field.key)).toEqual(['custom-shelf']);
+  });
+
+  it('never remembers cell counts, and keeps a cell material’s donor ID with its lot', () => {
+    const pbmc = material('PBMC', 'bio', 'Primary cells');
+    Object.assign(pbmc.values, { 'internal-id': 'D4007', viability: '92', volume: '10' });
+    pbmc.donors = {
+      label: 'Donors',
+      shownFields: [],
+      customFields: [],
+      rows: [
+        {
+          id: 'd1',
+          name: 'D2044',
+          values: {
+            'internal-id': 'D2044.PBMC',
+            'cells-per-vial': '1.00E+8',
+            'total-cell-conc': '4.94E+6',
+            viability: '92.3',
+            volume: '10',
+          },
+          units: {},
+        },
+      ],
+    };
+    const memory = learnFromMaterials(EMPTY_LAB_MEMORY, [pbmc]);
+    expect(memory.materials['pbmc'].values).toEqual({});
+    expect(memory.lots['pbmc']).toEqual([{ values: { 'internal-id': 'D4007' }, units: {} }]);
+    expect(memory.donors['d2044pbmc'].values).toEqual({
+      'internal-id': 'D2044.PBMC',
+      'cells-per-vial': '1.00E+8',
+    });
   });
 
   it('does not touch the memory it was given', () => {
@@ -98,21 +128,92 @@ describe('rememberName', () => {
   });
 });
 
-describe('lot memory', () => {
-  it('remembers lot-scoped values per lot and fills only blanks when the lot comes back', () => {
-    const lotMemory: Protocol['lotMemory'] = {};
+describe('what lab memory keeps', () => {
+  const cd4 = () => {
     const item = material('CD4', 'ab', 'Antibody');
-    rememberLotValue(lotMemory, item, 'stock-concentration', '200');
-    expect(lotMemory).toEqual({});
-    item.values['lot'] = 'B123';
-    rememberLotValue(lotMemory, item, 'stock-concentration', '200');
-    expect(lotMemory[item.id]).toEqual({ B123: { 'stock-concentration': '200' } });
+    Object.assign(item.values, {
+      clone: 'RPA-T4',
+      lot: 'B123',
+      expires: '2027-01-01',
+      'stock-concentration': '200',
+      amount: '200',
+    });
+    item.units['stock-concentration'] = 'µg/mL';
+    return item;
+  };
 
-    const reopened: MaterialItem = { ...item, values: { lot: 'B123' }, shownFields: [] };
-    expect(fillFromLotMemory(lotMemory, reopened)).toBe(true);
-    expect(reopened.values['stock-concentration']).toBe('200');
-    expect(reopened.shownFields).toEqual(['stock-concentration']);
-    expect(fillFromLotMemory(lotMemory, reopened)).toBe(false);
+  it('keeps what a material is by name, its lot facts by lot, and nothing of this run', () => {
+    const memory = learnFromMaterials(EMPTY_LAB_MEMORY, [cd4()]);
+    expect(memory.materials['cd4'].values).toEqual({ clone: 'RPA-T4' });
+    expect(memory.lots['cd4']).toEqual([
+      {
+        values: { lot: 'B123', expires: '2027-01-01', 'stock-concentration': '200' },
+        units: { 'stock-concentration': 'µg/mL' },
+      },
+    ]);
+  });
+
+  it('gives a new material what it is, and its lot facts only when that lot is entered', () => {
+    const memory = learnFromMaterials(EMPTY_LAB_MEMORY, [cd4()]);
+    const plain = materialFromGuess(
+      { group: 'ab', type: 'Antibody', name: 'CD4', values: {}, why: '', source: 'list' },
+      memory
+    );
+    expect(plain.values).toEqual({ clone: 'RPA-T4' });
+    const sameLot = materialFromGuess(
+      {
+        group: 'ab',
+        type: 'Antibody',
+        name: 'CD4',
+        values: { lot: 'B123' },
+        why: '',
+        source: 'list',
+      },
+      memory
+    );
+    expect(sameLot.values['stock-concentration']).toBe('200');
+    expect(sameLot.units['stock-concentration']).toBe('µg/mL');
+  });
+
+  it('swaps a lot’s facts when another lot is entered, and leaves a first lot alone', () => {
+    const memory = learnFromMaterials(EMPTY_LAB_MEMORY, [cd4()]);
+    const item = cd4();
+    item.values['lot'] = 'C9';
+    switchLot(item, memory, 'lot', 'B123');
+    expect(item.values).toEqual({ clone: 'RPA-T4', lot: 'C9', amount: '200' });
+    item.values['lot'] = 'B123';
+    switchLot(item, memory, 'lot', 'C9');
+    expect(item.values['expires']).toBe('2027-01-01');
+    const fresh = material('CD8', 'ab', 'Antibody');
+    Object.assign(fresh.values, { lot: 'X1', expires: '2028-01-01' });
+    switchLot(fresh, memory, 'lot', '');
+    expect(fresh.values).toEqual({ lot: 'X1', expires: '2028-01-01' });
+  });
+
+  it('keeps a donor material’s Source with its lot, and a cell line’s with its name', () => {
+    const pbmc = material('PBMC', 'bio', 'Primary cells');
+    Object.assign(pbmc.values, { source: 'STEMCELL', catalog: '70025', lot: '4007' });
+    const raji = material('Raji', 'bio', 'Cell line');
+    Object.assign(raji.values, { source: 'ATCC', catalog: 'CCL-86', lot: '7' });
+    const memory = learnFromMaterials(EMPTY_LAB_MEMORY, [pbmc, raji]);
+    expect(memory.materials['pbmc'].values).toEqual({});
+    expect(memory.lots['pbmc'][0].values).toEqual({
+      source: 'STEMCELL',
+      catalog: '70025',
+      lot: '4007',
+    });
+    expect(memory.materials['raji'].values).toEqual({ source: 'ATCC', catalog: 'CCL-86' });
+  });
+
+  it('keeps one entry per lot, found by its lot or either ID', () => {
+    const pbmc = material('PBMC', 'bio', 'Primary cells');
+    Object.assign(pbmc.values, { 'internal-id': 'D4007', collected: '2026-01-02' });
+    let memory = learnFromMaterials(EMPTY_LAB_MEMORY, [pbmc]);
+    pbmc.values['lot'] = '4007';
+    memory = learnFromMaterials(memory, [pbmc]);
+    expect(memory.lots['pbmc']).toEqual([
+      { values: { 'internal-id': 'D4007', collected: '2026-01-02', lot: '4007' }, units: {} },
+    ]);
   });
 });
 

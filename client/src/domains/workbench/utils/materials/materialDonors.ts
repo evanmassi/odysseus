@@ -2,7 +2,13 @@ import { withGreekLetters } from '@odysseus/shared-schemas';
 
 import { createId } from '../ids/createId';
 
-import { BIO_GROUP, DONOR_FIELDS, fieldKey } from './materialCatalog';
+import {
+  BIO_GROUP,
+  DONOR_FIELDS,
+  INTERNAL_ID_FIELD,
+  SOURCE_ID_FIELD,
+  fieldKey,
+} from './materialCatalog';
 import { findNamed, listedMaterials, nameWithoutNotes } from './materialLookup';
 
 import type { FieldChoice } from './materialSectionFields';
@@ -15,11 +21,23 @@ import type {
 } from '@odysseus/shared-schemas';
 
 export const DONORS_LABEL = 'Donors';
-export const DONOR_ID_FIELD = 'donor-id';
 const DONOR_LOT_FIELD = 'lot-vial';
 const DONOR_KEY_OF_MATERIAL_KEY: Readonly<Record<string, string>> = {
   lot: DONOR_LOT_FIELD,
 };
+
+export const donorIdsOf = (values: Readonly<Record<string, string>>): string[] =>
+  [INTERNAL_ID_FIELD, SOURCE_ID_FIELD].flatMap(key => {
+    const id = values[key]?.trim();
+    return id ? [id] : [];
+  });
+
+function shownDonorIdFact(values: Readonly<Record<string, string>>): string[] {
+  const internalId = values[INTERNAL_ID_FIELD]?.trim();
+  if (internalId) return [`ID ${internalId}`];
+  const sourceId = values[SOURCE_ID_FIELD]?.trim();
+  return sourceId ? [`Source ID ${sourceId}`] : [];
+}
 
 export function donorListName(material: MaterialItem): string {
   const label = material.donors?.label.trim();
@@ -72,12 +90,36 @@ export function addDonor(
     units: { ...recalled?.units },
   };
   donors.rows.push(donor);
-  for (const [key, value] of Object.entries(donor.values)) {
+  showFilledFields(donors, donor.values);
+  return donor;
+}
+
+function showFilledFields(
+  donors: ExperimentDonors,
+  values: Readonly<Record<string, string>>
+): void {
+  for (const [key, value] of Object.entries(values)) {
     if (value.trim() && donorFields(donors).some(field => field.key === key)) {
       if (!donors.shownFields.includes(key)) donors.shownFields.push(key);
     }
   }
-  return donor;
+}
+
+export function recallDonor(
+  donors: ExperimentDonors,
+  remembered: Pick<ExperimentDonor, 'name' | 'values' | 'units'>
+): void {
+  const listed = findNamed(donors.rows, remembered.name, row => row.name);
+  if (!listed) {
+    addDonor(donors, remembered.name, remembered);
+    return;
+  }
+  const blanks = Object.entries(remembered.values).filter(([key]) => !listed.values[key]?.trim());
+  for (const [key, value] of blanks) {
+    listed.values[key] = value;
+    if (remembered.units[key]) listed.units[key] = remembered.units[key];
+  }
+  showFilledFields(donors, Object.fromEntries(blanks));
 }
 
 export function addDonorsNamed(
@@ -128,7 +170,7 @@ export function addCustomDonorField(donors: ExperimentDonors, label: string): vo
       key,
       label,
       kind: 'text',
-      scope: 'protocol',
+      scope: 'material',
       unit: '',
       options: [],
     });
@@ -167,14 +209,9 @@ export const findDonor = (
 ): KnownDonorMatch | undefined => findNamed(matches, name, match => match.donor.name);
 
 function donorSummary({ material, donor }: KnownDonorMatch): string {
-  const facts = [
-    [DONOR_ID_FIELD, 'ID'],
-    [DONOR_LOT_FIELD, 'Lot'],
-  ].flatMap(([key, label]) => {
-    const value = donor.values[key]?.trim();
-    return value ? [`${label} ${value}`] : [];
-  });
-  return [material.name.trim(), ...facts].join(' · ');
+  const lot = donor.values[DONOR_LOT_FIELD]?.trim();
+  const lotFact = lot ? [`Lot ${lot}`] : [];
+  return [material.name.trim(), ...shownDonorIdFact(donor.values), ...lotFact].join(' · ');
 }
 
 export interface DonorSummary {

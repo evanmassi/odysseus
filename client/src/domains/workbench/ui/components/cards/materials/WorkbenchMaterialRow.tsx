@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef } from 'react';
 
-import { Archive, ChevronDown, ChevronRight, PackagePlus, Trash2, UserPlus } from 'lucide-react';
+import { Archive, ChevronDown, ChevronRight, PackagePlus, UserPlus } from 'lucide-react';
 
 import { Button, Select, Tooltip, type SelectOption } from '@shared/ui';
 
@@ -32,6 +32,7 @@ import {
 import { WorkbenchMaterialEditableCell } from './WorkbenchMaterialEditableCell';
 import { WorkbenchMaterialFieldCell } from './WorkbenchMaterialFieldCell';
 import { WorkbenchMaterialNameEditor } from './WorkbenchMaterialNameEditor';
+import { WorkbenchMaterialRemoveButton } from './WorkbenchMaterialRemoveButton';
 import { WorkbenchMaterialTypeSelector } from './WorkbenchMaterialTypeSelector';
 
 import type { MaterialTypeSelection } from './materialSelectOptions';
@@ -336,18 +337,7 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
             <Archive className={ROW_ICON} />
           </Button>
         </Tooltip>
-        <Tooltip content="Remove">
-          <Button
-            variant="ghost-danger"
-            size="xs"
-            iconOnly
-            className={ROW_ACTION}
-            aria-label={`Remove ${item.name}`}
-            onClick={() => actions.remove(item)}
-          >
-            <Trash2 className={ROW_ICON} />
-          </Button>
-        </Tooltip>
+        <WorkbenchMaterialRemoveButton name={item.name} onRemove={() => actions.remove(item)} />
       </td>
     </tr>
   );

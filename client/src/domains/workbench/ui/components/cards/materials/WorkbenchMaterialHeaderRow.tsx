@@ -1,8 +1,5 @@
 import { memo, type RefObject } from 'react';
 
-import { Plus } from 'lucide-react';
-
-import { ADD_ICON } from '../../board/addIconClass';
 import { capsKeepingGreek } from '../../board/capsKeepingGreek';
 
 import {
@@ -12,6 +9,7 @@ import {
   MATERIAL_HEAD_PINNED_START,
   MATERIAL_HEAD_ROW,
 } from './materialTableStyles';
+import { WorkbenchMaterialAddFieldButton } from './WorkbenchMaterialAddFieldButton';
 import { WorkbenchMaterialHideColumnButton } from './WorkbenchMaterialHideColumnButton';
 
 import type { FieldDefinition } from '@odysseus/shared-schemas';
@@ -74,18 +72,11 @@ export const WorkbenchMaterialHeaderRow = memo(function WorkbenchMaterialHeaderR
         })}
         <th className={MATERIAL_HEAD_CELL}>Used in</th>
         <th className={`${MATERIAL_HEAD_PINNED_END} ${MATERIAL_HEAD_CELL_RIGHT} w-px`}>
-          <button
-            ref={fieldButtonRef}
-            type="button"
-            className={`inline-flex items-center gap-1 type-label transition-colors hover:text-foreground ${
-              isFieldMenuOpen ? 'text-foreground' : 'text-foreground/55'
-            }`}
-            aria-expanded={isFieldMenuOpen}
-            onClick={() => actions.toggleFieldMenu(group)}
-          >
-            <Plus aria-hidden className={ADD_ICON} />
-            Add field
-          </button>
+          <WorkbenchMaterialAddFieldButton
+            buttonRef={fieldButtonRef}
+            isOpen={isFieldMenuOpen}
+            onToggle={() => actions.toggleFieldMenu(group)}
+          />
         </th>
       </tr>
     </thead>

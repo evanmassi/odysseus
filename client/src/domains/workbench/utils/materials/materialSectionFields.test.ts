@@ -20,7 +20,7 @@ const shelf = {
   key: 'custom-shelf',
   label: 'Shelf',
   kind: 'text' as const,
-  scope: 'protocol' as const,
+  scope: 'material' as const,
   unit: '',
   options: [],
 };

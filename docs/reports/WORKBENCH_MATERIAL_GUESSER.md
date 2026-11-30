@@ -18,6 +18,11 @@ one click away (`23bd114a`); known kit contents, the kit's own copies of shared 
 analytes, the + Default menu and parts shown without the kit's subject (the commit after). Details
 under "Kit parts nest under their kit" below.
 
+**Also built and checked by Evan (2026-11-29, committed on `feature/workbench`):** donors take
+Internal ID and Source ID (file version 19), lab memory keeps each field by its kind (what it is,
+which lot or donor, or this run; lab memory version 4), and nested lists pin like the main rows.
+Details under "Donors line up with the rest of the app" below.
+
 **Known loose ends, not blocking:**
 
 - Editing a part's name under its kit shows the full name ("Proinflammatory Panel 1 Diluent 3")
@@ -29,13 +34,11 @@ under "Kit parts nest under their kit" below.
 
 **Next, in order:**
 
-1. **Donors take Source ID and Internal ID** (its own step, under "Donors line up with the rest of
-   the app" below).
-2. **Phase B, the big lists on the server,** which also brings shorthand to its full name through
+1. **Phase B, the big lists on the server,** which also brings shorthand to its full name through
    synonyms ("rapa" → Rapamycin; today it shows as "Rapa").
-3. **Phases C, D and E;** before D, settle with Evan which parts of lab memory are public enough for
+2. **Phases C, D and E;** before D, settle with Evan which parts of lab memory are public enough for
    the server.
-4. **The readiness sweep,** then the export.
+3. **The readiness sweep,** then the export.
 
 ## Why
 
@@ -293,6 +296,63 @@ weight, Hazard, Notes unless it lists Molecular weight earlier.
   it, plate tooltips). The workbench takes both IDs, and how a vendor's Catalog # and Lot relate
   to them is settled (Evan): it depends on the vendor (the lot, the catalog # or neither may be the donor ID), so the workbench identifies a donor by its Source ID and Internal ID only, and Catalog # and Lot are recorded beside them but never relied on. This touches donors across the workbench, so it is designed and
   built as its own step, not folded into the field order.
+  - **Decided (Evan, 2026-11-29).** Today's Donor IDs become Internal IDs: they are the lab's own
+    designation ("D2044.PBMC" was made from a lot ending in 2044, related to the vendor's numbers
+    but distinct). Where one ID is shown and a donor has both, it is the Internal ID, the one on
+    the vial and in the records. Tissue's "Donor or animal ID" becomes the two IDs as well (the
+    species tells an animal from a person).
+  - **Decided by Claude, open to Evan's veto in the app.** A donor list row reads Internal ID,
+    Source ID, Source, Lot / vial, then the counts (the order is Evan's). Primary cells, Body fluid and Tissue start with Internal ID and Source ID where Donor ID
+    was. A donor is remembered when it has either ID, and Used before and a well value find it by
+    its name or either ID. The well hover reads "ID D2044.PBMC", or "Source ID …" when that is the
+    only one. 3D culture's "Source line or donor" and Organism's "Animal or cohort ID" stay: one
+    names a line or donor, the other an animal group.
+  - **Built (2026-11-29, file version 19, checked by Evan).** `INTERNAL_ID_FIELD` and
+    `SOURCE_ID_FIELD` in `materialCatalog.ts`; `donorIdsOf` in `materialDonors.ts` gives a donor's
+    IDs, Internal first, and the hover, Used before, well values and lab memory all read it. Lab
+    memory keeps a donor under its first ID and drops an older entry sharing either ID, so a donor
+    remembered by its Source ID and later given an Internal ID is kept once. Donor ID values moved
+    to Internal ID and a shown or pinned Donor ID became both IDs: Evan's two protocols (8 IDs,
+    v18 copies in `Old versions/Version 18`) and the four samples by a throwaway script, lab memory
+    by its version 3 step, once on each computer. 981 client tests.
+  - **Cell counts are never remembered (Evan, 2026-11-29: "it changes too frequently").** Lab
+    memory had kept every field of a donor row and of a cell material, so Total cell conc.,
+    Viability, Live cell conc., Vol., Total cells and Live cells came back in the next protocol.
+    They are no longer learned, on donor rows or on any Biological material, and the version 3
+    step clears the ones already kept. Cells per vial stays remembered: it describes the vendor's
+    vial, not a measurement. 982 client tests.
+  - **What lab memory keeps, by kind (Evan, 2026-11-29: "some things need to be smarter about WHAT
+    information gets saved").** Memory had kept every value of a material under its name, so a
+    new PBMC came with D4007 and lot 4007. Every field now has a scope: `material` (what it is,
+    back whenever the name is typed), `lot` (which bottle or donor: Lot, Expires, both IDs, Stock
+    conc., Collected, Made on and the like; kept in lab memory's `lots` under the material's name
+    and filled only when that lot or ID is entered; entering a different remembered lot swaps in
+    its facts, leaving a known lot for an unknown one clears the old lot's facts) or `run` (this
+    experiment: amounts, dilutions, final and top concentrations, cell counts, volumes per well,
+    passage, notes; never kept). Custom fields are `material`. The protocol file's own
+    `lotMemory` is gone (lab memory's lots do its job; both of Evan's files had it empty). Built
+    into file version 19 and lab memory version 4. 985 client tests.
+  - **The kinds are not a hard rule (Evan, 2026-11-29):** "the source of PBMCs … can change.
+    There's a little bit of subjectivity." Decided: smarter defaults are enough for now. On
+    Primary cells, Tissue and Body fluid, Source and Catalog # go with the lot or donor; a cell
+    line's stay with its name. A wrong fill of "what it is" costs one retype, after which memory
+    keeps the new value; stale numbers are the harm, and those are never kept. Letting the
+    scientist set a field's kind per material (a field menu reading "with the name", "with the
+    lot", "not kept") was offered and set aside until a default proves wrong in use.
+  - **Found by Evan in the app (2026-11-29).** A recalled donor brought back its Total cell conc.:
+    his browser had picked up an in-between build that marked lab memory version 3 before counts
+    were cleared, so the cleanup step now runs at version 4 (it is safe to repeat). Picking a
+    remembered donor whose name is already listed ("D4007" with Internal ID `D4007` beside a
+    remembered "D4007" with `D4007.PBMC`) added a second row; it now fills the listed row's
+    blanks instead (`recallDonor`), which also lets a plate name added first take its remembered
+    IDs. 988 client tests; all of this checked by Evan.
+  - **Nested rows pin like the main rows (Evan, 2026-11-29: "we do it the way the main row
+    ALREADY DOES IT").** The donor list's Add field moved from its heading into a pinned last
+    column, its Name column is pinned, and Remove is the main row's icon button in a pinned
+    action cell. The kit Parts list and a part's field strip pin the same way. The Add field and
+    Remove buttons are one component each (`WorkbenchMaterialAddFieldButton`,
+    `WorkbenchMaterialRemoveButton`), used by the main table and every nested list, and the
+    shared `row-pinned-start` / `row-pinned-end` rule now covers header cells too.
 
 **Step 1 as built (2026-11-29, no file change).** Each type is a ranked field list with its
 starting fields marked (`materialCatalog.ts`: `materialType`, `starts`, a tail per group), and

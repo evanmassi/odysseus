@@ -127,7 +127,7 @@ function savedFacts(protocol: Protocol) {
     donorListLabel: material('PBMC').donors?.label,
     donors: material('PBMC').donors?.rows.map(donor => ({
       name: donor.name,
-      donorId: donor.values['donor-id'],
+      internalId: donor.values['internal-id'],
       lotVial: donor.values['lot-vial'],
       totalCellConc: donor.values['total-cell-conc'],
       liveCellConc: donor.values['live-cell-conc'],
@@ -228,7 +228,7 @@ const EVERY_CARD_FACTS = {
   donors: [
     {
       name: 'Donor 1',
-      donorId: 'D-01',
+      internalId: 'D-01',
       lotVial: 'V1',
       totalCellConc: '1.00E+7',
       liveCellConc: undefined,
@@ -236,7 +236,7 @@ const EVERY_CARD_FACTS = {
     },
     {
       name: 'Donor 2',
-      donorId: 'D-02',
+      internalId: 'D-02',
       lotVial: undefined,
       totalCellConc: undefined,
       liveCellConc: '8.00E+6',

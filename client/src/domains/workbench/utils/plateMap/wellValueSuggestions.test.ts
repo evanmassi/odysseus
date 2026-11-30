@@ -29,8 +29,8 @@ const protocol = {
           shownFields: [],
           customFields: [],
           rows: [
-            { id: 'd1', name: 'Donor 1', values: { 'donor-id': 'D-101' }, units: {} },
-            { id: 'd2', name: 'Donor 2', values: { 'donor-id': 'D-102' }, units: {} },
+            { id: 'd1', name: 'Donor 1', values: { 'internal-id': 'D-101' }, units: {} },
+            { id: 'd2', name: 'Donor 2', values: { 'internal-id': 'D-102' }, units: {} },
           ],
         },
       }),

@@ -1,6 +1,6 @@
 {
   "format": "odysseus-workbench-protocol",
-  "version": 18,
+  "version": 19,
   "savedAt": "2026-11-22T12:00:00.000Z",
   "protocol": {
     "title": "Safety net protocol",
@@ -82,7 +82,8 @@
           "donors": {
             "label": "Donors",
             "shownFields": [
-              "donor-id",
+              "internal-id",
+              "source-id",
               "lot-vial",
               "total-cell-conc",
               "viability",
@@ -94,7 +95,7 @@
                 "key": "freeze-note",
                 "label": "Freeze note",
                 "kind": "text",
-                "scope": "protocol",
+                "scope": "material",
                 "unit": "",
                 "options": []
               }
@@ -104,7 +105,7 @@
                 "id": "donor-1",
                 "name": "Donor 1",
                 "values": {
-                  "donor-id": "D-01",
+                  "internal-id": "D-01",
                   "lot-vial": "V1",
                   "total-cell-conc": "1.00E+7",
                   "viability": "90",
@@ -116,7 +117,7 @@
                 "id": "donor-2",
                 "name": "Donor 2",
                 "values": {
-                  "donor-id": "D-02",
+                  "internal-id": "D-02",
                   "live-cell-conc": "8.00E+6"
                 },
                 "units": {}
@@ -209,7 +210,7 @@
               "key": "batch-note",
               "label": "Batch note",
               "kind": "text",
-              "scope": "protocol",
+              "scope": "material",
               "unit": "",
               "options": []
             }
@@ -737,13 +738,6 @@
         "shows": "card-flow-panel"
       }
     ],
-    "lotMemory": {
-      "cd3bv421": {
-        "L1": {
-          "stock-concentration": "0.5"
-        }
-      }
-    },
     "keptBoth": ["mat-drug"],
     "ignoredSuggestions": ["plate:Edge", "value:Spin speed"],
     "fluors": [

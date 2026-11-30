@@ -1,34 +1,36 @@
-import { showMaterialField } from './materialItems';
+import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
-import type { MaterialItem, Protocol } from '@odysseus/shared-schemas';
+import { INTERNAL_ID_FIELD, SOURCE_ID_FIELD } from './materialCatalog';
 
-type LotMemory = Protocol['lotMemory'];
+import type { LabMemory, RememberedLot } from './materialMemory';
+import type { MaterialItem } from '@odysseus/shared-schemas';
+
+type Values = Readonly<Record<string, string>>;
 
 export const LOT_FIELD = 'lot';
 
-const lotOf = (item: MaterialItem) => (item.values[LOT_FIELD] ?? '').trim();
+export const LOT_KEYS: readonly string[] = [LOT_FIELD, INTERNAL_ID_FIELD, SOURCE_ID_FIELD];
 
-export function rememberLotValue(
-  lotMemory: LotMemory,
-  item: MaterialItem,
+const keyIn = (values: Values, key: string) => normalizeMaterialKey(values[key] ?? '');
+
+export const hasLotKey = (values: Values): boolean => LOT_KEYS.some(key => keyIn(values, key));
+
+export const isSameLot = (a: Values, b: Values): boolean =>
+  LOT_KEYS.some(key => {
+    const own = keyIn(a, key);
+    return !!own && own === keyIn(b, key);
+  });
+
+export const rememberedLotsOf = (
+  memory: Pick<LabMemory, 'lots'>,
+  item: Pick<MaterialItem, 'name'>
+): readonly RememberedLot[] => memory.lots[normalizeMaterialKey(item.name)] ?? [];
+
+export const rememberedLotWith = (
+  lots: readonly RememberedLot[],
   key: string,
   value: string
-): void {
-  const lot = lotOf(item);
-  if (!lot) return;
-  const lots = (lotMemory[item.id] ??= {});
-  (lots[lot] ??= {})[key] = value;
-}
-
-export function fillFromLotMemory(lotMemory: LotMemory, item: MaterialItem): boolean {
-  const remembered = lotMemory[item.id]?.[lotOf(item)];
-  if (!remembered) return false;
-  let isFilled = false;
-  for (const [key, value] of Object.entries(remembered)) {
-    if ((item.values[key] ?? '').trim()) continue;
-    item.values[key] = value;
-    showMaterialField(item, key);
-    isFilled = true;
-  }
-  return isFilled;
-}
+): RememberedLot | undefined => {
+  const wanted = normalizeMaterialKey(value);
+  return wanted ? lots.find(lot => keyIn(lot.values, key) === wanted) : undefined;
+};

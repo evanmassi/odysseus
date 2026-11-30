@@ -24,7 +24,6 @@ export function blankProtocol(): Protocol {
       createCard('values', { page: page.id, x: 0, y: 18, w: 6, h: 6 }),
       createCard('calculations', { page: page.id, x: 6, y: 18, w: 6, h: 6 }),
     ],
-    lotMemory: {},
     keptBoth: [],
     ignoredSuggestions: [],
     fluors: [],

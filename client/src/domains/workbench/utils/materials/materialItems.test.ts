@@ -113,7 +113,7 @@ describe('materialFromGuess', () => {
           key: 'custom-shelf',
           label: 'Shelf',
           kind: 'text',
-          scope: 'protocol',
+          scope: 'material',
           unit: '',
           options: [],
         },
@@ -218,7 +218,7 @@ describe('pinned starting fields', () => {
       key: 'fc-block',
       label: 'Fc block',
       kind: 'text' as const,
-      scope: 'protocol' as const,
+      scope: 'material' as const,
       unit: '',
       options: [],
     };

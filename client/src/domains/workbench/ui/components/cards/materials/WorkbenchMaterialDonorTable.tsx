@@ -1,7 +1,7 @@
 import { memo, useRef, useState } from 'react';
 
 import { withGreekLetters } from '@odysseus/shared-schemas';
-import { Plus, X } from 'lucide-react';
+import { X } from 'lucide-react';
 
 import { Button, Tooltip } from '@shared/ui';
 
@@ -9,8 +9,7 @@ import { usePlateSwatches } from '../../../../hooks/usePlateSwatches';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { formatNumber, readNumber } from '../../../../utils/formulas/quantities';
 import { workedCountsByKey, type WorkedCount } from '../../../../utils/materials/cellCounts';
-import { DONOR_ID_FIELD, donorColumns } from '../../../../utils/materials/materialDonors';
-import { ADD_ICON } from '../../board/addIconClass';
+import { donorColumns, donorIdsOf } from '../../../../utils/materials/materialDonors';
 import { capsKeepingGreek } from '../../board/capsKeepingGreek';
 import { META_LABEL } from '../../board/metaLabelClass';
 import { TREE_BRANCH_INDENT, TREE_RAIL_X, WorkbenchTreeRail } from '../../board/WorkbenchTreeRail';
@@ -18,9 +17,15 @@ import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
 import { WorkbenchPlateNameField } from '../plateMap/WorkbenchPlateNameField';
 import { WorkbenchPlateSuggestionList } from '../plateMap/WorkbenchPlateSuggestionList';
 
-import { ROW_ACTION } from './materialTableStyles';
+import {
+  MATERIAL_PINNED_ACTIONS,
+  MATERIAL_PINNED_END,
+  MATERIAL_PINNED_NAME,
+} from './materialTableStyles';
+import { WorkbenchMaterialAddFieldButton } from './WorkbenchMaterialAddFieldButton';
 import { WorkbenchMaterialFieldSelector } from './WorkbenchMaterialFieldSelector';
 import { WorkbenchMaterialHideColumnButton } from './WorkbenchMaterialHideColumnButton';
+import { WorkbenchMaterialRemoveButton } from './WorkbenchMaterialRemoveButton';
 
 import type { KnownDonor } from '../../../../utils/materials/materialMemory';
 import type { FieldChoice } from '../../../../utils/materials/materialSectionFields';
@@ -69,7 +74,7 @@ const NUMBER_FIELD = `${FIELD} w-24 text-right font-mono`;
 const knownLabel = (knownDonor: KnownDonor) =>
   [
     knownDonor.name,
-    knownDonor.values[DONOR_ID_FIELD],
+    donorIdsOf(knownDonor.values)[0],
     knownDonor.material && `(${knownDonor.material})`,
   ]
     .filter(Boolean)
@@ -187,18 +192,6 @@ export const WorkbenchMaterialDonorTable = memo(function WorkbenchMaterialDonorT
                 </button>
               </Tooltip>
             )}
-            <button
-              ref={fieldButtonRef}
-              type="button"
-              className={`ml-3 inline-flex items-center gap-1 type-label text-label-2xs transition-colors hover:text-foreground ${
-                fieldQuery === undefined ? 'text-foreground/55' : 'text-foreground'
-              }`}
-              aria-expanded={fieldQuery !== undefined}
-              onClick={() => setFieldQuery(fieldQuery === undefined ? '' : undefined)}
-            >
-              <Plus aria-hidden className={ADD_ICON} />
-              Add field
-            </button>
           </div>
           <WorkbenchMaterialFieldSelector
             isOpen={fieldQuery !== undefined}
@@ -220,7 +213,7 @@ export const WorkbenchMaterialDonorTable = memo(function WorkbenchMaterialDonorT
             <table className="border-collapse">
               <thead>
                 <tr>
-                  <th className={`${HEAD_CELL} relative`}>
+                  <th className={`${HEAD_CELL} ${MATERIAL_PINNED_NAME}`}>
                     <WorkbenchTreeRail place="passing" color={railColor} left={RAIL_LEFT} />
                     Name
                   </th>
@@ -241,7 +234,13 @@ export const WorkbenchMaterialDonorTable = memo(function WorkbenchMaterialDonorT
                       </th>
                     );
                   })}
-                  <th className={`${HEAD_CELL} w-px`} />
+                  <th className={`${NUMBER_HEAD_CELL} ${MATERIAL_PINNED_END} w-px`}>
+                    <WorkbenchMaterialAddFieldButton
+                      buttonRef={fieldButtonRef}
+                      isOpen={fieldQuery !== undefined}
+                      onToggle={() => setFieldQuery(fieldQuery === undefined ? '' : undefined)}
+                    />
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -249,7 +248,7 @@ export const WorkbenchMaterialDonorTable = memo(function WorkbenchMaterialDonorT
                   const workedOut = workedCountsByKey(donor.values);
                   return (
                     <tr key={donor.id} className="group">
-                      <td className={`${CELL} relative`}>
+                      <td className={`${CELL} ${MATERIAL_PINNED_NAME}`}>
                         <WorkbenchTreeRail
                           place={index === donors.rows.length - 1 ? 'end' : 'middle'}
                           color={railColor}
@@ -285,15 +284,11 @@ export const WorkbenchMaterialDonorTable = memo(function WorkbenchMaterialDonorT
                           />
                         </td>
                       ))}
-                      <td className={`${CELL} w-px text-right`}>
-                        <Button
-                          variant="ghost-danger"
-                          size="xs"
-                          className={ROW_ACTION}
-                          onClick={() => actions.remove(item.id, donor.id)}
-                        >
-                          Remove
-                        </Button>
+                      <td className={MATERIAL_PINNED_ACTIONS}>
+                        <WorkbenchMaterialRemoveButton
+                          name={donor.name}
+                          onRemove={() => actions.remove(item.id, donor.id)}
+                        />
                       </td>
                     </tr>
                   );
@@ -305,7 +300,7 @@ export const WorkbenchMaterialDonorTable = memo(function WorkbenchMaterialDonorT
             <input
               ref={isJustOpened ? focusOnMount : undefined}
               value={draft}
-              placeholder={`Add to ${donors.label}: a name, or a Donor ID you used before`}
+              placeholder={`Add to ${donors.label}: a name, or an ID you used before`}
               aria-label={`Add to ${donors.label}`}
               spellCheck={false}
               autoComplete="off"
@@ -322,7 +317,7 @@ export const WorkbenchMaterialDonorTable = memo(function WorkbenchMaterialDonorT
             <WorkbenchPlateSuggestionList
               label="Used before"
               suggestions={known.map(knownDonor => ({
-                key: knownDonor.values[DONOR_ID_FIELD] ?? knownDonor.name,
+                key: donorIdsOf(knownDonor.values)[0] ?? knownDonor.name,
                 text: knownLabel(knownDonor),
               }))}
               onPick={label => {

@@ -1,6 +1,6 @@
 {
   "format": "odysseus-workbench-protocol",
-  "version": 18,
+  "version": 19,
   "savedAt": "2026-11-24T00:00:00.000Z",
   "protocol": {
     "title": "IL-6 sandwich ELISA",
@@ -929,13 +929,6 @@
         "type": "flowDiagram"
       }
     ],
-    "lotMemory": {
-      "kavz434": {
-        "B271834": {
-          "stock-concentration": "500"
-        }
-      }
-    },
     "keptBoth": [],
     "ignoredSuggestions": [],
     "fluors": [],

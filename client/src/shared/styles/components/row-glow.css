@@ -62,7 +62,9 @@
 }
 
 td.row-pinned-start,
-td.row-pinned-end {
+td.row-pinned-end,
+th.row-pinned-start,
+th.row-pinned-end {
   --row-pinned-base: var(--row-pinned-surface, hsl(var(--card)));
   position: sticky;
   z-index: 1;

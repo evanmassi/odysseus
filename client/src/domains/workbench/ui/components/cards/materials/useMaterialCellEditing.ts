@@ -18,21 +18,26 @@ export const isSameCell = (a: MaterialCell | undefined, b: MaterialCell | undefi
 
 export function useMaterialCellEditing(
   order: readonly MaterialCell[],
-  onLeave: (cell: MaterialCell) => void
+  onLeave: (cell: MaterialCell, enteredWith: string) => void,
+  readValue: (cell: MaterialCell) => string
 ): MaterialCellEditing {
   const [cell, setCell] = useState<MaterialCell>();
   const current = useRef<MaterialCell>();
+  const enteredWith = useRef('');
   const latestOrder = useRef(order);
   latestOrder.current = order;
 
   const show = useCallback(
     (next: MaterialCell | undefined) => {
       const left = current.current;
+      const leftWith = enteredWith.current;
+      if (isSameCell(left, next)) return;
       current.current = next;
+      enteredWith.current = next ? readValue(next) : '';
       setCell(next);
-      if (left && !isSameCell(left, next)) onLeave(left);
+      if (left) onLeave(left, leftWith);
     },
-    [onLeave]
+    [onLeave, readValue]
   );
 
   const finish = useCallback(
