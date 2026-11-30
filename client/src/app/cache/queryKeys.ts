@@ -156,6 +156,10 @@ export const queryKeys = {
     data: (labId = '') => [...queryKeys.storage.all(labId), 'data'] as const,
   },
 
+  referenceLists: {
+    lookup: (keys: readonly string[]) => ['referenceLists', 'lookup', ...keys] as const,
+  },
+
   storageAnalytics: {
     all: ['storageAnalytics'] as const,
     lab: (labId: string) => [...queryKeys.storageAnalytics.all, 'lab', labId] as const,

@@ -34,7 +34,7 @@ Details under "Donors line up with the rest of the app" below.
 
 **Next, in order:**
 
-1. **Phase B, the big lists on the server** (being built; steps 1 and 2 of 4 done, under "Phase B"
+1. **Phase B, the big lists on the server** (being built; steps 1 to 3 of 4 done, under "Phase B"
    below). Shorthand such as "rapa" is not in ChEBI, so it reaches its full name through the hand
    lists, not the big ones.
 2. **Phases C, D and E;** before D, settle with Evan which parts of lab memory are public enough for
@@ -664,6 +664,28 @@ donor IDs.
   chemicals, catalase in human and mouse, Trpv6) and "pd1" matches protectin D1 and two other
   genes besides PDCD1, so step 3's guards matter. A parser unit test and an integration test
   (replace and find, and the real files loaded once then skipped); 748 server tests.
+- **Step 3 as built (2026-11-30).** The Materials add bar asks the big lists 300 ms after typing
+  pauses (`useReferenceMatches`, TanStack Query, cached 30 minutes, `ReferenceListService`), and
+  only when the hand lists, memory and patterns left the name Unsorted; the matches join
+  `MaterialKnowledge.referenceMatches`, so `guessMaterial` stays synchronous and refines the
+  preview when they arrive (source `reference`). Guards (`referenceGuess.ts`, each pinned by a
+  test): only the whole typed name is looked up, never a word inside it; a key under three
+  characters is never asked; under five characters a match must be the entry's own name, not a
+  nickname (PD1 is not protectin D1, JM is not Jurkat); a gene whose approved symbol is the name
+  vetoes (cat, SET, MAX), while a gene's old nickname does not (THP1 is GLI2's, so THP-1 stays a
+  cell line); two lists that disagree decide nothing; a cell line name must look like one (a
+  digit, an inner capital or a hyphen, so Focus, Fern and Bear stay out, and rare plain-word lines
+  such as Namalwa stay Unsorted for the scientist); a Cellosaurus match files a Cell line, a ChEBI
+  match a Chemical; the name is never renamed, the reason saying "Rapamycin: in ChEBI as
+  sirolimus". Genes decide no type in this phase (a bare gene name could be a protein, an antibody
+  or a primer); they fill Target in phase C. Checked in the app headlessly: swainsonine, KG-1a and
+  MOLM-14 now file from the lists; tunicamycin, SK-MEL-28 and Rapamycin keep their hand-list
+  reasons; Focus and cat stay unrecognized. Help's Getting Started gains Reference Data (each
+  list, what it covers, its version and license, and ChEBI's required credit line); the trim
+  script also writes `REFERENCE_LIST_VERSIONS` into shared-schemas so Help never shows a stale
+  release. MGI publishes nightly, so the refreshed copy here already differs (renamed gene names)
+  and the quarterly refresh will nearly always carry MGI changes. Pasted lists keep the hand
+  lists only until phase E. 995 client tests, the benchmark unchanged.
 
 ### Phase C: fill in known facts
 

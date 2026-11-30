@@ -1,11 +1,5 @@
-/**
- * Getting Started Tab
- *
- * Orientation guide for the main dashboard, plus a launchpad linking out to the
- * deeper topic tabs.
- */
-import { isAdminRole } from '@odysseus/shared-schemas';
-import { MousePointerClick, Share2, UsersRound, Lock } from 'lucide-react';
+import { isAdminRole, REFERENCE_LIST_VERSIONS } from '@odysseus/shared-schemas';
+import { ExternalLink, MousePointerClick, Share2, UsersRound, Lock } from 'lucide-react';
 
 import { useAuthStore } from '@domains/authentication';
 import { AlertBanner, SubsectionHeader, Well } from '@shared/ui';
@@ -25,6 +19,30 @@ const TAB_BLURBS: Partial<Record<HelpTabId, string>> = {
   shortcuts: 'Keyboard shortcuts for the grid, the navigator, and the app.',
   administration: 'Manage users, security, catalog values, and system settings.',
 };
+
+const REFERENCE_SOURCES = [
+  {
+    name: 'Cellosaurus',
+    url: 'https://www.cellosaurus.org',
+    covers: 'cell lines',
+    version: REFERENCE_LIST_VERSIONS.cellosaurus,
+    license: 'CC BY 4.0',
+  },
+  {
+    name: 'ChEBI',
+    url: 'https://www.ebi.ac.uk/chebi',
+    covers: 'chemicals',
+    version: REFERENCE_LIST_VERSIONS.chebi,
+    license: 'CC BY 4.0',
+  },
+  { name: 'HGNC', url: 'https://www.genenames.org', covers: 'human genes', license: 'CC0' },
+  {
+    name: 'MGI',
+    url: 'https://www.informatics.jax.org',
+    covers: 'mouse genes',
+    license: 'CC BY 4.0',
+  },
+];
 
 export function GettingStartedTab() {
   const { user } = useAuthStore();
@@ -98,6 +116,33 @@ export function GettingStartedTab() {
           Find tubes across all storage using the search bar. Use advanced filters to narrow results
           by cell type, donor, researcher, location, and more. Clicking a result navigates directly
           to that tube in the grid. You can also export your search results to CSV.
+        </p>
+      </HelpSection>
+
+      <HelpSection id="gs-reference-data">
+        <p className="mb-2 text-body-sm text-muted-foreground">
+          The workbench recognizes cell lines, chemicals and gene names with trimmed copies of these
+          public lists, each used under its license.
+        </p>
+        <ul className="mb-2 space-y-1 text-body-sm text-muted-foreground">
+          {REFERENCE_SOURCES.map(source => (
+            <li key={source.name}>
+              <a
+                href={source.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-primary hover:underline"
+              >
+                {source.name}
+                <ExternalLink aria-hidden className="h-3 w-3" />
+              </a>
+              {` · ${source.covers}${source.version ? ` · version ${source.version}` : ''} · ${source.license}`}
+            </li>
+          ))}
+        </ul>
+        <p className="text-body-sm text-muted-foreground">
+          ChEBI data is from http://www.ebi.ac.uk/chebi - the version of ChEBI is{' '}
+          {REFERENCE_LIST_VERSIONS.chebi}.
         </p>
       </HelpSection>
 

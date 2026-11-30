@@ -115,6 +115,13 @@ const HELP_SECTIONS: HelpSectionMeta[] = [
     icon: Search,
     keywords: ['filter', 'advanced search', 'csv', 'export', 'find tubes'],
   },
+  {
+    id: 'gs-reference-data',
+    tabId: 'getting-started',
+    title: 'Reference Data',
+    icon: BookOpen,
+    keywords: ['cellosaurus', 'chebi', 'hgnc', 'mgi', 'credits', 'license', 'cell lines', 'genes'],
+  },
 
   {
     id: 'tubes-anatomy',

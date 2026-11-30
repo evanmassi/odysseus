@@ -1,6 +1,6 @@
 # Reference lists
 
-The workbench recognises material names with these public lists. The files here are trimmed
+The workbench recognizes material names with these public lists. The files here are trimmed
 copies made by `scripts/trim-reference-lists.mjs`: each keeps only names, synonyms of up to
 60 characters and the facts the workbench fills in. ChEBI is cut to its
 three-star (curated) entries, and HGNC and MGI to protein-coding genes.

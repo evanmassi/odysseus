@@ -50,6 +50,7 @@ export {
   type ReferenceList,
   type ReferenceMatch,
 } from './referenceListSchemas';
+export { REFERENCE_LIST_VERSIONS } from './referenceListVersions';
 
 export { withGreekLetters } from './greekLetters';
 export { normalizeMaterialKey } from './materialKey';

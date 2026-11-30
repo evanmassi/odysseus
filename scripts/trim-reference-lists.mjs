@@ -5,6 +5,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const outputDir = join(root, 'server/reference-lists');
+const versionsFile = join(root, 'packages/shared-schemas/src/workbench/referenceListVersions.ts');
 
 const CELLOSAURUS = 'https://ftp.expasy.org/databases/cellosaurus/cellosaurus.txt';
 const CHEBI = 'https://ftp.ebi.ac.uk/pub/databases/chebi/flat_files';
@@ -139,7 +140,7 @@ const versionIn = (text, pattern) => pattern.exec(text)?.[1] ?? '';
 
 const credits = ({ cellosaurus, chebi, hgnc, mgi }) => `# Reference lists
 
-The workbench recognises material names with these public lists. The files here are trimmed
+The workbench recognizes material names with these public lists. The files here are trimmed
 copies made by \`scripts/trim-reference-lists.mjs\`: each keeps only names, synonyms of up to
 ${LONGEST_TYPED_NAME} characters and the facts the workbench fills in. ChEBI is cut to its
 three-star (curated) entries, and HGNC and MGI to protein-coding genes.
@@ -189,6 +190,14 @@ async function main() {
     mgi: { entries: writeList('mgi.tsv.gz', mgiEntries(mgi)) },
   };
   writeFileSync(join(outputDir, 'CREDITS.md'), credits(lists));
+  writeFileSync(
+    versionsFile,
+    `export const REFERENCE_LIST_VERSIONS = {
+  cellosaurus: '${lists.cellosaurus.version}',
+  chebi: '${lists.chebi.version}',
+} as const;
+`
+  );
   for (const [list, { entries, version }] of Object.entries(lists)) {
     console.log(`${list}: ${entries} entries${version ? `, version ${version}` : ''}`);
   }

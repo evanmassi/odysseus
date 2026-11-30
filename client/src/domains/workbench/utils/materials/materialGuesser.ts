@@ -30,6 +30,7 @@ import {
   VENDOR_LEXICON,
   type MaterialLexiconGroup,
 } from './materialLexicon';
+import { guessFromReferenceLists, type ReferenceMatches } from './referenceGuess';
 
 import type { ProtocolFluor } from '@odysseus/shared-schemas';
 
@@ -38,7 +39,7 @@ export interface MaterialAmount {
   unit: string;
 }
 
-type MaterialGuessSource = 'list' | 'pattern' | 'none' | 'yours';
+type MaterialGuessSource = 'list' | 'pattern' | 'reference' | 'none' | 'yours';
 
 export interface MaterialGuess {
   group: string;
@@ -60,6 +61,7 @@ export interface MaterialKnowledge {
   knownTypes: ReadonlyMap<string, RememberedMaterialType>;
   fluors: readonly ProtocolFluor[];
   yourNames?: ReadonlyMap<string, string>;
+  referenceMatches?: ReferenceMatches;
 }
 
 interface MaterialGuessContext {
@@ -1312,12 +1314,13 @@ function withTherapeuticAntibody(guess: MaterialGuess): MaterialGuess {
 
 export function guessMaterial(
   raw: string,
-  { knownTypes: kinds, fluors: fluors, yourNames }: MaterialKnowledge,
+  { knownTypes: kinds, fluors: fluors, yourNames, referenceMatches }: MaterialKnowledge,
   context: MaterialGuessContext = {}
 ): MaterialGuess {
   const tidy = withTherapeuticAntibody(guessFromText(raw, context, fluors));
   const yourName = yourNames?.get(normalizeMaterialKey(tidy.name));
-  const guess = yourName ? { ...tidy, name: yourName } : tidy;
+  const named = yourName ? { ...tidy, name: yourName } : tidy;
+  const guess = named.source === 'none' ? guessFromReferenceLists(named, referenceMatches) : named;
   const memory =
     kinds.get(normalizeMaterialKey(guess.name)) ?? kinds.get(normalizeMaterialKey(raw));
   if (!memory || (memory.group === guess.group && memory.type === guess.type)) return guess;

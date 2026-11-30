@@ -673,6 +673,7 @@ export {
   normalizePlateMap,
   plateValueKey,
   REFERENCE_LISTS,
+  REFERENCE_LIST_VERSIONS,
   referenceLookupRequestSchema,
   referenceLookupResponseSchema,
   withGreekLetters,

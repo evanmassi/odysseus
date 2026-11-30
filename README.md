@@ -51,7 +51,7 @@ lab or on their own.
 
 ## Reference data
 
-The workbench recognises material names with trimmed copies of Cellosaurus, ChEBI, HGNC and MGI, each used under its own license. Versions, licenses and citations are in [server/reference-lists/CREDITS.md](server/reference-lists/CREDITS.md).
+The workbench recognizes material names with trimmed copies of Cellosaurus, ChEBI, HGNC and MGI, each used under its own license. Versions, licenses and citations are in [server/reference-lists/CREDITS.md](server/reference-lists/CREDITS.md).
 
 ## License
 

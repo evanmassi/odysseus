@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 
 import { produce } from 'immer';
 
+import { useReferenceMatches } from '../../../../hooks/useReferenceMatches';
 import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { keepFluorsUsedBy } from '../../../../utils/fluors/fileFluors';
@@ -58,13 +59,21 @@ export function useMaterialAdding(
   const [paste, setPaste] = useState<PasteReview>();
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const handGuess = useMemo(
+    () => (text.trim() ? guessMaterial(text, known) : undefined),
+    [text, known]
+  );
+  const referenceMatches = useReferenceMatches(
+    handGuess?.source === 'none' ? [text, handGuess.name] : []
+  );
+
   const preview = useMemo((): MaterialPreview | undefined => {
     if (!text.trim()) return undefined;
-    const guessed = guessMaterial(text, known);
+    const guessed = guessMaterial(text, { ...known, referenceMatches });
     const guess = chosenKind ? { ...guessed, ...chosenKind, why: SET_BY_YOU } : guessed;
     const item = materialFromGuess(guess, memory);
     return { guess, item, alreadyListed: findAlreadyListed(items, item, keptBoth) };
-  }, [text, chosenKind, known, memory, items, keptBoth]);
+  }, [text, chosenKind, known, referenceMatches, memory, items, keptBoth]);
 
   const nameSuggestions = useMemo(
     () =>
