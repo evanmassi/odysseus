@@ -13,6 +13,7 @@ import {
   createInviteCodeRequestSchema,
   createLabRequestSchema,
   createDonorRequestSchema,
+  referenceLookupRequestSchema,
   updateDonorRequestSchema,
   createCollectionHistoryRequestSchema,
   updateCollectionHistoryRequestSchema,
@@ -202,6 +203,7 @@ export const UpdateLabBodySchema = z.object({
 
 export const DonorHistoryIdParams = z.object({ historyId: z.string().min(1) });
 export const CreateDonorHttpSchema = createDonorRequestSchema;
+export const ReferenceLookupHttpSchema = referenceLookupRequestSchema;
 export const UpdateDonorHttpSchema = updateDonorRequestSchema;
 export const CreateCollectionHistoryHttpSchema = createCollectionHistoryRequestSchema;
 export const UpdateCollectionHistoryHttpSchema = updateCollectionHistoryRequestSchema;

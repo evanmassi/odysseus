@@ -34,7 +34,7 @@ Details under "Donors line up with the rest of the app" below.
 
 **Next, in order:**
 
-1. **Phase B, the big lists on the server** (being built; step 1 of 4 done, under "Phase B"
+1. **Phase B, the big lists on the server** (being built; steps 1 and 2 of 4 done, under "Phase B"
    below). Shorthand such as "rapa" is not in ChEBI, so it reaches its full name through the hand
    lists, not the big ones.
 2. **Phases C, D and E;** before D, settle with Evan which parts of lab memory are public enough for
@@ -646,6 +646,24 @@ donor IDs.
   chemicals, 19,299 human and 22,697 mouse genes.
   - **Found while checking:** rapamycin is filed as sirolimus (with rapamycin as a synonym), so a
     big-list match must never rename what was typed; and ChEBI has no shorthand such as "rapa".
+- **Step 2 as built (2026-11-29, committed at Evan's request ahead of step 3, which gives the
+  lookup route its caller).** Migration 039 makes `reference_list_files` (list, content hash, loaded at),
+  `reference_entries` (list, id, name, facts as JSON; key list + id) and `reference_names` (key,
+  list, entry id; the key leads the primary key, so a lookup is one index hit); public data, so
+  no lab column. `ReferenceListLoadJob` runs after the server is listening (Railway's health
+  check allows 30 s, and a first load takes about 21 s locally): it hashes each committed file and
+  reloads a list only when the hash differs, in one transaction with batched inserts behind an
+  advisory lock (two servers overlapping in a deploy take turns instead of colliding), so lookups
+  keep the old list until the new one is in; a failure is logged and the server carries on. Keys
+  are the shared `normalizeMaterialKey` of the name and every synonym. `POST
+/api/reference-lists/lookup` (signed in; up to 50 keys, `referenceLookupRequestSchema` and
+  `referenceLookupResponseSchema` in shared-schemas) returns exact matches, at most 500, through
+  `ReferenceListApplicationService` and `ReferenceListController`, wired like Donor. In the dev
+  database: 644,601 names, 137 MB with indexes (49 MB entries, 88 MB names); a six-key lookup
+  takes 0.4 ms. The false-match risk is real: "cat" matches six entries (a cell line, two
+  chemicals, catalase in human and mouse, Trpv6) and "pd1" matches protectin D1 and two other
+  genes besides PDCD1, so step 3's guards matter. A parser unit test and an integration test
+  (replace and find, and the real files loaded once then skipped); 748 server tests.
 
 ### Phase C: fill in known facts
 

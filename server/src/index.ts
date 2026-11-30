@@ -31,6 +31,7 @@ import { EquipmentRouteModule } from '@presentation/routes/EquipmentRouteModule'
 import { LabLocationRouteModule } from '@presentation/routes/LabLocationRouteModule';
 import { PublicRouteModule } from '@presentation/routes/PublicRouteModule';
 import { ReagentRouteModule } from '@presentation/routes/ReagentRouteModule';
+import { ReferenceListRouteModule } from '@presentation/routes/ReferenceListRouteModule';
 import { ResourceRouteModule } from '@presentation/routes/ResourceRouteModule';
 import { RouteRegistry } from '@presentation/routes/RouteRegistry';
 import { SearchRouteModule } from '@presentation/routes/SearchRouteModule';
@@ -162,6 +163,7 @@ class OdysseusServer {
     const labController = this.serviceContainer.getLabController();
     const inviteCodeController = this.serviceContainer.getInviteCodeController();
     const donorController = this.serviceContainer.getDonorController();
+    const referenceListController = this.serviceContainer.getReferenceListController();
     const attributeController = this.serviceContainer.getAttributeController();
     const customUnitController = this.serviceContainer.getCustomUnitController();
     const locationController = this.serviceContainer.getLabLocationController();
@@ -224,6 +226,7 @@ class OdysseusServer {
     );
     registry.registerModule(new StorageRouteModule(storageController, authMiddleware));
     registry.registerModule(new DonorRouteModule(donorController, authMiddleware));
+    registry.registerModule(new ReferenceListRouteModule(referenceListController, authMiddleware));
     registry.registerModule(new AttributeRouteModule(attributeController, authMiddleware));
     registry.registerModule(new CustomUnitRouteModule(customUnitController, authMiddleware));
     registry.registerModule(new LabLocationRouteModule(locationController, authMiddleware));
@@ -256,6 +259,7 @@ class OdysseusServer {
         logger.info(`Server started on port ${port}`, {
           database: isHealthy ? 'connected' : 'disconnected',
         });
+        void this.serviceContainer.getReferenceListLoadJob().run();
       });
     } catch (error) {
       logger.error('Failed to start server:', error);

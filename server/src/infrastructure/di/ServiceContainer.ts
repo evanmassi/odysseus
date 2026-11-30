@@ -25,6 +25,7 @@ import { EventModule } from '@infrastructure/di/modules/EventModule';
 import { LabLocationModule } from '@infrastructure/di/modules/LabLocationModule';
 import { LabModule } from '@infrastructure/di/modules/LabModule';
 import { ReagentModule } from '@infrastructure/di/modules/ReagentModule';
+import { ReferenceListModule } from '@infrastructure/di/modules/ReferenceListModule';
 import { StorageModule } from '@infrastructure/di/modules/StorageModule';
 import { SupplyModule } from '@infrastructure/di/modules/SupplyModule';
 import { TubeModule } from '@infrastructure/di/modules/TubeModule';
@@ -33,6 +34,7 @@ import type { RepositoryFactory } from '@infrastructure/di/RepositoryFactory';
 import type { SharedServices } from '@infrastructure/di/SharedServices';
 import { InMemoryEventBus } from '@infrastructure/events/InMemoryEventBus';
 import type { AuditArchivalJob } from '@infrastructure/jobs/AuditArchivalJob';
+import type { ReferenceListLoadJob } from '@infrastructure/jobs/ReferenceListLoadJob';
 import { BcryptPasswordService } from '@infrastructure/services/BcryptPasswordService';
 import { ConsoleEmailService } from '@infrastructure/services/ConsoleEmailService';
 import { JwtSessionService } from '@infrastructure/services/JwtSessionService';
@@ -54,6 +56,7 @@ import type { LabLocationController } from '@presentation/controllers/LabLocatio
 import type { LookupValueController } from '@presentation/controllers/LookupValueController';
 import type { PersonController } from '@presentation/controllers/PersonController';
 import type { ReagentController } from '@presentation/controllers/ReagentController';
+import type { ReferenceListController } from '@presentation/controllers/ReferenceListController';
 import type { ResearcherController } from '@presentation/controllers/ResearcherController';
 import type { SearchController } from '@presentation/controllers/SearchController';
 import type { StorageController } from '@presentation/controllers/StorageController';
@@ -92,6 +95,7 @@ export class ServiceContainer {
   private _storageModule?: StorageModule;
   private _authModule?: AuthModule;
   private _donorModule?: DonorModule;
+  private _referenceListModule?: ReferenceListModule;
   private _attributeModule?: AttributeModule;
   private _customUnitModule?: CustomUnitModule;
   private _locationModule?: LabLocationModule;
@@ -210,6 +214,13 @@ export class ServiceContainer {
       this._donorModule = new DonorModule(this.getShared(), this.repositoryFactory);
     }
     return this._donorModule;
+  }
+
+  private getReferenceListModule(): ReferenceListModule {
+    if (!this._referenceListModule) {
+      this._referenceListModule = new ReferenceListModule(this.repositoryFactory);
+    }
+    return this._referenceListModule;
   }
 
   private getAttributeModule(): AttributeModule {
@@ -389,6 +400,16 @@ export class ServiceContainer {
 
   getDonorController(): DonorController {
     return this.getDonorModule().getDonorController();
+  }
+
+  // Public API — ReferenceListModule
+
+  getReferenceListController(): ReferenceListController {
+    return this.getReferenceListModule().getReferenceListController();
+  }
+
+  getReferenceListLoadJob(): ReferenceListLoadJob {
+    return this.getReferenceListModule().getReferenceListLoadJob();
   }
 
   // Public API — AttributeModule

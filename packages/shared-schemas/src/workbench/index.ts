@@ -43,5 +43,13 @@ export {
   plateValueKey,
 } from './plateMapValues';
 
+export {
+  REFERENCE_LISTS,
+  referenceLookupRequestSchema,
+  referenceLookupResponseSchema,
+  type ReferenceList,
+  type ReferenceMatch,
+} from './referenceListSchemas';
+
 export { withGreekLetters } from './greekLetters';
 export { normalizeMaterialKey } from './materialKey';

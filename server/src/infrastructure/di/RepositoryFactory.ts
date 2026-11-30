@@ -14,6 +14,7 @@ import type { LabRepository } from '@domain/repositories/LabRepository';
 import type { LookupValueRepository } from '@domain/repositories/LookupValueRepository';
 import type { PersonRepository } from '@domain/repositories/PersonRepository';
 import type { ReagentItemRepository } from '@domain/repositories/ReagentItemRepository';
+import type { ReferenceListRepository } from '@domain/repositories/ReferenceListRepository';
 import type { RefreshTokenRepository } from '@domain/repositories/RefreshTokenRepository';
 import type { ResearcherRepository } from '@domain/repositories/ResearcherRepository';
 import type { StorageRepository } from '@domain/repositories/StorageRepository';
@@ -42,6 +43,7 @@ import { LabRepository as LabRepositoryImpl } from '@infrastructure/repositories
 import { LookupValueRepository as LookupValueRepositoryImpl } from '@infrastructure/repositories/LookupValueRepository';
 import { PersonRepository as PersonRepositoryImpl } from '@infrastructure/repositories/PersonRepository';
 import { ReagentItemRepository as ReagentItemRepositoryImpl } from '@infrastructure/repositories/ReagentItemRepository';
+import { ReferenceListRepository as ReferenceListRepositoryImpl } from '@infrastructure/repositories/ReferenceListRepository';
 import { RefreshTokenRepository as RefreshTokenRepositoryImpl } from '@infrastructure/repositories/RefreshTokenRepository';
 import { ResearcherRepository as ResearcherRepositoryImpl } from '@infrastructure/repositories/ResearcherRepository';
 import { StorageRepository as StorageRepositoryImpl } from '@infrastructure/repositories/StorageRepository';
@@ -64,6 +66,7 @@ export class RepositoryFactory implements UnitOfWork {
   private labRepository?: LabRepository;
   private inviteCodeRepository?: InviteCodeRepository;
   private donorRepository?: DonorRepository;
+  private referenceListRepository?: ReferenceListRepository;
   private equipmentCategoryRepository?: CategoryRepository<EquipmentCategory>;
   private equipmentItemRepository?: EquipmentItemRepository;
   private supplyCategoryRepository?: CategoryRepository<SupplyCategory>;
@@ -164,6 +167,13 @@ export class RepositoryFactory implements UnitOfWork {
       this.donorRepository = new DonorRepositoryImpl(this.postgresContext);
     }
     return this.donorRepository;
+  }
+
+  getReferenceListRepository(): ReferenceListRepository {
+    if (!this.referenceListRepository) {
+      this.referenceListRepository = new ReferenceListRepositoryImpl(this.postgresContext);
+    }
+    return this.referenceListRepository;
   }
 
   getEquipmentCategoryRepository(): CategoryRepository<EquipmentCategory> {
