@@ -71,6 +71,7 @@ const materialItemSchema = z.object({
   isSetAside: z.boolean(),
   recipe: z.array(z.object({ id, materialId: z.string(), amount: z.string(), unit: z.string() })),
   donors: experimentDonorsSchema.optional(),
+  kitId: z.string().optional(),
 });
 
 const protocolMaterialsSchema = z.object({

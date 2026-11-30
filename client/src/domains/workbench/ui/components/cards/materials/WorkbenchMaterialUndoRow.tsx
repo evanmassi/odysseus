@@ -15,6 +15,8 @@ export function WorkbenchMaterialUndoRow({ removed, span, onUndo }: WorkbenchMat
     <tr>
       <td colSpan={span} className={`${MATERIAL_CELL} !py-1.5 italic text-muted-foreground`}>
         {removed.verb} {removed.item.name || 'a material'}
+        {removed.partCount > 0 &&
+          ` and its ${removed.partCount} ${removed.partCount === 1 ? 'part' : 'parts'}`}
       </td>
       <td className={MATERIAL_ACTIONS_CELL}>
         <Button variant="ghost" size="xs" onClick={onUndo}>

@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, type ReactNode } from 'react';
 
-import { Archive, Trash2, UserPlus } from 'lucide-react';
+import { Archive, PackagePlus, Trash2, UserPlus } from 'lucide-react';
 
 import { Button, Select, Tooltip, type SelectOption } from '@shared/ui';
 
@@ -19,8 +19,14 @@ import {
   UNSORTED_GROUP,
   materialText,
 } from '../../../../utils/materials/materialItems';
+import { isKit } from '../../../../utils/materials/materialKits';
 import { displayNameOf } from '../../../../utils/materials/materialLookup';
-import { WorkbenchTreeRail } from '../../board/WorkbenchTreeRail';
+import { LOT_FIELD } from '../../../../utils/materials/materialLots';
+import {
+  TREE_BRANCH_INDENT,
+  WorkbenchTreeRail,
+  type TreeRailPlace,
+} from '../../board/WorkbenchTreeRail';
 import { FLUOR_SQUARE } from '../flowCytometry/flowCytometryTableStyles';
 import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
 
@@ -50,6 +56,8 @@ import type { FieldDefinition, MaterialItem } from '@odysseus/shared-schemas';
 
 export interface MaterialRowActions {
   makeDonorOf: (itemId: string, targetId: string) => void;
+  moveToKit: (itemId: string, kitId: string) => void;
+  startKitParts: (kitId: string) => void;
   rename: (itemId: string, name: string) => void;
   writeField: (itemId: string, definition: FieldDefinition, value: string) => void;
   setUnit: (itemId: string, key: string, unit: string) => void;
@@ -88,6 +96,11 @@ interface WorkbenchMaterialRowProps {
   editing: MaterialCellEditing;
   actions: MaterialRowActions;
   donorTargets: readonly SelectOption[];
+  kitTargets: readonly SelectOption[];
+  hasParts: boolean;
+  partRail: TreeRailPlace | undefined;
+  partRailColor: string | undefined;
+  inheritedLot: string;
 }
 
 const COMPARED_PROPS = new Set<keyof WorkbenchMaterialRowProps>([
@@ -207,9 +220,21 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
   editing,
   actions,
   donorTargets,
+  kitTargets,
+  hasParts,
+  partRail,
+  partRailColor,
+  inheritedLot,
 }: WorkbenchMaterialRowProps) {
   const donorChoices = donorTargets.filter(target => target.value !== item.id);
-  const canBeDonor = donorChoices.length > 0 && !item.donors?.rows.length;
+  const kitChoices = hasParts ? [] : kitTargets.filter(target => target.value !== item.id);
+  const moveChoices = item.donors?.rows.length ? [] : [...kitChoices, ...donorChoices];
+  const moveHint = [
+    kitChoices.length ? 'under a kit as one of its parts' : '',
+    donorChoices.length ? 'under a cell material as one of its donors' : '',
+  ]
+    .filter(Boolean)
+    .join(', or ');
   const rowRef = useRef<HTMLTableRowElement>(null);
   const fields = materialFields(item);
   const workedCounts = workedCountsByKey(item.values);
@@ -241,7 +266,9 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
         editing={editing}
         className={`${MATERIAL_PINNED_NAME} ${MATERIAL_NAME}`}
         lead={
-          item.donors?.rows.length ? (
+          partRail ? (
+            <WorkbenchTreeRail place={partRail} color={partRailColor} left={-TREE_BRANCH_INDENT} />
+          ) : !!item.donors?.rows.length || hasParts ? (
             <WorkbenchTreeRail place="start" color={swatch?.color} />
           ) : undefined
         }
@@ -340,6 +367,7 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
         const isShown = item.shownFields.includes(definition.key);
         const shown = isShown ? materialText(item, definition) : '';
         const worked = shown ? undefined : workedCounts.get(definition.key);
+        const kitLot = !shown && definition.key === LOT_FIELD ? inheritedLot : '';
         const isExpired = !!definition.warnsWhenPast && isPastDate(shown);
         const tone =
           definition.key === CONJUGATE_FIELD && hasConjugateConflict
@@ -354,7 +382,11 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
             editing={editing}
             className={`${tone} ${definition.kind === 'number' ? 'text-right' : ''}`}
             display={
-              worked ? (
+              kitLot ? (
+                <Tooltip content="The kit's lot; type one to give this part its own">
+                  <span className="italic text-muted-foreground">{kitLot}</span>
+                </Tooltip>
+              ) : worked ? (
                 <Tooltip content={`Worked out: ${worked.working}`}>
                   <span className="italic text-muted-foreground">
                     {displayValue(worked.text, fieldUnit(item, definition))}
@@ -380,7 +412,7 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
               <WorkbenchMaterialCellField
                 item={item}
                 definition={definition}
-                placeholder={worked?.text}
+                placeholder={kitLot || worked?.text}
                 isExpired={isExpired}
                 suggestions={typed => actions.suggest(item.id, definition.key, typed)}
                 onValueChange={value => actions.writeField(item.id, definition, value)}
@@ -416,17 +448,41 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
             </Button>
           </Tooltip>
         )}
-        {canBeDonor && (
-          <Tooltip content="Move it under a cell material as one of its donors; matching fields come along">
+        {isKit(item) && (
+          <Tooltip content="Add Part">
+            <Button
+              variant="ghost"
+              size="xs"
+              iconOnly
+              className={ROW_ACTION}
+              aria-label={`Add a part to ${item.name}`}
+              onClick={() => actions.startKitParts(item.id)}
+            >
+              <PackagePlus className={ROW_ICON} />
+            </Button>
+          </Tooltip>
+        )}
+        {moveChoices.length > 0 && (
+          <Tooltip
+            content={`Move it ${moveHint}${donorChoices.length ? '; matching fields come along' : ''}`}
+          >
             <span className={`${ROW_ACTION} inline-flex w-36`}>
               <Select
                 size="xs"
                 isQuiet
                 value=""
                 placeholder="Move to…"
-                aria-label={`Move ${item.name} to a donor list`}
-                options={donorChoices}
-                onChange={choice => choice && actions.makeDonorOf(item.id, String(choice))}
+                aria-label={`Move ${item.name} to a kit or donor list`}
+                options={moveChoices}
+                onChange={choice => {
+                  if (!choice) return;
+                  const targetId = String(choice);
+                  if (kitChoices.some(target => target.value === targetId)) {
+                    actions.moveToKit(item.id, targetId);
+                  } else {
+                    actions.makeDonorOf(item.id, targetId);
+                  }
+                }}
               />
             </span>
           </Tooltip>

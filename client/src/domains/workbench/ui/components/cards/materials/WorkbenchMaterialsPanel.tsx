@@ -4,6 +4,7 @@ import { withGreekLetters } from '@odysseus/shared-schemas';
 import { FlaskConical } from 'lucide-react';
 
 import { PanelEmptyState } from '@shared/ui';
+import { ConfirmDialog } from '@shared/ui/components/overlays/ConfirmDialog';
 
 import { useFluorCatalog } from '../../../../hooks/useFluorCatalog';
 import { useStableActions } from '../../../../hooks/useStableActions';
@@ -23,6 +24,7 @@ import {
 } from '../../../../utils/materials/conjugateConflicts';
 import {
   ANTIBODY_GROUP,
+  KITS_GROUP,
   materialFields,
   materialGroupsOf,
 } from '../../../../utils/materials/materialCatalog';
@@ -49,6 +51,13 @@ import {
   materialFromGuess,
   writeMaterialField,
 } from '../../../../utils/materials/materialItems';
+import {
+  addKitPart,
+  isKitPart,
+  kitIdsOf,
+  kitTargetsOf,
+  moveIntoKit,
+} from '../../../../utils/materials/materialKits';
 import { listedMaterials } from '../../../../utils/materials/materialLookup';
 import {
   LOT_FIELD,
@@ -90,12 +99,13 @@ import { WorkbenchMaterialAddBar, type NewGroupTarget } from './WorkbenchMateria
 import { type DonorTableActions } from './WorkbenchMaterialDonorTable';
 import { WorkbenchMaterialGroupDialog } from './WorkbenchMaterialGroupDialog';
 import { type MaterialSectionActions } from './WorkbenchMaterialHeaderRow';
+import { type KitPartsActions } from './WorkbenchMaterialKitParts';
 import { WorkbenchMaterialPlateNamesSection } from './WorkbenchMaterialPlateNamesSection';
 import { WorkbenchMaterialReadingsSection } from './WorkbenchMaterialReadingsSection';
 import { WorkbenchMaterialSection } from './WorkbenchMaterialSection';
 import { WorkbenchMaterialSetAsideSection } from './WorkbenchMaterialSetAsideSection';
 import { WorkbenchMaterialStainingMixesSection } from './WorkbenchMaterialStainingMixesSection';
-import { WorkbenchMaterialTable } from './WorkbenchMaterialTable';
+import { WorkbenchMaterialTable, type KitView } from './WorkbenchMaterialTable';
 
 import type { MaterialTypeSelection } from './materialSelectOptions';
 import type { MaterialRowActions } from './WorkbenchMaterialRow';
@@ -119,6 +129,7 @@ interface FieldMenuState {
 
 const LEARN_DELAY_MS = 250;
 const FIXED_CELLS = ['name', 'type'];
+const PART_CELLS = [...FIXED_CELLS, LOT_FIELD];
 
 const NAME_CELL = 'name';
 
@@ -140,6 +151,10 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
   const [fieldMenu, setFieldMenu] = useState<FieldMenuState>();
   const [groupDialogTarget, setGroupDialogTarget] = useState<GroupDialogTarget>();
   const [openedDonorsId, setOpenedDonorsId] = useState<string>();
+  const [foldedKitIds, setFoldedKitIds] = useState<ReadonlySet<string>>(new Set());
+  const [openKitIds, setOpenKitIds] = useState<ReadonlySet<string>>(new Set());
+  const [justOpenedKitId, setJustOpenedKitId] = useState<string>();
+  const [removingKit, setRemovingKit] = useState<MaterialItem>();
 
   const markFresh = useCallback(
     (ids: readonly string[]) =>
@@ -155,12 +170,23 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
   const removal = useMaterialRemoval(id => markFresh([id]));
   const { removed } = removal;
 
+  const kitIds = useMemo(() => kitIdsOf(materials.items), [materials.items]);
+  const kitParts = useMemo(() => {
+    const parts = new Map<string, MaterialItem[]>();
+    for (const item of materials.items) {
+      if (item.isSetAside || !isKitPart(item, kitIds) || !item.kitId) continue;
+      parts.set(item.kitId, [...(parts.get(item.kitId) ?? []), item]);
+    }
+    return parts;
+  }, [materials.items, kitIds]);
+  const removedGroup =
+    removed && (isKitPart(removed.item, kitIds) ? KITS_GROUP : removed.item.group);
   const sections = useMemo(
     () =>
       materialGroupsOf(materials.customGroups)
         .map(group => {
           const items = materials.items.filter(
-            item => item.group === group.key && !item.isSetAside
+            item => item.group === group.key && !item.isSetAside && !isKitPart(item, kitIds)
           );
           return {
             group,
@@ -169,7 +195,7 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
             conflicts: group.key === ANTIBODY_GROUP ? conjugateConflicts(items) : [],
             isFolded: card.foldedGroups.includes(group.key),
             removed:
-              removed && !removed.isFromSetAside && removed.item.group === group.key
+              removed && !removed.isFromSetAside && removedGroup === group.key
                 ? removed
                 : undefined,
           };
@@ -178,9 +204,13 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
         .sort(
           (x, y) => Number(y.group.key === UNSORTED_GROUP) - Number(x.group.key === UNSORTED_GROUP)
         ),
-    [materials, card.foldedGroups, removed]
+    [materials, card.foldedGroups, removed, removedGroup, kitIds]
   );
-  const setAsideItems = materials.items.filter(item => item.isSetAside);
+  const setAsideIds = new Set(materials.items.filter(item => item.isSetAside).map(item => item.id));
+  const setAsideItems = materials.items.filter(
+    item =>
+      item.isSetAside && !(item.kitId && kitIds.has(item.kitId) && setAsideIds.has(item.kitId))
+  );
   const itemIds = useMemo(() => materials.items.map(item => item.id), [materials.items]);
   const usageEntries = useWorkbenchData(state => [
     ...nameUsage(state.protocol, state.board, itemIds),
@@ -211,19 +241,27 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
     [materials, plateMaps, flowCytometryPanels, board]
   );
   const donorTargets = useMemo(() => donorTargetsOf(materialsOnly), [materialsOnly]);
+  const kitTargets = useMemo(() => kitTargetsOf(materialsOnly), [materialsOnly]);
+  const kitView = useMemo<KitView>(
+    () => ({ foldedIds: foldedKitIds, openIds: openKitIds, justOpenedId: justOpenedKitId }),
+    [foldedKitIds, openKitIds, justOpenedKitId]
+  );
   const cellOrder = useMemo(
     () =>
       sections
         .filter(section => !section.isFolded)
         .flatMap(section =>
-          section.items.flatMap(item =>
-            [...FIXED_CELLS, ...section.columns.map(column => column.key)].map(key => ({
+          section.items.flatMap(item => [
+            ...[...FIXED_CELLS, ...section.columns.map(column => column.key)].map(key => ({
               itemId: item.id,
               key,
-            }))
-          )
+            })),
+            ...(foldedKitIds.has(item.id) ? [] : (kitParts.get(item.id) ?? [])).flatMap(part =>
+              PART_CELLS.map(key => ({ itemId: part.id, key }))
+            ),
+          ])
         ),
-    [sections]
+    [sections, kitParts, foldedKitIds]
   );
 
   const updateItem = useCallback(
@@ -310,7 +348,8 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
     },
     remove: item => {
       editing.stop();
-      removal.remove(item);
+      if (materials.items.some(other => other.kitId === item.id)) setRemovingKit(item);
+      else removal.remove(item);
     },
     addRecipeLine: (itemId, text) =>
       updateProtocol(draft =>
@@ -329,6 +368,12 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
         startDonors(target, startingDonorFieldsOf(memory, target.group), memory.donorFields);
         moveIntoDonors(draft, itemId, targetId);
       }),
+    moveToKit: (itemId, kitId) => updateProtocol(draft => moveIntoKit(draft, itemId, kitId)),
+    startKitParts: kitId => {
+      setOpenKitIds(current => new Set([...current, kitId]));
+      setFoldedKitIds(current => new Set([...current].filter(id => id !== kitId)));
+      setJustOpenedKitId(kitId);
+    },
     startDonors: itemId => {
       updateItem(itemId, item =>
         startDonors(item, startingDonorFieldsOf(memory, item.group), memory.donorFields)
@@ -340,6 +385,29 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
   useEffect(() => {
     if (openedDonorsId) setOpenedDonorsId(undefined);
   }, [openedDonorsId]);
+
+  useEffect(() => {
+    if (justOpenedKitId) setJustOpenedKitId(undefined);
+  }, [justOpenedKitId]);
+
+  const kitActions = useStableActions<KitPartsActions>({
+    addPart: (kitId, name) => {
+      let partId = '';
+      updateProtocol(draft => {
+        partId = addKitPart(draft, kitId, name, typed =>
+          materialFromGuess(guessMaterial(typed, known), memory)
+        );
+      });
+      if (partId) markFresh([partId]);
+    },
+    toggleFold: kitId =>
+      setFoldedKitIds(current =>
+        current.has(kitId)
+          ? new Set([...current].filter(id => id !== kitId))
+          : new Set([...current, kitId])
+      ),
+    close: kitId => setOpenKitIds(current => new Set([...current].filter(id => id !== kitId))),
+  });
 
   const updateDonor = (
     itemId: string,
@@ -399,6 +467,7 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
     pinnedKeys: group => new Set(startingDonorFieldsOf(memory, group)),
   });
   const plateNames = useMemo(() => plateOffers.map(offer => offer.name), [plateOffers]);
+  const removingKitName = removingKit?.name.trim() ? removingKit.name.trim() : 'This kit';
 
   const updateGroupItems = (group: string, recipe: (items: MaterialItem[]) => void) =>
     updateProtocol(draft => recipe(draft.materials.items.filter(item => item.group === group)));
@@ -484,6 +553,10 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
                   editing={editing}
                   actions={rowActions}
                   donorTargets={donorTargets}
+                  kitTargets={kitTargets}
+                  kitParts={kitParts}
+                  kitView={kitView}
+                  kitActions={kitActions}
                   donorActions={donorActions}
                   plateNames={plateNames}
                   openedDonorsId={openedDonorsId}
@@ -556,6 +629,20 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
           />
         )}
       </div>
+      <ConfirmDialog
+        isOpen={!!removingKit}
+        variant="danger"
+        title="Remove kit"
+        message={`${removingKitName} is removed along with its ${
+          materials.items.filter(item => item.kitId === removingKit?.id).length
+        } parts.`}
+        confirmText="Remove"
+        onConfirm={() => {
+          if (removingKit) removal.remove(removingKit);
+          setRemovingKit(undefined);
+        }}
+        onCancel={() => setRemovingKit(undefined)}
+      />
       <WorkbenchMaterialGroupDialog
         isOpen={!!groupDialogTarget}
         onCreate={createGroup}

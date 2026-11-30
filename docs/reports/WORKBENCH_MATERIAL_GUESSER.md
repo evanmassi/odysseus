@@ -427,6 +427,35 @@ and lot and show under the kit row, and only reagents bought on their own get th
 changes how the Materials tables work, so it is designed and built as its own step, before the
 donor IDs.
 
+- **Decided (Evan, 2026-11-29):** parts stay full materials (still picked as a diluent or named in
+  a step) and show under their kit on a tree rail, as donors do under a cell material. Under the kit
+  the parts show a short fixed set of columns (Name, Type, Lot, Used in), the rest one click away.
+  A part gets there by an Add part button on the kit row or by Move to… kit on a loose material.
+  A kit's usual parts should already be known when it is added ("ideally it would have all that
+  information already known"), with parts added, removed or changed per experiment; every part
+  tracks its own lot.
+- **Known contents, three layers (Evan, yes):** a hand-built list of usual parts per kit line from
+  the vendors' public kit inserts; a kit's parts as edited remembered by its catalog # in lab
+  memory, so it comes back that way; each part showing the kit's lot greyed until it has its own.
+  Kit lines first: MSD (V-PLEX, U-PLEX, R-PLEX, S-PLEX), LEGENDplex, R&D Systems DuoSet and
+  Quantikine ELISA, the other research cytokine ELISA lines (Invitrogen Uncoated ELISA, Mabtech
+  ELISA Pro, BioLegend ELISA MAX; Evan's "Roche" IFN-γ ELISA is one of these, Roche selling only
+  the clinical Elecsys), EasySep and MACS isolation kits. Mock: `kit-parts-nesting.html` (Today /
+  Nested), approved by Evan ("the nested look seems right").
+- **Built in two commits:** first the nesting (a part records its kit, saved files without it open
+  unchanged; parts leave their group's table for the kit's; + Part and Move to… kit; the kit's lot
+  greyed; set aside or remove takes the parts after asking), then the known contents.
+- **Nesting as built (2026-11-29, waiting on Evan in the app).** A material records its kit
+  (`kitId`, optional, so older files open unchanged; `materialKits.ts`). A kit's parts show under
+  its row in a Parts list on a tree rail (`WorkbenchMaterialKitParts`), each part a normal material
+  row with Name, Type, Lot and Used in, so it still edits, retypes, sets aside and removes in place.
+  The Add Part icon on a kit row opens the list with its add box (a typed name that matches a loose
+  material moves that one in, otherwise the guesser makes a new one); Move to… on a loose row now
+  offers kits as well as donor lists. A part with no lot of its own shows the kit's lot greyed.
+  Setting a kit aside takes its parts along and restoring brings them back; removing a kit with
+  parts asks first, and Undo puts all of them back. A kit retyped out of Kits & assays lets its
+  parts go back to their own tables. Not built yet: the part's other fields one click away.
+
 ### Phase B: the big lists on the server
 
 - The trimmed lists are loaded into reference tables by an import script that can be rerun when a

@@ -56,6 +56,7 @@ export const UNIT_PER_ITEM = '*';
 export const AMOUNT_FIELD = 'amount';
 export const ANTIBODY_GROUP = 'ab';
 export const BIO_GROUP = 'bio';
+export const KITS_GROUP = 'kits';
 const LOT_SCOPED: FieldExtras = { scope: 'lot' };
 const YES_NO = ['Yes', 'No'];
 const LASERS = [
@@ -592,7 +593,7 @@ export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
       ...STARTING_SOURCING
     ),
   }),
-  materialGroupOf('kits', 'Kits & assays', PHYSICAL_TAIL, STARTING_SOURCING, {
+  materialGroupOf(KITS_GROUP, 'Kits & assays', PHYSICAL_TAIL, STARTING_SOURCING, {
     Kit: bio(
       starts(kitVersion),
       starts(field('Components used')),
