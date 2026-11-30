@@ -672,10 +672,7 @@ export {
   normalizeMaterialKey,
   normalizePlateMap,
   plateValueKey,
-  REFERENCE_LISTS,
   REFERENCE_LIST_VERSIONS,
-  referenceLookupRequestSchema,
-  referenceLookupResponseSchema,
   withGreekLetters,
   type FieldDefinition,
   type MaterialItem,
@@ -705,6 +702,4 @@ export {
   type SavedTerm,
   type ProtocolSeries,
   type ProtocolFile,
-  type ReferenceList,
-  type ReferenceMatch,
 } from './workbench';

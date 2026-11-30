@@ -5,5 +5,5 @@ out
 coverage
 *.tsbuildinfo
 package-lock.json
-server/reference-lists
+client/src/domains/workbench/assets/reference-lists
 docs/mockups/workbench-builder-study.html

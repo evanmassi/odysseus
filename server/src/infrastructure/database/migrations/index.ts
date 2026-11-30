@@ -34,7 +34,6 @@ import { migration035 } from './035_retire_supply_item_property';
 import { migration036 } from './036_equipment_location_to_tree';
 import { migration037 } from './037_add_is_seeded_to_content';
 import { migration038 } from './038_usernames_unique_among_active_labs';
-import { migration039 } from './039_create_reference_lists';
 
 import type { Migration } from './migrationRunner';
 
@@ -75,5 +74,4 @@ export const ALL_MIGRATIONS: Migration[] = [
   migration036,
   migration037,
   migration038,
-  migration039,
 ];

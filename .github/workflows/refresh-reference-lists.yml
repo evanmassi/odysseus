@@ -51,11 +51,11 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -C "$REFRESH_BRANCH"
-          git add server/reference-lists packages/shared-schemas/src/workbench/referenceListVersions.ts
+          git add client/src/domains/workbench/assets/reference-lists packages/shared-schemas/src/workbench/referenceListVersions.ts
           git commit -m 'chore(workbench): refresh the reference lists from their sources'
           git push --force origin "$REFRESH_BRANCH"
           if ! gh pr view "$REFRESH_BRANCH" --json state --jq '.state' | grep -q OPEN; then
             gh pr create --base "$BASE_BRANCH" --head "$REFRESH_BRANCH" \
               --title 'Refresh reference lists' \
-              --body 'Cellosaurus, ChEBI, HGNC and MGI were downloaded and trimmed again by scripts/trim-reference-lists.mjs, and format, lint, typecheck and tests passed on the result. Merging is the only step: the server reloads each changed list on its next start.'
+              --body 'Cellosaurus, ChEBI, HGNC and MGI were downloaded and trimmed again by scripts/trim-reference-lists.mjs, and format, lint, typecheck and tests passed on the result. Merging is the only step: each browser downloads a changed list again the next time the workbench opens.'
           fi

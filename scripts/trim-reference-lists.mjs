@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const outputDir = join(root, 'server/reference-lists');
+const outputDir = join(root, 'client/src/domains/workbench/assets/reference-lists');
 const versionsFile = join(root, 'packages/shared-schemas/src/workbench/referenceListVersions.ts');
 
 const CELLOSAURUS = 'https://ftp.expasy.org/databases/cellosaurus/cellosaurus.txt';

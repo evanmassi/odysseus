@@ -122,7 +122,9 @@ export function GettingStartedTab() {
       <HelpSection id="gs-reference-data">
         <p className="mb-2 text-body-sm text-muted-foreground">
           The workbench recognizes cell lines, chemicals and gene names with trimmed copies of these
-          public lists, each used under its license.
+          public lists, each used under its license. Each computer downloads them once and keeps
+          them in the browser, so a name is looked up on your own computer and nothing you type is
+          sent anywhere.
         </p>
         <ul className="mb-2 space-y-1 text-body-sm text-muted-foreground">
           {REFERENCE_SOURCES.map(source => (

@@ -5,12 +5,12 @@ copies made by `scripts/trim-reference-lists.mjs`: each keeps only names, synony
 60 characters and the facts the workbench fills in. ChEBI is cut to its
 three-star (curated) entries, and HGNC and MGI to protein-coding genes.
 
-| List | Entries | Version | License |
-| ---- | ------- | ------- | ------- |
-| [Cellosaurus](https://www.cellosaurus.org) | 169026 | 57.0 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| [ChEBI](https://www.ebi.ac.uk/chebi) | 62135 | 257 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| [HGNC](https://www.genenames.org) | 19299 | | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| [MGI](https://www.informatics.jax.org) | 22697 | | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| List                                       | Entries | Version | License                                                       |
+| ------------------------------------------ | ------- | ------- | ------------------------------------------------------------- |
+| [Cellosaurus](https://www.cellosaurus.org) | 169026  | 57.0    | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)     |
+| [ChEBI](https://www.ebi.ac.uk/chebi)       | 62135   | 257     | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)     |
+| [HGNC](https://www.genenames.org)          | 19299   |         | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| [MGI](https://www.informatics.jax.org)     | 22697   |         | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)     |
 
 ChEBI data is from http://www.ebi.ac.uk/chebi - the version of ChEBI is 257.
 

@@ -1,4 +1,4 @@
-import { parseReferenceList } from './ReferenceListLoadJob';
+import { parseReferenceList } from './referenceLists';
 
 describe('parseReferenceList', () => {
   it('keys an entry by its name and every synonym, and keeps only filled facts', () => {

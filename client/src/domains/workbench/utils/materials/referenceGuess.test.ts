@@ -9,7 +9,7 @@ import {
 } from './referenceGuess';
 
 import type { MaterialGuess } from './materialGuesser';
-import type { ReferenceMatch } from '@odysseus/shared-schemas';
+import type { ReferenceMatch } from './referenceLists';
 
 const unsorted = (name: string): MaterialGuess => ({
   group: 'unsorted',

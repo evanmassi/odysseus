@@ -70,9 +70,15 @@ hand-written list will never be exhaustive. Memory also stays on one computer.
 - **No AI anywhere,** in guessing or in learning.
 - **Big public lists,** as long as the information is unlikely to change and nothing is forced:
   every filled value stays editable, and a guess never overrides what the scientist typed.
-- **Kept on the Odysseus server,** looked up per name, so the browser downloads nothing extra.
-  Stored as small as possible: only the fields we fill, compressed. Hosting is Railway's hobby plan,
-  so the lists live in database tables and are queried, never held in memory.
+- ~~Kept on the Odysseus server, looked up per name, so the browser downloads nothing extra.~~
+  **Reversed (Evan, 2026-11-30): the lists live in the browser, so nothing typed leaves the
+  computer.** "There are donors that I don't want public and there are certain undisclosed
+  drugs/targets that I don't want made public and want to be kept hidden THATS THE MOST IMPORTANT
+  thing." An undisclosed target can be an ordinary gene name; the secret is that the lab types it,
+  so the server must never see the name at all. Of three options (today's server lookup, a
+  k-anonymous lookup sending a hash fragment shared by ~150 names, lookups in the browser) Evan
+  chose the browser: "5MB is really not that much." See "Lookups move into the browser" under
+  Phase B.
 - **Corrections are shared across the lab** and saved on the server (Evan is effectively the only
   user).
 - **Mostly typed one at a time;** pasted lists matter too (vendor notes kept for their formatting).
@@ -119,14 +125,12 @@ the earlier one did not fill:
 
 1. **Your corrections** (lab memory, on the server).
 2. **The hand lists and rules** (lab language, in the browser, instant).
-3. **The big lists** (on the server, asked a moment after typing pauses).
+3. **The big lists** (in the browser, asked a moment after typing pauses).
 4. **Shape rules** (a catalog #, a sequence, an accession).
 5. **Unsorted.**
 
-The browser keeps guessing instantly from 1, 2 and 4 as now; the server's answer refines the
-guess when it arrives. The browser's tokenizer stays the one place that splits text into candidate
-names; it sends the candidates' keys and the server answers with exact matches (one indexed lookup,
-no text search on the server).
+The browser keeps guessing instantly from 1, 2 and 4 as now; the big lists' answer refines the
+guess when it arrives, looked up on the computer itself.
 
 **False matches are the main risk of big lists.** They hold many short or everyday names: gene
 symbols such as CAT, SET, MAX and IMPACT, chemicals such as water and lead, cell lines named with
@@ -701,6 +705,27 @@ donor IDs.
   failed the format check (the commit hook never formats HTML, so it had drifted); it joins
   `.prettierignore` rather than being rewritten, so `format:check` passes for the job and for the
   eventual pull request to `main`. **Phase B is done.**
+- **Lookups move into the browser (2026-11-30, Evan's privacy rule above).** The trimmed files
+  moved from `server/reference-lists` to `client/src/domains/workbench/assets/reference-lists`
+  and ship with the app as hashed assets (Vercel serves them with a year-long immutable cache, so
+  a file is fetched again only when its content changes). A module worker
+  (`services/referenceLists.worker.ts`) downloads each list once per browser, unzips it
+  (`DecompressionStream`, or plain text if a host already unzipped it), parses it
+  (`referenceLists.ts`, the parser moved from the deleted server loader) and stores it in
+  IndexedDB on disk, grouped into about 1,500 bundles per list (names by their first two key
+  characters, entries in 256 hashed bundles) and written in one all-or-nothing transaction with
+  strict durability, so a crash can never leave half a list; `navigator.storage.persist()` asks
+  the browser to keep it. Lookups wait for the lists, then read a few bundles. The step 2 server
+  pieces are deleted with Evan's go-ahead (migration 039 and its tables, the load job, repository,
+  service, controller, route and wiring, the lookup schemas and the client's HTTP service), the
+  dev and test databases dropped the tables, and the server and shared-schemas are back to their
+  state before step 2; `REFERENCE_LIST_VERSIONS` stays in shared-schemas so Help does not pull
+  the workbench into its bundle. Help says the lists are downloaded once and nothing typed is
+  sent anywhere. Checked live in a real browser from empty storage: ready in about 6 s (download
+  near-instant, parsing about 3 s, storing about 1 s; an earlier one-record-per-name layout took
+  140 s and could be left half-stored), then swainsonine, Rapamycin, HeLa, KG-1a and DMSO fill as
+  before, PMA and Focus stay as they were, and the network log shows no request carrying a typed
+  name, only the worker script. The quarterly refresh workflow now stages the new folder.
 
 ### Phase C: fill in known facts
 

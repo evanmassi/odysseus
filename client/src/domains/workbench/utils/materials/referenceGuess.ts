@@ -1,10 +1,7 @@
-import {
-  normalizeMaterialKey,
-  type ReferenceList,
-  type ReferenceMatch,
-} from '@odysseus/shared-schemas';
+import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
 import { BIO_GROUP, materialTypeOf } from './materialCatalog';
+import { type ReferenceList, type ReferenceMatch } from './referenceLists';
 
 import type { MaterialGuess } from './materialGuesser';
 
