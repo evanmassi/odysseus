@@ -50,6 +50,11 @@ Every phase from here is designed so the server never sees the name.
   (`reference_entries`, `reference_names`, `reference_list_files`) and a `schema_migrations` row
   39; harmless, and dropped on the desktop.
 - The quarterly refresh workflow only starts once the workbench is merged to `main`.
+- Firefox asks once per computer and profile to "store data in persistent storage" (the
+  `navigator.storage.persist()` call in `ReferenceListService`). Evan allows it and ticks Remember;
+  kept because he is mostly the only user. If lab members find the prompt confusing, remove the
+  call: without it Firefox may clear the public lists under disk pressure, costing a few-second
+  re-download.
 
 **Next, in order:**
 
