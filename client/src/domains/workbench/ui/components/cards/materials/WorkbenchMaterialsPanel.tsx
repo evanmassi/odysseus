@@ -131,6 +131,9 @@ const LEARN_DELAY_MS = 250;
 const FIXED_CELLS = ['name', 'type'];
 const PART_CELLS = [...FIXED_CELLS, LOT_FIELD];
 
+const toggled = (ids: ReadonlySet<string>, id: string): ReadonlySet<string> =>
+  ids.has(id) ? new Set([...ids].filter(other => other !== id)) : new Set([...ids, id]);
+
 const NAME_CELL = 'name';
 
 export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) {
@@ -154,6 +157,7 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
   const [foldedKitIds, setFoldedKitIds] = useState<ReadonlySet<string>>(new Set());
   const [openKitIds, setOpenKitIds] = useState<ReadonlySet<string>>(new Set());
   const [justOpenedKitId, setJustOpenedKitId] = useState<string>();
+  const [openPartIds, setOpenPartIds] = useState<ReadonlySet<string>>(new Set());
   const [removingKit, setRemovingKit] = useState<MaterialItem>();
 
   const markFresh = useCallback(
@@ -243,8 +247,13 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
   const donorTargets = useMemo(() => donorTargetsOf(materialsOnly), [materialsOnly]);
   const kitTargets = useMemo(() => kitTargetsOf(materialsOnly), [materialsOnly]);
   const kitView = useMemo<KitView>(
-    () => ({ foldedIds: foldedKitIds, openIds: openKitIds, justOpenedId: justOpenedKitId }),
-    [foldedKitIds, openKitIds, justOpenedKitId]
+    () => ({
+      foldedIds: foldedKitIds,
+      openIds: openKitIds,
+      openPartIds,
+      justOpenedId: justOpenedKitId,
+    }),
+    [foldedKitIds, openKitIds, openPartIds, justOpenedKitId]
   );
   const cellOrder = useMemo(
     () =>
@@ -257,11 +266,18 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
               key,
             })),
             ...(foldedKitIds.has(item.id) ? [] : (kitParts.get(item.id) ?? [])).flatMap(part =>
-              PART_CELLS.map(key => ({ itemId: part.id, key }))
+              [
+                ...PART_CELLS,
+                ...(openPartIds.has(part.id)
+                  ? materialColumns([part])
+                      .map(column => column.key)
+                      .filter(key => key !== LOT_FIELD)
+                  : []),
+              ].map(key => ({ itemId: part.id, key }))
             ),
           ])
         ),
-    [sections, kitParts, foldedKitIds]
+    [sections, kitParts, foldedKitIds, openPartIds]
   );
 
   const updateItem = useCallback(
@@ -374,6 +390,7 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
       setFoldedKitIds(current => new Set([...current].filter(id => id !== kitId)));
       setJustOpenedKitId(kitId);
     },
+    togglePartFields: partId => setOpenPartIds(current => toggled(current, partId)),
     startDonors: itemId => {
       updateItem(itemId, item =>
         startDonors(item, startingDonorFieldsOf(memory, item.group), memory.donorFields)
@@ -400,13 +417,16 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
       });
       if (partId) markFresh([partId]);
     },
-    toggleFold: kitId =>
-      setFoldedKitIds(current =>
-        current.has(kitId)
-          ? new Set([...current].filter(id => id !== kitId))
-          : new Set([...current, kitId])
-      ),
+    toggleFold: kitId => setFoldedKitIds(current => toggled(current, kitId)),
     close: kitId => setOpenKitIds(current => new Set([...current].filter(id => id !== kitId))),
+    fieldChoices: part =>
+      fieldChoices([part], new Set(materialColumns([part]).map(column => column.key)), memory),
+    toggleField: (partId, key) =>
+      updateItem(partId, item => toggleSectionField([item], key, memory)),
+    addCustomField: (partId, label) =>
+      updateItem(partId, item => addCustomSectionField([item], label)),
+    togglePin: (group, key) => toggleStartingField('startingFields', group, key),
+    pinnedKeys: group => new Set(groupStartingFields(memory, group)),
   });
 
   const updateDonor = (

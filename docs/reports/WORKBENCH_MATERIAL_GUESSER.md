@@ -454,7 +454,13 @@ donor IDs.
   offers kits as well as donor lists. A part with no lot of its own shows the kit's lot greyed.
   Setting a kit aside takes its parts along and restoring brings them back; removing a kit with
   parts asks first, and Undo puts all of them back. A kit retyped out of Kits & assays lets its
-  parts go back to their own tables. Not built yet: the part's other fields one click away.
+  parts go back to their own tables. Committed `0b873f1c`; the list header reads "Parts · 6"
+  (Evan).
+- **A part's other fields, one click away (built, waiting on Evan in the app).** An arrow at the
+  end of each part row opens a strip under it with every field the part shows (all but Lot,
+  already in the row), editable in place and tabbed through, with its own Add field. The field
+  cell drawing moved out of the row (`WorkbenchMaterialFieldCell`, `WorkbenchMaterialEditableCell`)
+  so the row and the strip share it.
 
 ### Phase B: the big lists on the server
 

@@ -5,6 +5,7 @@ import { ScrollArea, type SelectOption } from '@shared/ui';
 import { usePlateSwatches } from '../../../../hooks/usePlateSwatches';
 import { columnLabel, materialFields } from '../../../../utils/materials/materialCatalog';
 import { listWithAnd } from '../../../../utils/materials/materialGuesser';
+import { materialColumns } from '../../../../utils/materials/materialItems';
 import { inheritedKitLot } from '../../../../utils/materials/materialKits';
 import { LOT_FIELD } from '../../../../utils/materials/materialLots';
 
@@ -16,6 +17,7 @@ import {
   type MaterialSectionActions,
 } from './WorkbenchMaterialHeaderRow';
 import { WorkbenchMaterialKitParts, type KitPartsActions } from './WorkbenchMaterialKitParts';
+import { WorkbenchMaterialPartFields } from './WorkbenchMaterialPartFields';
 import { WorkbenchMaterialRow, type MaterialRowActions } from './WorkbenchMaterialRow';
 import { WorkbenchMaterialUndoRow } from './WorkbenchMaterialUndoRow';
 
@@ -44,6 +46,7 @@ interface MaterialFieldMenu {
 export interface KitView {
   foldedIds: ReadonlySet<string>;
   openIds: ReadonlySet<string>;
+  openPartIds: ReadonlySet<string>;
   justOpenedId: string | undefined;
 }
 
@@ -151,6 +154,7 @@ export function WorkbenchMaterialTable({
       partRail={part?.rail}
       partRailColor={part && swatchOf(part.kit.name)?.color}
       inheritedLot={part ? inheritedKitLot(item, part.kit) : ''}
+      isPartOpen={part ? kitView.openPartIds.has(item.id) : undefined}
     />
   );
 
@@ -159,23 +163,34 @@ export function WorkbenchMaterialTable({
     const removedPart = removed?.item.kitId === kit.id ? removed : undefined;
     if (!parts.length && !removedPart && !kitView.openIds.has(kit.id)) return undefined;
     const partColumns = materialFields(kit).filter(field => field.key === LOT_FIELD);
-    const partRows = parts.map((part, index) =>
+    const partRows = parts.map((part, index) => [
       rowOf(part, index, parts[index - 1], partColumns, {
         rail: index === parts.length - 1 ? 'end' : 'middle',
         kit,
-      })
-    );
+      }),
+      kitView.openPartIds.has(part.id) && (
+        <WorkbenchMaterialPartFields
+          key={`${part.id}-fields`}
+          part={part}
+          columns={materialColumns([part]).filter(column => column.key !== LOT_FIELD)}
+          span={partColumns.length + 4}
+          recipe={recipeOf(part)}
+          hasConjugateConflict={conflictingIds.has(part.id)}
+          editing={editing}
+          actions={actions}
+          kitActions={kitActions}
+        />
+      ),
+    ]);
     if (removedPart) {
-      partRows.splice(
-        Math.min(removedPart.placeIndex, partRows.length),
-        0,
+      partRows.splice(Math.min(removedPart.placeIndex, partRows.length), 0, [
         <WorkbenchMaterialUndoRow
           key="undo"
           removed={removedPart}
           span={partColumns.length + 3}
           onUndo={onUndo}
-        />
-      );
+        />,
+      ]);
     }
     return (
       <WorkbenchMaterialKitParts

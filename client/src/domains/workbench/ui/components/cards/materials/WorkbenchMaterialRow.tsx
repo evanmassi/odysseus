@@ -1,33 +1,20 @@
-import { memo, useEffect, useRef, type ReactNode } from 'react';
+import { memo, useEffect, useRef } from 'react';
 
-import { Archive, PackagePlus, Trash2, UserPlus } from 'lucide-react';
+import { Archive, ChevronDown, ChevronRight, PackagePlus, Trash2, UserPlus } from 'lucide-react';
 
 import { Button, Select, Tooltip, type SelectOption } from '@shared/ui';
 
-import { useFluorCatalog } from '../../../../hooks/useFluorCatalog';
-import { useFocusLeave } from '../../../../hooks/useFocusLeave';
 import { flashFresh } from '../../../../utils/dom/freshFlash';
-import { fluorEmissionColor } from '../../../../utils/fluors/fluorCatalog';
 import { usageSummary, type NameUsage } from '../../../../utils/formulas/nameUsage';
-import { displayValue } from '../../../../utils/formulas/quantities';
-import { workedCountsByKey } from '../../../../utils/materials/cellCounts';
-import { CONJUGATE_FIELD } from '../../../../utils/materials/conjugateConflicts';
-import { BIO_GROUP, fieldUnit, materialFields } from '../../../../utils/materials/materialCatalog';
+import { BIO_GROUP, materialFields } from '../../../../utils/materials/materialCatalog';
 import { DONORS_LABEL } from '../../../../utils/materials/materialDonors';
-import {
-  RECIPE_FIELD,
-  UNSORTED_GROUP,
-  materialText,
-} from '../../../../utils/materials/materialItems';
+import { UNSORTED_GROUP } from '../../../../utils/materials/materialItems';
 import { isKit } from '../../../../utils/materials/materialKits';
-import { displayNameOf } from '../../../../utils/materials/materialLookup';
-import { LOT_FIELD } from '../../../../utils/materials/materialLots';
 import {
   TREE_BRANCH_INDENT,
   WorkbenchTreeRail,
   type TreeRailPlace,
 } from '../../board/WorkbenchTreeRail';
-import { FLUOR_SQUARE } from '../flowCytometry/flowCytometryTableStyles';
 import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
 
 import {
@@ -42,13 +29,13 @@ import {
   ROW_ICON,
   materialRowClass,
 } from './materialTableStyles';
-import { isSameCell, type MaterialCell, type MaterialCellEditing } from './useMaterialCellEditing';
-import { WorkbenchMaterialCellField } from './WorkbenchMaterialCellField';
+import { WorkbenchMaterialEditableCell } from './WorkbenchMaterialEditableCell';
+import { WorkbenchMaterialFieldCell } from './WorkbenchMaterialFieldCell';
 import { WorkbenchMaterialNameEditor } from './WorkbenchMaterialNameEditor';
-import { WorkbenchMaterialRecipeEditor } from './WorkbenchMaterialRecipeEditor';
 import { WorkbenchMaterialTypeSelector } from './WorkbenchMaterialTypeSelector';
 
 import type { MaterialTypeSelection } from './materialSelectOptions';
+import type { MaterialCellEditing } from './useMaterialCellEditing';
 import type { DiluentUse } from '../../../../utils/dilutions/dilutionDiluents';
 import type { RecipeLine } from '../../../../utils/materials/materialRecipe';
 import type { PlateSwatch } from '../../../../utils/plateMap/plateSwatches';
@@ -58,6 +45,7 @@ export interface MaterialRowActions {
   makeDonorOf: (itemId: string, targetId: string) => void;
   moveToKit: (itemId: string, kitId: string) => void;
   startKitParts: (kitId: string) => void;
+  togglePartFields: (partId: string) => void;
   rename: (itemId: string, name: string) => void;
   writeField: (itemId: string, definition: FieldDefinition, value: string) => void;
   setUnit: (itemId: string, key: string, unit: string) => void;
@@ -101,6 +89,7 @@ interface WorkbenchMaterialRowProps {
   partRail: TreeRailPlace | undefined;
   partRailColor: string | undefined;
   inheritedLot: string;
+  isPartOpen: boolean | undefined;
 }
 
 const COMPARED_PROPS = new Set<keyof WorkbenchMaterialRowProps>([
@@ -131,76 +120,6 @@ const isSameRow = (a: WorkbenchMaterialRowProps, b: WorkbenchMaterialRowProps) =
     key => COMPARED_PROPS.has(key) || a[key] === b[key]
   );
 
-const FOCUSABLE = 'input, [tabindex="0"]';
-
-const localToday = (): string => new Date().toLocaleDateString('en-CA');
-const isPastDate = (value: string) => !!value.trim() && value < localToday();
-
-interface EditableCellProps {
-  cell: MaterialCell;
-  editing: MaterialCellEditing;
-  className?: string;
-  lead?: ReactNode;
-  display: ReactNode;
-  editor: () => ReactNode;
-  onFillDown: () => void;
-}
-
-function EditableCell({
-  cell,
-  editing,
-  className = '',
-  lead,
-  display,
-  editor,
-  onFillDown,
-}: EditableCellProps) {
-  const isEditing = isSameCell(editing.cell, cell);
-  const cellRef = useRef<HTMLTableCellElement>(null);
-  const leave = useFocusLeave(() => editing.finish(cell));
-
-  useEffect(() => {
-    if (!isEditing) return;
-    const control = cellRef.current?.querySelector<HTMLElement>(FOCUSABLE);
-    control?.focus();
-    if (control instanceof HTMLInputElement) control.select();
-  }, [isEditing]);
-
-  const handleKeyDown = (event: React.KeyboardEvent) => {
-    if (event.defaultPrevented) return;
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'd') {
-      event.preventDefault();
-      onFillDown();
-    } else if (event.key === 'Tab') {
-      event.preventDefault();
-      editing.move(cell, event.shiftKey ? -1 : 1);
-    } else if (event.key === 'Enter' || event.key === 'Escape') {
-      event.preventDefault();
-      editing.finish(cell);
-    }
-  };
-
-  return (
-    <td
-      ref={cellRef}
-      className={`${MATERIAL_CELL} ${className} ${lead ? 'relative' : ''} ${
-        isEditing ? '!py-1' : 'inline-edit-host cursor-text'
-      }`}
-      onMouseDown={event => {
-        if (isEditing || event.button !== 0) return;
-        event.preventDefault();
-        editing.start(cell);
-      }}
-      onKeyDown={isEditing ? handleKeyDown : undefined}
-      onBlur={isEditing ? leave.onBlur : undefined}
-      onFocus={leave.onFocus}
-    >
-      {lead}
-      {isEditing ? editor() : <span className="inline-edit">{display}</span>}
-    </td>
-  );
-}
-
 export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
   item,
   index,
@@ -225,6 +144,7 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
   partRail,
   partRailColor,
   inheritedLot,
+  isPartOpen,
 }: WorkbenchMaterialRowProps) {
   const donorChoices = donorTargets.filter(target => target.value !== item.id);
   const kitChoices = hasParts ? [] : kitTargets.filter(target => target.value !== item.id);
@@ -237,8 +157,6 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
     .join(', or ');
   const rowRef = useRef<HTMLTableRowElement>(null);
   const fields = materialFields(item);
-  const workedCounts = workedCountsByKey(item.values);
-  const fluors = useFluorCatalog();
   const summary = [
     plateWellCount ? `Plate: ${plateWellCount} ${plateWellCount === 1 ? 'well' : 'wells'}` : '',
     panelDetectors,
@@ -261,7 +179,7 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
       className={materialRowClass(index)}
       data-zebra={isZebraRow(index) || undefined}
     >
-      <EditableCell
+      <WorkbenchMaterialEditableCell
         cell={{ itemId: item.id, key: 'name' }}
         editing={editing}
         className={`${MATERIAL_PINNED_NAME} ${MATERIAL_NAME}`}
@@ -288,7 +206,7 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
         )}
         onFillDown={fillDown('name')}
       />
-      <EditableCell
+      <WorkbenchMaterialEditableCell
         cell={{ itemId: item.id, key: 'type' }}
         editing={editing}
         className={MATERIAL_MUTED}
@@ -309,120 +227,19 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
         )}
         onFillDown={fillDown('type')}
       />
-      {columns.map(column => {
-        const definition = fields.find(own => own.key === column.key) ?? column;
-        if (definition.key === RECIPE_FIELD) {
-          const ingredients = recipe
-            .map(({ ingredient }) => ingredient && displayNameOf(ingredient))
-            .filter(Boolean)
-            .join(', ');
-          const note = (item.values[RECIPE_FIELD] ?? '').trim();
-          const recipeTooltip = (
-            <div className="flex flex-col gap-0.5">
-              <b className="text-foreground">{item.name.trim()}:</b>
-              {recipe.map(({ entry, ingredient }) => (
-                <span key={entry.id} className="pl-3">
-                  {ingredient?.name.trim() ?? 'Removed from Materials'} ·{' '}
-                  {entry.amount.trim() ? displayValue(entry.amount, entry.unit) : 'amount not set'}
-                </span>
-              ))}
-              {note && <span className="pt-1 text-muted-foreground">{note}</span>}
-            </div>
-          );
-          return (
-            <EditableCell
-              key={definition.key}
-              cell={{ itemId: item.id, key: definition.key }}
-              editing={editing}
-              display={
-                ingredients ? (
-                  <Tooltip content={recipeTooltip}>
-                    <span className="cursor-pointer border-b border-dotted border-primary/50 text-primary">
-                      {ingredients}
-                    </span>
-                  </Tooltip>
-                ) : (
-                  materialText(item, definition)
-                )
-              }
-              editor={() => (
-                <WorkbenchMaterialRecipeEditor
-                  lines={recipe}
-                  note={item.values[RECIPE_FIELD] ?? ''}
-                  onAdd={text => actions.addRecipeLine(item.id, text)}
-                  onAmountChange={(entryId, amount) =>
-                    actions.editRecipeEntry(item.id, entryId, { amount })
-                  }
-                  onUnitChange={(entryId, unit) =>
-                    actions.editRecipeEntry(item.id, entryId, { unit })
-                  }
-                  onRemove={entryId => actions.removeRecipeEntry(item.id, entryId)}
-                  onNoteChange={note => actions.writeField(item.id, definition, note)}
-                />
-              )}
-              onFillDown={fillDown(definition.key)}
-            />
-          );
-        }
-        const isShown = item.shownFields.includes(definition.key);
-        const shown = isShown ? materialText(item, definition) : '';
-        const worked = shown ? undefined : workedCounts.get(definition.key);
-        const kitLot = !shown && definition.key === LOT_FIELD ? inheritedLot : '';
-        const isExpired = !!definition.warnsWhenPast && isPastDate(shown);
-        const tone =
-          definition.key === CONJUGATE_FIELD && hasConjugateConflict
-            ? MATERIAL_WARNING_TEXT
-            : isExpired
-              ? 'text-danger-text'
-              : '';
-        return (
-          <EditableCell
-            key={definition.key}
-            cell={{ itemId: item.id, key: definition.key }}
-            editing={editing}
-            className={`${tone} ${definition.kind === 'number' ? 'text-right' : ''}`}
-            display={
-              kitLot ? (
-                <Tooltip content="The kit's lot; type one to give this part its own">
-                  <span className="italic text-muted-foreground">{kitLot}</span>
-                </Tooltip>
-              ) : worked ? (
-                <Tooltip content={`Worked out: ${worked.working}`}>
-                  <span className="italic text-muted-foreground">
-                    {displayValue(worked.text, fieldUnit(item, definition))}
-                  </span>
-                </Tooltip>
-              ) : definition.key === CONJUGATE_FIELD && shown ? (
-                <span className="inline-flex items-center gap-1.5">
-                  <span
-                    aria-hidden
-                    className={FLUOR_SQUARE}
-                    style={{
-                      backgroundColor:
-                        fluorEmissionColor(fluors, shown) ?? 'hsl(var(--muted-foreground))',
-                    }}
-                  />
-                  {shown}
-                </span>
-              ) : (
-                shown
-              )
-            }
-            editor={() => (
-              <WorkbenchMaterialCellField
-                item={item}
-                definition={definition}
-                placeholder={kitLot || worked?.text}
-                isExpired={isExpired}
-                suggestions={typed => actions.suggest(item.id, definition.key, typed)}
-                onValueChange={value => actions.writeField(item.id, definition, value)}
-                onUnitChange={unit => actions.setUnit(item.id, definition.key, unit)}
-              />
-            )}
-            onFillDown={fillDown(definition.key)}
-          />
-        );
-      })}
+      {columns.map(column => (
+        <WorkbenchMaterialFieldCell
+          key={column.key}
+          item={item}
+          definition={fields.find(own => own.key === column.key) ?? column}
+          recipe={recipe}
+          hasConjugateConflict={hasConjugateConflict}
+          inheritedLot={inheritedLot}
+          editing={editing}
+          actions={actions}
+          onFillDown={fillDown(column.key)}
+        />
+      ))}
       <td className={`${MATERIAL_CELL} ${MATERIAL_MUTED}`}>
         {diluentUse?.need && (
           <span className="font-semibold text-foreground">
@@ -434,6 +251,24 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
           (!diluentUse && <span className={`italic ${MATERIAL_WARNING_TEXT}`}>Not used</span>)}
       </td>
       <td className={MATERIAL_PINNED_ACTIONS}>
+        {isPartOpen !== undefined && (
+          <Tooltip content={isPartOpen ? 'Hide fields' : 'Show all fields'}>
+            <Button
+              variant="ghost"
+              size="xs"
+              iconOnly
+              aria-expanded={isPartOpen}
+              aria-label={`${isPartOpen ? 'Hide' : 'Show'} the fields of ${item.name}`}
+              onClick={() => actions.togglePartFields(item.id)}
+            >
+              {isPartOpen ? (
+                <ChevronDown className={ROW_ICON} />
+              ) : (
+                <ChevronRight className={ROW_ICON} />
+              )}
+            </Button>
+          </Tooltip>
+        )}
         {item.group === BIO_GROUP && !item.donors && (
           <Tooltip content={`Add ${DONORS_LABEL}`}>
             <Button

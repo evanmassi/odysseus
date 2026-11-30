@@ -9,12 +9,18 @@ import { KIT_PARTS_LABEL } from '../../../../utils/materials/materialKits';
 import { META_LABEL } from '../../board/metaLabelClass';
 import { TREE_BRANCH_INDENT, TREE_RAIL_X, WorkbenchTreeRail } from '../../board/WorkbenchTreeRail';
 
+import type { FieldChoice } from '../../../../utils/materials/materialSectionFields';
 import type { MaterialItem } from '@odysseus/shared-schemas';
 
 export interface KitPartsActions {
   addPart: (kitId: string, name: string) => void;
   toggleFold: (kitId: string) => void;
   close: (kitId: string) => void;
+  fieldChoices: (part: MaterialItem) => FieldChoice[];
+  toggleField: (partId: string, key: string) => void;
+  addCustomField: (partId: string, label: string) => void;
+  togglePin: (group: string, key: string) => void;
+  pinnedKeys: (group: string) => ReadonlySet<string>;
 }
 
 interface WorkbenchMaterialKitPartsProps {
