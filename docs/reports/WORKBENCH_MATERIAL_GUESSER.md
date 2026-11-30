@@ -34,9 +34,10 @@ Details under "Donors line up with the rest of the app" below.
 
 **Next, in order:**
 
-1. **Phases C (antibody clones still open), D and E** (Phase B, the big lists on the server, is done; its quarterly refresh
-   starts running once the workbench is merged to `main`). Shorthand such as "rapa" is not in
-   ChEBI, so it reaches its full name through the hand lists, not the big ones. Before D, settle
+1. **Phases D and E.** Phase B (the big lists on the server) is done, its quarterly refresh
+   starting once the workbench is merged to `main`. Phase C is built: cell line and chemical
+   facts, and known antibody clones, with Evan's BioLegend check pending. Shorthand such as
+   "rapa" is not in ChEBI, so it reaches its full name through the hand lists. Before D, settle
    with Evan which parts of lab memory are public enough for the server.
 2. **The readiness sweep,** then the export.
 
@@ -756,4 +757,26 @@ Evan builds real protocols start to finish; every snag is logged and fixed befor
 - **Where the list files live, settled (Evan, 2026-11-29):** committed to the repo, trimmed (about
   5 MB), "so it's just there and rarely changes." A changed catalog # or similar is dealt with
   when it comes up; the lists' facts (species, molecular weight, gene names) should rarely change.
-- **Antibody clones** (C): a hand-built list of common clones, or leave clones as typed.
+- **Antibody clones (C), decided and built (Evan, 2026-11-30):** a hand list, "but you need to be
+  SURE of the clones list and mainly focus on big and important immunological markers."
+  `antibodyClones.ts` holds 106 spellings (99 clones and seven datasheet alternates such as
+  SJ25-C1, GL1, TC11-18H10) for the core human and mouse markers: lineage (CD3, CD4, CD8, CD19,
+  CD20, CD14, CD16, CD56, CD45 and its isoforms, HLA-DR, B220, CD11b, CD11c, F4/80, Ly6G, Ly6C,
+  Gr-1, NK1.1, CD49b, I-A/I-E, TCRβ, TCRγδ, TER-119, c-Kit, CD90.2, Sca-1), activation and
+  checkpoints (CD25, CD27, CD28, CD38, CD44, CD62L, CD69, CD127, PD-1, CTLA-4, KLRG1, CD40, CD80,
+  CD86, CD103), FoxP3, Ki-67, granzyme B, perforin and the main cytokines. Every entry was checked
+  by four research agents against a manufacturer page they actually read (BD, Thermo
+  Fisher/eBioscience, Bio X Cell, STEMCELL, Beckman Coulter), given only the clone names, and each
+  matched an independent expectation; a light chain no datasheet states is left off (G043H7,
+  A019D5, BL168, FGK45, N418 and the hamster IgGs). Left out, unconfirmed: 5.1H11, 259D and MF-14,
+  sold only by BioLegend, whose site refuses automated reads (MF-14 also names an unrelated chicken
+  myosin antibody). Cellosaurus's hybridomas were tried first and rejected: about 12 of 40 classic
+  clones, and "IM7" there is an anti-calmodulin hybridoma, not the CD44 clone. A clone fills
+  Target, Host species, Isotype and Reactivity, only when it agrees with what was typed: a typed
+  species must match, and a typed target must share a family (CD3 matches CD3ε, B220 matches
+  CD45R/B220; CD4 never matches CD45); otherwise nothing comes from the clone. A known clone on
+  its own makes an antibody only when it is the whole name ("OKT3"), and the antibody's name keeps
+  only a species that was typed. Clones are found in the text whole, longest first, so M1/70,
+  53-6.7 and 236A/E7 survive the tokenizer. **Evan checks BioLegend by hand:**
+  `Desktop/biolegend-clones-to-check.txt` lists the three left out and the missing light chains;
+  his answers go straight into the list.

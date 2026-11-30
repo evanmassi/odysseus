@@ -2,6 +2,7 @@ import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
 import { BUILT_IN_CATALOG, laserLabel, yourFluor, type Fluor } from '../fluors/fluorCatalog';
 
+import { knownCloneIn, type KnownClone } from './antibodyClones';
 import { knownKitAnalytes } from './kitContents';
 import { materialTypeOf } from './materialCatalog';
 import {
@@ -733,6 +734,7 @@ function readsAsAntibody({
   hasAnti,
 }: WordAnalysis): boolean {
   if (ISOTYPE_WORD.test(nameText) || ANTIBODY_WORD.test(nameText)) return true;
+  if (isBareKnownClone(nameText)) return true;
   const isLabelled = fluor !== undefined || conjugate !== undefined;
   if (target) {
     if (isLabelled || hasAnti) return true;
@@ -866,10 +868,38 @@ const markerByKey: ReadonlyMap<string, MarkerNames> = new Map(
   })
 );
 
+const markerNamesOf = (name: string): MarkerNames =>
+  markerByKey.get(normalizeMaterialKey(name)) ?? { full: name, short: name };
+
 function targetNamesOf({ text, hit }: TokenMatch<TargetHit>): MarkerNames {
   const bare = text.replace(ANTI_TOKEN_PREFIX, '').replace(SPECIES_BEFORE_MARKER, '');
-  const name = hit.name ?? (UPPERCASE_LETTER.test(bare) ? bare : bare.toUpperCase());
-  return markerByKey.get(normalizeMaterialKey(name)) ?? { full: name, short: name };
+  return markerNamesOf(hit.name ?? (UPPERCASE_LETTER.test(bare) ? bare : bare.toUpperCase()));
+}
+
+const MARKER_ALTERNATIVES = /[/(),]/;
+const SUBUNIT_LETTER = /(\d)[a-z]$/;
+
+const markerFamilies = (target: string): Set<string> =>
+  new Set(
+    target
+      .split(MARKER_ALTERNATIVES)
+      .map(part => normalizeMaterialKey(part).replace(SUBUNIT_LETTER, '$1'))
+      .filter(Boolean)
+  );
+
+const isBareKnownClone = (nameText: string): boolean =>
+  knownCloneIn(nameText)?.clone.toLowerCase() === nameText.trim().toLowerCase();
+
+function agreeingClone(
+  nameText: string,
+  typedTarget: MarkerNames | undefined,
+  typedReactivity: string | undefined
+): KnownClone | undefined {
+  const known = knownCloneIn(nameText);
+  if (!known || (typedReactivity && typedReactivity !== known.reactivity)) return undefined;
+  if (!typedTarget) return known;
+  const typed = markerFamilies(typedTarget.full);
+  return [...markerFamilies(known.target)].some(family => typed.has(family)) ? known : undefined;
 }
 
 const antibodyNameOf = (
@@ -922,18 +952,22 @@ function antibodyOutcome(words: WordAnalysis): GuessOutcome | undefined {
       },
     };
   }
-  const targetNames = target && targetNamesOf(target);
-  const reactivity = reactivityOf(nameText);
+  const typedTarget = target && targetNamesOf(target);
+  const typedReactivity = reactivityOf(nameText);
+  const fromClone = agreeingClone(nameText, typedTarget, typedReactivity);
+  const targetNames = typedTarget ?? (fromClone && markerNamesOf(fromClone.target));
+  const reactivity = typedReactivity ?? fromClone?.reactivity;
   return {
     group: 'ab',
     type: 'Antibody',
-    why: antibodyWhy(words),
-    name: antibodyNameOf(targetNames?.short, reactivity, label.conjugateName),
+    why: fromClone && !typedTarget ? `${fromClone.clone}: known clone` : antibodyWhy(words),
+    name: antibodyNameOf(targetNames?.short, typedReactivity, label.conjugateName),
     amount,
     fields: {
       target: targetNames?.full,
-      clone: cloneOf(words),
-      'host-species': label.hostSpecies,
+      clone: fromClone?.clone ?? cloneOf(words),
+      'host-species': label.hostSpecies ?? fromClone?.host,
+      isotype: fromClone?.isotype,
       reactivity,
       conjugate: label.conjugateName,
       laser: fluor?.laser,
