@@ -2,6 +2,7 @@ import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
 import { BUILT_IN_CATALOG, laserLabel, yourFluor, type Fluor } from '../fluors/fluorCatalog';
 
+import { knownKitAnalytes } from './kitContents';
 import { materialTypeOf } from './materialCatalog';
 import {
   ANTIBODY_STOP_WORDS,
@@ -1257,6 +1258,7 @@ function withDetailsFromText(outcome: GuessOutcome, { nameText }: WordAnalysis):
     outcome.fields?.['species'] ??
     (fieldKeys.has('species') ? pickFirst(nameText, SPECIES_WORDS) : undefined);
   const spots = fieldKeys.has('spots-per-well') ? spotsPerWellOf(nameText) : undefined;
+  const analytes = fieldKeys.has('analytes') ? knownKitAnalytes(nameText) : undefined;
   const drugTarget =
     outcome.type === 'Drug or inhibitor' ? nameText.match(DRUG_TARGET)?.[1] : undefined;
   const pathway = outcome.type === 'Stimulant' ? nameText.match(MARKER_PAIR)?.[0] : undefined;
@@ -1266,6 +1268,7 @@ function withDetailsFromText(outcome: GuessOutcome, { nameText }: WordAnalysis):
       ...(drugTarget && { target: drugTarget }),
       ...(pathway && { 'target-or-pathway': pathway }),
       ...(spots && { 'spots-per-well': spots }),
+      ...(analytes && { analytes }),
       ...outcome.fields,
       ...(species && { species }),
     },

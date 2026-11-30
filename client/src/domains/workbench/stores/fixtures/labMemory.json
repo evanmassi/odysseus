@@ -65,5 +65,8 @@
   "startingDonorFields": {
     "bio": ["donor-id", "viability", "live-cell-conc"]
   },
-  "names": {}
+  "names": {},
+  "kitParts": {
+    "dy206": ["IL-6 capture antibody", "IL-6 detection antibody", "IL-6 standard"]
+  }
 }

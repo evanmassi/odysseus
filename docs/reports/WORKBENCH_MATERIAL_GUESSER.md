@@ -12,18 +12,30 @@ remembered names, Known names while typing (`90b19776`); the benchmark of 261 pu
 its fixes (type right on 258, fields on 613 of 635), "PD-1 (CD279)" targets, brand makers, a
 vehicle moved out of the name, capitalized listed names, and typo suggestions.
 
+**Also built and checked by Evan (2026-11-29, pushed on `feature/workbench`):** the MSD set and
+Spots per well (`d36651a7`); kit parts nested under their kit (`0b873f1c`); a part's other fields
+one click away (`23bd114a`); known kit contents, the kit's own copies of shared reagents, panel
+analytes, the + Default menu and parts shown without the kit's subject (the commit after). Details
+under "Kit parts nest under their kit" below.
+
+**Known loose ends, not blocking:**
+
+- Editing a part's name under its kit shows the full name ("Proinflammatory Panel 1 Diluent 3")
+  while the row shows "Diluent 3"; Evan finds it "kind of weird" but allowed it. Revisit if it
+  grates (e.g. edit only the bare part and keep the prefix out of sight).
+- LEGENDplex and ELISA MAX contents come from search excerpts (BioLegend refused automated reads);
+  check them against a manual. R&D's datasheets were read from a distributor's copies.
+- A set-aside part counts as missing, so + Default offers it again.
+
 **Next, in order:**
 
-1. **Evan checks the MSD set in the app** (built, below under "MSD set as built").
-2. **Kit parts nest under their kit** (required, Evan: "IT NEEDS TO happen or it will clutter the
-   table"; its own step, under "Kit parts nest under their kit" below).
-3. **Donors take Source ID and Internal ID** (its own step, under "Donors line up with the rest of
+1. **Donors take Source ID and Internal ID** (its own step, under "Donors line up with the rest of
    the app" below).
-4. **Phase B, the big lists on the server,** which also brings shorthand to its full name through
+2. **Phase B, the big lists on the server,** which also brings shorthand to its full name through
    synonyms ("rapa" → Rapamycin; today it shows as "Rapa").
-5. **Phases C, D and E;** before D, settle with Evan which parts of lab memory are public enough for
+3. **Phases C, D and E;** before D, settle with Evan which parts of lab memory are public enough for
    the server.
-6. **The readiness sweep,** then the export.
+4. **The readiness sweep,** then the export.
 
 ## Why
 
@@ -317,7 +329,7 @@ non-supply type. A blank Stock conc. reads as missing in the flow math. Not yet:
   that column on the right, as Values pins its name column. Approved from the mock
   (`materials-table-actions.html`, Today / Pinned): Evan, "the pinned layout makes sense".
 
-**Step 2 as built (2026-11-29, no file change, waiting on Evan in the app):**
+**Step 2 as built (2026-11-29, no file change, checked by Evan, `90b19776`):**
 
 - **Pinned columns.** Name is pinned left and the action column (Add field, Add donors, Move to…,
   Set aside, Remove) right, in the main Materials tables (`row-pinned-start`, `row-pinned-end` in
@@ -445,7 +457,7 @@ donor IDs.
 - **Built in two commits:** first the nesting (a part records its kit, saved files without it open
   unchanged; parts leave their group's table for the kit's; + Part and Move to… kit; the kit's lot
   greyed; set aside or remove takes the parts after asking), then the known contents.
-- **Nesting as built (2026-11-29, waiting on Evan in the app).** A material records its kit
+- **Nesting as built (2026-11-29, checked by Evan).** A material records its kit
   (`kitId`, optional, so older files open unchanged; `materialKits.ts`). A kit's parts show under
   its row in a Parts list on a tree rail (`WorkbenchMaterialKitParts`), each part a normal material
   row with Name, Type, Lot and Used in, so it still edits, retypes, sets aside and removes in place.
@@ -456,7 +468,63 @@ donor IDs.
   parts asks first, and Undo puts all of them back. A kit retyped out of Kits & assays lets its
   parts go back to their own tables. Committed `0b873f1c`; the list header reads "Parts · 6"
   (Evan).
-- **A part's other fields, one click away (built, waiting on Evan in the app).** An arrow at the
+- **Kit contents researched (2026-11-29, from vendor inserts; not built).** Supplied parts only;
+  "required, not supplied" kept apart.
+  - V-PLEX (K15049D insert 18094-v6): panel plate (10-spot), Calibrator Blend, one SULFO-TAG
+    detection antibody per analyte (50X), Diluent 2 and Diluent 3, Read Buffer T (4X) for SECTOR
+    plates or MSD GOLD Read Buffer B for QuickPlex Ultra plates. Diluents vary by panel (Cytokine and
+    Chemokine Panel 1: Diluent 43 + 3; Vascular Injury Panel 2: Diluent 100 + 101). V-PLEX Plus adds
+    Controls 1–3, Wash Buffer (20X) and plate seals.
+  - U-PLEX (Biomarker Group 1, 18158-v11): U-PLEX plate, Linkers (one per spot), Analyte-Specific
+    Antibody Sets, Calibrator, Diluent 57, Diluent 3, Stop Solution, MSD GOLD Read Buffer B.
+  - R-PLEX: Antibody Set is Biotin capture antibody, SULFO-TAG detection antibody (100X),
+    Calibrator (20X); the Assay adds a GOLD Small Spot Streptavidin plate, Diluent 100, the assay and
+    antibody diluents named per analyte, GOLD Read Buffer B.
+  - S-PLEX (K15396S, 18273-v3.1): Coating Solution, TURBO-BOOST antibodies per analyte, Calibrator
+    Blend, Blockers S1 and S2, Enhance E1–E3, Detect D1 and D2, Diluents 58, 59 and 100, GOLD Read
+    Buffer B, S-PLEX plate; the insert marks which parts share the kit lot.
+  - DuoSet (DY206): capture antibody, biotinylated detection antibody, standard, Streptavidin-HRP;
+    no plates or buffers (the Ancillary Reagent Kit, sold apart, has them).
+  - Quantikine (D6050B): pre-coated microplate, standard (2), conjugate, Assay Diluent RD1W,
+    Calibrator Diluent RD5-3, Wash Buffer Concentrate, Color Reagents A and B, Stop Solution, plate
+    sealers; RDxx diluents vary by analyte.
+  - Invitrogen Uncoated ELISA (88-7316): capture and detection antibody concentrates (250X),
+    standard, Coating Buffer (10X PBS), 5X ELISA/ELISPOT Diluent, Streptavidin-HRP (100X), TMB,
+    plates in some catalog suffixes; a batch code on each vial.
+  - Mabtech ELISA Pro (3420-1HP-2): precoated strip plates, standard, detection antibody, SA-HRP,
+    reconstitution buffer A8, wash buffer (20x), ELISA diluent, SA-HRP diluent, TMB, stop solution,
+    plate covers.
+  - EasySep: the selection cocktail plus Dextran RapidSpheres (50103 negative, 50100 positive).
+  - MACS: MicroBeads (lyophilized come with Reconstitution Buffer); isolation kits are a
+    Biotin-Antibody Cocktail plus a MicroBead Cocktail.
+  - LEGENDplex and ELISA MAX: BioLegend's site refused automated reads, so these are from search
+    excerpts only and need checking before use.
+- **Decided for known contents (Evan, 2026-11-29):** one detection-antibodies row with the
+  analytes listed, not one per analyte; MSD GOLD Read Buffer B for every MSD kit (Evan mostly runs
+  U-PLEX IFN-γ on it); "required, not supplied" items left out; LEGENDplex and ELISA MAX built from
+  the excerpts and fixed later.
+- **Known contents as built (2026-11-29, checked by Evan).** `kitContents.ts` lists the
+  supplied parts per kit line, most specific first (V-PLEX by panel for its diluents, U-PLEX single
+  assay against a multiplex group, R-PLEX antibody set against the assay), each with its type; a
+  kit-specific part is named for what the kit measures ("IFN-γ calibrator", from the kit's name less
+  brand, species and kit words), a shared reagent by its vendor name (Diluent 3, MSD GOLD Read
+  Buffer B). Adding a kit (typed or pasted) brings its parts under it with the kit's Source; a part
+  whose name is already listed gets the kit's own copy (Evan), named with the kit's subject first
+  ("Proinflammatory Panel 1 Diluent 3", not in parentheses, which read as notes and would match the
+  plain name) or numbered when that is taken too; antibodies take the kit's Analytes as Target. The
+  guesser fills a kit's Analytes: the panel lists for V-PLEX Proinflammatory, Cytokine and
+  Chemokine Panel 1 (human), S-PLEX Proinflammatory Panel 1 (human) and LEGENDplex Human
+  Inflammation Panel 1, checked against vendor and lab listings; a single-analyte kit's subject
+  otherwise (U-PLEX IFN-γ reads IFN-γ). A **+ Default · N** button in the Parts header (Evan's
+  word; a row of chips under the add box was "cumbersome") opens a menu of every default part the
+  kit lacks, Add all first, a kit's own copy counting as present; so a remembered list never hides
+  the vendor's (found by Evan: a test kit's remembered three parts replaced the V-PLEX defaults).
+  Under the kit, a part and a Default choice show without the kit's subject in front ("Diluent 3",
+  "Calibrator"; Evan: "annoying to read and hard to scan"); the full name stays the material's
+  name, so steps and Dilutions still tell two kits' copies apart.
+  Lab memory keeps each kit's part names by catalog # (by name without one, `kitParts`), so a kit
+  added again comes in as last left; memory saved before this loads with none.
+- **A part's other fields, one click away (checked by Evan, `23bd114a`).** An arrow at the
   end of each part row opens a strip under it with every field the part shows (all but Lot,
   already in the row), editable in place and tabbed through, with its own Add field. The field
   cell drawing moved out of the row (`WorkbenchMaterialFieldCell`, `WorkbenchMaterialEditableCell`)

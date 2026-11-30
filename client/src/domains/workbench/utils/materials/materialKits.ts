@@ -1,3 +1,5 @@
+import { normalizeMaterialKey } from '@odysseus/shared-schemas';
+
 import { KITS_GROUP } from './materialCatalog';
 import { findMaterial, listedMaterials } from './materialLookup';
 import { LOT_FIELD } from './materialLots';
@@ -5,6 +7,7 @@ import { LOT_FIELD } from './materialLots';
 import type { MaterialItem, Protocol } from '@odysseus/shared-schemas';
 
 export const KIT_PARTS_LABEL = 'Parts';
+const CATALOG_FIELD = 'catalog';
 
 export const isKit = (item: MaterialItem): boolean => item.group === KITS_GROUP && !item.kitId;
 
@@ -69,4 +72,42 @@ export function addKitPart(
   if (!existing) draft.materials.items.push(part);
   moveIntoKit(draft, part.id, kitId);
   return part.id;
+}
+
+export const kitMemoryKey = (kit: MaterialItem): string =>
+  normalizeMaterialKey((kit.values[CATALOG_FIELD] ?? '').trim() || kit.name);
+
+const COPY_NUMBERS = [2, 3, 4, 5, 6, 7, 8, 9];
+
+function ownPartName(
+  draft: Pick<Protocol, 'materials'>,
+  name: string,
+  kitLabel: string
+): string | undefined {
+  const isListed = (candidate: string) => !!findMaterial(listedMaterials(draft), candidate);
+  if (!isListed(name)) return name;
+  const labeled = name.toLowerCase().startsWith(kitLabel.toLowerCase())
+    ? []
+    : [`${kitLabel} ${name}`];
+  return [...labeled, ...COPY_NUMBERS.map(number => `${name} ${number}`)].find(
+    candidate => !isListed(candidate)
+  );
+}
+
+export function addUsualParts(
+  draft: Pick<Protocol, 'materials'>,
+  kitId: string,
+  kitLabel: string,
+  parts: readonly MaterialItem[]
+): string[] {
+  const added: string[] = [];
+  for (const part of parts) {
+    const name = ownPartName(draft, part.name, kitLabel);
+    if (!name) continue;
+    part.name = name;
+    draft.materials.items.push(part);
+    moveIntoKit(draft, part.id, kitId);
+    added.push(part.id);
+  }
+  return added;
 }

@@ -1,11 +1,13 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 
-import { ChevronDown, ChevronRight, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, Plus, X } from 'lucide-react';
 
-import { Tooltip } from '@shared/ui';
+import { DropdownMenu, MenuDivider, MenuItem, Tooltip } from '@shared/ui';
 
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { KIT_PARTS_LABEL } from '../../../../utils/materials/materialKits';
+import { nameUnderKit } from '../../../../utils/materials/usualKitParts';
+import { ADD_ICON } from '../../board/addIconClass';
 import { META_LABEL } from '../../board/metaLabelClass';
 import { TREE_BRANCH_INDENT, TREE_RAIL_X, WorkbenchTreeRail } from '../../board/WorkbenchTreeRail';
 
@@ -14,6 +16,7 @@ import type { MaterialItem } from '@odysseus/shared-schemas';
 
 export interface KitPartsActions {
   addPart: (kitId: string, name: string) => void;
+  addDefaults: (kitId: string, names: readonly string[]) => void;
   toggleFold: (kitId: string) => void;
   close: (kitId: string) => void;
   fieldChoices: (part: MaterialItem) => FieldChoice[];
@@ -31,6 +34,8 @@ interface WorkbenchMaterialKitPartsProps {
   railColor: string | undefined;
   isFolded: boolean;
   isJustOpened: boolean;
+  defaults: readonly string[];
+  kitLabel: string;
   actions: KitPartsActions;
   children: ReactNode;
 }
@@ -39,6 +44,7 @@ const HEAD_CELL =
   'whitespace-nowrap px-4 py-1.5 text-left type-label text-label-2xs font-semibold text-muted-foreground first:pl-5';
 const HEADINGS = ['Name', 'Type', 'Lot', 'Used in'];
 const RAIL_LEFT = -TREE_BRANCH_INDENT;
+const MENU_GAP = 4;
 
 export function WorkbenchMaterialKitParts({
   kit,
@@ -48,11 +54,26 @@ export function WorkbenchMaterialKitParts({
   railColor,
   isFolded,
   isJustOpened,
+  defaults,
+  kitLabel,
   actions,
   children,
 }: WorkbenchMaterialKitPartsProps) {
   const [draft, setDraft] = useState('');
+  const [menuAt, setMenuAt] = useState<{ top: number; left: number }>();
+  const defaultsButtonRef = useRef<HTMLButtonElement>(null);
   const FoldIcon = isFolded ? ChevronRight : ChevronDown;
+
+  const addDefaults = (names: readonly string[]) => {
+    setMenuAt(undefined);
+    actions.addDefaults(kit.id, names);
+  };
+
+  const toggleDefaults = () => {
+    const button = defaultsButtonRef.current?.getBoundingClientRect();
+    const isOpening = !menuAt && !!button;
+    setMenuAt(isOpening ? { top: button.bottom + MENU_GAP, left: button.left } : undefined);
+  };
 
   const addDraft = () => {
     if (!draft.trim()) return;
@@ -92,6 +113,48 @@ export function WorkbenchMaterialKitParts({
                   <X aria-hidden className="h-3.5 w-3.5" />
                 </button>
               </Tooltip>
+            )}
+            {defaults.length > 0 && (
+              <>
+                <button
+                  ref={defaultsButtonRef}
+                  type="button"
+                  aria-expanded={!!menuAt}
+                  className={`ml-3 inline-flex items-center gap-1 type-label text-label-2xs transition-colors hover:text-foreground ${
+                    menuAt ? 'text-foreground' : 'text-foreground/55'
+                  }`}
+                  onClick={toggleDefaults}
+                >
+                  <Plus aria-hidden className={ADD_ICON} />
+                  Default · {defaults.length}
+                </button>
+                <DropdownMenu
+                  isOpen={!!menuAt}
+                  onClose={() => setMenuAt(undefined)}
+                  triggerRef={defaultsButtonRef}
+                  portal
+                  aria-label={`Default parts of ${kit.name}`}
+                  className="min-w-56 normal-case tracking-normal"
+                  style={menuAt}
+                >
+                  {defaults.length > 1 && (
+                    <>
+                      <MenuItem
+                        label={`Add all ${defaults.length}`}
+                        onClick={() => addDefaults(defaults)}
+                      />
+                      <MenuDivider />
+                    </>
+                  )}
+                  {defaults.map(name => (
+                    <MenuItem
+                      key={name}
+                      label={nameUnderKit(name, kitLabel)}
+                      onClick={() => addDefaults([name])}
+                    />
+                  ))}
+                </DropdownMenu>
+              </>
             )}
           </div>
           {!isFolded && (

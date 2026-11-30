@@ -15,6 +15,7 @@ import {
   findAlreadyListed,
   materialFromGuess,
 } from '../../../../utils/materials/materialItems';
+import { addUsualParts, isKit } from '../../../../utils/materials/materialKits';
 import {
   commitReviewRows,
   hasMultipleLines,
@@ -23,6 +24,7 @@ import {
   type MaterialReviewRow,
 } from '../../../../utils/materials/materialReview';
 import { knownNameSuggestions } from '../../../../utils/materials/materialSuggestions';
+import { kitPartLabel, usualPartsOf } from '../../../../utils/materials/usualKitParts';
 
 import type { MaterialTypeSelection } from './materialSelectOptions';
 import type { MaterialItem } from '@odysseus/shared-schemas';
@@ -83,7 +85,15 @@ export function useMaterialAdding(
   const commit = (rows: readonly MaterialReviewRow[]) => {
     let freshIds: string[] = [];
     updateProtocol(draft => {
-      freshIds = commitReviewRows(draft, rows);
+      const committedIds = commitReviewRows(draft, rows);
+      const partIds = committedIds.flatMap(id => {
+        const kit = draft.materials.items.find(item => item.id === id);
+        const hasParts = draft.materials.items.some(item => item.kitId === id);
+        return kit && isKit(kit) && !hasParts
+          ? addUsualParts(draft, id, kitPartLabel(kit), usualPartsOf(kit, memory, known))
+          : [];
+      });
+      freshIds = [...committedIds, ...partIds];
       keepFluorsUsedBy(
         draft,
         rows.map(row => row.item),

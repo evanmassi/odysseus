@@ -1,0 +1,65 @@
+import { kitSubject, knownKitParts } from './kitContents';
+import { guessMaterial, type MaterialKnowledge } from './materialGuesser';
+import { materialFromGuess } from './materialItems';
+import { kitMemoryKey } from './materialKits';
+
+import type { LabMemory } from './materialMemory';
+import type { MaterialItem } from '@odysseus/shared-schemas';
+
+const SOURCE_FIELD = 'source';
+const ANALYTES_FIELD = 'analytes';
+const TARGET_FIELD = 'target';
+
+export function defaultPartsOf(kit: MaterialItem, memory: LabMemory): MaterialItem[] {
+  const source = kit.values[SOURCE_FIELD]?.trim();
+  const analytes = kit.values[ANALYTES_FIELD]?.trim();
+  return knownKitParts(kit.name).map(({ isForAnalytes, ...template }) =>
+    materialFromGuess(
+      {
+        ...template,
+        values: {
+          ...template.values,
+          ...(source && { [SOURCE_FIELD]: source }),
+          ...(isForAnalytes && analytes && { [TARGET_FIELD]: analytes }),
+        },
+        why: `a default part of ${kit.name}`,
+        source: 'list',
+      },
+      memory
+    )
+  );
+}
+
+export function usualPartsOf(
+  kit: MaterialItem,
+  memory: LabMemory,
+  known: MaterialKnowledge
+): MaterialItem[] {
+  const remembered = memory.kitParts[kitMemoryKey(kit)];
+  return remembered?.length
+    ? remembered.map(name => materialFromGuess({ ...guessMaterial(name, known), name }, memory))
+    : defaultPartsOf(kit, memory);
+}
+
+const spokenName = (name: string) => name.trim().toLowerCase().replace(/\s+/g, ' ');
+
+const isCopyOf = (partName: string, defaultName: string) =>
+  partName === defaultName ||
+  partName.endsWith(` ${defaultName}`) ||
+  partName.startsWith(`${defaultName} `);
+
+export function missingDefaultParts(kit: MaterialItem, parts: readonly MaterialItem[]): string[] {
+  const partNames = parts.map(part => spokenName(part.name));
+  return knownKitParts(kit.name)
+    .map(template => template.name)
+    .filter(name => !partNames.some(partName => isCopyOf(partName, spokenName(name))));
+}
+
+export const kitPartLabel = (kit: MaterialItem): string => kitSubject(kit.name) || kit.name.trim();
+
+export function nameUnderKit(partName: string, kitLabel: string): string {
+  const prefix = `${kitLabel} `;
+  if (!kitLabel || !partName.toLowerCase().startsWith(prefix.toLowerCase())) return partName;
+  const bare = partName.slice(prefix.length).trim();
+  return bare ? `${bare.charAt(0).toUpperCase()}${bare.slice(1)}` : partName;
+}

@@ -88,6 +88,7 @@ interface WorkbenchMaterialRowProps {
   hasParts: boolean;
   partRail: TreeRailPlace | undefined;
   partRailColor: string | undefined;
+  shownName: string;
   inheritedLot: string;
   isPartOpen: boolean | undefined;
 }
@@ -143,6 +144,7 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
   hasParts,
   partRail,
   partRailColor,
+  shownName,
   inheritedLot,
   isPartOpen,
 }: WorkbenchMaterialRowProps) {
@@ -193,7 +195,7 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
         display={
           <span className="flex items-center gap-2">
             <WorkbenchIndicatorSwatch swatch={swatch} />
-            {item.name || <span className="font-normal italic text-muted-foreground">Unnamed</span>}
+            {shownName || <span className="font-normal italic text-muted-foreground">Unnamed</span>}
           </span>
         }
         editor={() => (

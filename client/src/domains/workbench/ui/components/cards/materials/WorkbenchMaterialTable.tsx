@@ -8,6 +8,11 @@ import { listWithAnd } from '../../../../utils/materials/materialGuesser';
 import { materialColumns } from '../../../../utils/materials/materialItems';
 import { inheritedKitLot } from '../../../../utils/materials/materialKits';
 import { LOT_FIELD } from '../../../../utils/materials/materialLots';
+import {
+  kitPartLabel,
+  missingDefaultParts,
+  nameUnderKit,
+} from '../../../../utils/materials/usualKitParts';
 
 import { MATERIAL_TABLE, MATERIAL_WARNING_TEXT, HORIZONTAL_SCROLL } from './materialTableStyles';
 import { WorkbenchMaterialDonorTable, type DonorTableActions } from './WorkbenchMaterialDonorTable';
@@ -153,6 +158,7 @@ export function WorkbenchMaterialTable({
       hasParts={!!kitParts.get(item.id)?.length}
       partRail={part?.rail}
       partRailColor={part && swatchOf(part.kit.name)?.color}
+      shownName={part ? nameUnderKit(item.name, kitPartLabel(part.kit)) : item.name}
       inheritedLot={part ? inheritedKitLot(item, part.kit) : ''}
       isPartOpen={part ? kitView.openPartIds.has(item.id) : undefined}
     />
@@ -202,6 +208,8 @@ export function WorkbenchMaterialTable({
         railColor={swatchOf(kit.name)?.color}
         isFolded={kitView.foldedIds.has(kit.id)}
         isJustOpened={kit.id === kitView.justOpenedId}
+        defaults={missingDefaultParts(kit, parts)}
+        kitLabel={kitPartLabel(kit)}
         actions={kitActions}
       >
         {partRows}

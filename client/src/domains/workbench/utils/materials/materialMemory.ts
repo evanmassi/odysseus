@@ -3,6 +3,7 @@ import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 import { DONOR_ID_FIELD, STARTING_DONOR_FIELDS } from './materialDonors';
 import { type MaterialKnowledge, type RememberedMaterialType } from './materialGuesser';
 import { UNSORTED_GROUP } from './materialItems';
+import { isKit, kitMemoryKey, kitPartsOf } from './materialKits';
 
 import type {
   FieldDefinition,
@@ -37,6 +38,7 @@ export interface LabMemory {
   donorFields: FieldDefinition[];
   startingDonorFields: Record<string, string[]>;
   names: Record<string, string>;
+  kitParts: Record<string, string[]>;
 }
 
 export const EMPTY_LAB_MEMORY: LabMemory = {
@@ -49,6 +51,7 @@ export const EMPTY_LAB_MEMORY: LabMemory = {
   donorFields: [],
   startingDonorFields: {},
   names: {},
+  kitParts: {},
 };
 
 const kindKey = (group: string, type: string) => `${group}|${type}`;
@@ -127,7 +130,7 @@ function learnDonors(memory: LabMemory, items: readonly MaterialItem[]): LabMemo
 }
 
 export function learnFromMaterials(memory: LabMemory, items: readonly MaterialItem[]): LabMemory {
-  return learnDonors(learnMaterials(memory, items), items);
+  return learnKitParts(learnDonors(learnMaterials(memory, items), items), items);
 }
 
 function learnMaterials(memory: LabMemory, items: readonly MaterialItem[]): LabMemory {
@@ -162,6 +165,22 @@ function learnMaterials(memory: LabMemory, items: readonly MaterialItem[]): LabM
     }
   }
   return hasLearned ? { ...memory, materials, fields } : memory;
+}
+
+function learnKitParts(memory: LabMemory, items: readonly MaterialItem[]): LabMemory {
+  const kitParts = { ...memory.kitParts };
+  let hasLearned = false;
+  for (const kit of items) {
+    if (!isKit(kit) || kit.isSetAside || !kit.name.trim()) continue;
+    const names = kitPartsOf(items, kit.id)
+      .filter(part => !part.isSetAside && part.name.trim())
+      .map(part => part.name.trim());
+    const key = kitMemoryKey(kit);
+    if (!names.length || JSON.stringify(kitParts[key]) === JSON.stringify(names)) continue;
+    kitParts[key] = names;
+    hasLearned = true;
+  }
+  return hasLearned ? { ...memory, kitParts } : memory;
 }
 
 const DONOR_OFFER_LIMIT = 6;

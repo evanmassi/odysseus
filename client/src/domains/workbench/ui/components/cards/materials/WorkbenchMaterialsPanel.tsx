@@ -53,6 +53,7 @@ import {
 } from '../../../../utils/materials/materialItems';
 import {
   addKitPart,
+  addUsualParts,
   isKitPart,
   kitIdsOf,
   kitTargetsOf,
@@ -84,6 +85,7 @@ import {
 } from '../../../../utils/materials/materialSectionFields';
 import { fieldSuggestions } from '../../../../utils/materials/materialSuggestions';
 import { plateNameOffers } from '../../../../utils/materials/plateNameOffers';
+import { defaultPartsOf, kitPartLabel } from '../../../../utils/materials/usualKitParts';
 import { materialWellCounts } from '../../../../utils/plateMap/plateMapNames';
 import {
   acceptStepReadings,
@@ -416,6 +418,16 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
         );
       });
       if (partId) markFresh([partId]);
+    },
+    addDefaults: (kitId, names) => {
+      let partIds: string[] = [];
+      updateProtocol(draft => {
+        const kit = draft.materials.items.find(item => item.id === kitId);
+        if (!kit) return;
+        const chosen = defaultPartsOf(kit, memory).filter(part => names.includes(part.name));
+        partIds = addUsualParts(draft, kitId, kitPartLabel(kit), chosen);
+      });
+      markFresh(partIds);
     },
     toggleFold: kitId => setFoldedKitIds(current => toggled(current, kitId)),
     close: kitId => setOpenKitIds(current => new Set([...current].filter(id => id !== kitId))),

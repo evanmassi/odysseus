@@ -22,6 +22,11 @@ describe('lab memory saved in the browser', () => {
     expect(await reloadWith(savedLabMemory)).toEqual(savedLabMemory);
   });
 
+  it('loads memory saved before kit parts with none remembered', async () => {
+    const { kitParts: _kitParts, ...beforeKitParts } = savedLabMemory;
+    expect((await reloadWith(beforeKitParts)).kitParts).toEqual({});
+  });
+
   it('adds the ranked starting fields to pins saved before them, once', async () => {
     const pins = (await reloadWith(savedLabMemory, 1)).startingFields['bio'];
     expect(pins.slice(0, 3)).toEqual(['source', 'total-cell-conc', 'viability']);
