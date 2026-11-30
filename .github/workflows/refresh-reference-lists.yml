@@ -1,0 +1,61 @@
+name: Refresh reference lists
+
+on:
+  schedule:
+    - cron: '0 6 1 1,4,7,10 *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: refresh-reference-lists
+  cancel-in-progress: false
+
+env:
+  REFRESH_BRANCH: refresh-reference-lists
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: node scripts/trim-reference-lists.mjs
+      - id: changes
+        run: |
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.changes.outputs.changed == 'true'
+        run: npm ci
+      - if: steps.changes.outputs.changed == 'true'
+        run: npm run format:check
+      - if: steps.changes.outputs.changed == 'true'
+        run: npm run lint
+      - if: steps.changes.outputs.changed == 'true'
+        run: npm run typecheck
+      - if: steps.changes.outputs.changed == 'true'
+        run: npm test
+      - if: steps.changes.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_BRANCH: ${{ github.ref_name }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -C "$REFRESH_BRANCH"
+          git add server/reference-lists packages/shared-schemas/src/workbench/referenceListVersions.ts
+          git commit -m 'chore(workbench): refresh the reference lists from their sources'
+          git push --force origin "$REFRESH_BRANCH"
+          if ! gh pr view "$REFRESH_BRANCH" --json state --jq '.state' | grep -q OPEN; then
+            gh pr create --base "$BASE_BRANCH" --head "$REFRESH_BRANCH" \
+              --title 'Refresh reference lists' \
+              --body 'Cellosaurus, ChEBI, HGNC and MGI were downloaded and trimmed again by scripts/trim-reference-lists.mjs, and format, lint, typecheck and tests passed on the result. Merging is the only step: the server reloads each changed list on its next start.'
+          fi

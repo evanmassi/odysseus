@@ -34,12 +34,11 @@ Details under "Donors line up with the rest of the app" below.
 
 **Next, in order:**
 
-1. **Phase B, the big lists on the server** (being built; steps 1 to 3 of 4 done, under "Phase B"
-   below). Shorthand such as "rapa" is not in ChEBI, so it reaches its full name through the hand
-   lists, not the big ones.
-2. **Phases C, D and E;** before D, settle with Evan which parts of lab memory are public enough for
-   the server.
-3. **The readiness sweep,** then the export.
+1. **Phases C, D and E** (Phase B, the big lists on the server, is done; its quarterly refresh
+   starts running once the workbench is merged to `main`). Shorthand such as "rapa" is not in
+   ChEBI, so it reaches its full name through the hand lists, not the big ones. Before D, settle
+   with Evan which parts of lab memory are public enough for the server.
+2. **The readiness sweep,** then the export.
 
 ## Why
 
@@ -686,6 +685,21 @@ donor IDs.
   release. MGI publishes nightly, so the refreshed copy here already differs (renamed gene names)
   and the quarterly refresh will nearly always carry MGI changes. Pasted lists keep the hand
   lists only until phase E. 995 client tests, the benchmark unchanged.
+- **Step 4 as built (2026-11-30).** `.github/workflows/refresh-reference-lists.yml` runs at 06:00
+  UTC on the 1st of January, April, July and October, and on demand from the Actions tab. It runs
+  the trim script; when a file changed it runs format, lint, typecheck and tests (a pull request
+  opened with the workflow's own token does not trigger `checks.yml`, so the job checks first and
+  opens nothing if they fail, GitHub mailing the failure), then force-pushes the
+  `refresh-reference-lists` branch and opens "Refresh reference lists" against the branch it ran
+  on, or leaves an open one updated. No third-party actions: GitHub's checkout and setup-node and
+  the `gh` command only. Repository setting changed with Evan's go-ahead: Actions may create pull
+  requests, while the default workflow token stays read-only and only this workflow asks for
+  write. **Scheduled runs only start once the workflow is on `main`,** which waits for the
+  workbench merge (Evan, 2026-11-30: "I don't want to merge to main until we finish the workbench
+  feature (mostly)"). While checking, the frozen mockup `docs/mockups/workbench-builder-study.html`
+  failed the format check (the commit hook never formats HTML, so it had drifted); it joins
+  `.prettierignore` rather than being rewritten, so `format:check` passes for the job and for the
+  eventual pull request to `main`. **Phase B is done.**
 
 ### Phase C: fill in known facts
 
