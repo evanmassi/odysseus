@@ -34,8 +34,9 @@ Details under "Donors line up with the rest of the app" below.
 
 **Next, in order:**
 
-1. **Phase B, the big lists on the server,** which also brings shorthand to its full name through
-   synonyms ("rapa" → Rapamycin; today it shows as "Rapa").
+1. **Phase B, the big lists on the server** (being built; step 1 of 4 done, under "Phase B"
+   below). Shorthand such as "rapa" is not in ChEBI, so it reaches its full name through the hand
+   lists, not the big ones.
 2. **Phases C, D and E;** before D, settle with Evan which parts of lab memory are public enough for
    the server.
 3. **The readiness sweep,** then the export.
@@ -596,6 +597,55 @@ donor IDs.
   list is refreshed; the credit lines for CC BY lists go in the app's Help and the README.
 - A lookup route takes candidate keys and returns matches; the Materials add bar and preview use it.
 - This is the workbench's first server code; it follows the server exemplars in AGENTS.md.
+- **Investigated (2026-11-29).**
+  - **Licenses, read from each site:** Cellosaurus CC BY 4.0 (cite Bairoch 2018, J. Biomol. Tech.
+    29:25-38); ChEBI CC BY 4.0 (cite Malik et al. 2025, NAR, doi 10.1093/nar/gkaf1271); HGNC CC0
+    (credit recommended, not required); MGI CC BY 4.0 (its copyright page; citation page to read
+    when the credits are written). All allow trimmed copies in the repo with credit.
+  - **Downloads:** Cellosaurus `cellosaurus.txt` (ftp.expasy.org/databases/cellosaurus); ChEBI
+    flat files (all-star, filter to 3-star) or the 3-star SDF; HGNC complete set TSV (pipe-split
+    aliases and previous symbols, `locus_group` for protein-coding); MGI `MRK_List2.rpt`
+    (symbol, name, pipe-split synonyms, marker type). Field codes and file names are confirmed
+    against the files when the trim script is written. The trimmed copies from the size check
+    were not kept, so they are made again.
+  - **Server pattern:** numbered migrations run at server start and are recorded in
+    `schema_migrations`, so anything they load reaches production with no manual step; a module
+    is migration, repository, application service, controller, route module and a DI module,
+    patterned on the Donor exemplar.
+  - **Client:** `guessMaterial` is synchronous, called from about twelve places with a
+    `MaterialKnowledge`; list matches arrive as part of that knowledge (fetched with TanStack
+    Query when typing pauses), so the guesser stays synchronous and every caller benefits.
+- **Proposed shape (to settle with Evan):** a trim script in the repo, run by hand to refresh,
+  writes the trimmed files; the server loads a file into its tables at start only when the file
+  changed; one table of entries (list, name, facts) and one of lookup keys (the shared
+  `normalizeMaterialKey` of every name and synonym, indexed); an authenticated lookup route takes
+  candidate keys and returns exact matches, the same for every lab; the credits go in Help and
+  the README.
+- **Decided (Evan, 2026-11-29): the server loads a list on start when its file changed, and the
+  refresh runs itself.** Evan: "I'm not going to remember to run that trim script." A scheduled
+  GitHub workflow (every three months, beside `checks.yml`) runs the trim script and, when a file
+  changed, opens a "Refresh reference lists" pull request with the usual checks; merging it is the
+  only step, and the server reloads that list on its next start. Never refreshing breaks nothing:
+  an old copy only lacks entries added since.
+- **Build order:** (1) trim script and files, (2) server tables, loading and lookup route,
+  (3) browser lookup, refined guess and short-name guards with the benchmark green, (4) the
+  scheduled refresh workflow. Evan checks each before its commit.
+- **Step 1 as built (2026-11-29).** `scripts/trim-reference-lists.mjs` (plain Node, no packages)
+  downloads the four sources and writes `server/reference-lists/{cellosaurus,chebi,hgnc,mgi}.tsv.gz`
+  (5.3 MB in all) and `CREDITS.md`. Every file is a TSV whose first columns are id, name and
+  synonyms (pipe-separated) and whose other columns are the entry's facts, so one loader reads
+  all four: Cellosaurus keeps its accession (the RRID), species, sex, category and diseases;
+  ChEBI its accession, mass and formula, three-star entries only, with English synonyms, INNs and
+  brand names (not IUPAC names); HGNC and MGI protein-coding genes with their full name, aliases
+  and previous symbols. Synonyms over 60 characters are dropped (ChEBI files systematic names as
+  synonyms). Rows are sorted and only the versions a source publishes are recorded (Cellosaurus
+  57.0, ChEBI 257), so an unchanged source gives byte-identical files (checked by running twice)
+  and the scheduled refresh opens a pull request only on a real change. `CREDITS.md` is written
+  by the script (ChEBI's terms require naming its release) and is in `.prettierignore` as
+  generated output; the README's Reference data section points to it. 169,026 cell lines, 62,135
+  chemicals, 19,299 human and 22,697 mouse genes.
+  - **Found while checking:** rapamycin is filed as sirolimus (with rapamycin as a synonym), so a
+    big-list match must never rename what was typed; and ChEBI has no shorthand such as "rapa".
 
 ### Phase C: fill in known facts
 
@@ -626,9 +676,11 @@ Evan builds real protocols start to finish; every snag is logged and fixed befor
 
 ## Open, asked when its phase comes
 
-- **The lab's own inventory as a source** (A or B): the Reagents, Supplies and Donors already in
-  Odysseus could fill catalog #, lot and vendor for a material the lab holds. W90 lists the lab's
-  inventory first, but the guesser does not read it today.
-- **Where the list files live** (B): committed to the repo trimmed (about 5 MB, refreshed rarely), or
-  downloaded fresh at deploy (no files in the repo, but the deploy depends on the sources being up).
+- **The lab's own inventory, settled as the long-term direction (Evan, 2026-11-29):** "the long
+  haul is having the lab's inventory integrated into this to track those things (like donors and
+  reagents and everything)." Not part of Phase B; it becomes its own piece of work after the
+  guesser phases. W90 lists the lab's inventory first, but the guesser does not read it today.
+- **Where the list files live, settled (Evan, 2026-11-29):** committed to the repo, trimmed (about
+  5 MB), "so it's just there and rarely changes." A changed catalog # or similar is dealt with
+  when it comes up; the lists' facts (species, molecular weight, gene names) should rarely change.
 - **Antibody clones** (C): a hand-built list of common clones, or leave clones as typed.

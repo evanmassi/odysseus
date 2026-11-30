@@ -49,6 +49,10 @@ Everything else the lab tracks, with reminders so nothing runs out or gets misse
 A workbench for designing and building protocols and handing them off for record keeping, open to any scientist, in a
 lab or on their own.
 
+## Reference data
+
+The workbench recognises material names with trimmed copies of Cellosaurus, ChEBI, HGNC and MGI, each used under its own license. Versions, licenses and citations are in [server/reference-lists/CREDITS.md](server/reference-lists/CREDITS.md).
+
 ## License
 
 Copyright (C) 2025-2026 Evan Massi. Licensed under the [GNU Affero General Public License v3.0](LICENSE).
