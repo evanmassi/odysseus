@@ -23,8 +23,8 @@ Internal ID and Source ID (file version 19), lab memory keeps each field by its 
 which lot or donor, or this run; lab memory version 4), and nested lists pin like the main rows.
 Details under "Donors line up with the rest of the app" below.
 
-**Built 2026-11-30, pushed on `feature/workbench`, not yet checked by Evan in the app** (checked
-headlessly in a real browser): phase B, the big lists, which now live **in the browser** so nothing
+**Built 2026-11-30, pushed on `feature/workbench`, checked by Evan in the app** ("they look
+great"): phase B, the big lists, which now live **in the browser** so nothing
 typed leaves the computer (`20f1e032`; Evan's rule below); phase C, cell line and chemical facts
 (`d9d75388`) and 102 datasheet-verified antibody clones including Evan's BioLegend checks
 (`28ff5fd3`, `f47c4528`); and the server no longer writes request contents into its log when a
@@ -58,7 +58,11 @@ Every phase from here is designed so the server never sees the name.
 
 **Next, in order:**
 
-1. **Evan checks phases B and C in the app** (list above).
+1. **Redesign what shows under the add bar** (Evan, 2026-11-30: "reformatting how things show
+   up under the search bar so that it looks cleaner and a bit more readable especially for
+   something like the 'known names', but the functionality part of it is great"). The preview
+   line (type, filled fields, reason) and the Known names suggestions read as one run-on line
+   today; mock the options for Evan before building.
 2. **Design phase D under the privacy rule** (open, under "Phase D" below): its premise,
    corrections saved on the server, conflicts with the rule, so first settle what D should do.
 3. **Phase E,** pasted lists. Shorthand such as "rapa" is not in ChEBI, so it reaches its full
