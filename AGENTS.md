@@ -574,6 +574,11 @@ Respect layer boundaries. Violations turn into circular dependencies, leak infra
 - Use bcrypt for password hashing
 - Parameterized queries (repository pattern)
 - Never commit secrets or API keys
+- Never log what a user typed: request bodies, query values or field contents. Log field names and
+  error messages only (validation failures used to log whole request bodies)
+- Workbench text never leaves the browser readable: undisclosed drugs, targets and donors must not
+  reach the server, its logs or any third party. The reference lists are looked up in the browser
+  for this reason; design any sync so the server cannot read what it stores
 
 ---
 

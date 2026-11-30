@@ -1,9 +1,3 @@
-/**
- * Request Validation Middleware
- *
- * Zod-based validation for request body, params, and query parameters.
- */
-
 import { logger } from '@infrastructure/logging/logger';
 
 import type { Request, Response, NextFunction } from 'express';
@@ -50,8 +44,7 @@ function createValidator(source: RequestSource) {
           logger.warn(`${config.errorLabel}:`, {
             endpoint: req.path,
             method: req.method,
-            errors,
-            [source]: req[source],
+            fields: errors.map(({ field, message }) => ({ field, message })),
           });
 
           res.status(400).json({
@@ -80,7 +73,6 @@ export const validateBody = createValidator('body');
 export const validateParams = createValidator('params');
 export const validateQuery = createValidator('query');
 
-/** Strips HTML tags and script blocks from all string values in the request body */
 export const sanitizeStrings = (req: Request, res: Response, next: NextFunction): void => {
   try {
     const sanitizeValue = (value: unknown): unknown => {

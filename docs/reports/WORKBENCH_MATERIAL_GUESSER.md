@@ -23,6 +23,21 @@ Internal ID and Source ID (file version 19), lab memory keeps each field by its 
 which lot or donor, or this run; lab memory version 4), and nested lists pin like the main rows.
 Details under "Donors line up with the rest of the app" below.
 
+**Built 2026-11-30, pushed on `feature/workbench`, not yet checked by Evan in the app** (checked
+headlessly in a real browser): phase B, the big lists, which now live **in the browser** so nothing
+typed leaves the computer (`20f1e032`; Evan's rule below); phase C, cell line and chemical facts
+(`d9d75388`) and 102 datasheet-verified antibody clones including Evan's BioLegend checks
+(`28ff5fd3`, `f47c4528`); and the server no longer writes request contents into its log when a
+request fails validation (field names only). To check in the app: open the workbench in Firefox,
+type HeLa, swainsonine, Rapamycin, KG-1a, UCHT1 BV421 and OKT3 in the Materials add bar and read
+the preview; the first use downloads the lists in a few seconds.
+
+**The most important rule (Evan, 2026-11-30):** "There are donors that I don't want public and
+there are certain undisclosed drugs/targets that I don't want made public and want to be kept
+hidden THATS THE MOST IMPORTANT thing." Nothing from the workbench may reach the server readable;
+an undisclosed target can be an ordinary gene name, so even "we don't store it" is not enough.
+Every phase from here is designed so the server never sees the name.
+
 **Known loose ends, not blocking:**
 
 - Editing a part's name under its kit shows the full name ("Proinflammatory Panel 1 Diluent 3")
@@ -31,15 +46,19 @@ Details under "Donors line up with the rest of the app" below.
 - LEGENDplex and ELISA MAX contents come from search excerpts (BioLegend refused automated reads);
   check them against a manual. R&D's datasheets were read from a distributor's copies.
 - A set-aside part counts as missing, so + Default offers it again.
+- A laptop that ran the dev server between `9e33927d` and `20f1e032` keeps three unused tables
+  (`reference_entries`, `reference_names`, `reference_list_files`) and a `schema_migrations` row
+  39; harmless, and dropped on the desktop.
+- The quarterly refresh workflow only starts once the workbench is merged to `main`.
 
 **Next, in order:**
 
-1. **Phases D and E.** Phase B (the big lists on the server) is done, its quarterly refresh
-   starting once the workbench is merged to `main`. Phase C is built: cell line and chemical
-   facts, and known antibody clones, with Evan's BioLegend check folded in. Shorthand such as
-   "rapa" is not in ChEBI, so it reaches its full name through the hand lists. Before D, settle
-   with Evan which parts of lab memory are public enough for the server.
-2. **The readiness sweep,** then the export.
+1. **Evan checks phases B and C in the app** (list above).
+2. **Design phase D under the privacy rule** (open, under "Phase D" below): its premise,
+   corrections saved on the server, conflicts with the rule, so first settle what D should do.
+3. **Phase E,** pasted lists. Shorthand such as "rapa" is not in ChEBI, so it reaches its full
+   name through the hand lists.
+4. **The readiness sweep,** then the export.
 
 ## Why
 
@@ -764,6 +783,15 @@ donor IDs.
   values and anything else from a real experiment stay in the browser.
 - What does move is kept per lab (per person for someone with no lab), and what this browser
   already remembers of it is uploaded once on first sign-in.
+- **Open, to design first (2026-11-30):** Evan's rule that undisclosed drugs, targets and donors
+  are kept hidden is "THE MOST IMPORTANT thing", and phase B's lookups moved into the browser for
+  it. Lab memory holds exactly those names, so saving corrections on the server as planned would
+  break the rule. The point of D is lab memory following Evan between his computers (and a lab).
+  Directions to weigh with him, none chosen: corrections end-to-end encrypted in the browser with
+  a passphrase the server never sees (the server stores only unreadable data); a lab memory file
+  he moves himself (export and import, nothing on the server); or sharing only corrections whose
+  names are already in the public lists (rejected in spirit: a public gene name can be the
+  secret).
 
 ### Phase E: pasted lists
 
