@@ -48,7 +48,11 @@ describe('reference lists', () => {
       expect.objectContaining({
         list: 'cellosaurus',
         id: 'CVCL_0030',
-        facts: expect.objectContaining({ species: 'Homo sapiens', sex: 'Female' }),
+        facts: expect.objectContaining({
+          species: 'Human',
+          sex: 'Female',
+          tissue: 'Uterus, cervix',
+        }),
       })
     );
     const replaceList = jest.spyOn(repo, 'replaceList');

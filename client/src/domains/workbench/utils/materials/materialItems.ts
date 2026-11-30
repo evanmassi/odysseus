@@ -234,20 +234,26 @@ export function switchLot(
   fillFromRememberedLot(item, memory);
 }
 
-export function materialFromGuess(guess: MaterialGuess, memory: LabMemory): MaterialItem {
-  const item = newMaterial(guess.group, guess.type, guess.name, memory);
+function writeGuessedValues(item: MaterialItem, values: Readonly<Record<string, string>>): void {
   const fields = materialFields(item);
-  for (const [key, value] of Object.entries(guess.values)) {
+  for (const [key, value] of Object.entries(values)) {
     const definition = fields.find(candidate => candidate.key === key);
     if (!definition || (definition.kind === 'choice' && !definition.options.includes(value))) {
       continue;
     }
+    if (hasText(item.values[key])) continue;
     item.values[key] = value;
     showMaterialField(item, key);
   }
+}
+
+export function materialFromGuess(guess: MaterialGuess, memory: LabMemory): MaterialItem {
+  const item = newMaterial(guess.group, guess.type, guess.name, memory);
+  writeGuessedValues(item, guess.values);
   if (guess.amount) placeAmount(item, guess.amount);
   recallMaterial(item, memory.materials[normalizeMaterialKey(item.name)]);
   fillFromRememberedLot(item, memory);
+  writeGuessedValues(item, guess.listFacts ?? {});
   return item;
 }
 

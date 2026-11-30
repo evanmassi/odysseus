@@ -1,5 +1,12 @@
 import { guessMaterial } from './materialGuesser';
-import { groupMatchesByKey, guessFromReferenceLists, referenceLookupKeys } from './referenceGuess';
+import { materialFromGuess } from './materialItems';
+import { EMPTY_LAB_MEMORY } from './materialMemory';
+import {
+  groupMatchesByKey,
+  guessFromReferenceLists,
+  referenceLookupKeys,
+  withListFacts,
+} from './referenceGuess';
 
 import type { MaterialGuess } from './materialGuesser';
 import type { ReferenceMatch } from '@odysseus/shared-schemas';
@@ -13,13 +20,28 @@ const unsorted = (name: string): MaterialGuess => ({
   source: 'none',
 });
 
-const match = (key: string, list: ReferenceMatch['list'], name: string): ReferenceMatch => ({
-  key,
-  list,
-  id: `${list}:${name}`,
-  name,
-  facts: {},
+const match = (
+  key: string,
+  list: ReferenceMatch['list'],
+  name: string,
+  facts: Record<string, string> = {}
+): ReferenceMatch => ({ key, list, id: `${list}:${name}`, name, facts });
+
+const HELA_FACTS = {
+  species: 'Human',
+  sex: 'Female',
+  diseases: 'Endocervical adenocarcinoma|HPV-related',
+  tissue: 'Uterus, cervix',
+};
+
+const knowing = (matches: ReferenceMatch[]) => ({
+  knownTypes: new Map(),
+  fluors: [],
+  referenceMatches: groupMatchesByKey(matches),
 });
+
+const withListFactsFor = (guess: MaterialGuess, matches: ReferenceMatch[]) =>
+  withListFacts(guess, groupMatchesByKey(matches));
 
 const guessWith = (name: string, matches: ReferenceMatch[]) =>
   guessFromReferenceLists(unsorted(name), groupMatchesByKey(matches));
@@ -81,5 +103,78 @@ describe('guessing from the big lists', () => {
       referenceMatches: groupMatchesByKey([match('jurkat', 'chebi', 'Jurkat')]),
     };
     expect(guessMaterial('Jurkat', known)).toMatchObject({ type: 'Cell line', source: 'list' });
+  });
+});
+
+describe('details from the big lists', () => {
+  it('fills a known cell line’s blank fields from Cellosaurus', () => {
+    const guess = guessMaterial(
+      'HeLa',
+      knowing([match('hela', 'cellosaurus', 'HeLa', HELA_FACTS)])
+    );
+    expect(guess.why).toMatch(/details from Cellosaurus$/);
+    expect(materialFromGuess(guess, EMPTY_LAB_MEMORY).values).toMatchObject({
+      species: 'Human',
+      sex: 'Female',
+      disease: 'Endocervical adenocarcinoma; HPV-related',
+      'tissue-of-origin': 'Uterus, cervix',
+      rrid: 'cellosaurus:HeLa',
+    });
+  });
+
+  it('fills a chemical’s weight, formula and CAS number, but not a protein weighed in kDa', () => {
+    const facts = { mass: '173.212', formula: 'C8H15NO3', cas: '72741-87-8' };
+    const chemical = guessMaterial(
+      'swainsonine',
+      knowing([match('swainsonine', 'chebi', 'swainsonine', facts)])
+    );
+    expect(materialFromGuess(chemical, EMPTY_LAB_MEMORY).values).toMatchObject({
+      'molecular-weight': '173.212',
+      formula: 'C8H15NO3',
+      'cas-number': '72741-87-8',
+    });
+    const protein = { ...chemical, type: 'Recombinant protein', listFacts: undefined };
+    expect(withListFactsFor(protein, [match('swainsonine', 'chebi', 'swainsonine', facts)])).toBe(
+      protein
+    );
+  });
+
+  it('takes a nickname’s details once the type is settled, when only one entry has it', () => {
+    const facts = { mass: '78.136', formula: 'C2H6OS', cas: '67-68-5' };
+    const guess = guessMaterial(
+      'DMSO',
+      knowing([match('dmso', 'chebi', 'dimethyl sulfoxide', facts)])
+    );
+    expect(guess.type).toBe('Solvent');
+    expect(guess.listFacts).toMatchObject({ 'cas-number': '67-68-5' });
+  });
+
+  it('lets what you remembered win over the list, and skips an unclear entry', () => {
+    const memory = {
+      ...EMPTY_LAB_MEMORY,
+      materials: {
+        hela: {
+          group: 'bio',
+          type: 'Cell line',
+          values: { 'tissue-of-origin': 'Cervix' },
+          units: {},
+          customFields: [],
+          shownFields: [],
+        },
+      },
+    };
+    const guess = guessMaterial(
+      'HeLa',
+      knowing([match('hela', 'cellosaurus', 'HeLa', HELA_FACTS)])
+    );
+    expect(materialFromGuess(guess, memory).values['tissue-of-origin']).toBe('Cervix');
+    const unclear = guessMaterial(
+      'HeLa',
+      knowing([
+        match('hela', 'cellosaurus', 'HeLa S3', HELA_FACTS),
+        match('hela', 'cellosaurus', 'HeLa 229', HELA_FACTS),
+      ])
+    );
+    expect(unclear.listFacts).toBeUndefined();
   });
 });

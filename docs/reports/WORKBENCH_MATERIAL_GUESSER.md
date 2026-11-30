@@ -34,7 +34,7 @@ Details under "Donors line up with the rest of the app" below.
 
 **Next, in order:**
 
-1. **Phases C, D and E** (Phase B, the big lists on the server, is done; its quarterly refresh
+1. **Phases C (antibody clones still open), D and E** (Phase B, the big lists on the server, is done; its quarterly refresh
    starts running once the workbench is merged to `main`). Shorthand such as "rapa" is not in
    ChEBI, so it reaches its full name through the hand lists, not the big ones. Before D, settle
    with Evan which parts of lab memory are public enough for the server.
@@ -709,6 +709,25 @@ donor IDs.
 - An antibody target, cytokine or recombinant protein gets its proper name and species.
 - Dyes keep their laser and emission (already done).
 - Every filled value is editable, and nothing already typed is overwritten.
+- **Built (2026-11-30): cell lines and chemicals.** A Cell line gets Species, Sex, Disease,
+  Tissue of origin and RRID from Cellosaurus; a chemical (any Chemicals & proteins type whose
+  molecular weight is in g/mol, so not a recombinant protein in kDa) gets molecular weight,
+  formula and CAS number from ChEBI. This works for names the hand lists know too (HeLa, Rapamycin,
+  DMSO), so the add bar now asks the lists for every name. The facts ride on the guess as
+  `listFacts` and are written last, into blank fields only, after the guess's own values, your
+  remembered values and lot memory, so what you typed or corrected always wins. One entry must
+  be clear: the entry whose own name was typed, else the only entry in that list (a nickname is
+  fine once the type is settled: DMSO takes dimethyl sulfoxide's details; PMA, matching three
+  ChEBI entries, takes none). The reason line adds "details from Cellosaurus" or "from ChEBI".
+  The trim now keeps the common species name ("Human", the app's spelling, not "Homo sapiens"),
+  the tissue a line was derived from (143,000 lines), sex as the app's Female, Male or Mixed, and
+  ChEBI CAS numbers (18,106, spreadsheet-mangled values such as "3/7/4767" rejected); Cellosaurus
+  category is dropped, no field using it. Checked in the app: HeLa fills Human, Female, Uterus,
+  cervix, its disease and CVCL_0030; KG-1a fills from Cellosaurus; swainsonine and Rapamycin get
+  weight and CAS. On restart the server reloaded only the three changed lists, HGNC skipped.
+- **Genes fill nothing in this phase (decided by Claude, 2026-11-30).** A target such as CD279 is
+  in both the human and the mouse list, so the list cannot say which species is meant, and the
+  guesser already fills Target from what was typed. Revisit if a real gap shows.
 
 ### Phase D: corrections on the server, shared across the lab
 

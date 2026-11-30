@@ -63,9 +63,7 @@ export function useMaterialAdding(
     () => (text.trim() ? guessMaterial(text, known) : undefined),
     [text, known]
   );
-  const referenceMatches = useReferenceMatches(
-    handGuess?.source === 'none' ? [text, handGuess.name] : []
-  );
+  const referenceMatches = useReferenceMatches(handGuess ? [text, handGuess.name] : []);
 
   const preview = useMemo((): MaterialPreview | undefined => {
     if (!text.trim()) return undefined;

@@ -30,7 +30,7 @@ import {
   VENDOR_LEXICON,
   type MaterialLexiconGroup,
 } from './materialLexicon';
-import { guessFromReferenceLists, type ReferenceMatches } from './referenceGuess';
+import { guessFromReferenceLists, withListFacts, type ReferenceMatches } from './referenceGuess';
 
 import type { ProtocolFluor } from '@odysseus/shared-schemas';
 
@@ -49,6 +49,7 @@ export interface MaterialGuess {
   amount?: MaterialAmount;
   why: string;
   source: MaterialGuessSource;
+  listFacts?: Record<string, string>;
 }
 
 export interface RememberedMaterialType {
@@ -1323,14 +1324,17 @@ export function guessMaterial(
   const guess = named.source === 'none' ? guessFromReferenceLists(named, referenceMatches) : named;
   const memory =
     kinds.get(normalizeMaterialKey(guess.name)) ?? kinds.get(normalizeMaterialKey(raw));
-  if (!memory || (memory.group === guess.group && memory.type === guess.type)) return guess;
-  return {
-    ...guess,
-    group: memory.group,
-    type: memory.type,
-    why: memory.why ?? 'you filed it this way before',
-    source: 'yours',
-  };
+  const filed =
+    !memory || (memory.group === guess.group && memory.type === guess.type)
+      ? guess
+      : {
+          ...guess,
+          group: memory.group,
+          type: memory.type,
+          why: memory.why ?? 'you filed it this way before',
+          source: 'yours' as const,
+        };
+  return withListFacts(filed, referenceMatches);
 }
 
 const LINE_BREAK = /\r?\n/;

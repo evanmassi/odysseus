@@ -19,6 +19,10 @@ const ENGLISH = 'en';
 const HGNC_PROTEIN_CODING = 'protein-coding gene';
 const MGI_PROTEIN_CODING = 'protein coding gene';
 const LONGEST_TYPED_NAME = 60;
+const APP_SEX = { Female: 'Female', Male: 'Male', 'Mixed sex': 'Mixed' };
+const DERIVED_FROM = 'Derived from site: ';
+const CAS_ACCESSION = 'CAS';
+const CAS_NUMBER = /^\d{2,7}-\d{2}-\d$/;
 
 async function download(url) {
   const response = await fetch(url);
@@ -46,6 +50,11 @@ function tsvRows(text) {
 
 const pipeList = cell => cell.replace(/^"|"$/g, '').split('|');
 
+function commonSpeciesName(line) {
+  const species = line.split('! ')[1] ?? '';
+  return /\(([^)]+)\)$/.exec(species)?.[1] ?? species;
+}
+
 function cellosaurusEntries(text) {
   const entries = [];
   for (const record of text.split('\n//')) {
@@ -62,16 +71,20 @@ function cellosaurusEntries(text) {
         field('SY').flatMap(line => line.split('; ')),
         name
       ),
-      species: unique(field('OX').map(line => line.split('! ')[1]?.replace(/ \(.*\)$/, '') ?? '')),
-      sex: field('SX')[0] ?? '',
-      category: field('CA')[0] ?? '',
+      species: unique(field('OX').map(commonSpeciesName)),
+      sex: APP_SEX[field('SX')[0]] ?? '',
       diseases: unique(field('DI').map(line => line.split('; ').slice(2).join('; '))),
+      tissue: unique(
+        field('CC')
+          .filter(line => line.startsWith(DERIVED_FROM))
+          .map(line => (line.slice(DERIVED_FROM.length).split('; ')[1] ?? '').replace(/\.$/, ''))
+      ),
     });
   }
   return entries;
 }
 
-function chebiEntries(compounds, names, chemicalData) {
+function chebiEntries(compounds, names, chemicalData, accessions) {
   const curated = new Map(
     tsvRows(compounds)
       .filter(row => row.stars === CURATED_STARS)
@@ -89,12 +102,22 @@ function chebiEntries(compounds, names, chemicalData) {
       chemistry.set(row.compound_id, { mass: row.mass, formula: row.formula });
     }
   }
+  const casNumbers = new Map();
+  for (const row of tsvRows(accessions)) {
+    if (!curated.has(row.compound_id) || row.type !== CAS_ACCESSION) continue;
+    if (!CAS_NUMBER.test(row.accession_number)) continue;
+    casNumbers.set(row.compound_id, [
+      ...(casNumbers.get(row.compound_id) ?? []),
+      row.accession_number,
+    ]);
+  }
   return [...curated].map(([compoundId, { accession, name }]) => ({
     id: accession,
     name,
     synonyms: typedNames(synonyms.get(compoundId) ?? [], name),
     mass: chemistry.get(compoundId)?.mass ?? '',
     formula: clean(chemistry.get(compoundId)?.formula ?? ''),
+    cas: unique(casNumbers.get(compoundId) ?? [])[0] ?? '',
   }));
 }
 
@@ -168,15 +191,17 @@ ChEBI data is from http://www.ebi.ac.uk/chebi - the version of ChEBI is ${chebi.
 
 async function main() {
   mkdirSync(outputDir, { recursive: true });
-  const [cellosaurus, compounds, names, chemicalData, chebiReadme, hgnc, mgi] = await Promise.all([
-    download(CELLOSAURUS),
-    download(`${CHEBI}/compounds.tsv.gz`),
-    download(`${CHEBI}/names.tsv.gz`),
-    download(`${CHEBI}/chemical_data.tsv.gz`),
-    download(`${CHEBI}/README`),
-    download(HGNC),
-    download(MGI),
-  ]);
+  const [cellosaurus, compounds, names, chemicalData, accessions, chebiReadme, hgnc, mgi] =
+    await Promise.all([
+      download(CELLOSAURUS),
+      download(`${CHEBI}/compounds.tsv.gz`),
+      download(`${CHEBI}/names.tsv.gz`),
+      download(`${CHEBI}/chemical_data.tsv.gz`),
+      download(`${CHEBI}/database_accession.tsv.gz`),
+      download(`${CHEBI}/README`),
+      download(HGNC),
+      download(MGI),
+    ]);
   const lists = {
     cellosaurus: {
       version: versionIn(cellosaurus, /^ Version: (\S+)/m),
@@ -184,7 +209,7 @@ async function main() {
     },
     chebi: {
       version: versionIn(chebiReadme, /ChEBI Release:\s+(\S+)/),
-      entries: writeList('chebi.tsv.gz', chebiEntries(compounds, names, chemicalData)),
+      entries: writeList('chebi.tsv.gz', chebiEntries(compounds, names, chemicalData, accessions)),
     },
     hgnc: { entries: writeList('hgnc.tsv.gz', hgncEntries(hgnc)) },
     mgi: { entries: writeList('mgi.tsv.gz', mgiEntries(mgi)) },
