@@ -34,18 +34,19 @@ M5E2; CD14; Mouse; IgG2a, κ
 63D3; CD14; Mouse; IgG1, κ
 3G8; CD16; Mouse; IgG1, κ
 HCD56; CD56; Mouse; IgG1, κ
+5.1H11; CD56; Mouse; IgG1, κ
 HI30; CD45; Mouse; IgG1, κ
 2D1; CD45; Mouse; IgG1, κ
 HI100; CD45RA; Mouse; IgG2b, κ
 UCHL1; CD45RO; Mouse; IgG2a, κ
 L243; HLA-DR; Mouse; IgG2a, κ
 G46-6; HLA-DR; Mouse; IgG2a, κ
-G043H7; CCR7; Mouse; IgG2a
+G043H7; CCR7; Mouse; IgG2a, κ
 O323; CD27; Mouse; IgG1, κ
 CD28.2; CD28; Mouse; IgG1, κ
 BC96; CD25; Mouse; IgG1, κ
 M-A251; CD25; Mouse; IgG1, κ
-A019D5; CD127; Mouse; IgG1
+A019D5; CD127; Mouse; IgG1, κ
 FN50; CD69; Mouse; IgG1, κ
 HIT2; CD38; Mouse; IgG1, κ
 EH12.2H7; PD-1; Mouse; IgG1, κ
@@ -58,10 +59,11 @@ WM-53; CD33; Mouse; IgG1, κ
 8G12; CD34; Mouse; IgG1, κ
 236A/E7; FoxP3; Mouse; IgG1, κ
 PCH101; FoxP3; Rat; IgG2a, κ
+259D; FoxP3; Mouse; IgG1, κ
 4S.B3; IFN-γ; Mouse; IgG1, κ
 MAb11; TNF-α; Mouse; IgG1, κ
 MQ1-17H12; IL-2; Rat; IgG2a, κ
-BL168; IL-17A; Mouse; IgG1
+BL168; IL-17A; Mouse; IgG1, κ
 GB11; Granzyme B; Mouse; IgG1, κ
 dG9; Perforin; Mouse; IgG2b, κ
 B56; Ki-67; Mouse; IgG1, κ
@@ -103,6 +105,7 @@ MEL-14; CD62L; Rat; IgG2a, κ
 PC61; CD25; Rat; IgG1, λ
 7D4; CD25; Rat; IgM, κ
 FJK-16s; FoxP3; Rat; IgG2a, κ
+MF-14; FoxP3; Rat; IgG2b, κ
 H1.2F3; CD69; Armenian hamster; IgG1, λ3
 29F.1A12; PD-1; Rat; IgG2a, κ
 RMP1-30; PD-1; Rat; IgG2b, κ
@@ -116,8 +119,8 @@ TC11-18H10; IL-17A; Rat; IgG1, κ
 SolA15; Ki-67; Rat; IgG2a, κ
 2F1; KLRG1; Syrian hamster; IgG2, κ
 37.51; CD28; Syrian hamster; IgG2, λ1
-FGK45; CD40; Rat; IgG2a
-FGK4.5; CD40; Rat; IgG2a
+FGK45; CD40; Rat; IgG2a, κ
+FGK4.5; CD40; Rat; IgG2a, κ
 UC10-4B9; CTLA-4; Armenian hamster; IgG
 9H10; CTLA-4; Syrian hamster; IgG
 2E7; CD103; Armenian hamster; IgG

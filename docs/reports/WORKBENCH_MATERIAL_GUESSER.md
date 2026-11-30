@@ -36,7 +36,7 @@ Details under "Donors line up with the rest of the app" below.
 
 1. **Phases D and E.** Phase B (the big lists on the server) is done, its quarterly refresh
    starting once the workbench is merged to `main`. Phase C is built: cell line and chemical
-   facts, and known antibody clones, with Evan's BioLegend check pending. Shorthand such as
+   facts, and known antibody clones, with Evan's BioLegend check folded in. Shorthand such as
    "rapa" is not in ChEBI, so it reaches its full name through the hand lists. Before D, settle
    with Evan which parts of lab memory are public enough for the server.
 2. **The readiness sweep,** then the export.
@@ -777,6 +777,7 @@ Evan builds real protocols start to finish; every snag is logged and fixed befor
   CD45R/B220; CD4 never matches CD45); otherwise nothing comes from the clone. A known clone on
   its own makes an antibody only when it is the whole name ("OKT3"), and the antibody's name keeps
   only a species that was typed. Clones are found in the text whole, longest first, so M1/70,
-  53-6.7 and 236A/E7 survive the tokenizer. **Evan checks BioLegend by hand:**
-  `Desktop/biolegend-clones-to-check.txt` lists the three left out and the missing light chains;
-  his answers go straight into the list.
+  53-6.7 and 236A/E7 survive the tokenizer. **Evan checked BioLegend by hand (2026-11-30):**
+  5.1H11 (CD56, Mouse IgG1, κ), 259D (FOXP3, Mouse IgG1, κ) and MF-14 (mouse Foxp3, Rat IgG2b, κ)
+  went in, and G043H7, A019D5, BL168 and FGK45 gained their κ; the hamster IgGs matched; N418
+  keeps Bio X Cell's IgG2, BioLegend's "IgG" agreeing. 102 clones, 109 spellings.
