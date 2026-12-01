@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 
 import { Button } from '@shared/ui';
 
-import { usePlacedBeside } from '../../../../hooks/usePlacedBeside';
+import { placeBeside, usePanelPosition } from '../../../../hooks/usePanelPosition';
 import { useWorkbenchData } from '../../../../hooks/useWorkbenchSlice';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { dilutionRuns } from '../../../../utils/dilutions/dilutionRuns';
@@ -132,7 +132,7 @@ export function WorkbenchWellEditorPanel({
     () => (wellsRef.current ? selectionBox(wellsRef.current, keys) : undefined),
     [wellsRef, keys]
   );
-  const editorPosition = usePlacedBeside(editorRef, selectionAnchor);
+  const editorPosition = usePanelPosition(editorRef, selectionAnchor, placeBeside);
   const [drafts, setDrafts] = useState<DraftLine[]>([]);
   const [freshLineId] = useState(createId);
   const [openSeries, setOpenSeries] = useState<SeriesForm>();

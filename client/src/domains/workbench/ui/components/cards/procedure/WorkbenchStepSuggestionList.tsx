@@ -1,8 +1,9 @@
-import { useLayoutEffect, useState } from 'react';
+import { useCallback, useRef } from 'react';
 import type { CSSProperties } from 'react';
 
 import { createPortal } from 'react-dom';
 
+import { usePanelPosition } from '../../../../hooks/usePanelPosition';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { describeName } from '../../../../utils/formulas/nameDisplay';
 
@@ -18,6 +19,14 @@ interface WorkbenchStepSuggestionListProps {
 const LIST_GAP_PX = 4;
 const MIN_WIDTH_PX = 180;
 
+function placeBelow(anchor: DOMRect): CSSProperties {
+  return {
+    left: anchor.left,
+    top: anchor.bottom + LIST_GAP_PX,
+    minWidth: Math.max(anchor.width, MIN_WIDTH_PX),
+  };
+}
+
 export function WorkbenchStepSuggestionList({
   anchor,
   options,
@@ -25,28 +34,17 @@ export function WorkbenchStepSuggestionList({
   onPick,
 }: WorkbenchStepSuggestionListProps) {
   const board = useWorkbenchStore(state => state.board);
-  const [suggestionsPosition, setSuggestionsPosition] = useState<CSSProperties>();
-
-  useLayoutEffect(() => {
-    const place = () => {
-      const rect = anchor.getBoundingClientRect();
-      setSuggestionsPosition({
-        left: rect.left,
-        top: rect.bottom + LIST_GAP_PX,
-        minWidth: Math.max(rect.width, MIN_WIDTH_PX),
-      });
-    };
-    place();
-    window.addEventListener('scroll', place, true);
-    return () => window.removeEventListener('scroll', place, true);
-  }, [anchor, options]);
+  const listRef = useRef<HTMLDivElement>(null);
+  const anchorOf = useCallback(() => anchor.getBoundingClientRect(), [anchor]);
+  const suggestionsPosition = usePanelPosition(listRef, anchorOf, placeBelow);
 
   return createPortal(
     <div
+      ref={listRef}
       role="listbox"
       tabIndex={-1}
       className="fixed z-popover max-h-48 overflow-y-auto border border-line-mid bg-card py-1 shadow-[var(--popup-shadow)]"
-      style={suggestionsPosition ?? { visibility: 'hidden' }}
+      style={suggestionsPosition}
       onMouseDown={event => event.preventDefault()}
     >
       {options.map((option, index) => {

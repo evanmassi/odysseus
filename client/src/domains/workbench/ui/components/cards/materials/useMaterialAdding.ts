@@ -54,6 +54,7 @@ export function useMaterialAdding(
   const memory = useMaterialMemoryStore(state => state.memory);
   const rememberKind = useMaterialMemoryStore(state => state.rememberKind);
   const [text, setText] = useState('');
+  const [typedBeforePick, setTypedBeforePick] = useState<string>();
   const [chosenKind, setChosenKind] = useState<MaterialTypeSelection>();
   const [pendingAlreadyListed, setPendingAlreadyListed] = useState<MaterialReviewRow>();
   const [paste, setPaste] = useState<PasteReview>();
@@ -77,14 +78,19 @@ export function useMaterialAdding(
     () =>
       paste !== undefined || hasMultipleLines(text)
         ? []
-        : knownNameSuggestions(text, [...(known.yourNames?.values() ?? [])]),
-    [text, paste, known]
+        : knownNameSuggestions(typedBeforePick ?? text, [...(known.yourNames?.values() ?? [])]),
+    [text, typedBeforePick, paste, known]
   );
 
-  const finishAdding = (freshIds: readonly string[]) => {
-    setText('');
+  const changeText = (value: string) => {
+    setText(value);
+    setTypedBeforePick(undefined);
     setPendingAlreadyListed(undefined);
-    setChosenKind(undefined);
+    if (!value.trim()) setChosenKind(undefined);
+  };
+
+  const finishAdding = (freshIds: readonly string[]) => {
+    changeText('');
     onAdded(freshIds);
     inputRef.current?.focus();
   };
@@ -110,14 +116,9 @@ export function useMaterialAdding(
     finishAdding(freshIds);
   };
 
-  const changeText = (value: string) => {
-    setText(value);
-    setPendingAlreadyListed(undefined);
-    if (!value.trim()) setChosenKind(undefined);
-  };
-
   const pickName = (name: string) => {
     changeText(name);
+    setTypedBeforePick(typedBeforePick ?? text);
     inputRef.current?.focus();
   };
 

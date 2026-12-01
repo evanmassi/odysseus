@@ -31,9 +31,18 @@ describe('knownNameSuggestions', () => {
     expect(names).toContain('HEK293T');
   });
 
-  it('puts your own names first and waits for two characters', () => {
-    expect(knownNameSuggestions('cd4', ['CD4 BV421 Tregs'])[0]?.name).toBe('CD4 BV421 Tregs');
+  it('puts your own names first, marked as yours, and waits for two characters', () => {
+    const [yours, listed] = knownNameSuggestions('cd4', ['CD4 BV421 Tregs']);
+    expect(yours).toMatchObject({ name: 'CD4 BV421 Tregs', source: 'yours' });
+    expect(listed?.source).toBe('list');
     expect(knownNameSuggestions('h', [])).toEqual([]);
+  });
+
+  it('marks a listed name you also used as yours, once', () => {
+    const suggestions = knownNameSuggestions('hek2', ['HEK293T']);
+    expect(suggestions.filter(suggestion => suggestion.name === 'HEK293T')).toEqual([
+      { name: 'HEK293T', text: 'HEK293T', source: 'yours' },
+    ]);
   });
 
   it('leaves out the name already typed, whatever its capitals', () => {
@@ -46,6 +55,7 @@ describe('knownNameSuggestions', () => {
     expect(knownNameSuggestions('dasatiniib 10 mM in DMSO', [])[0]).toEqual({
       name: 'dasatinib',
       text: 'dasatinib 10 mM in DMSO',
+      source: 'spelling',
     });
     expect(knownNameSuggestions('dasatinib 10 mM', []).map(s => s.name)).not.toContain('dasatinib');
   });

@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom';
 import { Button, Select, Tooltip } from '@shared/ui';
 
 import { useFollowedNames } from '../../../../hooks/useFollowedNames';
-import { usePlacedBeside } from '../../../../hooks/usePlacedBeside';
+import { placeBeside, usePanelPosition } from '../../../../hooks/usePanelPosition';
 import { APP_ROOT_ID } from '../../../../utils/dom/appRoot';
 import {
   formulaCompletions,
@@ -76,7 +76,7 @@ export function WorkbenchCalculationEditor({
   const result = board.results.get(calculation.id);
   const shownAutoUnit = result?.status === 'ok' ? autoUnit(result.quantity) : undefined;
 
-  const editorPosition = usePlacedBeside(editorRef, anchorOf);
+  const editorPosition = usePanelPosition(editorRef, anchorOf, placeBeside);
 
   useEffect(() => expressionRef.current?.focus(), []);
 

@@ -15,6 +15,8 @@ interface WorkbenchAddBarProps {
   onPaste?: (event: ClipboardEvent<HTMLInputElement>) => void;
 }
 
+export const ADD_BAR_WIDTH = 'max-w-[38.75rem]';
+
 export function WorkbenchAddBar({
   value,
   placeholder,
@@ -35,7 +37,7 @@ export function WorkbenchAddBar({
   };
 
   return (
-    <div className="flex max-w-[38.75rem] items-center gap-2">
+    <div className={`flex ${ADD_BAR_WIDTH} items-center gap-2`}>
       <div className="min-w-0 flex-1">
         <Input
           ref={inputRef}

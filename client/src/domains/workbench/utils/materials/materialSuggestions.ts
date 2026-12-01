@@ -39,11 +39,13 @@ const SHORTEST_NAME_QUERY = 2;
 const LISTED_NAME_KEYS = LISTED_MATERIAL_NAMES.map(name => ({
   name,
   key: normalizeMaterialKey(name),
+  source: 'list' as const,
 }));
 
 export interface NameSuggestion {
   name: string;
   text: string;
+  source: 'spelling' | 'yours' | 'list';
 }
 
 const SHORTEST_TYPO_WORD = 5;
@@ -74,7 +76,9 @@ function typoSuggestions(typed: string): NameSuggestion[] {
     if (key.length < SHORTEST_TYPO_WORD || LISTED_KEYS.has(key)) return [];
     const allowed = key.length <= 6 ? 1 : 2;
     const listed = LISTED_NAME_KEYS.find(entry => isWithinEdits(key, entry.key, allowed));
-    return listed ? [{ name: listed.name, text: typed.replace(word, listed.name) }] : [];
+    return listed
+      ? [{ name: listed.name, text: typed.replace(word, listed.name), source: 'spelling' as const }]
+      : [];
   });
 }
 
@@ -85,7 +89,7 @@ export function knownNameSuggestions(
   const query = normalizeMaterialKey(typed);
   if (query.length < SHORTEST_NAME_QUERY) return [];
   const pool = [
-    ...yourNames.map(name => ({ name, key: normalizeMaterialKey(name) })),
+    ...yourNames.map(name => ({ name, key: normalizeMaterialKey(name), source: 'yours' as const })),
     ...LISTED_NAME_KEYS,
   ].filter(
     (entry, at, all) =>
@@ -95,9 +99,10 @@ export function knownNameSuggestions(
   const containing = pool.filter(
     entry => !entry.key.startsWith(query) && entry.key.includes(query)
   );
-  const matches = [...starting, ...containing].map(entry => ({
-    name: entry.name,
-    text: entry.name,
+  const matches = [...starting, ...containing].map(({ name, source }) => ({
+    name,
+    text: name,
+    source,
   }));
   return [...typoSuggestions(typed.trim()), ...matches].slice(0, NAME_SUGGESTION_LIMIT);
 }
