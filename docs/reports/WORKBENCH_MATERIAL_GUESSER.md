@@ -71,13 +71,16 @@ The workbench's floating panels now share one placement hook, `usePanelPosition`
 `usePlacedBeside`), with a rule per caller: beside (calculation and well editors), below (step
 suggestions, the add-bar panel). The name tray keeps its own, since it also watches its field grow.
 
+**Built 2026-11-30, committed on `feature/workbench`, not yet checked by Evan in the app:** phase
+D, redesigned under the privacy rule as a lab memory file Evan moves himself (details under
+"Phase D" below). To check: Lab memory → Save lab memory to a file on one computer, then Load lab
+memory from a file… on the other, and type a name the first computer had learned.
+
 **Next, in order:**
 
-1. **Design phase D under the privacy rule** (open, under "Phase D" below): its premise,
-   corrections saved on the server, conflicts with the rule, so first settle what D should do.
-2. **Phase E,** pasted lists. Shorthand such as "rapa" is not in ChEBI, so it reaches its full
+1. **Phase E,** pasted lists. Shorthand such as "rapa" is not in ChEBI, so it reaches its full
    name through the hand lists.
-3. **The readiness sweep,** then the export.
+2. **The readiness sweep,** then the export.
 
 ## Why
 
@@ -793,24 +796,25 @@ donor IDs.
   in both the human and the mouse list, so the list cannot say which species is meant, and the
   guesser already fills Target from what was typed. Revisit if a real gap shows.
 
-### Phase D: corrections on the server, shared across the lab
+### Phase D: a lab memory file, nothing on the server
 
-- **Only public information goes to the server** (Evan, 2026-11-29: "some information is private
-  and I don't want that on the server … public information is fine"). Which parts of lab memory
-  count as public is settled with Evan before this phase is built; the likely line is that a
-  corrected type and a name's spelling are public, while donors, lot values, remembered field
-  values and anything else from a real experiment stay in the browser.
-- What does move is kept per lab (per person for someone with no lab), and what this browser
-  already remembers of it is uploaded once on first sign-in.
-- **Open, to design first (2026-11-30):** Evan's rule that undisclosed drugs, targets and donors
-  are kept hidden is "THE MOST IMPORTANT thing", and phase B's lookups moved into the browser for
-  it. Lab memory holds exactly those names, so saving corrections on the server as planned would
-  break the rule. The point of D is lab memory following Evan between his computers (and a lab).
-  Directions to weigh with him, none chosen: corrections end-to-end encrypted in the browser with
-  a passphrase the server never sees (the server stores only unreadable data); a lab memory file
-  he moves himself (export and import, nothing on the server); or sharing only corrections whose
-  names are already in the public lists (rejected in spirit: a public gene name can be the
-  secret).
+- **Why the plan changed (2026-11-30).** D first meant saving corrections on the server so lab
+  memory followed Evan between computers. Lab memory holds exactly the undisclosed drugs, targets
+  and donors his most important rule keeps off the server, and a public gene name can be the
+  secret, so no part of it can be sent. Evan chose a file he moves himself over end-to-end
+  encrypted sync: he is likely the only user, the file is a small build, and it moves the way his
+  protocol files already do. Encrypted sync stays the route if lab members ever need automatic
+  sharing.
+- **As built.** The file bar's Lab memory menu saves `lab-memory-<date>.json` (a download, so it
+  works the same in Firefox) and loads one through the file picker. Loading merges: what the file
+  knows is added, and where both computers know the same thing the file wins; donor fields
+  combine by key. Help says the file holds private names in plain text, so it lives wherever the
+  protocol files do.
+- **One shape, one reader.** Lab memory's shape moved to shared-schemas (`labMemorySchemas.ts`);
+  the client's types derive from it, and the browser copy and the file share
+  `LAB_MEMORY_VERSION`. Protocol and lab memory files go through one `readWorkbenchFile` with the
+  same checks and wording; `ProtocolFileError` became `WorkbenchFileError`. A file from another
+  version is turned away, as protocols are.
 
 ### Phase E: pasted lists
 
