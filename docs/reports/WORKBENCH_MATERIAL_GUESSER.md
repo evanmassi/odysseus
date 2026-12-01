@@ -56,18 +56,28 @@ Every phase from here is designed so the server never sees the name.
   call: without it Firefox may clear the public lists under disk pressure, costing a few-second
   re-download.
 
+**Built 2026-11-30, pushed on `feature/workbench`, not yet checked by Evan in the app:** what
+shows under the add bar is redesigned (Evan chose layout B of three mocked). It floats over the
+Materials list in a panel the add bar's width, so the card no longer grows while typing; it opens
+on focus and closes when focus leaves (picking a type keeps it open). Spelling fixes sit under
+"Did you mean", apart from Known names, which are chips; a green square marks a name you renamed
+something to before. Clicking a chip fills the box and keeps the chips in place, so the card can
+be compared name by name. The guess is a card: type, "filed as", Enter to add, the fields at
+their natural widths with labels above, and the reason; an amber edge when already listed. To
+check: type hek2, cd3/cd28, UCHT1 and dasatiniib 10 mM, click between chips, and open the type
+menu. Spelling fixes only check the hand lists, so swainsonin gets none (unchanged).
+
+The workbench's floating panels now share one placement hook, `usePanelPosition` (was
+`usePlacedBeside`), with a rule per caller: beside (calculation and well editors), below (step
+suggestions, the add-bar panel). The name tray keeps its own, since it also watches its field grow.
+
 **Next, in order:**
 
-1. **Redesign what shows under the add bar** (Evan, 2026-11-30: "reformatting how things show
-   up under the search bar so that it looks cleaner and a bit more readable especially for
-   something like the 'known names', but the functionality part of it is great"). The preview
-   line (type, filled fields, reason) and the Known names suggestions read as one run-on line
-   today; mock the options for Evan before building.
-2. **Design phase D under the privacy rule** (open, under "Phase D" below): its premise,
+1. **Design phase D under the privacy rule** (open, under "Phase D" below): its premise,
    corrections saved on the server, conflicts with the rule, so first settle what D should do.
-3. **Phase E,** pasted lists. Shorthand such as "rapa" is not in ChEBI, so it reaches its full
+2. **Phase E,** pasted lists. Shorthand such as "rapa" is not in ChEBI, so it reaches its full
    name through the hand lists.
-4. **The readiness sweep,** then the export.
+3. **The readiness sweep,** then the export.
 
 ## Why
 
