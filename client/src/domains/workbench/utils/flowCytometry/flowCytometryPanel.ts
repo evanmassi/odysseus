@@ -8,7 +8,6 @@ import { CONJUGATE_FIELD } from '../materials/conjugateConflicts';
 import { ANTIBODY_GROUP, materialFields } from '../materials/materialCatalog';
 import { guessMaterial, type MaterialKnowledge } from '../materials/materialGuesser';
 import { applyMaterialType, materialFromGuess } from '../materials/materialItems';
-import { type LabMemory } from '../materials/materialMemory';
 import { unpaintStains } from '../plateMap/stainSide';
 
 import { markerAmount, type MarkerAmount } from './markerAmount';
@@ -16,6 +15,7 @@ import { misplacementText, type Misplacement } from './markerPlacement';
 import { filterCenter, wavelengthColor, wavelengthTone } from './wavelengthColor';
 
 import type {
+  LabMemory,
   FlowCytometryPanel,
   Cytometer,
   MaterialItem,

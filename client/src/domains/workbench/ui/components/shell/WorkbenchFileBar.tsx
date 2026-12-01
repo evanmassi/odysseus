@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 
-import { ChevronDown, FilePlus, FolderOpen, Save } from 'lucide-react';
+import { Brain, ChevronDown, Download, FilePlus, FolderOpen, Save, Upload } from 'lucide-react';
 
 import { Button, DropdownMenu, MenuDivider, MenuItem, Tooltip } from '@shared/ui';
 
@@ -16,6 +16,30 @@ interface WorkbenchFileBarProps {
   onOpenRecent: (handle: ProtocolFileHandle) => void;
   onOpenUpload: (file: File) => void;
   onSave: (asNewFile: boolean) => void;
+  onSaveLabMemory: () => void;
+  onLoadLabMemory: (file: File) => void;
+}
+
+function JsonFilePicker({
+  inputRef,
+  onPick,
+}: {
+  inputRef: RefObject<HTMLInputElement>;
+  onPick: (file: File) => void;
+}) {
+  return (
+    <input
+      ref={inputRef}
+      type="file"
+      accept=".json,application/json"
+      hidden
+      onChange={event => {
+        const [file] = event.currentTarget.files ?? [];
+        event.currentTarget.value = '';
+        if (file) onPick(file);
+      }}
+    />
+  );
 }
 
 export function WorkbenchFileBar({
@@ -25,13 +49,23 @@ export function WorkbenchFileBar({
   onOpenRecent,
   onOpenUpload,
   onSave,
+  onSaveLabMemory,
+  onLoadLabMemory,
 }: WorkbenchFileBarProps) {
   const [isOpenMenuShown, setIsOpenMenuShown] = useState(false);
+  const [isMemoryMenuShown, setIsMemoryMenuShown] = useState(false);
   const openButtonRef = useRef<HTMLButtonElement>(null);
+  const memoryButtonRef = useRef<HTMLButtonElement>(null);
   const uploadRef = useRef<HTMLInputElement>(null);
+  const memoryUploadRef = useRef<HTMLInputElement>(null);
 
   const openMenuChoice = (act: () => void) => {
     setIsOpenMenuShown(false);
+    act();
+  };
+
+  const memoryMenuChoice = (act: () => void) => {
+    setIsMemoryMenuShown(false);
     act();
   };
 
@@ -73,6 +107,16 @@ export function WorkbenchFileBar({
             Save
           </Button>
         </Tooltip>
+        <Button
+          ref={memoryButtonRef}
+          variant="ghost"
+          size="sm"
+          leftIcon={<Brain className="h-4 w-4" />}
+          rightIcon={<ChevronDown className="h-3.5 w-3.5" />}
+          onClick={() => setIsMemoryMenuShown(shown => !shown)}
+        >
+          Lab memory
+        </Button>
       </span>
       <DropdownMenu
         isOpen={isOpenMenuShown}
@@ -95,17 +139,25 @@ export function WorkbenchFileBar({
           />
         ))}
       </DropdownMenu>
-      <input
-        ref={uploadRef}
-        type="file"
-        accept=".json,application/json"
-        hidden
-        onChange={event => {
-          const [file] = event.currentTarget.files ?? [];
-          event.currentTarget.value = '';
-          if (file) onOpenUpload(file);
-        }}
-      />
+      <DropdownMenu
+        isOpen={isMemoryMenuShown}
+        onClose={() => setIsMemoryMenuShown(false)}
+        triggerRef={memoryButtonRef}
+        align="end"
+      >
+        <MenuItem
+          icon={Download}
+          label="Save lab memory to a file"
+          onClick={() => memoryMenuChoice(onSaveLabMemory)}
+        />
+        <MenuItem
+          icon={Upload}
+          label="Load lab memory from a file…"
+          onClick={() => memoryMenuChoice(() => memoryUploadRef.current?.click())}
+        />
+      </DropdownMenu>
+      <JsonFilePicker inputRef={uploadRef} onPick={onOpenUpload} />
+      <JsonFilePicker inputRef={memoryUploadRef} onPick={onLoadLabMemory} />
     </div>
   );
 }

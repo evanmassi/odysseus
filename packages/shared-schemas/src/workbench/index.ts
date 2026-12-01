@@ -33,6 +33,17 @@ export {
 } from './protocolFileSchemas';
 
 export {
+  LAB_MEMORY_FILE_FORMAT,
+  LAB_MEMORY_VERSION,
+  labMemoryFileSchema,
+  type KnownDonor,
+  type LabMemory,
+  type LabMemoryFile,
+  type RememberedLot,
+  type RememberedMaterial,
+} from './labMemorySchemas';
+
+export {
   amountLinePrefix,
   indicatorColorOf,
   colorLineOf,

@@ -11,10 +11,10 @@ import {
   mergeMaterialInto,
   writeMaterialField,
 } from './materialItems';
-import { EMPTY_LAB_MEMORY, type RememberedMaterial } from './materialMemory';
+import { EMPTY_LAB_MEMORY } from './materialMemory';
 
 import type { MaterialGuess } from './materialGuesser';
-import type { MaterialItem } from '@odysseus/shared-schemas';
+import type { RememberedMaterial, MaterialItem } from '@odysseus/shared-schemas';
 
 const guessOf = (overrides: Partial<MaterialGuess>): MaterialGuess => ({
   group: 'chem',

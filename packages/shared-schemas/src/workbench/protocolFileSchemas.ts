@@ -9,7 +9,7 @@ const textMap = z.record(z.string(), z.string());
 const FIELD_KINDS = ['text', 'number', 'date', 'choice'] as const;
 const FIELD_SCOPES = ['material', 'lot', 'run'] as const;
 
-const fieldDefinitionSchema = z.object({
+export const fieldDefinitionSchema = z.object({
   key: z.string(),
   label: z.string(),
   kind: z.enum(FIELD_KINDS),
@@ -284,7 +284,7 @@ const flowCytometryPanelCardSchema = z.object({
   shows: id,
 });
 
-const protocolFluorSchema = z.object({
+export const protocolFluorSchema = z.object({
   name: z.string().min(1),
   lasers: z.array(z.number().positive()).min(1),
   peak: z.number().positive(),

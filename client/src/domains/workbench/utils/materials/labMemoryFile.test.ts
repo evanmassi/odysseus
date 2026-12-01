@@ -1,0 +1,86 @@
+import { LAB_MEMORY_VERSION, normalizeMaterialKey } from '@odysseus/shared-schemas';
+
+import { WorkbenchFileError } from '../protocolFile/workbenchFile';
+
+import { labMemoryFileName, readLabMemoryFile, writeLabMemoryFile } from './labMemoryFile';
+import { EMPTY_LAB_MEMORY, rememberKind, rememberName, withLoadedMemory } from './materialMemory';
+
+import type { FieldDefinition, LabMemory } from '@odysseus/shared-schemas';
+
+const donorField = (key: string, label: string): FieldDefinition => ({
+  key,
+  label,
+  kind: 'text',
+  scope: 'lot',
+  unit: '',
+  options: [],
+});
+
+const learned: LabMemory = rememberName(
+  rememberKind(EMPTY_LAB_MEMORY, 'Compound X', 'chem', 'Drug or inhibitor'),
+  'cpd x',
+  'Compound X'
+);
+
+describe('lab memory file', () => {
+  it('loads back exactly what was saved', () => {
+    expect(readLabMemoryFile(writeLabMemoryFile(learned))).toEqual(learned);
+  });
+
+  it('turns away a protocol or anything else', () => {
+    expect(() => readLabMemoryFile('{"format":"odysseus-workbench-protocol"}')).toThrow(
+      new WorkbenchFileError("This isn't a workbench lab memory file.")
+    );
+    expect(() => readLabMemoryFile('{nope')).toThrow(WorkbenchFileError);
+  });
+
+  it('turns away a file saved by a different version', () => {
+    const older = { ...JSON.parse(writeLabMemoryFile(learned)), version: LAB_MEMORY_VERSION - 1 };
+    expect(() => readLabMemoryFile(JSON.stringify(older))).toThrow(
+      "This lab memory was saved by a different version of the workbench and can't be opened."
+    );
+  });
+
+  it('says where a file is damaged', () => {
+    const damaged = JSON.parse(writeLabMemoryFile(learned));
+    damaged.memory.names = ['not', 'a', 'record'];
+    expect(() => readLabMemoryFile(JSON.stringify(damaged))).toThrow(/damaged at memory\.names/);
+  });
+
+  it('names the file after the day it was saved', () => {
+    expect(labMemoryFileName(new Date(2026, 10, 30, 23, 30))).toBe('lab-memory-2026-11-30.json');
+  });
+});
+
+describe('withLoadedMemory', () => {
+  it('adds what the file knows, keeps the rest, and lets the file win where both know a name', () => {
+    const here = rememberKind(
+      rememberKind(EMPTY_LAB_MEMORY, 'Compound X', 'chem', 'Chemical'),
+      'Only here',
+      'media',
+      'Buffer'
+    );
+    const merged = withLoadedMemory(here, learned);
+    expect(merged.knownTypes[normalizeMaterialKey('Compound X')]).toEqual({
+      group: 'chem',
+      type: 'Drug or inhibitor',
+    });
+    expect(merged.knownTypes[normalizeMaterialKey('Only here')]).toEqual({
+      group: 'media',
+      type: 'Buffer',
+    });
+    expect(merged.names).toEqual(learned.names);
+  });
+
+  it('keeps one donor field per key, the file’s wording winning', () => {
+    const here = {
+      ...EMPTY_LAB_MEMORY,
+      donorFields: [donorField('age', 'Age'), donorField('hla', 'HLA')],
+    };
+    const loaded = { ...EMPTY_LAB_MEMORY, donorFields: [donorField('age', 'Age (years)')] };
+    expect(withLoadedMemory(here, loaded).donorFields.map(field => field.label)).toEqual([
+      'HLA',
+      'Age (years)',
+    ]);
+  });
+});

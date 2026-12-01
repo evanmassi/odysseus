@@ -1,3 +1,4 @@
+import { LAB_MEMORY_VERSION } from '@odysseus/shared-schemas';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
@@ -10,17 +11,16 @@ import {
   rememberName,
   startingDonorFieldsOf,
   toggleStartingField,
+  withLoadedMemory,
   withSplitDonorIds,
   withRenamedScopes,
   withValuesByScope,
-  type LabMemory,
   type PinnedFields,
 } from '../utils/materials/materialMemory';
 
-import type { MaterialItem, ProtocolFluor } from '@odysseus/shared-schemas';
+import type { LabMemory, MaterialItem, ProtocolFluor } from '@odysseus/shared-schemas';
 
 const LAB_MEMORY_KEY = 'odysseus-workbench-lab-memory';
-const LAB_MEMORY_VERSION = 4;
 const RANKED_FIELDS_VERSION = 2;
 const SCOPED_MEMORY_VERSION = 4;
 
@@ -31,12 +31,14 @@ interface MaterialMemoryState {
   learnFromMaterials: (items: readonly MaterialItem[]) => void;
   rememberFluors: (fluors: readonly ProtocolFluor[]) => void;
   toggleStartingField: (pins: PinnedFields, group: string, key: string) => void;
+  loadMemory: (loaded: LabMemory) => void;
 }
 
 export const useMaterialMemoryStore = create<MaterialMemoryState>()(
   persist(
     set => ({
       memory: EMPTY_LAB_MEMORY,
+      loadMemory: loaded => set(state => ({ memory: withLoadedMemory(state.memory, loaded) })),
       rememberKind: (name, group, type) =>
         set(state => ({ memory: rememberKind(state.memory, name, group, type) })),
       rememberName: (from, to) =>

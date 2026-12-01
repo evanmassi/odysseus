@@ -16,8 +16,12 @@ import {
 import { type MaterialAmount, type MaterialGuess } from './materialGuesser';
 import { isSameLot, rememberedLotWith, rememberedLotsOf } from './materialLots';
 
-import type { LabMemory, RememberedMaterial } from './materialMemory';
-import type { FieldDefinition, MaterialItem } from '@odysseus/shared-schemas';
+import type {
+  LabMemory,
+  RememberedMaterial,
+  FieldDefinition,
+  MaterialItem,
+} from '@odysseus/shared-schemas';
 
 export const UNSORTED_GROUP = 'unsorted';
 export const OTHER_TYPE = 'Other';

@@ -9,7 +9,8 @@ import cellsSample from './fixtures/cells.json';
 import cytotoxSample from './fixtures/cytotox.json';
 import elisaSample from './fixtures/elisa.json';
 import everyCardSample from './fixtures/everyCard.json';
-import { ProtocolFileError, readProtocolFile, writeProtocolFile } from './protocolFile';
+import { readProtocolFile, writeProtocolFile } from './protocolFile';
+import { WorkbenchFileError } from './workbenchFile';
 
 import type {
   PlateMapCard,
@@ -40,7 +41,7 @@ describe.each([
 describe('readProtocolFile errors', () => {
   it('rejects text that is not JSON', () => {
     expect(() => readProtocolFile('{nope')).toThrow(
-      new ProtocolFileError("This isn't a workbench protocol file.")
+      new WorkbenchFileError("This isn't a workbench protocol file.")
     );
   });
 

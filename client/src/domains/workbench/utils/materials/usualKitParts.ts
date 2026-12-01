@@ -3,8 +3,7 @@ import { guessMaterial, type MaterialKnowledge } from './materialGuesser';
 import { materialFromGuess } from './materialItems';
 import { kitMemoryKey } from './materialKits';
 
-import type { LabMemory } from './materialMemory';
-import type { MaterialItem } from '@odysseus/shared-schemas';
+import type { LabMemory, MaterialItem } from '@odysseus/shared-schemas';
 
 const SOURCE_FIELD = 'source';
 const ANALYTES_FIELD = 'analytes';

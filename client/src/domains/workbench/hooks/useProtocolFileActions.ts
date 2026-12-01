@@ -7,11 +7,8 @@ import { useMaterialMemoryStore } from '../stores/materialMemoryStore';
 import { selectIsDirty, useWorkbenchStore } from '../stores/workbenchStore';
 import { blankProtocol } from '../utils/protocolFile/blankProtocol';
 import { experimentId } from '../utils/protocolFile/experimentId';
-import {
-  ProtocolFileError,
-  readProtocolFile,
-  writeProtocolFile,
-} from '../utils/protocolFile/protocolFile';
+import { readProtocolFile, writeProtocolFile } from '../utils/protocolFile/protocolFile';
+import { WorkbenchFileError } from '../utils/protocolFile/workbenchFile';
 
 const RECOVERY_DELAY_MS = 250;
 
@@ -81,7 +78,7 @@ export function useProtocolFileActions(confirmDiscard: () => Promise<boolean>) {
         protocol = readProtocolFile(text);
       } catch (error) {
         notifications.error(
-          error instanceof ProtocolFileError ? `${fileName}: ${error.message}` : errorText(error)
+          error instanceof WorkbenchFileError ? `${fileName}: ${error.message}` : errorText(error)
         );
         return;
       }

@@ -27,9 +27,9 @@ import { WorkbenchMaterialFieldSelector } from './WorkbenchMaterialFieldSelector
 import { WorkbenchMaterialHideColumnButton } from './WorkbenchMaterialHideColumnButton';
 import { WorkbenchMaterialRemoveButton } from './WorkbenchMaterialRemoveButton';
 
-import type { KnownDonor } from '../../../../utils/materials/materialMemory';
 import type { FieldChoice } from '../../../../utils/materials/materialSectionFields';
 import type {
+  KnownDonor,
   FieldDefinition,
   MaterialItem,
   ExperimentDonor,

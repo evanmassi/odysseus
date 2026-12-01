@@ -1,8 +1,8 @@
 import { columnRank, fieldKey, materialFields } from './materialCatalog';
 import { showMaterialField } from './materialItems';
-import { learnedFields, type LabMemory } from './materialMemory';
+import { learnedFields } from './materialMemory';
 
-import type { FieldDefinition, MaterialItem } from '@odysseus/shared-schemas';
+import type { LabMemory, FieldDefinition, MaterialItem } from '@odysseus/shared-schemas';
 
 export interface FieldChoice {
   definition: FieldDefinition;

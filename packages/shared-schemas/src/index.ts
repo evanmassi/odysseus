@@ -702,4 +702,12 @@ export {
   type SavedTerm,
   type ProtocolSeries,
   type ProtocolFile,
+  LAB_MEMORY_FILE_FORMAT,
+  LAB_MEMORY_VERSION,
+  labMemoryFileSchema,
+  type KnownDonor,
+  type LabMemory,
+  type LabMemoryFile,
+  type RememberedLot,
+  type RememberedMaterial,
 } from './workbench';

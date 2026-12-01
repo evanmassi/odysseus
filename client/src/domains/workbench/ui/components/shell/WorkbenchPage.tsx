@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { ConsolePanel, Divider, ScrollArea } from '@shared/ui';
 import { ConfirmDialog } from '@shared/ui/components/overlays/ConfirmDialog';
 
+import { useLabMemoryFileActions } from '../../../hooks/useLabMemoryFileActions';
 import { useProtocolFileActions } from '../../../hooks/useProtocolFileActions';
 import { useUndoShortcuts } from '../../../hooks/useUndoShortcuts';
 import { WorkbenchBoard } from '../board/WorkbenchBoard';
@@ -29,6 +30,7 @@ export function WorkbenchPage() {
 
   const { recentFiles, openFromPicker, openHandle, openUpload, startNew, save } =
     useProtocolFileActions(confirmDiscard);
+  const { saveLabMemory, loadLabMemory } = useLabMemoryFileActions();
   useUndoShortcuts();
 
   return (
@@ -50,6 +52,8 @@ export function WorkbenchPage() {
             onOpenRecent={handle => void openHandle(handle)}
             onOpenUpload={file => void openUpload(file)}
             onSave={asNewFile => void save(asNewFile)}
+            onSaveLabMemory={saveLabMemory}
+            onLoadLabMemory={file => void loadLabMemory(file)}
           />
         </div>
         <Divider tone="neutral" className="my-1" />

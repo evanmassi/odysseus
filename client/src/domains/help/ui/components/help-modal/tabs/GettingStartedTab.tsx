@@ -126,6 +126,12 @@ export function GettingStartedTab() {
           them in the browser, so a name is looked up on your own computer and nothing you type is
           sent anywhere.
         </p>
+        <p className="mb-2 text-body-sm text-muted-foreground">
+          What the workbench learns as you work, its lab memory, stays in the browser too. To bring
+          it to another computer, choose Lab memory, then Save lab memory to a file, and load that
+          file on the other computer; loading adds to what that computer already knows. The file
+          holds your private names, so keep it wherever you keep your protocol files.
+        </p>
         <ul className="mb-2 space-y-1 text-body-sm text-muted-foreground">
           {REFERENCE_SOURCES.map(source => (
             <li key={source.name}>

@@ -1,5 +1,5 @@
 import { materialFromGuess } from './materialItems';
-import { EMPTY_LAB_MEMORY, type LabMemory } from './materialMemory';
+import { EMPTY_LAB_MEMORY } from './materialMemory';
 import {
   addCustomSectionField,
   fieldChoices,
@@ -8,7 +8,7 @@ import {
   toggleSectionField,
 } from './materialSectionFields';
 
-import type { MaterialItem } from '@odysseus/shared-schemas';
+import type { LabMemory, MaterialItem } from '@odysseus/shared-schemas';
 
 const material = (type: string, group = 'supplies'): MaterialItem =>
   materialFromGuess(

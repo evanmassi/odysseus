@@ -4,8 +4,7 @@ import { guessMaterial, splitPastedMaterials, type MaterialKnowledge } from './m
 import { findAlreadyListed, materialFromGuess, mergeMaterialInto } from './materialItems';
 import { unfoldGroup } from './materialLookup';
 
-import type { LabMemory } from './materialMemory';
-import type { MaterialItem, Protocol } from '@odysseus/shared-schemas';
+import type { LabMemory, MaterialItem, Protocol } from '@odysseus/shared-schemas';
 
 export interface MaterialReviewRow {
   item: MaterialItem;

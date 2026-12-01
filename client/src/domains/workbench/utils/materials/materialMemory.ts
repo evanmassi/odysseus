@@ -9,45 +9,14 @@ import { hasLotKey, isSameLot } from './materialLots';
 
 import type {
   FieldDefinition,
+  KnownDonor,
+  LabMemory,
   MaterialItem,
   Protocol,
   ProtocolFluor,
+  RememberedLot,
+  RememberedMaterial,
 } from '@odysseus/shared-schemas';
-
-export interface RememberedMaterial {
-  group: string;
-  type: string;
-  values: Record<string, string>;
-  units: Record<string, string>;
-  customFields: FieldDefinition[];
-  shownFields: string[];
-}
-
-export interface RememberedLot {
-  values: Record<string, string>;
-  units: Record<string, string>;
-}
-
-export interface KnownDonor {
-  name: string;
-  material: string;
-  values: Record<string, string>;
-  units: Record<string, string>;
-}
-
-export interface LabMemory {
-  knownTypes: Record<string, RememberedMaterialType>;
-  materials: Record<string, RememberedMaterial>;
-  lots: Record<string, RememberedLot[]>;
-  fields: Record<string, FieldDefinition[]>;
-  startingFields: Record<string, string[]>;
-  fluors: Record<string, ProtocolFluor>;
-  donors: Record<string, KnownDonor>;
-  donorFields: FieldDefinition[];
-  startingDonorFields: Record<string, string[]>;
-  names: Record<string, string>;
-  kitParts: Record<string, string[]>;
-}
 
 export const EMPTY_LAB_MEMORY: LabMemory = {
   knownTypes: {},
@@ -62,6 +31,27 @@ export const EMPTY_LAB_MEMORY: LabMemory = {
   names: {},
   kitParts: {},
 };
+
+export function withLoadedMemory(memory: LabMemory, loaded: LabMemory): LabMemory {
+  return {
+    knownTypes: { ...memory.knownTypes, ...loaded.knownTypes },
+    materials: { ...memory.materials, ...loaded.materials },
+    lots: { ...memory.lots, ...loaded.lots },
+    fields: { ...memory.fields, ...loaded.fields },
+    startingFields: { ...memory.startingFields, ...loaded.startingFields },
+    fluors: { ...memory.fluors, ...loaded.fluors },
+    donors: { ...memory.donors, ...loaded.donors },
+    donorFields: [
+      ...memory.donorFields.filter(
+        field => !loaded.donorFields.some(({ key }) => key === field.key)
+      ),
+      ...loaded.donorFields,
+    ],
+    startingDonorFields: { ...memory.startingDonorFields, ...loaded.startingDonorFields },
+    names: { ...memory.names, ...loaded.names },
+    kitParts: { ...memory.kitParts, ...loaded.kitParts },
+  };
+}
 
 const kindKey = (group: string, type: string) => `${group}|${type}`;
 

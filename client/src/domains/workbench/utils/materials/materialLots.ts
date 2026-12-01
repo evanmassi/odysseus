@@ -2,8 +2,7 @@ import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
 import { INTERNAL_ID_FIELD, SOURCE_ID_FIELD } from './materialCatalog';
 
-import type { LabMemory, RememberedLot } from './materialMemory';
-import type { MaterialItem } from '@odysseus/shared-schemas';
+import type { LabMemory, RememberedLot, MaterialItem } from '@odysseus/shared-schemas';
 
 type Values = Readonly<Record<string, string>>;
 
