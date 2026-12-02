@@ -355,13 +355,6 @@ function knownTypes(
   protocol: Pick<Protocol, 'materials'>
 ): Map<string, RememberedMaterialType> {
   const known = new Map<string, RememberedMaterialType>();
-  for (const [key, material] of Object.entries(memory.materials)) {
-    known.set(key, {
-      group: material.group,
-      type: material.type,
-      why: 'from your earlier protocols',
-    });
-  }
   for (const item of protocol.materials.items) {
     if (!item.name.trim() || item.group === UNSORTED_GROUP) continue;
     known.set(normalizeMaterialKey(item.name), {

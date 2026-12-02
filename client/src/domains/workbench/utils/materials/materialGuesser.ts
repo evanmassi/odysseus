@@ -4,12 +4,10 @@ import { BUILT_IN_CATALOG, laserLabel, yourFluor, type Fluor } from '../fluors/f
 
 import { knownCloneIn, type KnownClone } from './antibodyClones';
 import { knownKitAnalytes } from './kitContents';
-import { materialTypeOf } from './materialCatalog';
+import { fieldKey, materialTypeOf } from './materialCatalog';
 import {
   ANTIBODY_STOP_WORDS,
   DECISIVE_KEYWORD_TYPES,
-  KEY_RESOURCES_HEADER_ROW,
-  KEY_RESOURCES_HEADINGS,
   KEYWORD_RULES,
   OVERRIDING_KEYWORD_TYPES,
   REPOSITORY_ACCESSIONS,
@@ -66,15 +64,12 @@ export interface MaterialKnowledge {
   referenceMatches?: ReferenceMatches;
 }
 
-interface MaterialGuessContext {
+export interface MaterialGuessContext {
   groupHint?: MaterialLexiconGroup;
+  typeHint?: string;
   vendor?: string;
   identifier?: string;
-}
-
-interface PastedMaterialRow {
-  text: string;
-  context: MaterialGuessContext;
+  columns?: readonly (readonly [string, string])[];
 }
 
 interface Token {
@@ -326,7 +321,7 @@ const UNIT_ALIASES: ReadonlyMap<string, string> = new Map([
   ['μl', 'µL'],
 ]);
 const CONCENTRATION =
-  /(?:^|\s)(\d+(?:\.\d+)?)\s*(mM|[uµμ]M|nM|pM|M|mg\/m[lL]|[uµμ]g\/m[lL]|ng\/m[lL]|pg\/m[lL]|I?U\/m[lL]|%|[x×])(?=$|[\s,;)])/;
+  /(?:^|\s)(\d+(?:\.\d+)?)\s*(mM|[uµμ]M|nM|pM|M|mg\/m[lL]|[uµμ]g\/m[lL]|ng\/m[lL]|pg\/m[lL]|I?U\/m[lL]|%|[x×](?!\s+(?:Genomics|Chromium|Visium|Xenium)\b))(?=$|[\s,;)])/;
 const DILUTION = /(?:^|\s)1\s*:\s*(\d[\d,]*)(?=$|[\s,;)])/;
 const VOLUME_PER_TEST =
   /(?:^|\s)(\d+(?:\.\d+)?)\s*([uµμ][lL])\s*(?:\/|per)\s*(?:test|sample|10\^?6 cells|well)/i;
@@ -411,9 +406,11 @@ function readIdentifierColumn(identifier: string, values: Record<string, string>
   if (rrid) values['rrid'] = rrid[1];
   const cas = identifier.match(CAS_NUMBER);
   if (cas) values['cas-number'] = cas[1];
+  const lot = identifier.match(LOT);
+  if (lot) values['lot'] = lot[1];
   const catalog =
     identifier.match(CATALOG) ??
-    identifier.replace(RRID, ' ').replace(BRACKETS, ' ').match(BARE_CATALOG);
+    identifier.replace(RRID, ' ').replace(LOT, ' ').replace(BRACKETS, ' ').match(BARE_CATALOG);
   if (catalog) values['catalog'] = catalog[1] ?? catalog[2];
 }
 
@@ -478,7 +475,10 @@ function readIdentifiers(
     text = text.replace(catalog[0], ' ');
   }
   const lot = text.match(LOT);
-  if (lot) text = text.replace(lot[0], ' ');
+  if (lot) {
+    values['lot'] = lot[1];
+    text = text.replace(lot[0], ' ');
+  }
   text = detachVendor(
     withTrailingCatalog(text.replace(WHITESPACE_RUNS, ' ').trim(), values),
     values
@@ -1157,9 +1157,18 @@ function lexiconOutcome(
 const PEPTIDE_SEQUENCE = /^[ACDEFGHIKLMNPQRSTVWY]{7,40}$/;
 const PDB_ID = /^\d[A-Za-z][A-Za-z0-9]{2}$/;
 
+type TableHeading = Pick<MaterialGuessContext, 'groupHint' | 'typeHint'>;
+
+const headingOutcome = (group: MaterialLexiconGroup, type = 'Other'): GuessOutcome => ({
+  group,
+  type,
+  why: 'from the table heading above it',
+  source: 'pattern',
+});
+
 function fallbackOutcome(
   { singleToken, amount }: WordAnalysis,
-  groupHint: MaterialLexiconGroup | undefined
+  { groupHint, typeHint }: TableHeading
 ): GuessOutcome {
   if (singleToken && PEPTIDE_SEQUENCE.test(singleToken)) {
     return {
@@ -1188,14 +1197,7 @@ function fallbackOutcome(
       amount,
     };
   }
-  if (groupHint) {
-    return {
-      group: groupHint,
-      type: 'Other',
-      why: 'from the table heading above it',
-      source: 'pattern',
-    };
-  }
+  if (groupHint) return headingOutcome(groupHint, typeHint);
   return { group: 'unsorted', type: 'Other', why: 'not recognized', source: 'none' };
 }
 
@@ -1203,7 +1205,20 @@ function guessFromWords(
   raw: string,
   words: WordAnalysis,
   values: Record<string, string>,
-  groupHint: MaterialLexiconGroup | undefined
+  heading: TableHeading
+): GuessOutcome {
+  const outcome = guessFromWordsAlone(raw, words, values, heading);
+  const { groupHint, typeHint } = heading;
+  return groupHint && typeHint && outcome.group !== groupHint && !words.lexiconHit
+    ? headingOutcome(groupHint, typeHint)
+    : outcome;
+}
+
+function guessFromWordsAlone(
+  raw: string,
+  words: WordAnalysis,
+  values: Record<string, string>,
+  heading: TableHeading
 ): GuessOutcome {
   const { nameText, lexiconHit, fluor, conjugate, target, hasAnti, keyword, amount } = words;
   if (keyword?.type === 'Multimer') return multimerOutcome(keyword, words);
@@ -1248,7 +1263,7 @@ function guessFromWords(
   if (lexiconHit) return lexiconOutcome(raw, words, lexiconHit, values);
   if (target?.hit.isCytokine) return recombinantOutcome(words, target);
   if (keyword && !(target && keyword.type === 'Antibody')) return keywordOutcome(keyword, words);
-  return fallbackOutcome(words, groupHint);
+  return fallbackOutcome(words, heading);
 }
 
 const assembleGuess = (
@@ -1330,7 +1345,7 @@ function guessFromText(
   if (patternOutcome) return assembleGuess(patternOutcome, text, values);
   const words = analyzeWords(text, indexFluors(fluors.map(yourFluor)));
   return assembleGuess(
-    withDetailsFromText(guessFromWords(raw, words, values, context.groupHint), words),
+    withDetailsFromText(guessFromWords(raw, words, values, context), words),
     listedSpellingOf(words),
     values
   );
@@ -1368,31 +1383,19 @@ export function guessMaterial(
           why: memory.why ?? 'you filed it this way before',
           source: 'yours' as const,
         };
-  return withListFacts(filed, referenceMatches);
+  return withPastedColumns(withListFacts(filed, referenceMatches), context.columns);
 }
 
-const LINE_BREAK = /\r?\n/;
-const LIST_BULLET = /^\s*(\d+[.)]|[-•*·–])\s+/;
-const TRAILING_COLON_OR_TAB = /[:\t]+$/;
-const TAB_RUN = /\t+/;
-
-export function splitPastedMaterials(text: string): PastedMaterialRow[] {
-  const rows: PastedMaterialRow[] = [];
-  let groupHint: MaterialLexiconGroup | undefined;
-  for (const line of text.split(LINE_BREAK)) {
-    const row = line.replace(LIST_BULLET, '').trim();
-    if (!row || KEY_RESOURCES_HEADER_ROW.test(row)) continue;
-    const headingText = row.replace(TRAILING_COLON_OR_TAB, '').trim();
-    const heading = KEY_RESOURCES_HEADINGS.find(({ pattern }) => pattern.test(headingText));
-    if (heading) {
-      groupHint = heading.group;
-      continue;
-    }
-    const [name, vendor, identifier] = row.split(TAB_RUN).map(cell => cell.trim());
-    rows.push({
-      text: name,
-      context: { groupHint, vendor: vendor || undefined, identifier: identifier || undefined },
-    });
-  }
-  return rows;
+function withPastedColumns(
+  guess: MaterialGuess,
+  columns: MaterialGuessContext['columns']
+): MaterialGuess {
+  if (!columns?.length) return guess;
+  const keys = new Set(materialTypeOf(guess.group, guess.type).fields.map(({ key }) => key));
+  const pasted = columns.flatMap(([header, value]) =>
+    keys.has(fieldKey(header)) ? [[fieldKey(header), value] as const] : []
+  );
+  return pasted.length
+    ? { ...guess, values: { ...guess.values, ...Object.fromEntries(pasted) } }
+    : guess;
 }

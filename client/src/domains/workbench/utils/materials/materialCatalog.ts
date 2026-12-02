@@ -809,6 +809,8 @@ const FIELD_BY_KEY: ReadonlyMap<string, FieldDefinition> = new Map(
   ).reverse()
 );
 
+export const isMaterialFieldKey = (key: string): boolean => FIELD_BY_KEY.has(key);
+
 const listedOrder = (listed: readonly string[], type: string): number => {
   const at = listed.indexOf(type);
   return at === -1 ? listed.length : at;

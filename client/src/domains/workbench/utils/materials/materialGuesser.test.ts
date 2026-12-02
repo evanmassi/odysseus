@@ -6,7 +6,6 @@ import {
   guessMaterial,
   isNonFluorConjugate,
   listWithAnd,
-  splitPastedMaterials,
   type MaterialGuess,
   type MaterialKnowledge,
 } from './materialGuesser';
@@ -84,6 +83,26 @@ describe('guessMaterial antibodies and labels', () => {
       why: 'BV421 is a fluor',
       source: 'list',
     });
+  });
+
+  it('reads 10x as the 10x Genomics brand, not a 10X strength, but still reads 10X PBS', () => {
+    const kit = guess('10x Chromium Single Cell Chip A Kit');
+    expect(kit.name).toBe('10x Chromium Single Cell Chip A Kit');
+    expect(kit.values['stock-concentration']).toBeUndefined();
+    expect(guess('PBS 10X').values['strength']).toBe('10×');
+  });
+
+  it('keeps a lot number typed in the name or given in an identifier column', () => {
+    expect(guess('RPMI 1640 Gibco 11875093 Lot 2468013')).toMatchObject({
+      name: 'RPMI 1640',
+      values: { source: 'Gibco', catalog: '11875093', lot: '2468013' },
+    });
+    expect(guessMaterial('FBS', nothingRemembered, { identifier: 'Lot AB123' }).values).toEqual(
+      expect.objectContaining({ lot: 'AB123' })
+    );
+    expect(
+      guessMaterial('FBS', nothingRemembered, { identifier: 'Lot AB123' }).values['catalog']
+    ).toBeUndefined();
   });
 
   it('lifts the vendor and catalog number out of the name', () => {
@@ -376,52 +395,6 @@ describe('guessMaterial memory and context', () => {
       target: 'CD4',
       conjugate: 'BV421',
       laser: 'Violet 405',
-    });
-  });
-});
-
-describe('splitPastedMaterials', () => {
-  it('strips bullets and numbering and skips blank lines', () => {
-    const pasted = '- DMEM\r\n• 10% FBS\r\n\r\n2) pen/strep\n10. FlowJo\n  PBS  ';
-    expect(splitPastedMaterials(pasted).map(row => row.text)).toEqual([
-      'DMEM',
-      '10% FBS',
-      'pen/strep',
-      'FlowJo',
-      'PBS',
-    ]);
-  });
-
-  it('reads a key resources table with headings and tab columns', () => {
-    const table = [
-      'REAGENT or RESOURCE\tSOURCE\tIDENTIFIER',
-      'Antibodies',
-      'CD4 BV421\tBioLegend\tCat# 300532; RRID:AB_2562598',
-      'Software and algorithms:',
-      'FlowJo v10\tBD\t',
-      'Experimental models: Cell lines',
-      'HEK293T\tATCC\tCRL-3216',
-    ].join('\n');
-    expect(splitPastedMaterials(table)).toEqual([
-      {
-        text: 'CD4 BV421',
-        context: {
-          groupHint: 'ab',
-          vendor: 'BioLegend',
-          identifier: 'Cat# 300532; RRID:AB_2562598',
-        },
-      },
-      { text: 'FlowJo v10', context: { groupHint: 'soft', vendor: 'BD' } },
-      { text: 'HEK293T', context: { groupHint: 'bio', vendor: 'ATCC', identifier: 'CRL-3216' } },
-    ]);
-  });
-
-  it('feeds rows to guessMaterial the way the paste handler does', () => {
-    const [row] = splitPastedMaterials('Other\nmystery thing\tSomeone');
-    expect(guessMaterial(row.text, nothingRemembered, row.context)).toMatchObject({
-      group: 'supplies',
-      type: 'Other',
-      values: { source: 'Someone' },
     });
   });
 });

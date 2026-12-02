@@ -1,3 +1,5 @@
+import { normalizeMaterialKey } from '@odysseus/shared-schemas';
+
 import { blankProtocol } from '../protocolFile/blankProtocol';
 
 import { guessMaterial } from './materialGuesser';
@@ -103,8 +105,44 @@ describe('rememberedKinds', () => {
     });
   });
 
+  it('lets the guesser decide a type you never set, even for a name seen before', () => {
+    const memory = learnFromMaterials(EMPTY_LAB_MEMORY, [
+      material('IPD-IMGT/HLA database', 'chem', 'Enzyme'),
+    ]);
+    const knowledge = materialKnowledge(memory, protocolWith([]));
+    expect(knowledge.knownTypes.has(normalizeMaterialKey('IPD-IMGT/HLA database'))).toBe(false);
+  });
+
   it('ignores blank names when remembering a type', () => {
     expect(rememberKind(EMPTY_LAB_MEMORY, ' ', 'chem', 'Chemical')).toBe(EMPTY_LAB_MEMORY);
+  });
+});
+
+describe('recalling a remembered material', () => {
+  const antibody = (values: Record<string, string>) =>
+    materialFromGuess(
+      { group: 'ab', type: 'Antibody', name: 'hCD3', values, why: '', source: 'list' },
+      EMPTY_LAB_MEMORY
+    );
+  const memory = learnFromMaterials(EMPTY_LAB_MEMORY, [
+    antibody({ source: 'Miltenyi', clone: 'OKT3', rrid: 'AB_1036144', catalog: 'N/A' }),
+  ]);
+  const recalled = (values: Record<string, string>) =>
+    materialFromGuess(
+      { group: 'ab', type: 'Antibody', name: 'hCD3', values, why: '', source: 'list' },
+      memory
+    ).values;
+
+  it('fills a blank detail when nothing contradicts the remembered product', () => {
+    expect(recalled({})).toMatchObject({ source: 'Miltenyi', rrid: 'AB_1036144' });
+  });
+
+  it('fills nothing into a different product of the same name', () => {
+    expect(recalled({ source: 'Abcam', clone: 'CD3-12' })['rrid']).toBeUndefined();
+  });
+
+  it('never fills in an N/A', () => {
+    expect(recalled({})['catalog']).toBeUndefined();
   });
 });
 

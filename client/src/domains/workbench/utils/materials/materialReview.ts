@@ -1,10 +1,28 @@
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
+import { produce } from 'immer';
 
-import { guessMaterial, splitPastedMaterials, type MaterialKnowledge } from './materialGuesser';
-import { findAlreadyListed, materialFromGuess, mergeMaterialInto } from './materialItems';
+import { createId } from '../ids/createId';
+
+import { guessMaterial, type MaterialKnowledge } from './materialGuesser';
+import {
+  applyMaterialType,
+  findAlreadyListed,
+  materialFromGuess,
+  mergeMaterialInto,
+} from './materialItems';
 import { unfoldGroup } from './materialLookup';
+import { splitPastedMaterials, type PastedMaterialRow } from './pastedMaterials';
 
 import type { LabMemory, MaterialItem, Protocol } from '@odysseus/shared-schemas';
+
+export const SET_BY_YOU = 'set by you';
+
+export interface PastedLine {
+  id: string;
+  row: PastedMaterialRow;
+  chosenKind?: Pick<MaterialItem, 'group' | 'type'>;
+  isKeptBoth: boolean;
+}
 
 export interface MaterialReviewRow {
   item: MaterialItem;
@@ -29,17 +47,41 @@ export const reviewRow = (
 
 export const hasMultipleLines = (text: string): boolean => /\n/.test(text.trim());
 
+export const pastedLines = (text: string): PastedLine[] =>
+  splitPastedMaterials(text).map(row => ({ id: createId(), row, isKeptBoth: false }));
+
+export const pastedLookupNames = (
+  lines: readonly PastedLine[],
+  known: MaterialKnowledge
+): string[] =>
+  lines.flatMap(({ row }) => [row.text, guessMaterial(row.text, known, row.context).name]);
+
 export function pastedReviewRows(
-  text: string,
+  lines: readonly PastedLine[],
   items: readonly MaterialItem[],
   keptBoth: readonly string[],
   known: MaterialKnowledge,
   memory: LabMemory
 ): MaterialReviewRow[] {
-  return splitPastedMaterials(text).map(row => {
+  const rows: MaterialReviewRow[] = [];
+  for (const { id, row, chosenKind, isKeptBoth } of lines) {
     const guess = guessMaterial(row.text, known, row.context);
-    return reviewRow(items, keptBoth, materialFromGuess(guess, memory), guess.why);
-  });
+    const guessed = { ...materialFromGuess(guess, memory), id };
+    const item = chosenKind
+      ? produce(guessed, draft =>
+          applyMaterialType(draft, chosenKind.group, chosenKind.type, memory)
+        )
+      : guessed;
+    const listedSoFar = [...items, ...rows.map(earlier => earlier.item)];
+    rows.push({
+      item,
+      why: chosenKind ? SET_BY_YOU : guess.why,
+      alreadyListedId: findAlreadyListed(listedSoFar, item, keptBoth)?.id,
+      isKeptBoth,
+      isCorrected: !!chosenKind,
+    });
+  }
+  return rows;
 }
 
 export const materialCount = (count: number): string =>

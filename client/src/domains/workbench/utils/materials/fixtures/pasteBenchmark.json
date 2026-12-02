@@ -1,0 +1,1467 @@
+[
+  {
+    "shape": "key resources table with its header and section headings",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/",
+    "pasted": "REAGENT or RESOURCE\tSOURCE\tIDENTIFIER\nAntibodies\nAnti-human CD279 (PD-1) PE (clone EH12.2H7)\tBiolegend\t329906 (RRID:AB_940483)\nHuman TruStain FcX\tBiolegend\t422302 (RRID:AB_2818986)\nChemicals, peptides, and recombinant proteins\nHuman IL-15\tPeproTech\t200–15\nR848\tInvivoGen\ttlrl-r848-5\nExperimental models: Cell lines\nHEK 293T\tATCC\tCat#: CRL-3216 (RRID:CVCL_0063)\nRecombinant DNA\npLVX-EF1α-IRES-Puro\tTakara\t631253",
+    "rows": [
+      {
+        "type": "Antibody",
+        "fields": {
+          "target": "PD-1",
+          "clone": "EH12.2H7",
+          "conjugate": "PE",
+          "reactivity": "human",
+          "source": "BioLegend",
+          "catalog": "329906",
+          "rrid": "AB_940483"
+        }
+      },
+      {
+        "type": "Fc block",
+        "fields": {
+          "species": "human",
+          "source": "BioLegend",
+          "catalog": "422302",
+          "rrid": "AB_2818986"
+        }
+      },
+      {
+        "type": "Recombinant protein",
+        "fields": {
+          "species": "human",
+          "source": "PeproTech",
+          "catalog": "200-15"
+        }
+      },
+      {
+        "type": "Stimulant",
+        "fields": {
+          "source": "InvivoGen",
+          "catalog": "tlrl-r848-5"
+        }
+      },
+      {
+        "type": "Cell line",
+        "fields": {
+          "source": "ATCC",
+          "catalog": "CRL-3216",
+          "rrid": "CVCL_0063"
+        }
+      },
+      {
+        "type": "Plasmid",
+        "fields": {
+          "source": "Takara",
+          "catalog": "631253"
+        }
+      }
+    ]
+  },
+  {
+    "shape": "spreadsheet with headers, catalog # before vendor, and a column to ignore",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/",
+    "pasted": "Item\tCatalog #\tVendor\tQty\nX-VIVO 15 serum-free hematopoietic cell medium\t04-418Q\tLonza\t2\nDNase I\tLS002145\tWorthington Biochemical\t1\nRetronectin\tT100A\tTakara\t1\nCytofix/Cytoperm fixation kit\t554714\tBD Biosciences\t1",
+    "rows": [
+      {
+        "type": "Medium",
+        "fields": {
+          "source": "Lonza",
+          "catalog": "04-418Q"
+        }
+      },
+      {
+        "type": "Enzyme",
+        "fields": {
+          "source": "Worthington Biochemical",
+          "catalog": "LS002145"
+        }
+      },
+      {
+        "type": "Coating or matrix",
+        "fields": {
+          "source": "Takara",
+          "catalog": "T100A"
+        }
+      },
+      {
+        "type": "Fix or perm",
+        "fields": {
+          "source": "BD Biosciences",
+          "catalog": "554714"
+        }
+      }
+    ]
+  },
+  {
+    "shape": "order sheet with the catalog number first",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/",
+    "pasted": "Cat. No.\tDescription\tSupplier\n422302\tHuman TruStain FcX\tBioLegend\nP9620\tPuromycin\tSigma-Aldrich\nCCL-243\tK562\tATCC",
+    "rows": [
+      {
+        "type": "Fc block",
+        "fields": {
+          "species": "human",
+          "source": "BioLegend",
+          "catalog": "422302"
+        }
+      },
+      {
+        "type": "Antibiotic or selection agent",
+        "fields": {
+          "source": "Sigma-Aldrich",
+          "catalog": "P9620"
+        }
+      },
+      {
+        "type": "Cell line",
+        "fields": {
+          "source": "ATCC",
+          "catalog": "CCL-243"
+        }
+      }
+    ]
+  },
+  {
+    "shape": "antibody sheet with field columns, an empty cell and a bare RRID column",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/",
+    "pasted": "Name\tClone\tConjugate\tManufacturer\tCatalog #\tRRID\nAnti-human CD3\tOKT3\t\tMiltenyi\t130-093-387\tAB_1036144\nAnti-human CD279 (PD-1)\tEH12.2H7\tPE\tBioLegend\t329906\tAB_940483\nAnti-human IFNγ\t4S.B3\tAlexa Fluor 647\tBioLegend\t502516\tAB_493031",
+    "rows": [
+      {
+        "type": "Antibody",
+        "fields": {
+          "target": "CD3",
+          "clone": "OKT3",
+          "reactivity": "human",
+          "source": "Miltenyi Biotec",
+          "catalog": "130-093-387",
+          "rrid": "AB_1036144"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "target": "PD-1",
+          "clone": "EH12.2H7",
+          "conjugate": "PE",
+          "source": "BioLegend",
+          "catalog": "329906",
+          "rrid": "AB_940483"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "target": "IFN-γ",
+          "clone": "4S.B3",
+          "conjugate": "Alexa Fluor 647",
+          "source": "BioLegend",
+          "catalog": "502516",
+          "rrid": "AB_493031"
+        }
+      }
+    ]
+  },
+  {
+    "shape": "bulleted list of bare names and shorthand",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/",
+    "pasted": "- PBMCs\n- FBS\n- IL-2\n- X-VIVO15\n- puro 2 µg/mL\n- Human IL-4 R&D Systems 204-IL-010",
+    "rows": [
+      {
+        "type": "Primary cells",
+        "fields": {}
+      },
+      {
+        "type": "Supplement",
+        "fields": {}
+      },
+      {
+        "type": "Recombinant protein",
+        "fields": {}
+      },
+      {
+        "type": "Medium",
+        "fields": {}
+      },
+      {
+        "type": "Antibiotic or selection agent",
+        "fields": {}
+      },
+      {
+        "type": "Recombinant protein",
+        "fields": {
+          "species": "human",
+          "source": "R&D Systems",
+          "catalog": "204-IL-010"
+        }
+      }
+    ]
+  },
+  {
+    "shape": "a whole key resources table copied from Firefox, with a wrapped link line",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/",
+    "pasted": "REAGENT or RESOURCE\tSOURCE\tIDENTIFIER\nAntibodies\nRat anti-human/mouse/rat CD3 (clone CD3-12)\tAbcam\tab255972\nMouse anti-human CD8 (clone C8/144B)\tAbcam\tab17147 (RRID:AB_443686)\nRabbit anti-human CD68 (clone EPR20545)\tAbcam\tab213363 (RRID:AB_2801637)\nDonkey anti-rat Alexa Fluor 647 (polyclonal)\tThermoFisher Scientific\tA48272 (RRID:AB_2893138)\nDonkey anti-mouse Alexa Fluor 488 (polyclonal)\tThermoFisher Scientific\tA32766 (RRID:AB_2762823)\nDonkey anti-rabbit Alexa Fluor 555 (polyclonal)\tThermoFisher Scientific\tA32794 (RRID:AB_2762834)\nAnti-human β2m PE (clone BBM.1)\tSanta Cruz Biotech\tsc-13565 (RRID:AB_626748)\nAnti-human HLA-A,B,C PE (clone W6/32)\tBiolegend\t311406 (RRID:AB_314875)\nAnti-human HLA-A,B,C APC (clone W6/32)\tBiolegend\t311410 (RRID:AB_314879)\nGoat anti-mouse IgG PE (polyclonal)\tSouthern Biotech\t1030-09 (RRID:AB_2794297)\nAnti-human Fc block (clone Fc1)\tBD Biosciences\t564220 (RRID:AB_2728082)\nAnti-human CD3 FITC (clone SK7)\tBiolegend\t344804 (RRID:AB_2043993)\nAnti-human CD8 Brilliant Violet 785 (clone SK1)\tBiolegend\t344740 (RRID:AB_2566202)\nAnti-human CD4 PerCP/Cy5.5 (clone SK3)\tBiolegend\t344608 (RRID:AB_1953236)\nAnti-human CD28 (clone CD28.2)\tBD Biosciences\t555725 (RRID:AB_396068)\nAnti-human CD49d (clone 9F10)\tBD Biosciences\t555501 (RRID:AB_2130052)\nHuman TruStain FcX\tBiolegend\t422302 (RRID:AB_2818986)\nAnti-human CD8 FITC (clone SK1)\tBiolegend\t344704 (RRID:AB_1877178)\nAnti-human CD3 Brilliant Violet 421 (clone SK7)\tBiolegend\t344834 (RRID:AB_2565675)\nTotalSeq™-C0251 anti-human hashtag 1 (clone LNH-94, 2M2)\tBiolegend\t394661 (RRID:AB_2801031)\nTotalSeq™-C0252 anti-human hashtag 2 (clone LNH-94, 2M2)\tBiolegend\t394663 (RRID:AB_2801032)\nTotalSeq™-C0253 anti-human hashtag 3 (clone LNH-94, 2M2)\tBiolegend\t394665 (RRID:AB_2801033)\nTotalSeq™-C0254 anti-human hashtag 4 (clone LNH-94, 2M2)\tBiolegend\t394667 (RRID:AB_2801034)\nAnti-human CD11b Brilliant Violet 421 (clone ICRF44)\tBiolegend\t301324 (RRID:AB_11219589)\nAnti-human CD19 PE/Dazzle594 (clone HIB19)\tBiolegend\t302252 (RRID:AB_2563560)\nAnti-mouse TCRβ chain PE (clone H57-597)\tBiolegend\t109208 (RRID:AB_31343)\nAnti-mouse TCRβ chain APC/Fire750 (clone H57-597)\tBiolegend\t109246 (RRID:AB_2629697)\nAnti-human CD3 (clone OKT3)\tMiltenyi\t130-093-387 (RRID:AB_1036144)\nAnti-human CD28 (clone 15E8)\tMiltenyi\t130-093-375 (RRID:AB_1036134)\nAnti-human CD3 APC/Cy7 (clone SK7)\tBiolegend\t344818 (RRID:AB_10645474)\nAnti-human CD279 (PD-1) PE (clone EH12.2H7)\tBiolegend\t329906 (RRID:AB_940483)\nAnti-human CD366 (TIM-3) PE/Cy7 (clone F38-2E2)\tBiolegend\t345014 (RRID:AB_2561720)\nAnti-human CD197 (CCR7) FITC (clone G043H7)\tBiolegend\t353216 (RRID:AB_10916386)\nAnti-human CD45RA Brilliant Violet 421 (clone HI100)\tBiolegend\t304130 (RRID:AB_10965547)\nAnti-human CD45RO Brilliant Violet 650 (clone UCHL1)\tBiolegend\t304232 (RRID:AB_2563462)\nAnti-human CD3 Brilliant Violet 785 (clone SK7)\tBiolegend\t344842 (RRID:AB_2616891)\nAnti-human IFNγ Alexa Fluor 647 (clone 4S.B3)\tBiolegend\t502516 (RRID:AB_493031)\nAnti-human TNFα Brilliant Violet 605 (clone MAb11)\tBiolegend\t502936 (RRID:AB_2563884)\nAnti-human CD69 PerCP/efluor710 (clone FN50)\tThermoFisher Scientific\t46-0699-42 (RRID:AB_2573694)\nAnti-human IL-2 PE (clone MQ1-17H12)\tBiolegend\t500307 (RRID:AB_315094)\nFastImmune™ CD28/CD49d (clone L293, L25)\tBD Biosciences\t347690 (RRID:AB_647457)\nLEGENDplex™ human Th panel detection antibodies\tBiolegend\t741041\nAnti-human CD8a FITC (clone RPA-T8)\tBiolegend\t301006 (RRID:AB_314124)\nAnti-mouse TCRβ chain APC (clone H57-597)\tBiolegend\t109212 (RRID:AB_313435)\nRabbit anti-GFP (polyclonal)\tRockland Immunochemicals\t600-401-215 (RRID:AB_828167)\nGoat anti-mCherry (polyclonal)\tBiorbyt\torb11618 (RRID:AB_2687829)\nCamelid anti-tagBFP Alexa Fluor 647 (clone 1H7)\tAntibodies Online\tABIN6953244\nDonkey anti-rabbit Alexa Fluor 488 (polyclonal)\tThermoFisher Scientific\tA32790 (RRID:AB_2762833)\nDonkey anti-goat Alexa Fluor 555 (polyclonal)\tThermoFisher Scientific\tA32816 (RRID:AB_2762839)\nAnti-human CD4 Alexa Fluor 700 (clone SK3)\tBiolegend\t344622 (RRID:AB_2563150)\nAnti-human CD137 (4-1BB) APC (clone 4B4-1)\tBiolegend\t309810 (RRID:AB_830672)\nAnti-human CD197 (CCR7) APC/Cy7 (clone G043H7)\tBiolegend\t353212 (RRID:AB_10916390)\nBiological samples\nFLC patient TILs (FLC-SJ1)\tUniversity of Maryland (approval #HP-00080263, Pro00008980)\tN/A\nFLC patient PBMCs (FLC-SJ1)\tUniversity of Maryland (approval #HP-00080263, Pro00008980)\tN/A\nFLC patient ascites fluid (FLC-SJ3)\tUniversity of Tennessee Health Science Center (approval #17-05064-XP, Pro00003992)\tN/A\nFLC patient tumor (FLC-SJ2, FLC-SJ4, FLC-SJ5)\tMolecular Analysis of Solid Tumors (MAST, NCT01050296, approval #Pro00001240)\tN/A\nHealthy donor PBMCs\tSt. Jude Blood Donor Center (Dept. of Pathology protocol # BDC035)\tN/A\nChemicals, peptides, and recombinant proteins\nFBS\tGibco\t16140–071\nOCT embedding matrix\tSakura\t4583\nVector® trueVIEW™ autofluorescence quenching reagent with DAPI\tVector\tSP-8500-15\nHLA class I easYmers\tImmudex\tTable S2\nDNAJB1-PRKACA fusion peptides\tGenscript\tTable S2\nStreptavidin beads, 6–8 μm\tSpherotech\tSVP-60-5\nLenti-X concentrator\tTakara\t631232\nPuromycin\tSigma-Aldrich\tP9620\nG418\tGibco\t10131–035\nProtease inhibitor tablets\tThermoFisher Scientific\tA32963\nCaptivA® protein A resin\tRepligen\tCA-HF-0100\nHuman serum AB\tGemini BioProducts\t100–512\nHuman IL-2\tStemcell Technologies\t78036\nX-VIVO 15 serum-free hematopoietic cell medium\tLonza\t04-418Q\nHuman GM-CSF\tMiltenyi Biotec\t130-095-372\nHuman IL-4\tR&D Systems\t204-IL-010\nHuman Flt3-L\tR&D Systems\t308-FKN-025\nR848\tInvivoGen\ttlrl-r848-5\nSalmonella Minnesota lipopolysaccharide (LPS)\tInvivoGen\ttlrl-smlps\nHuman IL-1β\tR&D Systems\t201-LB-010\nHuman IL-2\tR&D Systems\t202-IL-050\nHuman IL-7\tR&D Systems\t207-IL-025\nHuman IL-15\tPeproTech\t200–15\nDasatinib\tSigma-Aldrich\tCDS023389\nGhost Violet 510 viability dye\tTonbo Biosciences\t13-080-T100\nCollagenase IV\tWorthington Biochemical\tLS004188\nDNase I\tWorthington Biochemical\tLS002145\nTotalSeq™-C0954 PE streptavidin\tBiolegend\t405267\nHuman IL-7\tPeproTech\t200–07\nRetronectin\tTakara\tT100A\nPE streptavidin\tBiolegend\t405203\nAPC streptavidin\tBiolegend\t405207\nBrilliant Violet 421 streptavidin\tBiolegend\t405226\nPE/Cy7 streptavidin\tBiolegend\t405206\nGolgiPlug (containing brefeldin A)\tBD Biosciences\t555029\nGolgiStop (containing monensin)\tBD Biosciences\t554724\nCell stimulation cocktail\tThermoFisher Scientific\t00-4970-93\nLEGENDplex™ human IFNγ capture beads B3\tBiolegend\t740545\nLEGENDplex™ human TNFα capture beads B7\tBiolegend\t740711\nLEGENDplex™ human IL-2 capture beads A5\tBiolegend\t740934\nAnnexin V Brilliant Violet 421\tBiolegend\t640924 (RRID:AB_2893503)\nAnnexin V binding buffer\tBiolegend\t422201\nHuman IL-7\tBiolegend\t715302\nHuman IL-15\tBiolegend\t715902\nNucView 530 caspase-3 substrate\tBiotium\t10408\nLEGENDplex™ streptavidin-PE\tBiolegend\t740452\nD-luciferin\tPerkin Elmer\t122799\nVectashield Vibrance® mounting media with DAPI\tVector\tH-1800\nCritical commercial assays\n10x Chromium Single Cell 5′ Library & Gel Bead Kit v1\t10x Genomics\t1000006\n10x Chromium Single Cell 5′ Library Construction Kit\t10x Genomics\t1000020\n10x Chromium Single Cell V(D)J Enrichment Kit, Human T cell\t10x Genomics\t1000005\n10x Chromium Single Cell Chip A Kit\t10x Genomics\t1000009\n10x Chromium i7 Multiplex Kit\t10x Genomics\t120262\n10x Chromium Single Cell 5′ Feature Barcode Library Kit\t10x Genomics\t1000080\n10x Chromium i7 Multiplex Kit N Set A\t10x Genomics\t1000084\n10x Chromium Next GEM Single Cell 5′ Library & Gel Bead Kit v1.1\t10x Genomics\t1000165\n10x Chromium Next GEM Chip G Single Cell Kit\t10x Genomics\t1000127\n10x Chromium Single Index Kit T Set A\t10x Genomics\t1000213\n10x Chromium Single Index Kit N Set A\t10x Genomics\t1000212\nSuperScriptVILO cDNA synthesis kit\tThermoFisher Scientific\t11754250\nIn-Fusion® snap assembly cloning kit\tTakara\t638947\nCytofix/Cytoperm fixation kit\tBD Biosciences\t554714\nDeposited data\nRaw single-cell GEX and TCR data\tThis paper\tSRA: PRJNA1070700\nImmunopeptidomics data\tThis paper\tPRIDE: PXD042316\nFLC patient bulk RNAseq\tDinh et al.18\tEGA: EGAS00001004169\nFLC patient bulk RNAseq\tFrancisco et al.43\tGEO: GSE181922\nIPD-IMGT/HLA database\tBarker et al.79\thttps://www.ebi.ac.uk/ipd/imgt/hla/\nUniprot annotated proteome UP000005640\tUniprot\thttps://www.uniprot.org/proteomes/UP000005640\nHuman HLA allele frequencies in US populations\tGonzalez-Galarza et al.44\thttp://allelefrequencies.net/hla.asp\nHuman reference genome GRCh38\tGenome Reference Consortium\thttps://www.ncbi.nlm.nih.gov/assembly/GCF_000001405.26/\nCell Ranger human reference, GRCh38 (Ensembl 84)\t10x Genomics\thttps://support.10xgenomics.com/single-cell-gene-expression/software/release-notes/build\nCell Ranger human reference, GRCh38 (Ensembl 93)\t10x Genomics\thttps://support.10xgenomics.com/single-cell-gene-expression/software/release-notes/build\nCell Ranger human V(D)J reference vdj_IMGT_human\t10x Genomics\tN/A\nCell Ranger human V(D)J reference vdj_IMGT_human-None\t10x Genomics\tN/A\nCell Ranger human V(D)J reference vdj_GRCh38_alts_ensembl-3.1.0-3.1.0\t10x Genomics\tN/A\nSingle-chain TCR repertoire data from HCV-infected patient SR5\tMazouz et al.56\timmuneACCESS: Mazouz_Shoukry_2021\nhttps://clients.adaptivebiotech.com/pub/mazouz-2021-ji (https://doi.org/10.21417/SM2021JI)\nSingle-chain TCR repertoire data from SARS-CoV-2-infected donor M\tMinervina et al.57\tZenodo: 4065547 https://zenodo.org/record/4065547\nSingle-chain TCR repertoire data from SARS-CoV-2-vaccinated donors 01a, 04, 20, 22\tMudd et al.54\tGEO: GSE183393\nIMGT/GENE-DB\tGiudicelli et al.80\thttps://www.imgt.org/genedb/\nExperimental models: Cell lines\nHEK 293T\tATCC\tCat#: CRL-3216 (RRID:CVCL_0063)\nK562\tATCC\tCat#: CCL-243 (RRID:CVCL_0004)\n2D3 Jurkat\tA kind gift from Fumihiro Fujiki (Osaka University Graduate School of Medicine, Suita, Japan)\tN/A\nA549.eGFP.ffLuc\tA kind gift from Christopher DeRenzo (St. Jude Children’s Research Hospital, Memphis, TN)\tN/A\nW6/32 hybridoma\tATCC\tHB-95 (RRID:CVCL_7872)\nExperimental models: Organisms/strains\nMouse: NSG (NOD.Cg-Prkdcscid Il2rgtm1Wjl/SzJ)\tSt. Jude NSG colony\tN/A\nOligonucleotides\nHuman TRAV/TRBV external primers\tWang et al.81\tSee Table S5\nHuman TRAC/TRBC external reverse primers\tWang et al.81\tSee Table S5\nHuman TRAV/TRBV internal forward primers\tWang et al.81\tSee Table S5\nHuman TRAC/TRBC internal reverse index primers\tWang et al.81\tSee Table S5\nRecombinant DNA\npLVX-EF1α-IRES-Puro\tTakara\t631253\npSPAX2\tA kind gift from Didier Trono\tAddgene plasmid #12260 (RRID:Addgene_12260)\npMD2.G\tA kind gift from Didier Trono\tAddgene plasmid #12259 (RRID:Addgene_12259)\nHLA class I sequences\tGenscript\tSee “Generation of aAPCs” for alleles\nTCRαβ sequences\tGenscript\tTable S4\npSFG\tA kind gift from Stephen Gottschalk (St. Jude Children’s Research Hospital, Memphis, TN)\tN/A\npEq-Pam3(-E)\tA kind gift from Stephen Gottschalk (St. Jude Children’s Research Hospital, Memphis, TN)\tN/A\npRD114\tA kind gift from Stephen Gottschalk (St. Jude Children’s Research Hospital, Memphis, TN)\tN/A\npLVX- EF1α-IRES-G418\tThis paper\tN/A\nSoftware and algorithms\nNIS Elements software, version 5.30.05\tNikon Instruments\tN/A\nHLApers\tAguiar et al.82\tgithub.com/genevol-usp/HLApers\nkallisto\tBray et al.83\thttp://pachterlab.github.io/kallisto/\nOptiType\tSzolek et al.84\tgithub.com/FRED-2/OptiType\nNetMHCcons v1.1\tKarosiene et al.85\thttps://services.healthtech.dtu.dk/services/NetMHCcons-1.1/\nNetMHCpan v4.1b\tReynisson et al.45\thttps://services.healthtech.dtu.dk/services/NetMHCpan-4.1/\nNetMHCIIpan v4.1\tReynisson et al.45\thttps://services.healthtech.dtu.dk/services/NetMHCIIpan-4.1/\nFlowJo v10.7.2\tBD Biosciences\thttps://www.flowjo.com/\nPEAKs Xpro v10.6\tBioinformatic Solutions\tN/A\nCell Ranger v2.2, v3.1.0, v4.0.0\t10x Genomics\thttps://support.10xgenomics.com/single-cell-gene-expression/software/pipelines/latest/release-notes\nSeurat v4.2.0\tHao et al.86\thttps://satijalab.org/seurat/\nconga v0.1.1 TCRdist implementation (tcrdist_cpp)\tSchattgen et al.87\thttps://github.com/phbradley/conga\ndata.table R package v1.14.6\tN/A\thttps://rdatatable.gitlab.io/data.table/\ndplyr R package v1.1.0\tN/A\thttps://dplyr.tidyverse.org\nstringdist R package v0.9.10\tN/A\thttps://github.com/markvanderloo/stringdist\nigraph R package v1.3.5\tN/A\thttps://r.igraph.org/\ngephi v0.9.7\tN/A\thttps://gephi.org/\nstitchr Python package v1.0.2\tHeather et al.88\thttps://github.com/JamieHeather/stitchr\nRTCA Software Pro\tAgilent\tN/A\nPrism v9\tGraphPad\tN/A\nAssay Analyzer\tBerkeley Lights\tN/A\nLiving Image\tCaliper Life Sciences\tN/A\nggplot2 package v3.3.6\tN/A\thttps://ggplot2.tidyverse.org/\nrstatix package v0.7.0\tN/A\thttps://github.com/kassambara/rstatix\nOther\n0.45 μm SFCA syringe filter\tThermoFisher Scientific\t723–9945\nAmicon 5 kDa MWCO filter\tMillipore-Sigma\tUFC8010\nOmix C18 stage tips\tAgilent\tA5700310\n96-well RTCA E-plate\tAgilent\t300600910",
+    "rows": [
+      {
+        "type": "Antibody",
+        "fields": {
+          "source": "Abcam",
+          "catalog": "ab255972"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_443686",
+          "source": "Abcam",
+          "catalog": "ab17147"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_2801637",
+          "source": "Abcam",
+          "catalog": "ab213363"
+        }
+      },
+      {
+        "type": "Secondary reagent",
+        "fields": {
+          "rrid": "AB_2893138",
+          "source": "ThermoFisher Scientific",
+          "catalog": "A48272"
+        }
+      },
+      {
+        "type": "Secondary reagent",
+        "fields": {
+          "rrid": "AB_2762823",
+          "source": "ThermoFisher Scientific",
+          "catalog": "A32766"
+        }
+      },
+      {
+        "type": "Secondary reagent",
+        "fields": {
+          "rrid": "AB_2762834",
+          "source": "ThermoFisher Scientific",
+          "catalog": "A32794"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_626748",
+          "source": "Santa Cruz Biotech",
+          "catalog": "sc-13565"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_314875",
+          "source": "Biolegend",
+          "catalog": "311406"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_314879",
+          "source": "Biolegend",
+          "catalog": "311410"
+        }
+      },
+      {
+        "type": "Secondary reagent",
+        "fields": {
+          "rrid": "AB_2794297",
+          "source": "Southern Biotech",
+          "catalog": "1030-09"
+        }
+      },
+      {
+        "type": "Fc block",
+        "fields": {
+          "rrid": "AB_2728082",
+          "source": "BD Biosciences",
+          "catalog": "564220"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_2043993",
+          "source": "Biolegend",
+          "catalog": "344804"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_2566202",
+          "source": "Biolegend",
+          "catalog": "344740"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_1953236",
+          "source": "Biolegend",
+          "catalog": "344608"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_396068",
+          "source": "BD Biosciences",
+          "catalog": "555725"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_2130052",
+          "source": "BD Biosciences",
+          "catalog": "555501"
+        }
+      },
+      {
+        "type": "Fc block",
+        "fields": {
+          "rrid": "AB_2818986",
+          "source": "Biolegend",
+          "catalog": "422302"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_1877178",
+          "source": "Biolegend",
+          "catalog": "344704"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_2565675",
+          "source": "Biolegend",
+          "catalog": "344834"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_2801031",
+          "source": "Biolegend",
+          "catalog": "394661"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_2801032",
+          "source": "Biolegend",
+          "catalog": "394663"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_2801033",
+          "source": "Biolegend",
+          "catalog": "394665"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_2801034",
+          "source": "Biolegend",
+          "catalog": "394667"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_11219589",
+          "source": "Biolegend",
+          "catalog": "301324"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_2563560",
+          "source": "Biolegend",
+          "catalog": "302252"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_31343",
+          "source": "Biolegend",
+          "catalog": "109208"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_2629697",
+          "source": "Biolegend",
+          "catalog": "109246"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_1036144",
+          "source": "Miltenyi",
+          "catalog": "130-093-387"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_1036134",
+          "source": "Miltenyi",
+          "catalog": "130-093-375"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_10645474",
+          "source": "Biolegend",
+          "catalog": "344818"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_940483",
+          "source": "Biolegend",
+          "catalog": "329906"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_2561720",
+          "source": "Biolegend",
+          "catalog": "345014"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_10916386",
+          "source": "Biolegend",
+          "catalog": "353216"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_10965547",
+          "source": "Biolegend",
+          "catalog": "304130"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_2563462",
+          "source": "Biolegend",
+          "catalog": "304232"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_2616891",
+          "source": "Biolegend",
+          "catalog": "344842"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_493031",
+          "source": "Biolegend",
+          "catalog": "502516"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_2563884",
+          "source": "Biolegend",
+          "catalog": "502936"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_2573694",
+          "source": "ThermoFisher Scientific",
+          "catalog": "46-0699-42"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_315094",
+          "source": "Biolegend",
+          "catalog": "500307"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_647457",
+          "source": "BD Biosciences",
+          "catalog": "347690"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "source": "Biolegend",
+          "catalog": "741041"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_314124",
+          "source": "Biolegend",
+          "catalog": "301006"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_313435",
+          "source": "Biolegend",
+          "catalog": "109212"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_828167",
+          "source": "Rockland Immunochemicals",
+          "catalog": "600-401-215"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_2687829",
+          "source": "Biorbyt",
+          "catalog": "orb11618"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "source": "Antibodies Online",
+          "catalog": "ABIN6953244"
+        }
+      },
+      {
+        "type": "Secondary reagent",
+        "fields": {
+          "rrid": "AB_2762833",
+          "source": "ThermoFisher Scientific",
+          "catalog": "A32790"
+        }
+      },
+      {
+        "type": "Secondary reagent",
+        "fields": {
+          "rrid": "AB_2762839",
+          "source": "ThermoFisher Scientific",
+          "catalog": "A32816"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_2563150",
+          "source": "Biolegend",
+          "catalog": "344622"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_830672",
+          "source": "Biolegend",
+          "catalog": "309810"
+        }
+      },
+      {
+        "type": "Antibody",
+        "fields": {
+          "rrid": "AB_10916390",
+          "source": "Biolegend",
+          "catalog": "353212"
+        }
+      },
+      {
+        "type": "Primary cells",
+        "fields": {
+          "source": "University of Maryland (approval #HP-00080263, Pro00008980)"
+        }
+      },
+      {
+        "type": "Primary cells",
+        "fields": {
+          "source": "University of Maryland (approval #HP-00080263, Pro00008980)"
+        }
+      },
+      {
+        "type": "Body fluid",
+        "fields": {
+          "source": "University of Tennessee Health Science Center (approval #17-05064-XP, Pro00003992)"
+        }
+      },
+      {
+        "type": "Tissue",
+        "fields": {
+          "source": "Molecular Analysis of Solid Tumors (MAST, NCT01050296, approval #Pro00001240)"
+        }
+      },
+      {
+        "type": "Primary cells",
+        "fields": {
+          "source": "St. Jude Blood Donor Center (Dept. of Pathology protocol # BDC035)"
+        }
+      },
+      {
+        "type": "Supplement",
+        "fields": {
+          "source": "Gibco",
+          "catalog": "16140–071"
+        }
+      },
+      {
+        "type": "Other",
+        "fields": {
+          "source": "Sakura",
+          "catalog": "4583"
+        }
+      },
+      {
+        "type": "Other",
+        "fields": {
+          "source": "Vector",
+          "catalog": "SP-8500-15"
+        }
+      },
+      {
+        "type": "Multimer",
+        "fields": {
+          "source": "Immudex"
+        }
+      },
+      {
+        "type": "Peptide",
+        "fields": {
+          "source": "Genscript"
+        }
+      },
+      {
+        "type": "Beads",
+        "fields": {
+          "source": "Spherotech",
+          "catalog": "SVP-60-5"
+        }
+      },
+      {
+        "type": "Other",
+        "fields": {
+          "source": "Takara",
+          "catalog": "631232"
+        }
+      },
+      {
+        "type": "Antibiotic or selection agent",
+        "fields": {
+          "source": "Sigma-Aldrich",
+          "catalog": "P9620"
+        }
+      },
+      {
+        "type": "Antibiotic or selection agent",
+        "fields": {
+          "source": "Gibco",
+          "catalog": "10131–035"
+        }
+      },
+      {
+        "type": "Drug or inhibitor",
+        "fields": {
+          "source": "ThermoFisher Scientific",
+          "catalog": "A32963"
+        }
+      },
+      {
+        "type": "Other",
+        "fields": {
+          "source": "Repligen",
+          "catalog": "CA-HF-0100"
+        }
+      },
+      {
+        "type": "Supplement",
+        "fields": {
+          "source": "Gemini BioProducts",
+          "catalog": "100–512"
+        }
+      },
+      {
+        "type": "Recombinant protein",
+        "fields": {
+          "source": "Stemcell Technologies",
+          "catalog": "78036"
+        }
+      },
+      {
+        "type": "Medium",
+        "fields": {
+          "source": "Lonza",
+          "catalog": "04-418Q"
+        }
+      },
+      {
+        "type": "Recombinant protein",
+        "fields": {
+          "source": "Miltenyi Biotec",
+          "catalog": "130-095-372"
+        }
+      },
+      {
+        "type": "Recombinant protein",
+        "fields": {
+          "source": "R&D Systems",
+          "catalog": "204-IL-010"
+        }
+      },
+      {
+        "type": "Recombinant protein",
+        "fields": {
+          "source": "R&D Systems",
+          "catalog": "308-FKN-025"
+        }
+      },
+      {
+        "type": "Stimulant",
+        "fields": {
+          "source": "InvivoGen",
+          "catalog": "tlrl-r848-5"
+        }
+      },
+      {
+        "type": "Stimulant",
+        "fields": {
+          "source": "InvivoGen",
+          "catalog": "tlrl-smlps"
+        }
+      },
+      {
+        "type": "Recombinant protein",
+        "fields": {
+          "source": "R&D Systems",
+          "catalog": "201-LB-010"
+        }
+      },
+      {
+        "type": "Recombinant protein",
+        "fields": {
+          "source": "R&D Systems",
+          "catalog": "202-IL-050"
+        }
+      },
+      {
+        "type": "Recombinant protein",
+        "fields": {
+          "source": "R&D Systems",
+          "catalog": "207-IL-025"
+        }
+      },
+      {
+        "type": "Recombinant protein",
+        "fields": {
+          "source": "PeproTech",
+          "catalog": "200–15"
+        }
+      },
+      {
+        "type": "Drug or inhibitor",
+        "fields": {
+          "source": "Sigma-Aldrich",
+          "catalog": "CDS023389"
+        }
+      },
+      {
+        "type": "Dye",
+        "fields": {
+          "source": "Tonbo Biosciences",
+          "catalog": "13-080-T100"
+        }
+      },
+      {
+        "type": "Enzyme",
+        "fields": {
+          "source": "Worthington Biochemical",
+          "catalog": "LS004188"
+        }
+      },
+      {
+        "type": "Enzyme",
+        "fields": {
+          "source": "Worthington Biochemical",
+          "catalog": "LS002145"
+        }
+      },
+      {
+        "type": "Secondary reagent",
+        "fields": {
+          "source": "Biolegend",
+          "catalog": "405267"
+        }
+      },
+      {
+        "type": "Recombinant protein",
+        "fields": {
+          "source": "PeproTech",
+          "catalog": "200–07"
+        }
+      },
+      {
+        "type": "Coating or matrix",
+        "fields": {
+          "source": "Takara",
+          "catalog": "T100A"
+        }
+      },
+      {
+        "type": "Secondary reagent",
+        "fields": {
+          "source": "Biolegend",
+          "catalog": "405203"
+        }
+      },
+      {
+        "type": "Secondary reagent",
+        "fields": {
+          "source": "Biolegend",
+          "catalog": "405207"
+        }
+      },
+      {
+        "type": "Secondary reagent",
+        "fields": {
+          "source": "Biolegend",
+          "catalog": "405226"
+        }
+      },
+      {
+        "type": "Secondary reagent",
+        "fields": {
+          "source": "Biolegend",
+          "catalog": "405206"
+        }
+      },
+      {
+        "type": "Drug or inhibitor",
+        "fields": {
+          "source": "BD Biosciences",
+          "catalog": "555029"
+        }
+      },
+      {
+        "type": "Drug or inhibitor",
+        "fields": {
+          "source": "BD Biosciences",
+          "catalog": "554724"
+        }
+      },
+      {
+        "type": "Stimulant",
+        "fields": {
+          "source": "ThermoFisher Scientific",
+          "catalog": "00-4970-93"
+        }
+      },
+      {
+        "type": "Beads",
+        "fields": {
+          "source": "Biolegend",
+          "catalog": "740545"
+        }
+      },
+      {
+        "type": "Beads",
+        "fields": {
+          "source": "Biolegend",
+          "catalog": "740711"
+        }
+      },
+      {
+        "type": "Beads",
+        "fields": {
+          "source": "Biolegend",
+          "catalog": "740934"
+        }
+      },
+      {
+        "type": "Dye",
+        "fields": {
+          "rrid": "AB_2893503",
+          "source": "Biolegend",
+          "catalog": "640924"
+        }
+      },
+      {
+        "type": "Buffer",
+        "fields": {
+          "source": "Biolegend",
+          "catalog": "422201"
+        }
+      },
+      {
+        "type": "Recombinant protein",
+        "fields": {
+          "source": "Biolegend",
+          "catalog": "715302"
+        }
+      },
+      {
+        "type": "Recombinant protein",
+        "fields": {
+          "source": "Biolegend",
+          "catalog": "715902"
+        }
+      },
+      {
+        "type": "Detection reagent",
+        "fields": {
+          "source": "Biotium",
+          "catalog": "10408"
+        }
+      },
+      {
+        "type": "Secondary reagent",
+        "fields": {
+          "source": "Biolegend",
+          "catalog": "740452"
+        }
+      },
+      {
+        "type": "Detection reagent",
+        "fields": {
+          "source": "Perkin Elmer",
+          "catalog": "122799"
+        }
+      },
+      {
+        "type": "Mounting medium",
+        "fields": {
+          "source": "Vector",
+          "catalog": "H-1800"
+        }
+      },
+      {
+        "type": "Kit",
+        "fields": {
+          "source": "10x Genomics",
+          "catalog": "1000006"
+        }
+      },
+      {
+        "type": "Kit",
+        "fields": {
+          "source": "10x Genomics",
+          "catalog": "1000020"
+        }
+      },
+      {
+        "type": "Kit",
+        "fields": {
+          "source": "10x Genomics",
+          "catalog": "1000005"
+        }
+      },
+      {
+        "type": "Kit",
+        "fields": {
+          "source": "10x Genomics",
+          "catalog": "1000009"
+        }
+      },
+      {
+        "type": "Kit",
+        "fields": {
+          "source": "10x Genomics",
+          "catalog": "120262"
+        }
+      },
+      {
+        "type": "Kit",
+        "fields": {
+          "source": "10x Genomics",
+          "catalog": "1000080"
+        }
+      },
+      {
+        "type": "Kit",
+        "fields": {
+          "source": "10x Genomics",
+          "catalog": "1000084"
+        }
+      },
+      {
+        "type": "Kit",
+        "fields": {
+          "source": "10x Genomics",
+          "catalog": "1000165"
+        }
+      },
+      {
+        "type": "Kit",
+        "fields": {
+          "source": "10x Genomics",
+          "catalog": "1000127"
+        }
+      },
+      {
+        "type": "Kit",
+        "fields": {
+          "source": "10x Genomics",
+          "catalog": "1000213"
+        }
+      },
+      {
+        "type": "Kit",
+        "fields": {
+          "source": "10x Genomics",
+          "catalog": "1000212"
+        }
+      },
+      {
+        "type": "Kit",
+        "fields": {
+          "source": "ThermoFisher Scientific",
+          "catalog": "11754250"
+        }
+      },
+      {
+        "type": "Kit",
+        "fields": {
+          "source": "Takara",
+          "catalog": "638947"
+        }
+      },
+      {
+        "type": "Fix or perm",
+        "fields": {
+          "source": "BD Biosciences",
+          "catalog": "554714"
+        }
+      },
+      {
+        "type": "Dataset",
+        "fields": {
+          "source": "This paper"
+        }
+      },
+      {
+        "type": "Dataset",
+        "fields": {
+          "source": "This paper"
+        }
+      },
+      {
+        "type": "Dataset",
+        "fields": {
+          "source": "Dinh et al.18"
+        }
+      },
+      {
+        "type": "Dataset",
+        "fields": {
+          "source": "Francisco et al.43"
+        }
+      },
+      {
+        "type": "Dataset",
+        "fields": {
+          "source": "Barker et al.79"
+        }
+      },
+      {
+        "type": "Dataset",
+        "fields": {
+          "source": "Uniprot"
+        }
+      },
+      {
+        "type": "Dataset",
+        "fields": {
+          "source": "Gonzalez-Galarza et al.44"
+        }
+      },
+      {
+        "type": "Dataset",
+        "fields": {
+          "source": "Genome Reference Consortium"
+        }
+      },
+      {
+        "type": "Dataset",
+        "fields": {
+          "source": "10x Genomics"
+        }
+      },
+      {
+        "type": "Dataset",
+        "fields": {
+          "source": "10x Genomics"
+        }
+      },
+      {
+        "type": "Dataset",
+        "fields": {
+          "source": "10x Genomics"
+        }
+      },
+      {
+        "type": "Dataset",
+        "fields": {
+          "source": "10x Genomics"
+        }
+      },
+      {
+        "type": "Dataset",
+        "fields": {
+          "source": "10x Genomics"
+        }
+      },
+      {
+        "type": "Dataset",
+        "fields": {
+          "source": "Mazouz et al.56"
+        }
+      },
+      {
+        "type": "Dataset",
+        "fields": {
+          "source": "Minervina et al.57"
+        }
+      },
+      {
+        "type": "Dataset",
+        "fields": {
+          "source": "Mudd et al.54"
+        }
+      },
+      {
+        "type": "Dataset",
+        "fields": {
+          "source": "Giudicelli et al.80"
+        }
+      },
+      {
+        "type": "Cell line",
+        "fields": {
+          "rrid": "CVCL_0063",
+          "source": "ATCC",
+          "catalog": "CRL-3216"
+        }
+      },
+      {
+        "type": "Cell line",
+        "fields": {
+          "rrid": "CVCL_0004",
+          "source": "ATCC",
+          "catalog": "CCL-243"
+        }
+      },
+      {
+        "type": "Cell line",
+        "fields": {
+          "source": "A kind gift from Fumihiro Fujiki (Osaka University Graduate School of Medicine, Suita, Japan)"
+        }
+      },
+      {
+        "type": "Cell line",
+        "fields": {
+          "source": "A kind gift from Christopher DeRenzo (St. Jude Children’s Research Hospital, Memphis, TN)"
+        }
+      },
+      {
+        "type": "Cell line",
+        "fields": {
+          "rrid": "CVCL_7872",
+          "source": "ATCC",
+          "catalog": "HB-95"
+        }
+      },
+      {
+        "type": "Organism",
+        "fields": {
+          "source": "St. Jude NSG colony"
+        }
+      },
+      {
+        "type": "Oligo",
+        "fields": {
+          "source": "Wang et al.81"
+        }
+      },
+      {
+        "type": "Oligo",
+        "fields": {
+          "source": "Wang et al.81"
+        }
+      },
+      {
+        "type": "Oligo",
+        "fields": {
+          "source": "Wang et al.81"
+        }
+      },
+      {
+        "type": "Oligo",
+        "fields": {
+          "source": "Wang et al.81"
+        }
+      },
+      {
+        "type": "Plasmid",
+        "fields": {
+          "source": "Takara",
+          "catalog": "631253"
+        }
+      },
+      {
+        "type": "Plasmid",
+        "fields": {
+          "rrid": "Addgene_12260",
+          "source": "Addgene",
+          "catalog": "12260"
+        }
+      },
+      {
+        "type": "Plasmid",
+        "fields": {
+          "rrid": "Addgene_12259",
+          "source": "Addgene",
+          "catalog": "12259"
+        }
+      },
+      {
+        "type": "Plasmid",
+        "fields": {
+          "source": "Genscript"
+        }
+      },
+      {
+        "type": "Plasmid",
+        "fields": {
+          "source": "Genscript"
+        }
+      },
+      {
+        "type": "Plasmid",
+        "fields": {
+          "source": "A kind gift from Stephen Gottschalk (St. Jude Children’s Research Hospital, Memphis, TN)"
+        }
+      },
+      {
+        "type": "Plasmid",
+        "fields": {
+          "source": "A kind gift from Stephen Gottschalk (St. Jude Children’s Research Hospital, Memphis, TN)"
+        }
+      },
+      {
+        "type": "Plasmid",
+        "fields": {
+          "source": "A kind gift from Stephen Gottschalk (St. Jude Children’s Research Hospital, Memphis, TN)"
+        }
+      },
+      {
+        "type": "Plasmid",
+        "fields": {
+          "source": "This paper"
+        }
+      },
+      {
+        "type": "Software",
+        "fields": {
+          "source": "Nikon Instruments"
+        }
+      },
+      {
+        "type": "Software",
+        "fields": {
+          "source": "Aguiar et al.82"
+        }
+      },
+      {
+        "type": "Software",
+        "fields": {
+          "source": "Bray et al.83"
+        }
+      },
+      {
+        "type": "Software",
+        "fields": {
+          "source": "Szolek et al.84"
+        }
+      },
+      {
+        "type": "Software",
+        "fields": {
+          "source": "Karosiene et al.85"
+        }
+      },
+      {
+        "type": "Software",
+        "fields": {
+          "source": "Reynisson et al.45"
+        }
+      },
+      {
+        "type": "Software",
+        "fields": {
+          "source": "Reynisson et al.45"
+        }
+      },
+      {
+        "type": "Software",
+        "fields": {
+          "source": "BD Biosciences"
+        }
+      },
+      {
+        "type": "Software",
+        "fields": {
+          "source": "Bioinformatic Solutions"
+        }
+      },
+      {
+        "type": "Software",
+        "fields": {
+          "source": "10x Genomics"
+        }
+      },
+      {
+        "type": "Software",
+        "fields": {
+          "source": "Hao et al.86"
+        }
+      },
+      {
+        "type": "Software",
+        "fields": {
+          "source": "Schattgen et al.87"
+        }
+      },
+      {
+        "type": "Software",
+        "fields": {}
+      },
+      {
+        "type": "Software",
+        "fields": {}
+      },
+      {
+        "type": "Software",
+        "fields": {}
+      },
+      {
+        "type": "Software",
+        "fields": {}
+      },
+      {
+        "type": "Software",
+        "fields": {}
+      },
+      {
+        "type": "Software",
+        "fields": {
+          "source": "Heather et al.88"
+        }
+      },
+      {
+        "type": "Software",
+        "fields": {
+          "source": "Agilent"
+        }
+      },
+      {
+        "type": "Software",
+        "fields": {
+          "source": "GraphPad"
+        }
+      },
+      {
+        "type": "Software",
+        "fields": {
+          "source": "Berkeley Lights"
+        }
+      },
+      {
+        "type": "Software",
+        "fields": {
+          "source": "Caliper Life Sciences"
+        }
+      },
+      {
+        "type": "Software",
+        "fields": {}
+      },
+      {
+        "type": "Software",
+        "fields": {}
+      },
+      {
+        "type": "Filter",
+        "fields": {
+          "source": "ThermoFisher Scientific",
+          "catalog": "723–9945"
+        }
+      },
+      {
+        "type": "Filter",
+        "fields": {
+          "source": "Millipore-Sigma",
+          "catalog": "UFC8010"
+        }
+      },
+      {
+        "type": "Tips",
+        "fields": {
+          "source": "Agilent",
+          "catalog": "A5700310"
+        }
+      },
+      {
+        "type": "Plate",
+        "fields": {
+          "source": "Agilent",
+          "catalog": "300600910"
+        }
+      }
+    ]
+  }
+]

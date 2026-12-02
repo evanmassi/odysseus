@@ -39,6 +39,10 @@ export const RECIPE_FIELD = 'recipe-note';
 
 const hasText = (value: string | undefined): value is string => !!value?.trim();
 
+const PLACEHOLDER_TEXT = /^(n\/?a|none|[-–—])$/i;
+
+export const isPlaceholder = (value: string): boolean => PLACEHOLDER_TEXT.test(value.trim());
+
 const materialDefaultFields = (group: string, type: string): readonly string[] =>
   materialTypeOf(group, type).starting;
 
@@ -159,6 +163,16 @@ export function mergeMaterialInto(target: MaterialItem, source: MaterialItem): v
   }
 }
 
+const PRODUCT_FIELDS = ['source', 'catalog', 'rrid', 'clone'];
+
+const isSameProduct = (values: Record<string, string>, others: Record<string, string>) =>
+  PRODUCT_FIELDS.every(key => {
+    const [mine, theirs] = [values[key] ?? '', others[key] ?? ''].map(value =>
+      isPlaceholder(value) ? '' : normalizeMaterialKey(value)
+    );
+    return !mine || !theirs || mine === theirs;
+  });
+
 export const findAlreadyListed = (
   items: readonly MaterialItem[],
   item: MaterialItem,
@@ -166,7 +180,12 @@ export const findAlreadyListed = (
 ): MaterialItem | undefined => {
   const key = normalizeMaterialKey(item.name);
   if (keptBoth.includes(key)) return undefined;
-  return items.find(other => other.id !== item.id && normalizeMaterialKey(other.name) === key);
+  return items.find(
+    other =>
+      other.id !== item.id &&
+      normalizeMaterialKey(other.name) === key &&
+      isSameProduct(item.values, other.values)
+  );
 };
 
 function placeAmount(item: MaterialItem, { value, unit }: MaterialAmount): void {
@@ -195,13 +214,14 @@ function placeAmount(item: MaterialItem, { value, unit }: MaterialAmount): void 
 
 function recallMaterial(item: MaterialItem, recalled: RememberedMaterial | undefined): void {
   if (!recalled || recalled.group !== item.group || recalled.type !== item.type) return;
+  if (!isSameProduct(item.values, recalled.values)) return;
   for (const custom of recalled.customFields) {
     if (!materialFields(item).some(definition => definition.key === custom.key)) {
       item.customFields.push({ ...custom });
     }
   }
   for (const [key, value] of Object.entries(recalled.values)) {
-    if (hasText(item.values[key]) || !value.trim()) continue;
+    if (hasText(item.values[key]) || !value.trim() || isPlaceholder(value)) continue;
     item.values[key] = value;
     if (recalled.units[key]) item.units[key] = recalled.units[key];
   }

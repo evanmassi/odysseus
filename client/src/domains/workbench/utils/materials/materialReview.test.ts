@@ -5,13 +5,18 @@ import { EMPTY_LAB_MEMORY } from './materialMemory';
 import {
   commitReviewRows,
   hasMultipleLines,
+  pastedLines,
   pastedReviewRows,
   reviewActionLabel,
   reviewRow,
   type MaterialReviewRow,
 } from './materialReview';
 
+import type { MaterialKnowledge } from './materialGuesser';
+import type { ReferenceMatch } from './referenceLists';
 import type { MaterialItem, MaterialsCard, Protocol } from '@odysseus/shared-schemas';
+
+const nothingRemembered: MaterialKnowledge = { knownTypes: new Map(), fluors: [] };
 
 const material = (name: string): MaterialItem =>
   materialFromGuess(
@@ -33,15 +38,70 @@ describe('pastedReviewRows', () => {
   it('guesses each pasted line and notes which ones are already listed', () => {
     const existing = material('DMSO');
     const rows = pastedReviewRows(
-      'DMSO\nHeLa\n\n- 96-well plate',
+      pastedLines('DMSO\nHeLa\n\n- 96-well plate'),
       [existing],
       [],
-      { knownTypes: new Map(), fluors: [] },
+      nothingRemembered,
       EMPTY_LAB_MEMORY
     );
     expect(rows.map(row => row.item.name)).toEqual(['DMSO', 'HeLa', '96-well plate']);
     expect(rows.map(row => row.alreadyListedId)).toEqual([existing.id, undefined, undefined]);
     expect(rows[1].item.type).toBe('Cell line');
+  });
+
+  it('flags a repeat within the paste, and adding merges it into the earlier row', () => {
+    const lines = pastedLines('PBS\nDPBS\nPBS');
+    const rows = pastedReviewRows(lines, [], [], nothingRemembered, EMPTY_LAB_MEMORY);
+    expect(rows.map(row => row.alreadyListedId)).toEqual([undefined, undefined, lines[0].id]);
+    const { protocol } = setup([]);
+    commitReviewRows(protocol, rows);
+    expect(protocol.materials.items.map(item => item.name)).toEqual(['PBS', 'DPBS']);
+  });
+
+  it('keeps same-named products apart when their source, catalog, RRID or clone differ', () => {
+    const lines = pastedLines(
+      [
+        'Anti-human CD3 (clone CD3-12)\tAbcam\tab255972',
+        'Anti-human CD3 (clone OKT3)\tMiltenyi\t130-093-387 (RRID:AB_1036144)',
+        'Anti-human CD3',
+      ].join('\n')
+    );
+    const rows = pastedReviewRows(lines, [], [], nothingRemembered, EMPTY_LAB_MEMORY);
+    expect(rows.map(row => row.item.name)).toEqual(['hCD3', 'hCD3', 'hCD3']);
+    expect(rows.map(row => row.alreadyListedId)).toEqual([undefined, undefined, lines[0].id]);
+    const { protocol } = setup([]);
+    commitReviewRows(protocol, rows);
+    expect(protocol.materials.items.map(item => item.values['rrid'] ?? '')).toEqual([
+      '',
+      'AB_1036144',
+    ]);
+  });
+
+  it('keeps a type you chose for a line, and each row keeps its line’s id', () => {
+    const [line] = pastedLines('mystery thing\nDMSO');
+    const chosen = { ...line, chosenKind: { group: 'media', type: 'Buffer' } };
+    const [row] = pastedReviewRows([chosen], [], [], nothingRemembered, EMPTY_LAB_MEMORY);
+    expect(row).toMatchObject({
+      item: { id: line.id, group: 'media', type: 'Buffer' },
+      why: 'set by you',
+      isCorrected: true,
+    });
+  });
+
+  it('fills a pasted cell line from the big lists once their matches arrive', () => {
+    const hela: ReferenceMatch = {
+      id: 'CVCL_0030',
+      name: 'HeLa',
+      facts: { species: 'Homo sapiens', tissue: 'Uterus|cervix' },
+      key: 'hela',
+      list: 'cellosaurus',
+    };
+    const known = { ...nothingRemembered, referenceMatches: new Map([['hela', [hela]]]) };
+    const [row] = pastedReviewRows(pastedLines('HeLa\nDMSO'), [], [], known, EMPTY_LAB_MEMORY);
+    expect(row.item.values).toMatchObject({
+      rrid: 'CVCL_0030',
+      'tissue-of-origin': 'Uterus; cervix',
+    });
   });
 
   it('only treats text with more than one line as a list', () => {

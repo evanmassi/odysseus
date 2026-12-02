@@ -10,6 +10,7 @@ export interface KeywordRule {
 interface HeadingRule {
   pattern: RegExp;
   group: MaterialLexiconGroup;
+  type?: string;
 }
 
 interface RepositoryRule {
@@ -25,15 +26,16 @@ export const KEY_RESOURCES_HEADINGS: readonly HeadingRule[] = [
   { pattern: /^(biological samples)$/i, group: 'bio' },
   { pattern: /^(chemicals|chemicals, peptides,? and recombinant proteins)$/i, group: 'chem' },
   { pattern: /^(critical commercial assays|commercial assays|kits)$/i, group: 'kits' },
-  { pattern: /^(experimental models: cell lines|cell lines)$/i, group: 'bio' },
+  { pattern: /^(experimental models: cell lines|cell lines)$/i, group: 'bio', type: 'Cell line' },
   {
     pattern: /^(experimental models: organisms\/strains|organisms\/strains|organisms)$/i,
     group: 'bio',
+    type: 'Organism',
   },
-  { pattern: /^(oligonucleotides|primers)$/i, group: 'mol' },
-  { pattern: /^(recombinant dna|plasmids)$/i, group: 'mol' },
-  { pattern: /^(software and algorithms|software)$/i, group: 'soft' },
-  { pattern: /^(deposited data)$/i, group: 'soft' },
+  { pattern: /^(oligonucleotides|primers)$/i, group: 'mol', type: 'Oligo' },
+  { pattern: /^(recombinant dna|plasmids)$/i, group: 'mol', type: 'Plasmid' },
+  { pattern: /^(software and algorithms|software)$/i, group: 'soft', type: 'Software' },
+  { pattern: /^(deposited data)$/i, group: 'soft', type: 'Dataset' },
   { pattern: /^(other|consumables|supplies)$/i, group: 'supplies' },
   { pattern: /^(equipment|instruments)$/i, group: 'equip' },
   { pattern: /^(media|buffers|media and buffers|solutions)$/i, group: 'media' },

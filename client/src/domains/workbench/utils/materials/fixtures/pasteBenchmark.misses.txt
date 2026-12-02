@@ -1,0 +1,15 @@
+a whole key resources table copied from Firefox, with a wrapped link line: FastImmune™ CD28/CD49d (clone L293, L25) → type Other, wanted Antibody
+a whole key resources table copied from Firefox, with a wrapped link line: Vector® trueVIEW™ autofluorescence quenching reagent with DAPI → type Dye, wanted Other
+a whole key resources table copied from Firefox, with a wrapped link line: Lenti-X concentrator → type Virus or vector, wanted Other
+a whole key resources table copied from Firefox, with a wrapped link line: CaptivA® protein A resin → type Recombinant protein, wanted Other
+a whole key resources table copied from Firefox, with a wrapped link line: NucView 530 caspase-3 substrate → type Antibody, wanted Detection reagent
+a whole key resources table copied from Firefox, with a wrapped link line: 10x Chromium i7 Multiplex Kit → type Immunoassay kit, wanted Kit
+a whole key resources table copied from Firefox, with a wrapped link line: 10x Chromium i7 Multiplex Kit N Set A → type Immunoassay kit, wanted Kit
+a whole key resources table copied from Firefox, with a wrapped link line: Cell Ranger human reference, GRCh38 (Ensembl 84) → type Software, wanted Dataset
+a whole key resources table copied from Firefox, with a wrapped link line: Cell Ranger human reference, GRCh38 (Ensembl 93) → type Software, wanted Dataset
+a whole key resources table copied from Firefox, with a wrapped link line: Cell Ranger human V(D)J reference vdj_IMGT_human → type Software, wanted Dataset
+a whole key resources table copied from Firefox, with a wrapped link line: Cell Ranger human V(D)J reference vdj_IMGT_human-None → type Software, wanted Dataset
+a whole key resources table copied from Firefox, with a wrapped link line: Cell Ranger human V(D)J reference vdj_GRCh38_alts_ensembl-3.1.0-3.1.0 → type Software, wanted Dataset
+a whole key resources table copied from Firefox, with a wrapped link line: pSPAX2 → source "A kind gift from Didier Trono", wanted "Addgene"
+a whole key resources table copied from Firefox, with a wrapped link line: pMD2.G → source "A kind gift from Didier Trono", wanted "Addgene"
+a whole key resources table copied from Firefox, with a wrapped link line: Amicon 5 kDa MWCO filter → type Other, wanted Filter

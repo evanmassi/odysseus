@@ -1,7 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
 
-import { produce } from 'immer';
-
 import { useReferenceMatches } from '../../../../hooks/useReferenceMatches';
 import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
@@ -11,18 +9,18 @@ import {
   type MaterialGuess,
   type MaterialKnowledge,
 } from '../../../../utils/materials/materialGuesser';
-import {
-  applyMaterialType,
-  findAlreadyListed,
-  materialFromGuess,
-} from '../../../../utils/materials/materialItems';
+import { findAlreadyListed, materialFromGuess } from '../../../../utils/materials/materialItems';
 import { addUsualParts, isKit } from '../../../../utils/materials/materialKits';
 import {
+  SET_BY_YOU,
   commitReviewRows,
   hasMultipleLines,
+  pastedLines,
+  pastedLookupNames,
   pastedReviewRows,
   reviewRow,
   type MaterialReviewRow,
+  type PastedLine,
 } from '../../../../utils/materials/materialReview';
 import { knownNameSuggestions } from '../../../../utils/materials/materialSuggestions';
 import { kitPartLabel, usualPartsOf } from '../../../../utils/materials/usualKitParts';
@@ -42,7 +40,11 @@ export interface MaterialPreview {
 }
 
 const PASTE_SOURCE = 'the paste';
-const SET_BY_YOU = 'set by you';
+
+interface PastedList {
+  source: string;
+  lines: PastedLine[];
+}
 
 export function useMaterialAdding(
   known: MaterialKnowledge,
@@ -57,7 +59,7 @@ export function useMaterialAdding(
   const [typedBeforePick, setTypedBeforePick] = useState<string>();
   const [chosenKind, setChosenKind] = useState<MaterialTypeSelection>();
   const [pendingAlreadyListed, setPendingAlreadyListed] = useState<MaterialReviewRow>();
-  const [paste, setPaste] = useState<PasteReview>();
+  const [pasted, setPasted] = useState<PastedList>();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handGuess = useMemo(
@@ -74,12 +76,32 @@ export function useMaterialAdding(
     return { guess, item, alreadyListed: findAlreadyListed(items, item, keptBoth) };
   }, [text, chosenKind, known, referenceMatches, memory, items, keptBoth]);
 
+  const pasteLookupNames = useMemo(
+    () => (pasted ? pastedLookupNames(pasted.lines, known) : []),
+    [pasted, known]
+  );
+  const pasteMatches = useReferenceMatches(pasteLookupNames);
+  const paste = useMemo(
+    (): PasteReview | undefined =>
+      pasted && {
+        source: pasted.source,
+        rows: pastedReviewRows(
+          pasted.lines,
+          items,
+          keptBoth,
+          { ...known, referenceMatches: pasteMatches },
+          memory
+        ),
+      },
+    [pasted, items, keptBoth, known, pasteMatches, memory]
+  );
+
   const nameSuggestions = useMemo(
     () =>
-      paste !== undefined || hasMultipleLines(text)
+      pasted !== undefined || hasMultipleLines(text)
         ? []
         : knownNameSuggestions(typedBeforePick ?? text, [...(known.yourNames?.values() ?? [])]),
-    [text, typedBeforePick, paste, known]
+    [text, typedBeforePick, pasted, known]
   );
 
   const changeText = (value: string) => {
@@ -150,48 +172,39 @@ export function useMaterialAdding(
     if (pendingAlreadyListed) commit([{ ...pendingAlreadyListed, isKeptBoth }]);
   };
 
-  const pasteText = (pasted: string): boolean => {
-    if (!hasMultipleLines(pasted)) return false;
-    const rows = pastedReviewRows(pasted, items, keptBoth, known, memory);
-    if (rows.length) setPaste({ source: PASTE_SOURCE, rows });
+  const pasteText = (clipboard: string): boolean => {
+    if (!hasMultipleLines(clipboard)) return false;
+    const lines = pastedLines(clipboard);
+    if (lines.length) setPasted({ source: PASTE_SOURCE, lines });
     return true;
   };
 
-  const updatePasteRows = (recipe: (rows: MaterialReviewRow[]) => MaterialReviewRow[]) =>
-    setPaste(current => {
+  const updatePasteLines = (recipe: (lines: PastedLine[]) => PastedLine[]) =>
+    setPasted(current => {
       if (!current) return current;
-      const rows = recipe(current.rows);
-      return rows.length ? { ...current, rows } : undefined;
+      const lines = recipe(current.lines);
+      return lines.length ? { ...current, lines } : undefined;
     });
 
   const setPasteRowKind = (index: number, { group, type }: MaterialTypeSelection) =>
-    updatePasteRows(rows =>
-      rows.map((row, at) =>
-        at === index
-          ? {
-              ...row,
-              item: produce(row.item, draft => applyMaterialType(draft, group, type, memory)),
-              why: SET_BY_YOU,
-              isCorrected: true,
-            }
-          : row
-      )
+    updatePasteLines(lines =>
+      lines.map((line, at) => (at === index ? { ...line, chosenKind: { group, type } } : line))
     );
 
   const togglePasteKeep = (index: number) =>
-    updatePasteRows(rows =>
-      rows.map((row, at) => (at === index ? { ...row, isKeptBoth: !row.isKeptBoth } : row))
+    updatePasteLines(lines =>
+      lines.map((line, at) => (at === index ? { ...line, isKeptBoth: !line.isKeptBoth } : line))
     );
 
   const removePasteRow = (index: number) =>
-    updatePasteRows(rows => rows.filter((_, at) => at !== index));
+    updatePasteLines(lines => lines.filter((_, at) => at !== index));
 
   const addPasted = () => {
     if (!paste) return;
     for (const { item, isCorrected } of paste.rows) {
       if (isCorrected) rememberKind(item.name, item.group, item.type);
     }
-    setPaste(undefined);
+    setPasted(undefined);
     commit(paste.rows);
   };
 
@@ -213,7 +226,7 @@ export function useMaterialAdding(
     togglePasteKeep,
     removePasteRow,
     addPasted,
-    cancelPaste: () => setPaste(undefined),
+    cancelPaste: () => setPasted(undefined),
   };
 }
 

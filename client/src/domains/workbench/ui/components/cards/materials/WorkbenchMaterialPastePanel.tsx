@@ -60,7 +60,10 @@ export function WorkbenchMaterialPastePanel({
                 {row.alreadyListedId ? (
                   <>
                     <span className="font-semibold text-warning-text">
-                      Already listed: {row.isKeptBoth ? 'keeping both' : 'will merge'}
+                      {paste.rows.some(earlier => earlier.item.id === row.alreadyListedId)
+                        ? 'Also earlier in this paste'
+                        : 'Already listed'}
+                      : {row.isKeptBoth ? 'keeping both' : 'will merge'}
                     </span>
                     <Button variant="ghost" size="xs" onClick={() => onToggleKeep(index)}>
                       {row.isKeptBoth ? 'Merge' : 'Keep both'}

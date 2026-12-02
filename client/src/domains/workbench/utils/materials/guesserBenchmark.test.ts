@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import benchmarkTable from './fixtures/guesserBenchmark.tsv?raw';
-import { guessMaterial, splitPastedMaterials, type MaterialKnowledge } from './materialGuesser';
+import pasteBenchmarkJson from './fixtures/pasteBenchmark.json?raw';
+import { guessMaterial, type MaterialKnowledge } from './materialGuesser';
+import { splitPastedMaterials } from './pastedMaterials';
 
 const NOTHING_REMEMBERED: MaterialKnowledge = { knownTypes: new Map(), fluors: [] };
 const PASTED_TAB = /\\t/g;
@@ -65,6 +67,48 @@ describe('the guesser benchmark', () => {
   it('misses only what it missed before', async () => {
     await expect(`${benchmarkMisses().join('\n')}\n`).toMatchFileSnapshot(
       './fixtures/guesserBenchmark.misses.txt'
+    );
+  });
+});
+
+interface PasteBenchmarkBlock {
+  shape: string;
+  pasted: string;
+  rows: Array<{ type: string; fields: Record<string, string> }>;
+}
+
+function pasteBenchmarkMisses(): string[] {
+  const blocks = JSON.parse(pasteBenchmarkJson) as PasteBenchmarkBlock[];
+  return blocks.flatMap(({ shape, pasted, rows }) => {
+    const split = splitPastedMaterials(pasted);
+    const countMiss =
+      split.length === rows.length
+        ? []
+        : [`${shape} → ${split.length} rows, wanted ${rows.length}`];
+    const rowMisses = split.flatMap((row, at) => {
+      const wanted = rows[at];
+      if (!wanted) return [];
+      const guess = guessMaterial(row.text, NOTHING_REMEMBERED, row.context);
+      const typeMiss =
+        guess.type === wanted.type
+          ? []
+          : [`${shape}: ${row.text} → type ${guess.type}, wanted ${wanted.type}`];
+      const fieldMisses = Object.entries(wanted.fields).flatMap(([key, value]) => {
+        const got = guess.values[key] ?? '';
+        return isSameValue(got, value)
+          ? []
+          : [`${shape}: ${row.text} → ${key} "${got}", wanted "${value}"`];
+      });
+      return [...typeMiss, ...fieldMisses];
+    });
+    return [...countMiss, ...rowMisses];
+  });
+}
+
+describe('the paste benchmark', () => {
+  it('misses only what it missed before', async () => {
+    await expect(`${pasteBenchmarkMisses().join('\n')}\n`).toMatchFileSnapshot(
+      './fixtures/pasteBenchmark.misses.txt'
     );
   });
 });
