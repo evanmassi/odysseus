@@ -4,7 +4,6 @@ import { ScrollArea, type SelectOption } from '@shared/ui';
 
 import { usePlateSwatches } from '../../../../hooks/usePlateSwatches';
 import { columnLabel, materialFields } from '../../../../utils/materials/materialCatalog';
-import { listWithAnd } from '../../../../utils/materials/materialGuesser';
 import { materialColumns } from '../../../../utils/materials/materialItems';
 import { inheritedKitLot } from '../../../../utils/materials/materialKits';
 import { LOT_FIELD } from '../../../../utils/materials/materialLots';
@@ -14,7 +13,8 @@ import {
   nameUnderKit,
 } from '../../../../utils/materials/usualKitParts';
 
-import { MATERIAL_TABLE, MATERIAL_WARNING_TEXT, HORIZONTAL_SCROLL } from './materialTableStyles';
+import { MATERIAL_TABLE, HORIZONTAL_SCROLL } from './materialTableStyles';
+import { WorkbenchMaterialConjugateConflictPanel } from './WorkbenchMaterialConjugateConflictPanel';
 import { WorkbenchMaterialDonorTable, type DonorTableActions } from './WorkbenchMaterialDonorTable';
 import { WorkbenchMaterialFieldSelector } from './WorkbenchMaterialFieldSelector';
 import {
@@ -87,11 +87,6 @@ interface WorkbenchMaterialTableProps {
   sectionActions: MaterialSectionActions;
   onUndo: () => void;
 }
-
-const conflictNote = ({ color, panel, items }: ConjugateConflict) =>
-  `${panel ? `${panel}: ` : ''}${color} is on ${listWithAnd(items.map(item => item.name))}.${
-    panel ? '' : ' If they are stained in separate tubes, give them different panels.'
-  }`;
 
 export function WorkbenchMaterialTable({
   group,
@@ -248,14 +243,7 @@ export function WorkbenchMaterialTable({
 
   return (
     <>
-      {conflicts.map(conflict => (
-        <p
-          key={`${conflict.panel}|${conflict.color}`}
-          className={`mb-2.5 ml-5 text-body-sm ${MATERIAL_WARNING_TEXT}`}
-        >
-          {conflictNote(conflict)}
-        </p>
-      ))}
+      <WorkbenchMaterialConjugateConflictPanel conflicts={conflicts} />
       <div className="relative">
         <WorkbenchMaterialFieldSelector
           isOpen={fieldMenu.isOpen}
