@@ -76,10 +76,15 @@ D, redesigned under the privacy rule as a lab memory file Evan moves himself (de
 "Phase D" below). To check: Lab memory → Save lab memory to a file on one computer, then Load lab
 memory from a file… on the other, and type a name the first computer had learned.
 
+**Built 2026-12-01, pushed on `feature/workbench`, checked by Evan with a whole key resources
+table:** phase E, pasted lists (details under "Phase E" below), with the lab memory rules and
+the folded shared-colors table it led to. A protocol pasted before the fixes keeps its stale
+values; re-paste into a fresh protocol to see the clean result.
+
 **Next, in order:**
 
-1. **Phase E,** pasted lists. Shorthand such as "rapa" is not in ChEBI, so it reaches its full
-   name through the hand lists.
+1. **A guesser pass over the paste benchmark's recorded misses** (and the typed benchmark's), if
+   Evan wants it before the sweep.
 2. **The readiness sweep,** then the export.
 
 ## Why
@@ -818,7 +823,32 @@ donor IDs.
 
 ### Phase E: pasted lists
 
-- Pasted lists run through the same test set, including vendor notes and key resources tables.
+- **As built (2026-12-01).** The splitter moved to `pastedMaterials.ts`. A header row is read by
+  its column names (name, vendor, catalog #, lot, RRID, identifier, conjugate) in any order, never
+  added as a material; any other header matching a field of the guessed type fills that field,
+  and the rest (Qty, Price) are ignored. After a header, cells split on single tabs so a blank cell
+  keeps its place; without one, columns read by position as before. A conjugate column joins the
+  name, as if typed ("CD4" + BV421 → "CD4 BV421"), so two conjugates of one target stay apart.
+  "N/A", "none" and dash cells are blank, and a link-only line joins the row above. Precise
+  section headings (Cell lines, Organisms, Oligonucleotides, Recombinant DNA, Software, Deposited
+  data) set the type when the guesser has none or lands in another group without a known name;
+  catch-all headings (Chemicals, Antibodies) stay hints.
+- **Lookups and review.** A paste stores its lines and the choices made per line; rows are worked
+  out from them, so the big-list lookup fills rows in a moment later without undoing an edit. A
+  repeat within the paste reads "Also earlier in this paste" and merges on add.
+- **Same name is not the same material.** Repeats, "already listed" and lab memory recall all
+  require that source, catalog #, RRID and clone don't disagree; lab memory never fills a
+  placeholder, and only types Evan picked (not types learned from earlier protocols) override the
+  guesser. Found when a whole key resources table merged seven distinct products by name.
+- **Lot numbers** typed or pasted fill Lot; "10x" before Genomics, Chromium, Visium or Xenium is
+  the brand, not a 10X strength.
+- **Paste benchmark** (`fixtures/pasteBenchmark.json`): six blocks, including the whole PMC10983114
+  key resources table Evan copied in Firefox (183 rows, types assigned by hand, sourcing from the
+  table). 15 recorded misses, all recognition gaps for a later guesser pass (NucView substrate,
+  β2m, i7 Multiplex kits, Amicon filter, FastImmune, Cell Ranger references, Addgene sources and
+  three judgement calls).
+- **Shared colors** in a group show as one folded line ("10 colors are on more than one
+  material") opening to a table of color, count and names, with the panel advice said once.
 
 ### After: the readiness sweep
 
