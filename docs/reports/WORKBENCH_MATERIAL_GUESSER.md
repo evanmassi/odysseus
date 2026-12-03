@@ -40,11 +40,12 @@ Every phase from here is designed so the server never sees the name.
 
 **Known loose ends, not blocking:**
 
-- Editing a part's name under its kit shows the full name ("Proinflammatory Panel 1 Diluent 3")
-  while the row shows "Diluent 3"; Evan finds it "kind of weird" but allowed it. Revisit if it
-  grates (e.g. edit only the bare part and keep the prefix out of sight).
-- LEGENDplex and ELISA MAX contents come from search excerpts (BioLegend refused automated reads);
-  check them against a manual. R&D's datasheets were read from a distributor's copies.
+- BioLegend still refuses automated reads, so LEGENDplex and ELISA MAX contents rest on product
+  page excerpts plus the 2012 ELISA MAX Deluxe manual (2026-12-02 pass: Matrix B3 for Human
+  Inflammation Panel 1, matrix per panel, filter plate when the name says so, Deluxe substrate D
+  or F per set instead of A + B). Check a printed manual if one is to hand. The human IFN-γ
+  Quantikine kit (DIF50C / SIF50C / PDIF50C) was read in full from the 2020 insert: Assay Diluent
+  RD1-63 and Calibrator Diluent RD5P. Kits list no plate sealers, by design.
 - A set-aside part counts as missing, so + Default offers it again.
 - A laptop that ran the dev server between `9e33927d` and `20f1e032` keeps three unused tables
   (`reference_entries`, `reference_names`, `reference_list_files`) and a `schema_migrations` row
@@ -81,11 +82,27 @@ table:** phase E, pasted lists (details under "Phase E" below), with the lab mem
 the folded shared-colors table it led to. A protocol pasted before the fixes keeps its stale
 values; re-paste into a fresh protocol to see the clean result.
 
+**Built 2026-12-02, committed 2026-12-03 on `feature/workbench`, checked in the readiness sweep:** a pass over the recorded
+misses took the typed benchmark from 25 to 2 and the paste benchmark from 15 to 0. Rules added:
+an antibody target off the lists is read from the words left over (the name stays as typed); a
+known clone written alone is the clone, not the target; phospho sites ride the target as
+pT202/pY204 and are never a clone; CD marker pairs are targets and a clone list keeps every
+clone; panels and cocktails keep their typed name; what follows "with" or "w/" adds to a thing
+without deciding it; "Vector®" is the company; substrates are detection reagents; reference
+genomes are datasets; MSD beside a drug is Merck Sharp & Dohme; Sigma, Vector and R&D catalog
+shapes are read off the end of a name; abbreviated microbes are spelled out. Four expectations
+now keep what was typed (phospho-S6, the tetramer specificity, the BD dye bought from Thermo
+Fisher, C1q's species under Source sample). Left as misses: the "DB Biosciences" typo and
+A-11001 implying Invitrogen (both would mean overriding or inventing a vendor). Gift wording
+("A kind gift from …") is never a source (Evan: it was the example table's wording; he types
+the source himself); an Addgene identifier fills Addgene, otherwise Source stays blank. Also: a kit part's name now edits as the short name
+shown, the kit prefix kept out of sight.
+
 **Next, in order:**
 
-1. **A guesser pass over the paste benchmark's recorded misses** (and the typed benchmark's), if
-   Evan wants it before the sweep.
-2. **The readiness sweep,** then the export.
+1. **The readiness sweep** (started 2026-12-03), which also checks the misses pass and the part
+   rename in the app.
+2. **The export.**
 
 ## Why
 
@@ -520,7 +537,8 @@ line. **Type right on 258 of 261 (was 215), fields right on 613 of 635.** What c
   phospho-S6, GAPDH as a gene, K. pneumoniae spelled out, Native C1q, tagBFP), real ambiguity
   (Keytruda's "MSD" is Merck, not Meso Scale; a BD product listed under its distributor; pSPAX2 "a
   kind gift"), typos ("DB Biosciences"), and formats too rare to rule for (FastImmune CD28/CD49d,
-  a Vβ screening panel, "CD28.2" as a clone).
+  a Vβ screening panel, "CD28.2" as a clone). All but two were fixed or settled on 2026-12-02 (see
+  "Built 2026-12-02" above).
 
 **Found by Evan in the app and fixed the same day:** "dasatinib 10 mM in DMSO" was named
 "dasatinib in DMSO". An "in <solvent>" at the end (also "in 10mM DMSO", the amount kept) now goes to Vehicle (and Solvent, for a stock
