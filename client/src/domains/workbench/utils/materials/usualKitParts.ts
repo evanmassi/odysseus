@@ -56,9 +56,24 @@ export function missingDefaultParts(kit: MaterialItem, parts: readonly MaterialI
 
 export const kitPartLabel = (kit: MaterialItem): string => kitSubject(kit.name) || kit.name.trim();
 
-export function nameUnderKit(partName: string, kitLabel: string): string {
+const capitalized = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+
+const startsWithPrefix = (name: string, prefix: string) =>
+  !!prefix && name.toLowerCase().startsWith(prefix.toLowerCase());
+
+export function kitPartPrefix(partName: string, kitLabel: string): string {
   const prefix = `${kitLabel} `;
-  if (!kitLabel || !partName.toLowerCase().startsWith(prefix.toLowerCase())) return partName;
-  const bare = partName.slice(prefix.length).trim();
-  return bare ? `${bare.charAt(0).toUpperCase()}${bare.slice(1)}` : partName;
+  return kitLabel && startsWithPrefix(partName, prefix) && partName.slice(prefix.length).trim()
+    ? partName.slice(0, prefix.length)
+    : '';
+}
+
+export const nameUnderKit = (partName: string, prefix: string): string =>
+  startsWithPrefix(partName, prefix) ? capitalized(partName.slice(prefix.length)) : partName;
+
+export function nameOverKit(shownName: string, partName: string, prefix: string): string {
+  if (!prefix || !shownName || startsWithPrefix(shownName, prefix)) return shownName;
+  const bare = startsWithPrefix(partName, prefix) ? partName.slice(prefix.length) : '';
+  const keepsLowerStart = !!bare && shownName.charAt(0) === capitalized(bare).charAt(0);
+  return `${prefix}${keepsLowerStart ? bare.charAt(0) : shownName.charAt(0)}${shownName.slice(1)}`;
 }

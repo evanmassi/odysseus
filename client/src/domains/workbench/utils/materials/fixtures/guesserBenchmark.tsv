@@ -32,7 +32,7 @@ Anti-CD45.1-clone A20/APC\tDB Biosciences\tCat# 558701; RRID: AB_1645214	ab	Anti
 BD Mouse Vβ TCR Screening Panel\tBD Biosciences\tCat# 557004; RRID: AB_647180	ab	Antibody	target=TCR Vβ;reactivity=mouse;source=BD Biosciences;catalog=557004;rrid=AB_647180	https://pmc.ncbi.nlm.nih.gov/articles/PMC13811344/
 DNA-PKcs (E6U3A) Rabbit Monoclonal Antibody #38168\tCell Signaling Technologies\tCat# 38168, RRID: AB_2799128	ab	Antibody	target=DNA-PKcs;clone=E6U3A;host-species=rabbit;source=Cell Signaling Technology;catalog=38168;rrid=AB_2799128	https://pmc.ncbi.nlm.nih.gov/articles/PMC12969053/
 Rabbit monoclonal anti-p-ERK T202/Y204\tCell Signaling Technology\tCat#4370; RRID: AB_2315112	ab	Antibody	target=ERK pT202/pY204;host-species=rabbit;source=Cell Signaling Technology;catalog=4370;rrid=AB_2315112	https://pmc.ncbi.nlm.nih.gov/articles/PMC11604483/
-Alexa Fluor® 647 anti-Phospho-S6 ribosomal protein (D68F8)\tCell Signaling Technology\tCat #5044; RRID: AB_10829359	ab	Antibody	target=S6 ribosomal protein (phospho);clone=D68F8;conjugate=Alexa Fluor 647;source=Cell Signaling Technology;catalog=5044;rrid=AB_10829359	https://pmc.ncbi.nlm.nih.gov/articles/PMC10576612/
+Alexa Fluor® 647 anti-Phospho-S6 ribosomal protein (D68F8)\tCell Signaling Technology\tCat #5044; RRID: AB_10829359	ab	Antibody	target=Phospho-S6 ribosomal protein;clone=D68F8;conjugate=Alexa Fluor 647;source=Cell Signaling Technology;catalog=5044;rrid=AB_10829359	https://pmc.ncbi.nlm.nih.gov/articles/PMC10576612/
 CD8a Monoclonal Antibody (OKT8), PE-Cyanine7, eBioscience 25-0086-42	ab	Antibody	target=CD8a;clone=OKT8;conjugate=PE-Cy7;source=eBioscience;catalog=25-0086-42	https://www.thermofisher.com/antibody/product/25-0086-42
 CD8a OKT8 PE-Cy7, 5 µL/test	ab	Antibody	target=CD8a;clone=OKT8;conjugate=PE-Cy7	https://www.thermofisher.com/antibody/product/25-0086-42
 Brilliant Violet 421™ anti-human CD4 Antibody (RPA-T4) BioLegend 300532	ab	Antibody	target=CD4;clone=RPA-T4;conjugate=BV421;reactivity=human;source=BioLegend;catalog=300532	https://www.biolegend.com/nl-nl/products/brilliant-violet-421-anti-human-cd4-antibody-7151
@@ -75,7 +75,7 @@ ArC™ Amine Reactive Compensation Bead Kit Invitrogen A10346	ab	Beads	source=In
 comp beads, 1 drop (50 µL) per test	ab	Beads		https://www.thermofisher.com/order/catalog/product/01-2222-42
 LEGENDplex™ human IFNγ capture beads B3\tBiolegend\t740545	ab	Beads	source=BioLegend;catalog=740545	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
 Dynabeads Mouse T-Activator CD3/CD28 11452D	ab	Beads	catalog=11452D	https://pmc.ncbi.nlm.nih.gov/articles/PMC13811344/
-chicken OVA MHC class II [I-Ab/AAHAEINEA] tetramer-PE\tNIH Tetramer Core Facility\tN/A	ab	Multimer	specificity=I-Ab/OVA AAHAEINEA;conjugate=PE;source=NIH Tetramer Core Facility	https://pmc.ncbi.nlm.nih.gov/articles/PMC12702243/
+chicken OVA MHC class II [I-Ab/AAHAEINEA] tetramer-PE\tNIH Tetramer Core Facility\tN/A	ab	Multimer	specificity=chicken OVA I-Ab/AAHAEINEA;conjugate=PE;source=NIH Tetramer Core Facility	https://pmc.ncbi.nlm.nih.gov/articles/PMC12702243/
 Brilliant Violet conjugated NP311-325 tetramer	ab	Multimer	specificity=NP311-325	https://pmc.ncbi.nlm.nih.gov/articles/PMC10576612/
 HLA class I easYmers\tImmudex\tTable S2	ab	Multimer	source=Immudex	https://pmc.ncbi.nlm.nih.gov/articles/PMC10983114/
 I-Ab OVA tetramer	ab	Multimer	specificity=I-Ab/OVA	https://pmc.ncbi.nlm.nih.gov/articles/PMC12702243/
@@ -84,7 +84,7 @@ zombie nir 1:1000	ab	Dye		https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
 Live/Dead Fixable Near-IR Dead cell stain Kit\tInvitrogen\tCat# L34975	ab	Dye	source=Invitrogen;catalog=L34975	https://pmc.ncbi.nlm.nih.gov/articles/PMC12147900/
 L/D Aqua	ab	Dye		https://pmc.ncbi.nlm.nih.gov/articles/PMC10576612/
 LD Blue Viability\tThermo Fisher\tCat# L23105; RRID: AB_3717566	ab	Dye	source=Thermo Fisher;catalog=L23105;rrid=AB_3717566	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
-BD Fixable Viability Stain 780\tThermo Fisher\tCat# BDB565388; RRID: AB_2869673	ab	Dye	source=BD Biosciences;catalog=BDB565388;rrid=AB_2869673	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
+BD Fixable Viability Stain 780\tThermo Fisher\tCat# BDB565388; RRID: AB_2869673	ab	Dye	source=Thermo Fisher;catalog=BDB565388;rrid=AB_2869673	https://pmc.ncbi.nlm.nih.gov/articles/PMC13555550/
 BD Horizon Fixable Viability Stain 510 564406	ab	Dye	source=BD Biosciences;catalog=564406	https://www.bdbiosciences.com/en-gb/products/reagents/flow-cytometry-reagents/research-reagents/single-color-antibodies-ruo/fixable-viability-stain-510.564406
 7-AAD\tBD Biosciences\tCat# 559925; RRID: AB_2869266	ab	Dye	source=BD Biosciences;catalog=559925;rrid=AB_2869266	https://pmc.ncbi.nlm.nih.gov/articles/PMC13811344/
 PI	ab	Dye		https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
@@ -123,7 +123,7 @@ BALB/c	bio	Organism	species=mouse	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866
 Mouse, CD45.1- C57BL/6N.Cg-Ptprca-Pepcb/Rj\tJanvier\tJanvier Labs, 2023	bio	Organism	species=mouse;source=Janvier Labs	https://pmc.ncbi.nlm.nih.gov/articles/PMC13811344/
 K. pneumoniae–396 (K1 strain)	bio	Microbial strain	species=Klebsiella pneumoniae	https://pmc.ncbi.nlm.nih.gov/articles/PMC12702243/
 NYESO1GFP lentivirus Origene RC213318L4V	bio	Virus or vector	source=OriGene;catalog=RC213318L4V	https://pmc.ncbi.nlm.nih.gov/articles/PMC12281410/
-Native human C1q abcam ab282858	bio	Protein sample	species=human;source=Abcam;catalog=ab282858	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
+Native human C1q abcam ab282858	bio	Protein sample	source-sample=human;source=Abcam;catalog=ab282858	https://pmc.ncbi.nlm.nih.gov/articles/PMC12866158/
 DMSO	chem	Solvent		https://www.sigmaaldrich.com/product/sigma/D2650
 Dimethyl sulfoxide Hybri-Max D2650 CAS 67-68-5	chem	Solvent	source=Sigma-Aldrich;catalog=D2650;cas-number=67-68-5	https://www.sigmaaldrich.com/product/sigma/D2650
 DMSO\tMillipore Sigma\t20–139	chem	Solvent	source=MilliporeSigma;catalog=20-139	https://pmc.ncbi.nlm.nih.gov/articles/PMC10897614/

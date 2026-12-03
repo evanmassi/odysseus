@@ -10,6 +10,7 @@ import { BIO_GROUP, materialFields } from '../../../../utils/materials/materialC
 import { DONORS_LABEL } from '../../../../utils/materials/materialDonors';
 import { UNSORTED_GROUP } from '../../../../utils/materials/materialItems';
 import { isKit } from '../../../../utils/materials/materialKits';
+import { nameUnderKit } from '../../../../utils/materials/usualKitParts';
 import {
   TREE_BRANCH_INDENT,
   WorkbenchTreeRail,
@@ -89,7 +90,7 @@ interface WorkbenchMaterialRowProps {
   hasParts: boolean;
   partRail: TreeRailPlace | undefined;
   partRailColor: string | undefined;
-  shownName: string;
+  kitPrefix: string;
   inheritedLot: string;
   isPartOpen: boolean | undefined;
 }
@@ -145,7 +146,7 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
   hasParts,
   partRail,
   partRailColor,
-  shownName,
+  kitPrefix,
   inheritedLot,
   isPartOpen,
 }: WorkbenchMaterialRowProps) {
@@ -196,13 +197,16 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
         display={
           <span className="flex items-center gap-2">
             <WorkbenchIndicatorSwatch swatch={swatch} />
-            {shownName || <span className="font-normal italic text-muted-foreground">Unnamed</span>}
+            {nameUnderKit(item.name, kitPrefix) || (
+              <span className="font-normal italic text-muted-foreground">Unnamed</span>
+            )}
           </span>
         }
         editor={() => (
           <WorkbenchMaterialNameEditor
             itemId={item.id}
             name={item.name}
+            kitPrefix={kitPrefix}
             isNameTaken={isNameTaken}
             onRename={name => actions.rename(item.id, name)}
           />

@@ -10,7 +10,7 @@ import { LOT_FIELD } from '../../../../utils/materials/materialLots';
 import {
   kitPartLabel,
   missingDefaultParts,
-  nameUnderKit,
+  kitPartPrefix,
 } from '../../../../utils/materials/usualKitParts';
 
 import { MATERIAL_TABLE, HORIZONTAL_SCROLL } from './materialTableStyles';
@@ -153,7 +153,7 @@ export function WorkbenchMaterialTable({
       hasParts={!!kitParts.get(item.id)?.length}
       partRail={part?.rail}
       partRailColor={part && swatchOf(part.kit.name)?.color}
-      shownName={part ? nameUnderKit(item.name, kitPartLabel(part.kit)) : item.name}
+      kitPrefix={part ? kitPartPrefix(item.name, kitPartLabel(part.kit)) : ''}
       inheritedLot={part ? inheritedKitLot(item, part.kit) : ''}
       isPartOpen={part ? kitView.openPartIds.has(item.id) : undefined}
     />

@@ -26,6 +26,7 @@ import {
   MARKER_COMMON_NAMES,
   MATERIAL_LEXICON,
   TARGET_LEXICON,
+  THERAPEUTIC_BRANDS,
   VENDOR_LEXICON,
   type MaterialLexiconGroup,
 } from './materialLexicon';
@@ -133,6 +134,7 @@ interface WordAnalysis {
   target?: TokenMatch<TargetHit>;
   hasAnti: boolean;
   keyword?: KeywordRule;
+  phosphoSites?: string;
 }
 
 interface AntibodyLabel {
@@ -382,7 +384,7 @@ const LOT = /\blot\s*(?:#|no\.?)?\s*:?\s*([A-Za-z0-9][\w-]{2,})/i;
 const CATALOG_AFTER_VENDOR = /^(?=[\w.-]*\d)[A-Za-z0-9][\w.-]{2,}$/;
 const SMALL_NUMBER = /^\d{1,3}(\.\d+)?$/;
 const WELL_COUNT = /^\d+-well$/i;
-const TRAILING_CATALOG = /^(?=(?:\D*\d){5})[A-Za-z0-9][\w.-]{4,}$/;
+const TRAILING_CATALOG = /^(?=(?:\D*\d){5})[A-Za-z0-9][A-Za-z0-9.-]{4,}$/;
 const MSD_REAGENT_CATALOG = /^R\d{2}[A-Z]{2}(?:-\d)?$/;
 const CAS_NUMBER = /\bCAS(?:\s*(?:no\.?|#|number))?\s*:?\s*(\d{2,7}-\d{2}-\d)\b/i;
 const LONG_DASHES = /[\u2013\u2014]/g;
@@ -451,14 +453,41 @@ function detachVendor(text: string, values: Record<string, string>): string {
   );
 }
 
+const MAKER_CATALOGS: Readonly<Record<string, RegExp>> = {
+  Sigma: /^[A-Z]{1,2}\d{4,5}$/,
+  'Vector Laboratories': /^[A-Z]{1,2}-\d{4}$/,
+  'R&D Systems': /^(?=\D*\d)[A-Z]{1,6}\d{1,5}[A-Z]{0,2}$/,
+};
+
+function withMakerCatalog(text: string, values: Record<string, string>): string {
+  const source = values['source'] ?? '';
+  const pattern = MAKER_CATALOGS[source];
+  const words = text.split(' ');
+  const last = words.at(-1) ?? '';
+  if (!pattern || values['catalog'] || words.length < 2 || !pattern.test(last)) return text;
+  values['catalog'] = last;
+  const before = words.slice(0, -1);
+  const makerWord = source.split(' ')[0].toLowerCase();
+  return (before.at(-1)?.toLowerCase() === makerWord ? before.slice(0, -1) : before).join(' ');
+}
+
+const GIFT_WORDING = /\b(gifts?|kindly provided|provided by|donated by)\b/i;
+const ADDGENE = /\baddgene/i;
+const ADDGENE_NAME = 'Addgene';
+
 function readIdentifiers(
   raw: string,
   { vendor, identifier }: MaterialGuessContext
 ): { text: string; values: Record<string, string> } {
   let text = raw.replace(LONG_DASHES, '-').replace(WHITESPACE_RUNS, ' ').trim();
   const values: Record<string, string> = {};
-  if (vendor) values['source'] = vendorByKey.get(normalizeMaterialKey(vendor)) ?? vendor;
+  if (vendor && !GIFT_WORDING.test(vendor)) {
+    values['source'] = vendorByKey.get(normalizeMaterialKey(vendor)) ?? vendor;
+  }
   if (identifier) readIdentifierColumn(identifier.replace(LONG_DASHES, '-'), values);
+  if (!values['source'] && ADDGENE.test(`${identifier ?? ''} ${values['rrid'] ?? ''}`)) {
+    values['source'] = ADDGENE_NAME;
+  }
   const cas = text.match(CAS_NUMBER);
   if (cas) {
     values['cas-number'] = cas[1];
@@ -479,13 +508,13 @@ function readIdentifiers(
     values['lot'] = lot[1];
     text = text.replace(lot[0], ' ');
   }
-  text = detachVendor(
-    withTrailingCatalog(text.replace(WHITESPACE_RUNS, ' ').trim(), values),
+  text = withMakerCatalog(
+    detachVendor(withTrailingCatalog(text.replace(WHITESPACE_RUNS, ' ').trim(), values), values)
+      .replace(LIST_MARKS, ' ')
+      .replace(WHITESPACE_RUNS, ' ')
+      .replace(EDGE_PUNCTUATION, ''),
     values
-  )
-    .replace(LIST_MARKS, ' ')
-    .replace(WHITESPACE_RUNS, ' ')
-    .replace(EDGE_PUNCTUATION, '');
+  );
   return { text: withoutVehicle(text, values), values };
 }
 
@@ -541,8 +570,10 @@ function guessDnaSequence(text: string): GuessOutcome | undefined {
   };
 }
 
+const ADDED_PART = /\s+(?:with|w\/)\s+.*$/i;
+
 function guessSupply(text: string): GuessOutcome | undefined {
-  const shape = guessSupplyShape(text);
+  const shape = guessSupplyShape(text.replace(ADDED_PART, '') || text);
   if (!shape) return undefined;
   return {
     group: 'supplies',
@@ -572,6 +603,18 @@ const longestThenLatest = <T>(first: TokenMatch<T>, second: TokenMatch<T>): numb
   second.length - first.length || second.start - first.start;
 
 const CLONE_JOINED = /-clone\b/gi;
+const PHOSPHO_MARK = /\b[Pp]hospho|\bp-?(?=[A-Z]{2,})/;
+const PHOSPHO_SITES =
+  /\b(?:p?[STY]|Ser|Thr|Tyr)\d{2,4}(?:\s*\/\s*(?:p?[STY]|Ser|Thr|Tyr)\d{2,4})*\b/;
+const MARKER_PAIR_TOKEN = /^CD\d+[a-z]?(?:\/CD\d+[a-z]?)+$/i;
+
+function markerPairHits(tokens: readonly Token[], used: Set<number>): TokenMatch<TargetHit>[] {
+  return tokens.flatMap((token, start) => {
+    if (used.has(start) || !MARKER_PAIR_TOKEN.test(token.text)) return [];
+    used.add(start);
+    return [{ start, length: 1, hit: { isCytokine: false, name: token.text }, text: token.text }];
+  });
+}
 const FLUOR_AFTER_SLASH = /(\w)\/(?!CD\d)(?=(?:[A-Z][A-Za-z]*\d+|APC|PE|FITC|PerCP|HRP)\b)/g;
 const MULTIMER_JOINED = /\b(tetramers?|dextramers?|pentamers?|multimers?)-/gi;
 const METAL_TAG =
@@ -592,10 +635,20 @@ const preferredLexiconHit = (
 ): number =>
   Number(isSolventHit(first)) - Number(isSolventHit(second)) || longestThenLatest(first, second);
 
+const WITH_KEYS: ReadonlySet<string> = new Set(['with', 'w']);
+
+const isAddedIngredient = (tokens: readonly Token[], hit: TokenMatch<LexiconHit>): boolean => {
+  const withAt = tokens.findIndex(token => WITH_KEYS.has(token.key));
+  return withAt > 0 && hit.start > withAt;
+};
+
 function analyzeWords(text: string, yours: ReadonlyMap<string, KnownFluor>): WordAnalysis {
   const { amount, text: withoutAmount } = extractAmount(text);
+  const phosphoSites = PHOSPHO_MARK.test(withoutAmount)
+    ? withoutAmount.match(PHOSPHO_SITES)?.[0]
+    : undefined;
   const nameText =
-    withoutAmount
+    (phosphoSites ? withoutAmount.replace(phosphoSites, ' ') : withoutAmount)
       .replace(CLONE_JOINED, ' clone')
       .replace(MULTIMER_JOINED, '$1 ')
       .replace(FLUOR_AFTER_SLASH, '$1 ')
@@ -611,12 +664,10 @@ function analyzeWords(text: string, yours: ReadonlyMap<string, KnownFluor>): Wor
     used,
     LONGEST_CONJUGATE_TOKENS
   );
-  const targetHits = findMatches(
-    tokens.map(toTargetToken),
-    findTarget,
-    used,
-    LONGEST_TARGET_TOKENS
-  );
+  const targetHits = [
+    ...findMatches(tokens.map(toTargetToken), findTarget, used, LONGEST_TARGET_TOKENS),
+    ...markerPairHits(tokens, used),
+  ].sort((first, second) => first.start - second.start);
   return {
     text,
     lowerText: text.toLowerCase(),
@@ -625,7 +676,9 @@ function analyzeWords(text: string, yours: ReadonlyMap<string, KnownFluor>): Wor
     amount,
     tokens,
     lexiconHits,
-    lexiconHit: [...lexiconHits].sort(preferredLexiconHit)[0],
+    lexiconHit: lexiconHits
+      .filter(hit => !isAddedIngredient(tokens, hit))
+      .sort(preferredLexiconHit)[0],
     fluorHits,
     fluor: fluorHits[0]?.hit,
     conjugateHits,
@@ -634,6 +687,7 @@ function analyzeWords(text: string, yours: ReadonlyMap<string, KnownFluor>): Wor
     target: targetHits[0],
     hasAnti: ANTI_WORD.test(nameText) && !DOUBLE_ANTI.test(nameText),
     keyword: KEYWORD_RULES.find(rule => rule.pattern.test(nameText)),
+    phosphoSites,
   };
 }
 
@@ -643,6 +697,7 @@ const SPECIES_WORDS: PickTable = [
   [/\b(anti-?|α-?)?(rat)\b/i, 'Rat'],
   [/\b(non-human primate|nhp|rhesus|cynomolgus|monkey)\b/i, 'Non-human primate'],
 ];
+const speciesWordOf = (nameText: string): string | undefined => pickFirst(nameText, SPECIES_WORDS);
 const KIT_WORD = /\bkits?\b/i;
 const ORGANISM_STRAIN =
   /\b(C57BL\/\d\w*|BALB\/c\w*|NOD[.\w/-]*scid\w*|NSG|DBA\/\d\w*|C3H\/\w+|FVB\/N\w*|129S\d\w*|CD-1|Swiss Webster)\b/i;
@@ -700,7 +755,7 @@ const SECONDARY =
 const SECONDARY_SPECIES_ONLY =
   /\banti-?\s*(mouse|rabbit|rat|goat|chicken|donkey|armenian hamster|hamster|sheep|guinea pig|llama)\b/i;
 const HOST =
-  /\b(mouse|rat|rabbit|goat|donkey|armenian hamster|syrian hamster|hamster|chicken|sheep|llama|alpaca|guinea pig|horse)\s+(anti|α|monoclonal|polyclonal|mab|igg|recombinant)/i;
+  /\b(mouse|rat|rabbit|goat|donkey|armenian hamster|syrian hamster|hamster|chicken|sheep|camelid|llama|alpaca|guinea pig|horse)\s+(anti|α|monoclonal|polyclonal|mab|igg|recombinant)/i;
 const BIOTIN = /biotin/i;
 const LEAF_FORMAT = /leaf/i;
 const CROSS_ADSORBED = /cross[-\s]?adsorbed|highly cross/i;
@@ -713,7 +768,8 @@ const ISOTYPE_HOSTS: PickTable = [
   [/\brabbit\b/i, 'Rabbit'],
   [/hamster/i, 'Armenian hamster'],
 ];
-const CLONE_AFTER_WORD = /\bclone\s*:?\s*([A-Za-z0-9][\w./-]*)/i;
+const CLONE_AFTER_WORD =
+  /\bclones?\s*:?\s*([A-Za-z0-9][\w./-]*(?:\s*,\s*(?=[\w./-]*[A-Za-z])(?=[\w./-]*\d)[A-Za-z0-9][\w./-]*)*)/i;
 const CLONE_IN_PARENTHESES = /\(([A-Za-z0-9][\w./-]{1,13})\)/g;
 const DIGIT = /\d/;
 const LETTER = /[A-Za-z]/;
@@ -887,6 +943,62 @@ const markerFamilies = (target: string): Set<string> =>
       .filter(Boolean)
   );
 
+const isCloneSpelling = (text: string): boolean =>
+  knownCloneIn(text)?.clone.toLowerCase() === text.trim().toLowerCase();
+
+const LONGEST_UNLISTED_TARGET = 4;
+const SEVERAL_ANTIBODIES = /\b(panel|cocktail|screening)\b/i;
+const HYPHENATED_ANTI = /^(anti|α)[-‐–]/i;
+
+function unexplainedWords(words: WordAnalysis, clone: string | undefined): string[] {
+  const { tokens, fluorHits, conjugateHits, lexiconHits, targetHits } = words;
+  const consumed = new Set(
+    [...fluorHits, ...conjugateHits, ...lexiconHits, ...targetHits].flatMap(tokenIndexes)
+  );
+  const cloneKeys = new Set((clone ?? '').split(',').map(normalizeMaterialKey));
+  return tokens
+    .filter((_, index) => !consumed.has(index))
+    .map(token => token.text.replace(HYPHENATED_ANTI, ''))
+    .filter(text => {
+      const key = normalizeMaterialKey(text);
+      return key && !ANTIBODY_STOP_WORDS.has(key) && !cloneKeys.has(key) && !NOT_A_CLONE.test(text);
+    });
+}
+
+function unlistedTargetOf(words: WordAnalysis, clone: string | undefined): string | undefined {
+  const { hasAnti, nameText } = words;
+  if ((!hasAnti && !ANTIBODY_WORD.test(nameText)) || SEVERAL_ANTIBODIES.test(nameText)) {
+    return undefined;
+  }
+  const unexplained = unexplainedWords(words, clone);
+  return unexplained.length && unexplained.length <= LONGEST_UNLISTED_TARGET
+    ? unexplained.join(' ')
+    : undefined;
+}
+
+const withPhosphoSites = (
+  names: MarkerNames | undefined,
+  sites: string | undefined
+): MarkerNames | undefined =>
+  names && sites
+    ? {
+        full: `${names.full} ${sitesWritten(sites)}`,
+        short: `${names.short} ${sitesWritten(sites)}`,
+      }
+    : names;
+
+const RESIDUE_LETTERS: Readonly<Record<string, string>> = { ser: 'S', thr: 'T', tyr: 'Y' };
+const PHOSPHO_SITE = /p?(Ser|Thr|Tyr|[STY])(\d+)/gi;
+
+const sitesWritten = (sites: string): string =>
+  sites
+    .replace(/\s+/g, '')
+    .replace(
+      PHOSPHO_SITE,
+      (_, residue: string, position: string) =>
+        `p${RESIDUE_LETTERS[residue.toLowerCase()] ?? residue.toUpperCase()}${position}`
+    );
+
 const isBareKnownClone = (nameText: string): boolean =>
   knownCloneIn(nameText)?.clone.toLowerCase() === nameText.trim().toLowerCase();
 
@@ -952,20 +1064,27 @@ function antibodyOutcome(words: WordAnalysis): GuessOutcome | undefined {
       },
     };
   }
-  const typedTarget = target && targetNamesOf(target);
+  const listedTarget = words.targetHits.find(hit => !isCloneSpelling(hit.text));
+  const typedTarget = listedTarget && targetNamesOf(listedTarget);
   const typedReactivity = reactivityOf(nameText);
   const fromClone = agreeingClone(nameText, typedTarget, typedReactivity);
-  const targetNames = typedTarget ?? (fromClone && markerNamesOf(fromClone.target));
+  const clone = fromClone?.clone ?? cloneOf(words);
+  const targetNames = withPhosphoSites(
+    typedTarget ?? (fromClone && markerNamesOf(fromClone.target)),
+    words.phosphoSites
+  );
   const reactivity = typedReactivity ?? fromClone?.reactivity;
   return {
     group: 'ab',
     type: 'Antibody',
     why: fromClone && !typedTarget ? `${fromClone.clone}: known clone` : antibodyWhy(words),
-    name: antibodyNameOf(targetNames?.short, typedReactivity, label.conjugateName),
+    name: SEVERAL_ANTIBODIES.test(nameText)
+      ? undefined
+      : antibodyNameOf(targetNames?.short, typedReactivity, label.conjugateName),
     amount,
     fields: {
-      target: targetNames?.full,
-      clone: fromClone?.clone ?? cloneOf(words),
+      target: targetNames?.full ?? unlistedTargetOf(words, clone),
+      clone,
       'host-species': label.hostSpecies ?? fromClone?.host,
       isotype: fromClone?.isotype,
       reactivity,
@@ -1302,22 +1421,48 @@ function multimerOutcome(rule: KeywordRule, words: WordAnalysis): GuessOutcome {
   };
 }
 
-function withDetailsFromText(outcome: GuessOutcome, { nameText }: WordAnalysis): GuessOutcome {
+const TARGET_GENE_FIELD = 'target-gene';
+const SOURCE_SAMPLE_FIELD = 'source-sample';
+const MICROBE_BINOMIAL = /\b([A-Z])(?:[a-z]+|\.)\s?([a-z]{4,})\b/;
+const FULL_BINOMIAL = /^([A-Z])[a-z]+ ([a-z]{4,})$/;
+
+const listedBinomials: ReadonlyMap<string, string> = new Map(
+  LISTED_MATERIAL_NAMES.flatMap(name => {
+    const binomial = name.match(FULL_BINOMIAL);
+    return binomial ? [[`${binomial[1]} ${binomial[2]}`, name] as const] : [];
+  })
+);
+
+function microbeSpeciesOf(nameText: string): string | undefined {
+  const binomial = nameText.match(MICROBE_BINOMIAL);
+  if (!binomial) return undefined;
+  return listedBinomials.get(`${binomial[1]} ${binomial[2]}`) ?? binomial[0];
+}
+
+function withDetailsFromText(
+  outcome: GuessOutcome,
+  { nameText, target }: WordAnalysis
+): GuessOutcome {
   const fieldKeys = new Set(
     materialTypeOf(outcome.group, outcome.type).fields.map(definition => definition.key)
   );
+  const speciesFrom = outcome.type === 'Microbial strain' ? microbeSpeciesOf : speciesWordOf;
   const species =
-    outcome.fields?.['species'] ??
-    (fieldKeys.has('species') ? pickFirst(nameText, SPECIES_WORDS) : undefined);
+    outcome.fields?.['species'] ?? (fieldKeys.has('species') ? speciesFrom(nameText) : undefined);
   const spots = fieldKeys.has('spots-per-well') ? spotsPerWellOf(nameText) : undefined;
   const analytes = fieldKeys.has('analytes') ? knownKitAnalytes(nameText) : undefined;
   const drugTarget =
     outcome.type === 'Drug or inhibitor' ? nameText.match(DRUG_TARGET)?.[1] : undefined;
+  const targetGene =
+    fieldKeys.has(TARGET_GENE_FIELD) && target ? targetNamesOf(target).short : undefined;
+  const sourceSample = fieldKeys.has(SOURCE_SAMPLE_FIELD) ? speciesWordOf(nameText) : undefined;
   const pathway = outcome.type === 'Stimulant' ? nameText.match(MARKER_PAIR)?.[0] : undefined;
   return {
     ...outcome,
     fields: {
       ...(drugTarget && { target: drugTarget }),
+      ...(targetGene && { [TARGET_GENE_FIELD]: targetGene }),
+      ...(sourceSample && { [SOURCE_SAMPLE_FIELD]: sourceSample }),
       ...(pathway && { 'target-or-pathway': pathway }),
       ...(spots && { 'spots-per-well': spots }),
       ...(analytes && { analytes }),
@@ -1383,8 +1528,22 @@ export function guessMaterial(
           why: memory.why ?? 'you filed it this way before',
           source: 'yours' as const,
         };
-  return withPastedColumns(withListFacts(filed, referenceMatches), context.columns);
+  return withPastedColumns(withListFacts(withDrugMaker(filed), referenceMatches), context.columns);
 }
+
+const MESO_SCALE = 'Meso Scale Discovery';
+const MERCK_SHARP_DOHME = 'Merck Sharp & Dohme';
+const therapeuticBrandKeys = new Set(splitList(THERAPEUTIC_BRANDS).map(normalizeMaterialKey));
+
+const isTherapeutic = (guess: MaterialGuess): boolean =>
+  guess.type === 'Drug or inhibitor' ||
+  THERAPEUTIC_ANTIBODY.test(guess.name) ||
+  tokenize(guess.name).some(token => therapeuticBrandKeys.has(token.key));
+
+const withDrugMaker = (guess: MaterialGuess): MaterialGuess =>
+  guess.values['source'] === MESO_SCALE && isTherapeutic(guess)
+    ? { ...guess, values: { ...guess.values, source: MERCK_SHARP_DOHME } }
+    : guess;
 
 function withPastedColumns(
   guess: MaterialGuess,

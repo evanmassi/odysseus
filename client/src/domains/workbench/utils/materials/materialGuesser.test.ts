@@ -426,3 +426,77 @@ describe('lookup lists and helpers', () => {
     expect(listWithAnd(['DMEM', 'FBS', 'pen/strep'])).toBe('DMEM, FBS and pen/strep');
   });
 });
+
+describe('guessMaterial reading what a name leaves unsaid', () => {
+  it('reads an unlisted target from an antibody name and keeps the name as typed', () => {
+    const typed = guess('DNA-PKcs (E6U3A) Rabbit Monoclonal Antibody');
+    expect(typed.name).toBe('DNA-PKcs (E6U3A) Rabbit Monoclonal Antibody');
+    expect(typed.values).toMatchObject({
+      target: 'DNA-PKcs',
+      clone: 'E6U3A',
+      'host-species': 'Rabbit',
+    });
+  });
+
+  it('takes a known clone written alone as the clone, not the target', () => {
+    expect(guess('CD28.2 2 µg/mL soluble').values).toMatchObject({
+      target: 'CD28',
+      clone: 'CD28.2',
+    });
+  });
+
+  it('writes phospho sites after the target and never as a clone', () => {
+    const phospho = guess('Rabbit anti-p-ERK T202/Y204');
+    expect(phospho.values['target']).toBe('pERK pT202/pY204');
+    expect(phospho.values['clone']).toBeUndefined();
+    expect(guess('anti-STAT3 Phospho (Tyr705) Antibody').values['target']).toBe('STAT3 pY705');
+  });
+
+  it('keeps a panel of antibodies under its typed name', () => {
+    expect(guess('Mouse Vβ TCR Screening Panel').name).toBe('Mouse Vβ TCR Screening Panel');
+  });
+
+  it('lets what follows "with" add to a thing without deciding what it is', () => {
+    expect(guess('autofluorescence quenching reagent with DAPI').type).not.toBe('Dye');
+    expect(guess('LEGENDplex Inflammation Panel 1 (13-plex) w/ Filter Plate').type).toBe(
+      'Immunoassay kit'
+    );
+  });
+
+  it('reads a trademarked Vector as the company, not a plasmid', () => {
+    expect(guess('Vector® trueVIEW™ quenching reagent').type).not.toBe('Plasmid');
+  });
+
+  it('files a drug from MSD under Merck Sharp & Dohme, an assay under Meso Scale Discovery', () => {
+    expect(guessMaterial('Keytruda', nothingRemembered, { vendor: 'MSD' }).values['source']).toBe(
+      'Merck Sharp & Dohme'
+    );
+    expect(
+      guessMaterial('V-PLEX Proinflammatory Panel 1 Human Kit', nothingRemembered, {
+        vendor: 'MSD',
+      }).values['source']
+    ).toBe('Meso Scale Discovery');
+  });
+
+  it("reads a maker's own catalog shape at the end of a name", () => {
+    expect(guess('Dimethyl sulfoxide Hybri-Max D2650').values).toMatchObject({
+      source: 'Sigma',
+      catalog: 'D2650',
+    });
+    expect(guess('Human IFN-gamma Quantikine ELISA Kit DIF50C').values['catalog']).toBe('DIF50C');
+  });
+
+  it('never files gift wording as the source, and reads Addgene from the identifier', () => {
+    const gift = (identifier: string) =>
+      guessMaterial('pSPAX2', nothingRemembered, {
+        vendor: 'A kind gift from Didier Trono',
+        identifier,
+      }).values['source'];
+    expect(gift('Addgene plasmid #12260 (RRID:Addgene_12260)')).toBe('Addgene');
+    expect(gift('N/A')).toBeUndefined();
+  });
+
+  it('spells out an abbreviated microbe it knows in full', () => {
+    expect(guess('K. pneumoniae-396 (K1 strain)').values['species']).toBe('Klebsiella pneumoniae');
+  });
+});

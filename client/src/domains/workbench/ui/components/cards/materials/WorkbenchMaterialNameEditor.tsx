@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 
 import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
+import { nameOverKit, nameUnderKit } from '../../../../utils/materials/usualKitParts';
 
 interface WorkbenchMaterialNameEditorProps {
   itemId: string;
   name: string;
+  kitPrefix: string;
   isNameTaken: boolean;
   onRename: (name: string) => void;
 }
@@ -13,11 +15,13 @@ interface WorkbenchMaterialNameEditorProps {
 export function WorkbenchMaterialNameEditor({
   itemId,
   name,
+  kitPrefix,
   isNameTaken,
   onRename,
 }: WorkbenchMaterialNameEditorProps) {
   const rememberName = useMaterialMemoryStore(state => state.rememberName);
   const [nameBefore] = useState(name);
+  const [prefixBefore] = useState(kitPrefix);
 
   useEffect(
     () => () => {
@@ -31,13 +35,13 @@ export function WorkbenchMaterialNameEditor({
 
   return (
     <input
-      value={name}
+      value={nameUnderKit(name, prefixBefore)}
       aria-invalid={isNameTaken}
       placeholder="Name"
       aria-label="Material name"
       spellCheck={false}
       className="inline-edit-field font-semibold"
-      onChange={event => onRename(event.target.value)}
+      onChange={event => onRename(nameOverKit(event.target.value, name, prefixBefore))}
     />
   );
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, Info, TriangleAlert } from 'lucide-react';
 
 import { useFluorCatalog } from '../../../../hooks/useFluorCatalog';
 import { fluorEmissionColor } from '../../../../utils/fluors/fluorCatalog';
@@ -15,7 +15,7 @@ interface WorkbenchMaterialConjugateConflictPanelProps {
 }
 
 const CONFLICT_CELL = 'py-1 pr-5 align-top';
-const CHEVRON = 'h-3.5 w-3.5 flex-none';
+const ICON = 'h-3.5 w-3.5 flex-none';
 
 export function WorkbenchMaterialConjugateConflictPanel({
   conflicts,
@@ -30,19 +30,26 @@ export function WorkbenchMaterialConjugateConflictPanel({
       <button
         type="button"
         aria-expanded={isOpen}
-        className={`flex select-none items-center gap-1.5 text-left ${MATERIAL_WARNING_TEXT}`}
+        className={`flex select-none items-center gap-1.5 text-left ${MATERIAL_WARNING_TEXT} transition-colors hover:text-warning-text-hover`}
         onClick={() => setIsOpen(open => !open)}
       >
         {isOpen ? (
-          <ChevronDown aria-hidden className={CHEVRON} />
+          <ChevronDown aria-hidden className={ICON} />
         ) : (
-          <ChevronRight aria-hidden className={CHEVRON} />
+          <ChevronRight aria-hidden className={ICON} />
         )}
+        <TriangleAlert aria-hidden className={ICON} />
         {conflicts.length === 1 ? '1 color is' : `${conflicts.length} colors are`} on more than one
         material
       </button>
       {isOpen && (
         <div className="mt-1.5 pl-5">
+          {hasConflictsWithoutPanel && (
+            <p className="mb-1.5 flex items-center gap-1.5 text-info-text">
+              <Info aria-hidden className={ICON} />
+              Stained in separate tubes? Give each tube its own panel and these clear.
+            </p>
+          )}
           <table>
             <tbody>
               {conflicts.map(({ color, panel, items }) => (
@@ -77,11 +84,6 @@ export function WorkbenchMaterialConjugateConflictPanel({
               ))}
             </tbody>
           </table>
-          {hasConflictsWithoutPanel && (
-            <p className="mt-1.5 text-muted-foreground">
-              Stained in separate tubes? Give each tube its own panel and these clear.
-            </p>
-          )}
         </div>
       )}
     </div>

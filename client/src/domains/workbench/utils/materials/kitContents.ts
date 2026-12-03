@@ -8,7 +8,7 @@ export interface KitPartTemplate {
 
 interface KitLine {
   pattern: RegExp;
-  parts: (subject: string) => KitPartTemplate[];
+  parts: (subject: string, kitName: string) => KitPartTemplate[];
   isSingleAnalyte?: boolean;
 }
 
@@ -46,6 +46,46 @@ const rPlexAntibodySet = (subject: string) => [
   antibody(`${subject} detection antibody`, SULFO_TAG),
   standard(`${subject} calibrator`),
 ];
+
+const quantikineParts = (subject: string, diluents: readonly string[]) => [
+  plate(`${subject} Quantikine microplate`),
+  standard(`${subject} standard`),
+  antibody(`${subject} conjugate`, 'HRP'),
+  ...diluents.map(buffer),
+  buffer('Quantikine Wash Buffer Concentrate'),
+  detection('Quantikine Color Reagent A', 'Colorimetric'),
+  detection('Quantikine Color Reagent B', 'Colorimetric'),
+  buffer('Quantikine Stop Solution'),
+];
+
+const LEGENDPLEX_MATRICES: readonly { pattern: RegExp; matrix: string }[] = [
+  { pattern: /\bhuman (inflammation|neuroinflammation) panel 1\b/i, matrix: 'Matrix B3' },
+  { pattern: /\bmouse (th cytokine|proinflammatory chemokine) panel\b/i, matrix: 'Matrix B' },
+  {
+    pattern: /\bmouse (cytokine release syndrome|hsc|anti-virus response) panel\b/i,
+    matrix: 'Matrix A',
+  },
+];
+
+const legendplexMatrix = (kitName: string): string =>
+  `LEGENDplex ${LEGENDPLEX_MATRICES.find(({ pattern }) => pattern.test(kitName))?.matrix ?? 'Matrix'}`;
+
+const FILTER_PLATE = /\bfilter plate\b/i;
+
+const ELISA_MAX_SUBSTRATES: readonly { pattern: RegExp; substrate: string }[] = [
+  {
+    pattern: /\bhuman (ifn-γ|vegf|ptx3|free scf)(?![\w-])|\bmouse il-25\b/i,
+    substrate: 'ELISA MAX Substrate Solution D',
+  },
+  {
+    pattern: /\bhuman (tslp|cxcl5|plgf|il-2)\b|\bmouse ifn-γ(?![\w-])/i,
+    substrate: 'ELISA MAX Substrate Solution F',
+  },
+];
+
+const elisaMaxSubstrate = (kitName: string): string =>
+  ELISA_MAX_SUBSTRATES.find(({ pattern }) => pattern.test(kitName))?.substrate ??
+  'ELISA MAX Substrate Solution';
 
 const sandwichElisaSet = (subject: string) => [
   antibody(`${subject} capture antibody`),
@@ -122,17 +162,22 @@ const KIT_LINES: readonly KitLine[] = [
   },
   {
     pattern: /\blegendplex\b/i,
-    parts: subject => [
+    parts: (subject, kitName) => [
       part('LEGENDplex PE setup beads', 'ab', 'Beads', { purpose: 'Calibration' }),
       part('LEGENDplex raw setup beads', 'ab', 'Beads', { purpose: 'Calibration' }),
       part(`${subject} capture beads`, 'ab', 'Beads'),
       antibody(`${subject} detection antibodies`, 'Biotin'),
       standard(`${subject} standard cocktail`),
       part('LEGENDplex SA-PE', 'ab', 'Secondary reagent', { conjugate: 'PE' }),
-      buffer('LEGENDplex Matrix B'),
+      buffer(legendplexMatrix(kitName)),
       buffer('LEGENDplex Assay Buffer'),
       buffer('LEGENDplex Wash Buffer (20X)'),
-      part('LEGENDplex V-bottom plate', 'supplies', 'Plate', { format: '96-well', bottom: 'V' }),
+      FILTER_PLATE.test(kitName)
+        ? part('LEGENDplex filter plate', 'supplies', 'Plate', { format: '96-well' })
+        : part('LEGENDplex V-bottom plate', 'supplies', 'Plate', {
+            format: '96-well',
+            bottom: 'V',
+          }),
     ],
   },
   {
@@ -144,19 +189,16 @@ const KIT_LINES: readonly KitLine[] = [
     ],
   },
   {
+    pattern:
+      /\bquantikine\b.*\bifn-γ(?![\w-])|\bifn-γ(?![\w-]).*\bquantikine\b|\b(?:dif50c|sif50c|pdif50c)\b/i,
+    isSingleAnalyte: true,
+    parts: subject => quantikineParts(subject, ['Assay Diluent RD1-63', 'Calibrator Diluent RD5P']),
+  },
+  {
     pattern: /\bquantikine\b/i,
     isSingleAnalyte: true,
-    parts: subject => [
-      plate(`${subject} Quantikine microplate`),
-      standard(`${subject} standard`),
-      antibody(`${subject} conjugate`, 'HRP'),
-      buffer(`${subject} assay diluent`),
-      buffer(`${subject} calibrator diluent`),
-      buffer('Quantikine Wash Buffer Concentrate'),
-      detection('Quantikine Color Reagent A', 'Colorimetric'),
-      detection('Quantikine Color Reagent B', 'Colorimetric'),
-      buffer('Quantikine Stop Solution'),
-    ],
+    parts: subject =>
+      quantikineParts(subject, [`${subject} assay diluent`, `${subject} calibrator diluent`]),
   },
   {
     pattern: /\b(uncoated elisa|ready-?set-?go)\b/i,
@@ -188,11 +230,10 @@ const KIT_LINES: readonly KitLine[] = [
   {
     pattern: /\belisa max\b.*\bdeluxe\b/i,
     isSingleAnalyte: true,
-    parts: subject => [
+    parts: (subject, kitName) => [
       ...sandwichElisaSet(subject),
       part('ELISA MAX Avidin-HRP (1000X)', 'ab', 'Secondary reagent', { conjugate: 'HRP' }),
-      detection('ELISA MAX Substrate Solution A', 'Colorimetric'),
-      detection('ELISA MAX Substrate Solution B', 'Colorimetric'),
+      detection(elisaMaxSubstrate(kitName), 'Colorimetric'),
       buffer('ELISA MAX Coating Buffer A (5X)'),
       buffer('ELISA MAX Assay Diluent A (5X)'),
     ],
@@ -228,13 +269,26 @@ const KIT_LINES: readonly KitLine[] = [
   },
 ];
 
+const KIT_FORMAT_WORDS =
+  /\b(?:with|w\/)\s+(?:a\s+)?(?:filter|v-bottom)\s+plates?\b|\b\d+-?plex\b/gi;
 const BRAND_WORDS =
-  /\b(v-?plex|u-?plex|r-?plex|s-?plex|plus|legendplex|duoset|quantikine|uncoated|ready-?set-?go!?|elisa ?pro|elisa max|deluxe|standard set|easysep|macs|miltenyi|msd|meso scale discovery|biolegend|r&d systems|invitrogen|mabtech|stemcell|kits?|assays?|elisa|sets?|human|mouse|rat|hu|ms)\b/gi;
+  /\b(v-?plex|u-?plex|r-?plex|s-?plex|plus|legendplex|duoset|quantikine|uncoated|ready-?set-?go!?|elisa ?pro|elisa max|deluxe|standard set|easysep|macs|miltenyi|msd|meso scale discovery|biolegend|r&d systems|rnd systems|rnd|invitrogen|mabtech|stemcell|kits?|assays?|elisa|sets?|human|mouse|rat|hu|ms)\b/gi;
 const WHITESPACE_RUNS = /\s+/g;
 const EDGE_PUNCTUATION = /^[\s,;:-]+|[\s,;:-]+$/g;
 
+const ANALYTE_SPELLINGS: readonly [RegExp, string][] = [
+  [/\b(?:ifn-?(?:g|gamma|γ)|interferon[- ]gamma)(?![\w-])/gi, 'IFN-γ'],
+  [/\b(?:ifn-?(?:a|alpha|α)|interferon[- ]alpha)(?![\w-])/gi, 'IFN-α'],
+  [/\btnf-?(?:a|alpha|α)(?![\w-])/gi, 'TNF-α'],
+  [/\bil-?1(?:b|beta|β)(?![\w-])/gi, 'IL-1β'],
+];
+
+const withAnalyteSpelling = (kitName: string): string =>
+  ANALYTE_SPELLINGS.reduce((name, [pattern, spelling]) => name.replace(pattern, spelling), kitName);
+
 export function kitSubject(kitName: string): string {
-  return kitName
+  return withAnalyteSpelling(kitName)
+    .replace(KIT_FORMAT_WORDS, ' ')
     .replace(/[()]/g, ' ')
     .replace(BRAND_WORDS, ' ')
     .replace(WHITESPACE_RUNS, ' ')
@@ -268,13 +322,13 @@ const PANEL_ANALYTES: readonly { pattern: RegExp; analytes: string }[] = [
 ];
 
 const lineOf = (kitName: string): KitLine | undefined =>
-  KIT_LINES.find(candidate => candidate.pattern.test(kitName));
+  KIT_LINES.find(candidate => candidate.pattern.test(withAnalyteSpelling(kitName)));
 
 const subjectOf = (kitName: string): string => kitSubject(kitName) || kitName.trim();
 
 export function knownKitParts(kitName: string): KitPartTemplate[] {
   const line = lineOf(kitName);
-  return line ? line.parts(subjectOf(kitName)) : [];
+  return line ? line.parts(subjectOf(kitName), withAnalyteSpelling(kitName)) : [];
 }
 
 export function knownKitAnalytes(kitName: string): string | undefined {

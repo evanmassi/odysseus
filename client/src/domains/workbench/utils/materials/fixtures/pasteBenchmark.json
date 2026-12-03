@@ -1197,15 +1197,11 @@
       },
       {
         "type": "Cell line",
-        "fields": {
-          "source": "A kind gift from Fumihiro Fujiki (Osaka University Graduate School of Medicine, Suita, Japan)"
-        }
+        "fields": {}
       },
       {
         "type": "Cell line",
-        "fields": {
-          "source": "A kind gift from Christopher DeRenzo (St. Jude Children’s Research Hospital, Memphis, TN)"
-        }
+        "fields": {}
       },
       {
         "type": "Cell line",
@@ -1282,21 +1278,15 @@
       },
       {
         "type": "Plasmid",
-        "fields": {
-          "source": "A kind gift from Stephen Gottschalk (St. Jude Children’s Research Hospital, Memphis, TN)"
-        }
+        "fields": {}
       },
       {
         "type": "Plasmid",
-        "fields": {
-          "source": "A kind gift from Stephen Gottschalk (St. Jude Children’s Research Hospital, Memphis, TN)"
-        }
+        "fields": {}
       },
       {
         "type": "Plasmid",
-        "fields": {
-          "source": "A kind gift from Stephen Gottschalk (St. Jude Children’s Research Hospital, Memphis, TN)"
-        }
+        "fields": {}
       },
       {
         "type": "Plasmid",

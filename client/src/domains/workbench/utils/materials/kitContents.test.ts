@@ -1,11 +1,18 @@
 import { blankProtocol } from '../protocolFile/blankProtocol';
 
-import { kitSubject, knownKitParts } from './kitContents';
+import { kitSubject, knownKitAnalytes, knownKitParts } from './kitContents';
 import { guessMaterial } from './materialGuesser';
 import { materialFromGuess } from './materialItems';
 import { addUsualParts, kitPartsOf } from './materialKits';
 import { EMPTY_LAB_MEMORY, learnFromMaterials, materialKnowledge } from './materialMemory';
-import { kitPartLabel, missingDefaultParts, nameUnderKit, usualPartsOf } from './usualKitParts';
+import {
+  kitPartLabel,
+  kitPartPrefix,
+  missingDefaultParts,
+  nameOverKit,
+  nameUnderKit,
+  usualPartsOf,
+} from './usualKitParts';
 
 const partNames = (kitName: string) => knownKitParts(kitName).map(part => part.name);
 
@@ -44,6 +51,43 @@ describe('known kit contents', () => {
       'MSD GOLD Read Buffer B',
     ]);
     expect(partNames('U-PLEX Biomarker Group 1 (hu) Assays')).toContain('U-PLEX Stop Solution');
+  });
+
+  it("brings the human IFN-γ Quantikine kit's own diluents, however IFN-γ is spelled", () => {
+    const parts = [
+      'IFN-γ Quantikine microplate',
+      'IFN-γ standard',
+      'IFN-γ conjugate',
+      'Assay Diluent RD1-63',
+      'Calibrator Diluent RD5P',
+      'Quantikine Wash Buffer Concentrate',
+      'Quantikine Color Reagent A',
+      'Quantikine Color Reagent B',
+      'Quantikine Stop Solution',
+    ];
+    expect(partNames('RnD systems human IFNg quantikine elisa kit')).toEqual(parts);
+    expect(partNames('Human IFN-gamma Quantikine ELISA Kit')).toEqual(parts);
+    expect(knownKitAnalytes('Human IFN-gamma Quantikine ELISA Kit')).toBe('IFN-γ');
+    expect(partNames('Human IL-6 Quantikine ELISA Kit')).toContain('IL-6 calibrator diluent');
+  });
+
+  it("brings a LEGENDplex panel's own matrix and the plate its name asks for", () => {
+    const filterKit = 'LEGENDplex Human Inflammation Panel 1 (13-plex) with Filter Plate';
+    expect(kitSubject(filterKit)).toBe('Inflammation Panel 1');
+    expect(partNames(filterKit)).toContain('LEGENDplex Matrix B3');
+    expect(partNames(filterKit)).toContain('LEGENDplex filter plate');
+    expect(partNames('LEGENDplex Mouse Th Cytokine Panel')).toContain('LEGENDplex Matrix B');
+    expect(partNames('LEGENDplex Mouse Th Cytokine Panel')).toContain('LEGENDplex V-bottom plate');
+  });
+
+  it("brings an ELISA MAX Deluxe set's own substrate", () => {
+    expect(partNames('ELISA MAX Deluxe Set Human IFN-γ')).toContain(
+      'ELISA MAX Substrate Solution D'
+    );
+    expect(partNames('ELISA MAX Deluxe Set Mouse IFN-γ')).toContain(
+      'ELISA MAX Substrate Solution F'
+    );
+    expect(partNames('ELISA MAX Deluxe Set Human IL-6')).toContain('ELISA MAX Substrate Solution');
   });
 
   it('knows nothing for a kit outside the listed lines', () => {
@@ -142,11 +186,34 @@ describe('usual kit parts', () => {
     ]);
   });
 
+  const shownUnder = (partName: string, kitLabel: string) =>
+    nameUnderKit(partName, kitPartPrefix(partName, kitLabel));
+
   it('shows a part under its kit without the kit name in front', () => {
-    expect(nameUnderKit('Proinflammatory Panel 1 Diluent 3', 'Proinflammatory Panel 1')).toBe(
+    expect(shownUnder('Proinflammatory Panel 1 Diluent 3', 'Proinflammatory Panel 1')).toBe(
       'Diluent 3'
     );
-    expect(nameUnderKit('IFN-γ calibrator', 'IFN-γ')).toBe('Calibrator');
-    expect(nameUnderKit('MSD GOLD Read Buffer B', 'IFN-γ')).toBe('MSD GOLD Read Buffer B');
+    expect(shownUnder('IFN-γ calibrator', 'IFN-γ')).toBe('Calibrator');
+    expect(shownUnder('MSD GOLD Read Buffer B', 'IFN-γ')).toBe('MSD GOLD Read Buffer B');
+    expect(shownUnder('IFN-γ', 'IFN-γ')).toBe('IFN-γ');
+  });
+
+  it('edits the shown part name and keeps the kit name out of sight in front', () => {
+    const prefix = kitPartPrefix('Proinflammatory Panel 1 Diluent 3', 'Proinflammatory Panel 1');
+    expect(nameOverKit('Diluent 4', 'Proinflammatory Panel 1 Diluent 3', prefix)).toBe(
+      'Proinflammatory Panel 1 Diluent 4'
+    );
+    expect(nameOverKit('', 'Proinflammatory Panel 1 D', prefix)).toBe('');
+    expect(nameOverKit('D', '', prefix)).toBe('Proinflammatory Panel 1 D');
+    expect(
+      nameOverKit('Proinflammatory Panel 1 Diluent 9', 'Proinflammatory Panel 1 Diluent 3', prefix)
+    ).toBe('Proinflammatory Panel 1 Diluent 9');
+    expect(nameOverKit('Calibrator', 'MSD GOLD Read Buffer B', '')).toBe('Calibrator');
+  });
+
+  it('keeps a lowercase start the shown name only capitalized', () => {
+    const prefix = kitPartPrefix('IFN-γ calibrator', 'IFN-γ');
+    expect(nameOverKit('Calibrators', 'IFN-γ calibrator', prefix)).toBe('IFN-γ calibrators');
+    expect(nameOverKit('Standard', 'IFN-γ calibrator', prefix)).toBe('IFN-γ Standard');
   });
 });

@@ -59,9 +59,16 @@ export const REPOSITORY_ACCESSIONS: readonly RepositoryRule[] = [
 
 export const KEYWORD_RULES: readonly KeywordRule[] = [
   {
-    pattern: /\b(elisa|immunoassay|multiplex|[vurs]-?plex)\b/i,
+    pattern:
+      /\b(elisa|immunoassay|[vurs]-?plex|\d+-?plex)\b|(?<!\b(?:10x|chromium|i[57]|index|sequencing|library)\b.*)\bmultiplex\b(?!.*\b(?:pcr|sequencing|library|index)\b)/i,
     group: 'kits',
     type: 'Immunoassay kit',
+  },
+  {
+    pattern:
+      /\b(reference genome|genome reference|reference transcriptome|GRC[hm]\d+|hg19|hg38|mm10|mm39|ensembl \d+|vdj_\w+)\b/i,
+    group: 'soft',
+    type: 'Dataset',
   },
   {
     pattern:
@@ -81,6 +88,7 @@ export const KEYWORD_RULES: readonly KeywordRule[] = [
   { pattern: /\b(standards?|calibrators?)\b/i, group: 'chem', type: 'Standard' },
   { pattern: /\b(fix(ation|ative)?|perm(eabilization)?)\b/i, group: 'media', type: 'Fix or perm' },
   { pattern: /\b(mounting|mountant|antifade)\b/i, group: 'media', type: 'Mounting medium' },
+  { pattern: /\bsubstrates?\b/i, group: 'chem', type: 'Detection reagent' },
   { pattern: /\b(buffer|solution|wash|diluent|blocking|block)\b/i, group: 'media', type: 'Buffer' },
   { pattern: /\b(medium|media|broth)\b/i, group: 'media', type: 'Medium' },
   { pattern: /\bstock\b/i, group: 'media', type: 'Stock solution' },
@@ -95,7 +103,7 @@ export const KEYWORD_RULES: readonly KeywordRule[] = [
     group: 'mol',
     type: 'siRNA or guide RNA',
   },
-  { pattern: /\b(plasmids?|vectors?|constructs?)\b/i, group: 'mol', type: 'Plasmid' },
+  { pattern: /\b(plasmids?|vectors?(?![®™])|constructs?)\b/i, group: 'mol', type: 'Plasmid' },
   {
     pattern: /^p(cDNA|[A-Z])[A-Za-z0-9.()+-]{2,}/,
     group: 'mol',
@@ -167,6 +175,11 @@ export const KEYWORD_RULES: readonly KeywordRule[] = [
     type: 'Tissue',
   },
   { pattern: /\b(lysates?|extracts?)\b/i, group: 'bio', type: 'Protein sample' },
+  {
+    pattern: /\bnative\s+(human|mouse|murine|rat|bovine|porcine|rabbit|chicken)\b/i,
+    group: 'bio',
+    type: 'Protein sample',
+  },
   { pattern: /\b(rna|cdna|gdna|dna)\b/i, group: 'bio', type: 'Nucleic acid sample' },
   { pattern: /\b(beads?)\b/i, group: 'ab', type: 'Beads' },
   { pattern: /\b(dyes?|stains?|tracker|probe dye)\b/i, group: 'ab', type: 'Dye' },
@@ -204,6 +217,7 @@ export const OVERRIDING_KEYWORD_TYPES: ReadonlySet<string> = new Set([
   'Immunoassay kit',
   'Cell isolation kit',
   'Beads',
+  'Dataset',
 ]);
 
 export const DECISIVE_KEYWORD_TYPES: ReadonlySet<string> = new Set([
@@ -214,6 +228,7 @@ export const DECISIVE_KEYWORD_TYPES: ReadonlySet<string> = new Set([
   'Master mix',
   'Ladder',
   'Standard',
+  'Detection reagent',
   'Kit',
   'Immunoassay kit',
   'Cell isolation kit',
@@ -241,6 +256,9 @@ export const ANTIBODY_STOP_WORDS: ReadonlySet<string> = new Set([
   'armenian',
   'chicken',
   'sheep',
+  'camelid',
+  'llama',
+  'alpaca',
   'rhesus',
   'primate',
   'hu',
