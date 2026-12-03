@@ -38,7 +38,6 @@ export function WorkbenchMaterialAddBar({
 
   return (
     <div className="mb-6">
-      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- focus entering and leaving bubbles up from the add bar and its floating guess */}
       <div
         ref={addBarRef}
         className={ADD_BAR_WIDTH}
