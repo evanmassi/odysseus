@@ -21,7 +21,7 @@ import {
 } from '../../../../utils/flowCytometry/flowCytometryPanel';
 import { bestDetector, markerCandidatesOn } from '../../../../utils/flowCytometry/markerPlacement';
 import { calculationAnswerText } from '../../../../utils/formulas/boardCalculation';
-import { listedMaterials } from '../../../../utils/materials/materialLookup';
+import { displayNameOf, listedMaterials } from '../../../../utils/materials/materialLookup';
 import { stainedPlaces, stainedSampleCounts } from '../../../../utils/plateMap/stainSide';
 import {
   ANTIBODY_DILUTION,
@@ -31,6 +31,7 @@ import {
 } from '../../../../utils/terms/termList';
 import { lowerLead } from '../../../../utils/values/valueNames';
 import { CARD_ICONS } from '../../board/cardIcons';
+import { materialPickOption } from '../../board/materialPickOption';
 
 import {
   FLOW_CYTOMETRY_CELL,
@@ -87,10 +88,7 @@ export function WorkbenchFlowCytometryPanel({ panel, pageId }: WorkbenchFlowCyto
   const amounts = useMemo(() => new Map(amountEntries), [amountEntries]);
   const secondaryPick = useMemo(
     (): SecondaryPick => ({
-      options: secondaryCandidates(materials).map(item => ({
-        value: item.id,
-        label: item.name.trim(),
-      })),
+      options: secondaryCandidates(materials).map(materialPickOption),
       detectorFor: material => {
         const fluor = catalog.find(markerFluor(material));
         return panel.cytometer && fluor && bestDetector(panel.cytometer, fluor)?.detector.id;
@@ -106,7 +104,7 @@ export function WorkbenchFlowCytometryPanel({ panel, pageId }: WorkbenchFlowCyto
             catalog,
             markerCandidates(panel, materials).map(item => ({
               materialId: item.id,
-              name: item.name.trim(),
+              name: displayNameOf(item),
               fluor: markerFluor(item),
             }))
           )

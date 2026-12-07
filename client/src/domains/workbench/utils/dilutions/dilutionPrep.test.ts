@@ -3,6 +3,7 @@ import { produce } from 'immer';
 import { calculateBoard } from '../formulas/boardCalculation';
 import { collectBoardNames } from '../formulas/boardNames';
 import { linkReferences } from '../formulas/referenceLinks';
+import { SHORT_NAME_FIELD } from '../materials/materialCatalog';
 import { linkPlateNames } from '../materials/renameFollowing';
 import {
   removeSeries,
@@ -332,6 +333,18 @@ describe('diluents', () => {
     const result = need && board.results.get(need.id);
     expect(result?.status === 'ok' && result.output).toEqual({ text: '346 µL' });
     expect(diluentUses(protocol, board)).toEqual([{ materialId: 'RPMI', need: '346 µL' }]);
+  });
+
+  it('names the diluent total by its short name', () => {
+    const fullName = 'ImmunoCult-XF T Cell Expansion Medium';
+    const shortened = {
+      ...material(fullName, { [SHORT_NAME_FIELD]: 'Immunocult XF' }, {}),
+      group: 'media',
+      type: 'Medium',
+    };
+    const protocol = protocolWith(withDiluent(fullName), [drugStock, shortened]);
+    const board = calculateBoard(collectBoardNames(protocol));
+    expect(board.names.get('total immunocult xf needed')).toMatchObject({ kind: 'calculation' });
   });
 
   it("totals the protocol's diluent for a series that has none of its own", () => {

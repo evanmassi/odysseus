@@ -23,6 +23,19 @@ describe('a searchable Select', () => {
     ]);
   });
 
+  it('finds a choice by the line beneath its name', () => {
+    const described = [
+      { value: 'xf', label: 'Immunocult XF', description: 'ImmunoCult-XF T Cell Expansion Medium' },
+      { value: 'pbs', label: 'PBS' },
+    ];
+    render(<Select isSearchable options={described} aria-label="Diluent" />);
+    fireEvent.click(screen.getByRole('combobox', { name: 'Diluent' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search Diluent' }), {
+      target: { value: 'expansion' },
+    });
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+  });
+
   it('picks the first match with Enter', () => {
     const picked: Array<string | number | null> = [];
     render(

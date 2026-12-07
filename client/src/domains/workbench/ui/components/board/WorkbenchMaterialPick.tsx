@@ -6,6 +6,7 @@ import { focusOnMount } from '../../../utils/dom/focusOnMount';
 
 interface WorkbenchMaterialPickProps {
   label: string;
+  placeholder?: string;
   newLabel: string;
   example: string;
   options: SelectOption[];
@@ -22,6 +23,7 @@ const CLEAR = '__clear__';
 
 export function WorkbenchMaterialPick({
   label,
+  placeholder,
   newLabel,
   example,
   options,
@@ -72,7 +74,7 @@ export function WorkbenchMaterialPick({
       isQuiet={isQuiet}
       isSearchable
       value={value ?? null}
-      placeholder={label}
+      placeholder={placeholder ?? label}
       className={className}
       options={[
         ...options,

@@ -10,6 +10,7 @@ import {
 } from '../formulas/boardCalculation';
 import { dimensionKey, FOLD_UNIT, RATIO_NOTATION, readNumber } from '../formulas/quantities';
 import { fieldName, materialFields } from '../materials/materialCatalog';
+import { displayNameOf } from '../materials/materialLookup';
 import { linkOwner } from '../materials/plateLinks';
 import { stepSeriesUnit } from '../plateMap/plateSeries';
 import { boardKind } from '../terms/savedTerms';
@@ -285,7 +286,7 @@ function diluentNeedNames(
   names: ReadonlyMap<string, BoardName>
 ): BoardName[] {
   return [...uses.values()].map(({ choice, totals }) => {
-    const shownName = choice.material?.name.trim() ?? choice.name;
+    const shownName = choice.material ? displayNameOf(choice.material) : choice.name;
     const needName = `Total ${lowerLead(shownName)} needed`;
     return {
       kind: 'calculation',

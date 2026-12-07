@@ -20,6 +20,7 @@ import { EXTRA, MIX_VOLUME_PER_WELL, type SampleNoun } from '../../../../utils/t
 import { findTerm } from '../../../../utils/terms/termLookup';
 import { GENERAL } from '../../../../utils/values/valueNames';
 import { settingOf, writeSetting, type Setting } from '../../../../utils/values/valueSettings';
+import { materialPickOption } from '../../board/materialPickOption';
 import { SECTION_RULE } from '../../board/sectionRuleClass';
 import { WorkbenchMaterialPick } from '../../board/WorkbenchMaterialPick';
 import { WorkbenchSetting, WorkbenchSettingControl } from '../../board/WorkbenchSetting';
@@ -97,7 +98,7 @@ export function WorkbenchFlowCytometryMixes({
   const { rowsWithoutStaining } = useMemo(() => panelMixes(panel), [panel]);
   const materialsById = useMemo(() => new Map(materials.map(item => [item.id, item])), [materials]);
   const bufferOptions = useMemo(
-    (): SelectOption[] => materials.map(item => ({ value: item.id, label: item.name.trim() })),
+    (): SelectOption[] => materials.map(materialPickOption),
     [materials]
   );
   const looks = useMemo(() => looksOf(layout), [layout]);

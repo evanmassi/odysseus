@@ -212,6 +212,7 @@ export const Select = forwardRef<SelectRef, SelectProps>(
         option =>
           !!option.isAlwaysShown ||
           option.label.toLowerCase().includes(wanted) ||
+          !!option.description?.toLowerCase().includes(wanted) ||
           !!option.group?.toLowerCase().includes(wanted)
       );
     }, [isSearchable, options, query]);

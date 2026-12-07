@@ -1,4 +1,6 @@
-import { Button, Tooltip, type AutocompleteOption } from '@shared/ui';
+import type { ReactNode } from 'react';
+
+import { Button, Tooltip } from '@shared/ui';
 
 import { SHARED_PREP_VALUES } from '../../../../utils/dilutions/dilutionCalculations';
 import { ROUND_TO, WORKING_STRENGTH } from '../../../../utils/terms/termList';
@@ -11,7 +13,6 @@ import {
 } from '../../board/WorkbenchSetting';
 import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
 
-import { WorkbenchDilutionDiluentField } from './WorkbenchDilutionDiluentField';
 import { WorkbenchDilutionSeriesRow } from './WorkbenchDilutionSeriesRow';
 import { WorkbenchDilutionStockField } from './WorkbenchDilutionStockField';
 import { WorkbenchDilutionStripPreview } from './WorkbenchDilutionStripPreview';
@@ -29,13 +30,9 @@ interface WorkbenchDilutionSeriesSectionProps {
   swatch: PlateSwatch;
   prep: DilutionPrep;
   assaySetupTitle: string;
-  diluent: string;
-  diluentPlaceholder: string;
-  diluentChoices: readonly AutocompleteOption[];
+  diluentField: ReactNode;
   onSharedChange: (field: SharedPrepField, value: string) => void;
   onRoundToChange: (value: string) => void;
-  onDiluentChange: (diluent: string) => void;
-  onDiluentDone: () => void;
   onStockSave: (value: string, unit: string) => void;
   seriesRow: SeriesRowView;
   plateNames: readonly string[];
@@ -58,13 +55,9 @@ export function WorkbenchDilutionSeriesSection({
   swatch,
   prep,
   assaySetupTitle,
-  diluent,
-  diluentPlaceholder,
-  diluentChoices,
+  diluentField,
   onSharedChange,
   onRoundToChange,
-  onDiluentChange,
-  onDiluentDone,
   onStockSave,
   seriesRow,
   plateNames,
@@ -166,13 +159,7 @@ export function WorkbenchDilutionSeriesSection({
             onChange={onRoundToChange}
           />
         </WorkbenchSetting>
-        <WorkbenchDilutionDiluentField
-          value={diluent}
-          placeholder={diluentPlaceholder}
-          choices={diluentChoices}
-          onChange={onDiluentChange}
-          onDone={onDiluentDone}
-        />
+        {diluentField}
       </div>
       {prep.kind === 'problem' ? (
         <p className="text-body-sm text-muted-foreground">{prep.problem}</p>

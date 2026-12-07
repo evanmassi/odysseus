@@ -16,14 +16,14 @@ import { dilutionPrep } from '../../../../utils/dilutions/dilutionPrep';
 import { dilutionRuns, type DilutionRun } from '../../../../utils/dilutions/dilutionRuns';
 import { STOCK_FIELD, WEIGHT_FIELD } from '../../../../utils/dilutions/dilutionStock';
 import { seriesRowView } from '../../../../utils/dilutions/seriesNumbers';
-import { readReference } from '../../../../utils/formulas/nameReferences';
+import { readReference, referenceText } from '../../../../utils/formulas/nameReferences';
 import { materialGroup } from '../../../../utils/materials/materialCatalog';
 import { guessMaterial } from '../../../../utils/materials/materialGuesser';
 import { materialFromGuess } from '../../../../utils/materials/materialItems';
 import {
   ensureMaterial,
   listedMaterials,
-  shortNameOf,
+  materialNamed,
 } from '../../../../utils/materials/materialLookup';
 import { materialKnowledge } from '../../../../utils/materials/materialMemory';
 import {
@@ -34,6 +34,7 @@ import {
 import { assaySetupTitleOf } from '../../../../utils/values/valueNames';
 import { writeValueSource, writeValueSourceUnit } from '../../../../utils/values/valueSources';
 import { CARD_ICONS } from '../../board/cardIcons';
+import { materialPickOption } from '../../board/materialPickOption';
 import { WorkbenchMaterialPick } from '../../board/WorkbenchMaterialPick';
 import { WorkbenchTabStrip } from '../../board/WorkbenchTabStrip';
 import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
@@ -42,11 +43,26 @@ import { WorkbenchDilutionDiluentField } from './WorkbenchDilutionDiluentField';
 import { PLAIN_RAIL, WorkbenchDilutionSeriesSection } from './WorkbenchDilutionSeriesSection';
 
 import type { PlateSwatch } from '../../../../utils/plateMap/plateSwatches';
-import type { ProtocolCard } from '@odysseus/shared-schemas';
+import type { MaterialItem, Protocol, ProtocolCard } from '@odysseus/shared-schemas';
 
 const ALL_SERIES = 'all';
 const DILUENT_GROUPS: ReadonlySet<string> = new Set(['media']);
 const DILUENT_HINT = 'e.g. medium';
+
+type DiluentWrite = (draft: Protocol, diluent: string) => void;
+
+const writeProtocolDiluent: DiluentWrite = (draft, diluent) => {
+  draft.diluent = diluent;
+};
+
+const writeRunDiluent =
+  (run: DilutionRun): DiluentWrite =>
+  (draft, diluent) => {
+    for (const seriesId of run.seriesIds) setPrepSetting(draft, seriesId, 'diluent', diluent);
+  };
+
+const diluentLink = (material: MaterialItem) =>
+  referenceText({ name: material.name.trim(), id: material.id });
 
 interface WorkbenchDilutionsPanelProps {
   card: Extract<ProtocolCard, { type: 'dilutions' }>;
@@ -63,16 +79,11 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
   const indicatorOf = (run: DilutionRun): PlateSwatch =>
     swatchOf(run.subject) ?? { color: run.color ?? PLAIN_RAIL, kind: 'fill' };
   const diluents = runDiluents(runs, protocol.diluent);
-  const diluentChoices = useMemo(
+  const diluentOptions = useMemo(
     () =>
       listedMaterials(protocol)
         .sort((a, b) => Number(DILUENT_GROUPS.has(b.group)) - Number(DILUENT_GROUPS.has(a.group)))
-        .map(item => ({
-          value: item.name.trim(),
-          label: item.name.trim(),
-          secondary: shortNameOf(item) || undefined,
-          group: materialGroup(item.group).label,
-        })),
+        .map(item => ({ ...materialPickOption(item), group: materialGroup(item.group).label })),
     [protocol]
   );
   const [shownKey, setShownKey] = useState(ALL_SERIES);
@@ -82,8 +93,7 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
   const materialOptions = useMemo(
     () =>
       listedMaterials(protocol).map(item => ({
-        value: item.id,
-        label: item.name.trim(),
+        ...materialPickOption(item),
         group: materialGroup(item.group).label,
       })),
     [protocol]
@@ -92,18 +102,41 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
   const shown = runs.find(run => run.key === shownKey);
   const isShowingAll = !shown;
 
-  const listDiluent = (saved: string) => {
-    const { name } = readReference(saved);
-    if (!name) return;
-    updateProtocol(draft => {
-      ensureMaterial(draft, name, createMaterial);
-    });
+  const diluentIdOf = (saved: string) => {
+    const { name, id } = readReference(saved);
+    return id ?? (name ? materialNamed(protocol, name)?.id : undefined);
   };
 
-  const setRunDiluent = (run: DilutionRun, diluent: string) =>
-    updateProtocol(draft => {
-      for (const seriesId of run.seriesIds) setPrepSetting(draft, seriesId, 'diluent', diluent);
-    });
+  const diluentField = (
+    saved: string,
+    placeholder: string,
+    write: DiluentWrite,
+    clearLabel: string,
+    isInline = false
+  ) => (
+    <WorkbenchDilutionDiluentField
+      materialId={diluentIdOf(saved)}
+      placeholder={placeholder}
+      options={diluentOptions}
+      isInline={isInline}
+      clear={
+        saved.trim()
+          ? { label: clearLabel, onClear: () => updateProtocol(draft => write(draft, '')) }
+          : undefined
+      }
+      onPick={materialId =>
+        updateProtocol(draft => {
+          const material = listedMaterials(draft).find(item => item.id === materialId);
+          if (material) write(draft, diluentLink(material));
+        })
+      }
+      onCreate={name =>
+        updateProtocol(draft =>
+          write(draft, diluentLink(ensureMaterial(draft, name.trim(), createMaterial)))
+        )
+      }
+    />
+  );
 
   const showSeries = (seriesId: string) => setShownKey(runs.length ? seriesId : ALL_SERIES);
   const newDilution = (
@@ -161,19 +194,12 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
   }
 
   const hasTabs = runs.length > 1;
-  const protocolDiluent = (
-    <WorkbenchDilutionDiluentField
-      value={readReference(protocol.diluent).name}
-      placeholder={DILUENT_HINT}
-      choices={diluentChoices}
-      isInline={hasTabs}
-      onChange={diluent =>
-        updateProtocol(draft => {
-          draft.diluent = diluent;
-        })
-      }
-      onDone={() => listDiluent(protocol.diluent)}
-    />
+  const protocolDiluent = diluentField(
+    protocol.diluent,
+    DILUENT_HINT,
+    writeProtocolDiluent,
+    'No diluent',
+    hasTabs
   );
 
   return (
@@ -212,9 +238,12 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
             swatch={indicatorOf(run)}
             prep={prep}
             assaySetupTitle={assaySetupTitleOf(protocol)}
-            diluent={readReference(ownDiluent(run)).name}
-            diluentPlaceholder={readReference(protocol.diluent).name || DILUENT_HINT}
-            diluentChoices={diluentChoices}
+            diluentField={diluentField(
+              ownDiluent(run),
+              readReference(protocol.diluent).name || DILUENT_HINT,
+              writeRunDiluent(run),
+              "Use the card's diluent"
+            )}
             onSharedChange={(field, value) =>
               updateProtocol(draft => setSharedPrepValue(draft, run, field, value, card.page))
             }
@@ -223,8 +252,6 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
                 writeValueSource(draft, { kind: 'roundTo', seriesIds: run.seriesIds }, value)
               )
             }
-            onDiluentChange={diluent => setRunDiluent(run, diluent)}
-            onDiluentDone={() => listDiluent(ownDiluent(run))}
             seriesRow={seriesRowView(run)}
             plateNames={run.places}
             isPainted={run.members.length > 0}
