@@ -17,7 +17,7 @@ import {
   type StainSamples,
 } from '../../../../utils/plateMap/stainLayout';
 import { dimmedForStain, type PlateStain } from '../../../../utils/plateMap/stainSide';
-import { wellColor, wellLine } from '../../../../utils/plateMap/wellContents';
+import { colorLineAt, wellColor, wellLine } from '../../../../utils/plateMap/wellContents';
 import { isWellFilled, selectionName } from '../../../../utils/plateMap/wellSelection';
 
 import { useWellPointerActions } from './useWellPointerActions';
@@ -43,7 +43,7 @@ import type { PlateLine } from '@odysseus/shared-schemas';
 interface WorkbenchPlateTableProps {
   card: ShownPlateMap;
   sheet: PlateMapSheet;
-  colorLine: PlateLine | undefined;
+  colorLines: readonly PlateLine[];
   layers: readonly LineLayer[];
   indicators: PlateIndicator[];
   size: WellSize;
@@ -140,7 +140,7 @@ function IndicatorOverlay({ indicators, geometry, isDimmed }: IndicatorOverlayPr
 export function WorkbenchPlateTable({
   card,
   sheet,
-  colorLine,
+  colorLines,
   layers,
   indicators,
   size,
@@ -158,63 +158,64 @@ export function WorkbenchPlateTable({
 }: WorkbenchPlateTableProps) {
   const actions = useWellPointerActions(sheet, selection, onOpenWell, onOpenMenu);
   const seriesById = useWorkbenchStore(state => state.protocol.series);
-  const views = useMemo(
-    () =>
-      sheet.positions.flatMap((position): PlateWellView[] => {
-        const replicateGroup = shownAsOne.anchors.get(position.key);
-        if (!replicateGroup && shownAsOne.covered.has(position.key)) return [];
-        const where = replicateGroup
-          ? `${selectionName(sheet, new Set(replicateGroup.keys))} · ${replicateGroup.keys.length} wells`
-          : position.label;
-        const place = {
-          key: position.key,
-          row: position.row,
-          col: position.col,
-          replicateGroup,
-        };
-        if (!stainSamples) {
-          return [
-            {
-              ...place,
-              tooltipHeading: where,
-              shownLine: colorLine && wellLine(card, seriesById, position.key, colorLine, board),
-              isFilled: isWellFilled(card, position.key),
-              color: wellColor(card, position.key, colorLine),
-              stripes: wellStripes(card, position.key, layers),
-              stainLook: undefined,
-              wellBorderColor: undefined,
-              poolSize: undefined,
-            },
-          ];
-        }
-        const wells = stainSamples.get(position.key) ?? [];
-        const isInUse = wells.length > 0;
-        const stain = stains.get(card.stain[position.key] ?? '');
-        const heading = [
-          where,
-          wells.length > 1 && `pooled ×${wells.length}`,
-          (stain !== undefined || isInUse) && (stain?.name ?? 'no stain assigned'),
-        ];
+  const views = useMemo(() => {
+    const shownLineAt = (key: string) => {
+      const line = colorLineAt(card, key, colorLines);
+      return line && wellLine(card, seriesById, key, line, board);
+    };
+    const colorAt = (key: string) => wellColor(card, key, colorLineAt(card, key, colorLines));
+    return sheet.positions.flatMap((position): PlateWellView[] => {
+      const replicateGroup = shownAsOne.anchors.get(position.key);
+      if (!replicateGroup && shownAsOne.covered.has(position.key)) return [];
+      const where = replicateGroup
+        ? `${selectionName(sheet, new Set(replicateGroup.keys))} · ${replicateGroup.keys.length} wells`
+        : position.label;
+      const place = {
+        key: position.key,
+        row: position.row,
+        col: position.col,
+        replicateGroup,
+      };
+      if (!stainSamples) {
         return [
           {
             ...place,
-            tooltipHeading: heading.filter(Boolean).join(' · '),
-            shownLine:
-              colorLine &&
-              sharedByAll(wells, well => wellLine(card, seriesById, well, colorLine, board)),
-            isFilled: isInUse,
-            color: dimmedForStain(sharedByAll(wells, well => wellColor(card, well, colorLine))),
-            stripes: (sharedByAll(wells, well => wellStripes(card, well, layers)) ?? []).map(
-              dimmedForStain
-            ),
-            stainLook: stain ? 'stained' : isInUse ? 'unassigned' : undefined,
-            wellBorderColor: stain?.color,
-            poolSize: wells.length > 1 ? wells.length : undefined,
+            tooltipHeading: where,
+            shownLine: shownLineAt(position.key),
+            isFilled: isWellFilled(card, position.key),
+            color: colorAt(position.key),
+            stripes: wellStripes(card, position.key, layers),
+            stainLook: undefined,
+            wellBorderColor: undefined,
+            poolSize: undefined,
           },
         ];
-      }),
-    [card, seriesById, sheet, colorLine, layers, board, shownAsOne, stains, stainSamples]
-  );
+      }
+      const wells = stainSamples.get(position.key) ?? [];
+      const isInUse = wells.length > 0;
+      const stain = stains.get(card.stain[position.key] ?? '');
+      const heading = [
+        where,
+        wells.length > 1 && `pooled ×${wells.length}`,
+        (stain !== undefined || isInUse) && (stain?.name ?? 'no stain assigned'),
+      ];
+      return [
+        {
+          ...place,
+          tooltipHeading: heading.filter(Boolean).join(' · '),
+          shownLine: sharedByAll(wells, shownLineAt),
+          isFilled: isInUse,
+          color: dimmedForStain(sharedByAll(wells, colorAt)),
+          stripes: (sharedByAll(wells, well => wellStripes(card, well, layers)) ?? []).map(
+            dimmedForStain
+          ),
+          stainLook: stain ? 'stained' : isInUse ? 'unassigned' : undefined,
+          wellBorderColor: stain?.color,
+          poolSize: wells.length > 1 ? wells.length : undefined,
+        },
+      ];
+    });
+  }, [card, seriesById, sheet, colorLines, layers, board, shownAsOne, stains, stainSamples]);
   const wells = useStructuralSharing(views);
   const isStainSide = stainSamples !== undefined;
   const tooltipSource = useMemo(

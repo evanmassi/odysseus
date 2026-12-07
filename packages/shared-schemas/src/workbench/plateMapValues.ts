@@ -56,10 +56,19 @@ function varies(plateMap: PlateMap, line: PlateLine): boolean {
   return texts.size > 1;
 }
 
-export const colorLineOf = (plateMap: PlateMap): PlateLine | undefined =>
-  plateMap.lines.find(line => line.role === 'fill') ??
-  plateMap.lines.find(line => line.role === 'auto' && hasSeries(plateMap, line)) ??
-  plateMap.lines.find(line => line.role === 'auto' && varies(plateMap, line));
+export function colorLinesOf(plateMap: PlateMap): PlateLine[] {
+  const candidates = [
+    ...plateMap.lines.filter(line => line.role === 'fill'),
+    ...plateMap.lines.filter(line => line.role === 'auto' && hasSeries(plateMap, line)),
+  ];
+  const taken: PlateLine[] = [];
+  for (const line of candidates) {
+    if (!taken.some(other => holdsBoth(plateMap, other, line))) taken.push(line);
+  }
+  if (taken.length) return taken;
+  const varying = plateMap.lines.find(line => line.role === 'auto' && varies(plateMap, line));
+  return varying ? [varying] : [];
+}
 
 function renameKeys(map: Record<string, string>, rename: (key: string) => string) {
   for (const key of Object.keys(map)) {
@@ -208,15 +217,17 @@ function nextValueColor(plateMap: PlateMap, text: string): string {
 export function normalizePlateMap(plateMap: PlateMap): void {
   pruneUnused(plateMap);
   unifyPlateValues(plateMap);
-  const line = colorLineOf(plateMap);
-  if (!line) return;
-  for (const value of line.values) value.color ??= nextValueColor(plateMap, value.text);
+  for (const line of colorLinesOf(plateMap)) {
+    for (const value of line.values) value.color ??= nextValueColor(plateMap, value.text);
+  }
 }
 
 export function indicatorColorOf(plateMap: PlateMap, value: LineValue | undefined): string {
   if (value?.color) return value.color;
   if (!value) return BAND_COLORS[0];
-  const colorLine = colorLineOf(plateMap);
-  const bandValues = plateMap.lines.filter(line => line !== colorLine).flatMap(line => line.values);
+  const colorLines = colorLinesOf(plateMap);
+  const bandValues = plateMap.lines
+    .filter(line => !colorLines.includes(line))
+    .flatMap(line => line.values);
   return BAND_COLORS[Math.max(0, bandValues.indexOf(value)) % BAND_COLORS.length];
 }

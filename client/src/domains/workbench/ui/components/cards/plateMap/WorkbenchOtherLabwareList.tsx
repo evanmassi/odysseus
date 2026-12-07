@@ -6,7 +6,7 @@ import { OTHER_LABWARE } from '../../../../utils/plateMap/labwareCatalog';
 import { SHAPE_METRICS } from '../../../../utils/plateMap/labwareSizing';
 import { sharedByAll, type StainSamples } from '../../../../utils/plateMap/stainLayout';
 import { dimmedForStain, type PlateStain } from '../../../../utils/plateMap/stainSide';
-import { wellColor, wellLine } from '../../../../utils/plateMap/wellContents';
+import { colorLineAt, wellColor, wellLine } from '../../../../utils/plateMap/wellContents';
 
 import { useWellPointerActions } from './useWellPointerActions';
 import { WellTooltipSourceContext } from './wellTooltipSource';
@@ -23,7 +23,7 @@ import type { PlateLine } from '@odysseus/shared-schemas';
 interface WorkbenchOtherLabwareListProps {
   card: ShownPlateMap;
   sheet: PlateMapSheet;
-  colorLine: PlateLine | undefined;
+  colorLines: readonly PlateLine[];
   layers: readonly LineLayer[];
   scale: number;
   board: SolvedBoard;
@@ -41,7 +41,7 @@ interface WorkbenchOtherLabwareListProps {
 export function WorkbenchOtherLabwareList({
   card,
   sheet,
-  colorLine,
+  colorLines,
   layers,
   scale,
   board,
@@ -69,7 +69,9 @@ export function WorkbenchOtherLabwareList({
             .map((position): OtherLabwareView => {
               const wells = stainSamples?.get(position.key) ?? [position.key];
               const stain = stainSamples && stains.get(card.stain[position.key] ?? '');
-              const color = sharedByAll(wells, well => wellColor(card, well, colorLine));
+              const color = sharedByAll(wells, well =>
+                wellColor(card, well, colorLineAt(card, well, colorLines))
+              );
               const stainLook = stain ? 'stained' : wells.length ? 'unassigned' : undefined;
               const heading = [
                 labware.label,
@@ -98,7 +100,7 @@ export function WorkbenchOtherLabwareList({
             }),
         };
       }),
-    [card, seriesById, sheet, colorLine, scale, board, stains, stainSamples, cutKeys, copiedKeys]
+    [card, seriesById, sheet, colorLines, scale, board, stains, stainSamples, cutKeys, copiedKeys]
   );
   const labwareRows = useStructuralSharing(labwareRowViews);
   const isStainSide = stainSamples !== undefined;

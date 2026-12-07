@@ -80,6 +80,12 @@ export function seriesProgress(card: PlateMap, key: string, line: PlateLine): nu
   return lastStep > 0 ? (entry.seriesPoint ?? 0) / lastStep : undefined;
 }
 
+export const colorLineAt = (
+  card: PlateMap,
+  key: string,
+  colorLines: readonly PlateLine[]
+): PlateLine | undefined => colorLines.find(line => isFilledEntry(card.samples[key]?.[line.id]));
+
 export function wellColor(
   card: PlateMap,
   key: string,

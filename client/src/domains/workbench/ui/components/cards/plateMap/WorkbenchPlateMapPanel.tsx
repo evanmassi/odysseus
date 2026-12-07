@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
-  colorLineOf,
+  colorLinesOf,
   type PlateMap,
   type PlateMapCard,
   withGreekLetters,
@@ -90,10 +90,10 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
   const panels = useWorkbenchStore(state => state.protocol.flowCytometryPanels);
   const stains = useMemo(() => plateStains(panels), [panels]);
   const stainById = useMemo(() => new Map(stains.map(stain => [stain.id, stain])), [stains]);
-  const colorLine = useMemo(() => colorLineOf(plateMap), [plateMap]);
+  const colorLines = useMemo(() => colorLinesOf(plateMap), [plateMap]);
   const layers = useMemo(
-    () => lineLayers(plateMap, seriesById, colorLine, board),
-    [plateMap, seriesById, colorLine, board]
+    () => lineLayers(plateMap, seriesById, colorLines, board),
+    [plateMap, seriesById, colorLines, board]
   );
   const captions = useMemo(() => plateCaptions(layers), [layers]);
   const printsInWells =
@@ -303,7 +303,7 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
             <WorkbenchPlateTable
               card={plateMap}
               sheet={sheet}
-              colorLine={colorLine}
+              colorLines={colorLines}
               layers={layers}
               indicators={indicators}
               size={wellSizeFor(
@@ -327,7 +327,7 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
             <WorkbenchOtherLabwareList
               card={plateMap}
               sheet={sheet}
-              colorLine={colorLine}
+              colorLines={colorLines}
               layers={layers}
               scale={otherLabwareScaleFor(plateMap, roomWidth)}
               board={board}
@@ -355,7 +355,7 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
         ) : (
           <WorkbenchPlateLegendSection
             card={plateMap}
-            colorLine={colorLine}
+            colorLines={colorLines}
             counts={plateMapCounts(plateMap)}
             indicators={indicators}
           />

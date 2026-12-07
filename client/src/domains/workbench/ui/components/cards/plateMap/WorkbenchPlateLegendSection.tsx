@@ -20,7 +20,7 @@ import type { PlateLine } from '@odysseus/shared-schemas';
 
 interface WorkbenchPlateLegendSectionProps {
   card: ShownPlateMap;
-  colorLine: PlateLine | undefined;
+  colorLines: readonly PlateLine[];
   counts: readonly PlateMapCount[];
   indicators: readonly PlateIndicator[];
 }
@@ -62,7 +62,7 @@ function balancedColumns<Item>(items: readonly Item[]): Item[][] {
 
 export function WorkbenchPlateLegendSection({
   card,
-  colorLine,
+  colorLines,
   counts,
   indicators,
 }: WorkbenchPlateLegendSectionProps) {
@@ -74,13 +74,16 @@ export function WorkbenchPlateLegendSection({
   const valueTexts = new Map(
     card.lines.flatMap(line => line.values.map(value => [value.id, value.text] as const))
   );
-  const treatments = (colorLine?.values ?? []).filter(value => countOf.has(value.id));
+  const treatmentsOf = (line: PlateLine) => line.values.filter(value => countOf.has(value.id));
+  const treatments = colorLines.flatMap(treatmentsOf);
   const used = counts.filter(count => count.kind === 'used');
   const legendWords = new Set(
-    Object.values(card.samples).flatMap(lines => {
-      const series = colorLine && seriesById[lines[colorLine.id]?.seriesId ?? ''];
-      return series ? [seriesLegendWord(series)] : [];
-    })
+    Object.values(card.samples).flatMap(lines =>
+      colorLines.flatMap(line => {
+        const series = seriesById[lines[line.id]?.seriesId ?? ''];
+        return series ? [seriesLegendWord(series)] : [];
+      })
+    )
   );
   const hasSeries = legendWords.size > 0;
   const legendWord = legendWords.size === 1 ? [...legendWords][0] : 'amount';
@@ -101,8 +104,9 @@ export function WorkbenchPlateLegendSection({
     section.indicators.push(...(content.indicators ?? []));
     sections.set(key, section);
   };
-  if (colorLine && treatments.length) {
-    addToSection(colorLine, TREATMENTS_HEADING, { treatments });
+  for (const line of colorLines) {
+    const onLine = treatmentsOf(line);
+    if (onLine.length) addToSection(line, TREATMENTS_HEADING, { treatments: onLine });
   }
   for (const line of card.lines) {
     const onLine = indicators.filter(

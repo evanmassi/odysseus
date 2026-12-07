@@ -665,7 +665,7 @@ export {
   protocolFileSchema,
   amountLinePrefix,
   indicatorColorOf,
-  colorLineOf,
+  colorLinesOf,
   isFilledEntry,
   lineValueOf,
   moveValueKeys,

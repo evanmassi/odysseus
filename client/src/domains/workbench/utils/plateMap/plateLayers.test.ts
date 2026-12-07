@@ -1,5 +1,5 @@
 import {
-  colorLineOf,
+  colorLinesOf,
   type PlateLine,
   type PlateMap,
   type Protocol,
@@ -61,7 +61,7 @@ describe('plate indicators', () => {
     },
     lines
   );
-  const layers = lineLayers(plateMap, NO_SERIES, lines[0], NO_NAMES);
+  const layers = lineLayers(plateMap, NO_SERIES, [lines[0]], NO_NAMES);
 
   it('draws stripes only for the lines set to Stripe, in line order', () => {
     expect(layers.map(layer => layer.role)).toEqual(['fill', 'stripe', 'stripe', 'band']);
@@ -95,8 +95,7 @@ describe('plate indicators', () => {
       Object.assign(titrated.samples[key]['ratio'], { seriesId: 's', seriesPoint: step });
     });
     const tints = ['p:A1', 'p:A2', 'p:A3'].map(
-      key =>
-        wellStripes(titrated, key, lineLayers(titrated, NO_SERIES, undefined, NO_NAMES))[0]?.tint
+      key => wellStripes(titrated, key, lineLayers(titrated, NO_SERIES, [], NO_NAMES))[0]?.tint
     );
     expect(tints).toEqual([100, 65, 30]);
   });
@@ -122,7 +121,7 @@ describe('plate indicators', () => {
     ] as const) {
       Object.assign(titrated.samples[key]['ratio'], { seriesId: 's', seriesPoint: step });
     }
-    const layered = lineLayers(titrated, seriesById, undefined, NO_NAMES);
+    const layered = lineLayers(titrated, seriesById, [], NO_NAMES);
     const indicators = plateIndicators(
       titrated,
       seriesById,
@@ -149,7 +148,7 @@ describe('plate indicators', () => {
       dosed,
       NO_SERIES,
       sheetOf(dosed, plateMapTabs(dosed)[0]),
-      lineLayers(dosed, NO_SERIES, undefined, NO_NAMES),
+      lineLayers(dosed, NO_SERIES, [], NO_NAMES),
       NO_NAMES,
       true
     );
@@ -164,7 +163,7 @@ describe('plate indicators', () => {
       line('drug', ['Drug X', 'Drug Y'], 'band'),
     ]);
     const sheet = sheetOf(scattered, plateMapTabs(scattered)[0]);
-    const layered = lineLayers(scattered, NO_SERIES, undefined, NO_NAMES);
+    const layered = lineLayers(scattered, NO_SERIES, [], NO_NAMES);
     const placesWhen = (printsInWells: boolean) =>
       plateIndicators(scattered, NO_SERIES, sheet, layered, NO_NAMES, printsInWells).flatMap(
         indicator => indicator.clusters.map(cluster => cluster.place)
@@ -181,7 +180,7 @@ describe('plate indicators', () => {
     Object.assign(dosed.samples['p:A1']['stim'], { amount: '10', unit: 'µM' });
     dosed.lines[0].hiddenIndicators = ['outline'];
     const sheet = sheetOf(dosed, plateMapTabs(dosed)[0]);
-    const layered = lineLayers(dosed, NO_SERIES, dosed.lines[0], NO_NAMES);
+    const layered = lineLayers(dosed, NO_SERIES, [dosed.lines[0]], NO_NAMES);
     expect(plateIndicators(dosed, NO_SERIES, sheet, layered, NO_NAMES, true)).toEqual([]);
     const [label] = plateIndicators(dosed, NO_SERIES, sheet, layered, NO_NAMES, false);
     expect(label).toMatchObject({ kind: 'fill', label: 'Unstim', showsOutline: false });
@@ -193,6 +192,58 @@ describe('plate indicators', () => {
       [line('donors', ['Donor 1', 'Donor 2']), line('stim', ['Stim X'])]
     );
     titrated.samples['p:A1']['stim'].seriesId = 's';
-    expect(colorLineOf(titrated)?.id).toBe('stim');
+    expect(colorLinesOf(titrated).map(line => line.id)).toEqual(['stim']);
+  });
+
+  it('fills each drug titrated in its own wells, not just the first', () => {
+    const drugs = plateWith(
+      {
+        A1: { donors: 'Donor 1', a: 'Drug A' },
+        A2: { donors: 'Donor 1', b: 'Drug B' },
+        A3: { donors: 'Donor 1', c: 'Drug C' },
+      },
+      [
+        line('donors', ['Donor 1'], 'stripe'),
+        line('a', ['Drug A'], 'fill'),
+        line('b', ['Drug B'], 'fill'),
+        line('c', ['Drug C']),
+      ]
+    );
+    drugs.samples['p:A3']['c'].seriesId = 's';
+    const colorLines = colorLinesOf(drugs);
+    expect(colorLines.map(line => line.id)).toEqual(['a', 'b', 'c']);
+    expect(
+      lineLayers(drugs, NO_SERIES, colorLines, NO_NAMES).map(({ line, role }) => [line.id, role])
+    ).toEqual([
+      ['donors', 'stripe'],
+      ['a', 'fill'],
+      ['b', 'fill'],
+      ['c', 'fill'],
+    ]);
+  });
+
+  it('keeps one fill per well when two drugs titrate across each other', () => {
+    const checkerboard = plateWith(
+      { A1: { a: 'Drug A', b: 'Drug B' }, A2: { a: 'Drug A', b: 'Drug B' }, A3: { b: 'Drug B' } },
+      [line('a', ['Drug A']), line('b', ['Drug B'], 'fill')]
+    );
+    checkerboard.samples['p:A1']['a'].seriesId = 's';
+    const colorLines = colorLinesOf(checkerboard);
+    expect(colorLines.map(line => line.id)).toEqual(['b']);
+    expect(
+      lineLayers(checkerboard, NO_SERIES, colorLines, NO_NAMES).map(({ role }) => role)
+    ).toEqual(['band', 'fill']);
+  });
+
+  it('draws a picked Fill that shares wells with another fill as a band, never nothing', () => {
+    const overlapping = plateWith({ A1: { a: 'Drug A', b: 'Drug B' }, A2: { a: 'Drug A' } }, [
+      line('a', ['Drug A'], 'fill'),
+      line('b', ['Drug B'], 'fill'),
+    ]);
+    const colorLines = colorLinesOf(overlapping);
+    expect(colorLines.map(line => line.id)).toEqual(['a']);
+    expect(
+      lineLayers(overlapping, NO_SERIES, colorLines, NO_NAMES).map(({ role }) => role)
+    ).toEqual(['fill', 'band']);
   });
 });

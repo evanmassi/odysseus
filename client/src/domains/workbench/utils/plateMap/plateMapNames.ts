@@ -1,6 +1,6 @@
 import {
   amountLinePrefix,
-  colorLineOf,
+  colorLinesOf,
   isFilledEntry,
   lineValueOf,
   normalizeMaterialKey,
@@ -38,6 +38,7 @@ import {
 } from './labwareCatalog';
 import { labwareTitle } from './plateMapTabs';
 import { stepSeriesUnit } from './plateSeries';
+import { colorLineAt } from './wellContents';
 
 type LineValue = PlateLine['values'][number];
 
@@ -121,10 +122,8 @@ const allLabwareTypes = (card: PlateMap): LabwareType[] => [
 ];
 
 function valueCounts(card: PlateMap): PlateMapCount[] {
-  const colorLine = colorLineOf(card);
-  const lines = colorLine
-    ? [colorLine, ...card.lines.filter(line => line !== colorLine)]
-    : card.lines;
+  const colorLines = colorLinesOf(card);
+  const lines = [...colorLines, ...card.lines.filter(line => !colorLines.includes(line))];
   const counted = new Set<string>();
   return lines.flatMap(line =>
     line.values.flatMap(value => {
@@ -241,9 +240,11 @@ function amountsOnPlate(card: PlateMap): PlateAmount[] {
       label: typedName ? labelFromName(typedName, amount.subject, amount.variant) : amount.label,
     });
   };
-  const colorLine = colorLineOf(card);
-  const colorValueAt = (key: string) =>
-    colorLine ? lineValueOf(colorLine, card.samples[key]?.[colorLine.id]) : undefined;
+  const colorLines = colorLinesOf(card);
+  const colorValueAt = (key: string) => {
+    const line = colorLineAt(card, key, colorLines);
+    return line && lineValueOf(line, card.samples[key]?.[line.id]);
+  };
 
   for (const line of card.lines) {
     const plain = new Map<
@@ -292,7 +293,7 @@ function amountsOnPlate(card: PlateMap): PlateAmount[] {
         });
         continue;
       }
-      for (const value of colorLine?.values ?? []) {
+      for (const value of colorLines.flatMap(colorLine => colorLine.values)) {
         const inValue = cells.filter(cell => colorValueAt(cell.key) === value);
         if (inValue.length && isSameAmount(inValue)) {
           add({

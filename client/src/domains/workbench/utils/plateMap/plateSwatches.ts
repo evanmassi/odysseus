@@ -1,4 +1,4 @@
-import { indicatorColorOf, colorLineOf, type Protocol } from '@odysseus/shared-schemas';
+import { indicatorColorOf, colorLinesOf, type Protocol } from '@odysseus/shared-schemas';
 
 import { findNamed } from '../materials/materialLookup';
 
@@ -19,7 +19,7 @@ export function plateSwatches(
 ): PlateSwatchOf {
   const swatches = protocol.plateMaps
     .flatMap(plateMap =>
-      lineLayers(plateMap, protocol.series, colorLineOf(plateMap), board).flatMap(
+      lineLayers(plateMap, protocol.series, colorLinesOf(plateMap), board).flatMap(
         ({ line, role }) => {
           const kind = indicatorKindOf(role);
           if (!kind) return [];

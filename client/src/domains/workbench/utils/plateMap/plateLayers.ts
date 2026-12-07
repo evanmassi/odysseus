@@ -26,7 +26,7 @@ const STRIPE_FADE = 70;
 export function lineLayers(
   card: PlateMap,
   seriesById: Protocol['series'],
-  colorLine: PlateLine | undefined,
+  colorLines: readonly PlateLine[],
   board: SolvedBoard
 ): LineLayer[] {
   const usedKeys = Object.keys(card.samples).filter(key =>
@@ -44,8 +44,11 @@ export function lineLayers(
       ),
     ];
     const isOnEveryWell = keysOnLine.length === usedKeys.length && texts.length === 1;
-    const autoRole: ShownRole = line === colorLine ? 'fill' : isOnEveryWell ? 'caption' : 'band';
-    return [{ line, role: line.role === 'auto' ? autoRole : line.role, texts }];
+    const isColorLine = colorLines.includes(line);
+    const autoRole: ShownRole = isColorLine ? 'fill' : isOnEveryWell ? 'caption' : 'band';
+    const role: ShownRole =
+      line.role === 'auto' ? autoRole : line.role === 'fill' && !isColorLine ? 'band' : line.role;
+    return [{ line, role, texts }];
   });
 }
 
