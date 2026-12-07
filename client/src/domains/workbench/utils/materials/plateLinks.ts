@@ -18,6 +18,11 @@ export const mentionPattern = (name: string): RegExp =>
 export const linkTargetName = ({ material, donor }: LinkTarget): string =>
   (donor ?? material).name.trim();
 
+interface MentionSpan {
+  start: number;
+  end: number;
+}
+
 export function mentionsFinder(
   protocol: Pick<Protocol, 'materials'>
 ): (text: string) => MaterialLink[] {
@@ -39,12 +44,31 @@ export function mentionsFinder(
     })),
   ].map(({ link, names }) => ({
     link,
-    patterns: names.filter(name => name.trim()).map(name => mentionPattern(name)),
+    patterns: names
+      .filter(name => name.trim())
+      .map(name => new RegExp(mentionPattern(name).source, 'gi')),
   }));
-  return text =>
-    named
-      .filter(({ patterns }) => patterns.some(pattern => pattern.test(text)))
-      .map(({ link }) => link);
+  return text => {
+    const found = named.flatMap(({ link, patterns }) => {
+      const spans = patterns.flatMap(pattern =>
+        [...text.matchAll(pattern)].map(match => ({
+          start: (match.index ?? 0) + match[1].length,
+          end: (match.index ?? 0) + match[0].length,
+        }))
+      );
+      return spans.length ? [{ link, spans }] : [];
+    });
+    const isInsideLonger = (span: MentionSpan) =>
+      found.some(({ spans }) =>
+        spans.some(
+          other =>
+            other.start <= span.start &&
+            span.end <= other.end &&
+            other.end - other.start > span.end - span.start
+        )
+      );
+    return found.filter(({ spans }) => !spans.every(isInsideLonger)).map(({ link }) => link);
+  };
 }
 
 export function linkedTo(

@@ -306,3 +306,51 @@ describe('followWellEdit', () => {
     expect(stimName(followed)).toBe('IL-2');
   });
 });
+
+describe('renaming a material one keystroke at a time', () => {
+  const drugPlate = () =>
+    settled(
+      produce(blankProtocol(), draft => {
+        draft.materials.items.push(
+          materialNamed('a', 'Drug A'),
+          materialNamed('b', 'Drug B'),
+          materialNamed('c', 'Drugs C'),
+          materialNamed('cpi', 'CPI')
+        );
+        const names = { a: 'Drug A', b: 'Drug B', c: 'Drugs C', cpi: 'CPI' };
+        draft.plateMaps.push({
+          ...newPlateMap(),
+          id: 'map',
+          lines: Object.entries(names).map(([id, text]) => ({
+            id,
+            name: '',
+            role: 'fill' as const,
+            values: [{ id, text }],
+          })),
+          samples: Object.fromEntries(
+            Object.keys(names).map((id, index) => [`p1:A${index + 1}`, { [id]: { valueId: id } }])
+          ),
+        });
+      })
+    );
+  const typedOver = (protocol: Protocol, id: string, finalName: string) =>
+    [...finalName].reduce(
+      (current, _, index) => renamed(current, id, finalName.slice(0, index + 1)),
+      protocol
+    );
+  const textsAndLinks = (protocol: Protocol) =>
+    mapOf(protocol).lines.map(line => [
+      line.values[0].text,
+      line.values[0].links?.map(link => link.materialId),
+    ]);
+
+  it('never pulls another plate name through a half-typed name', () => {
+    const drugs = typedOver(typedOver(drugPlate(), 'c', 'Drug C'), 'cpi', 'CPI Protein Pool');
+    expect(textsAndLinks(drugs)).toEqual([
+      ['Drug A', ['a']],
+      ['Drug B', ['b']],
+      ['Drug C', ['c']],
+      ['CPI Protein Pool', ['cpi']],
+    ]);
+  });
+});

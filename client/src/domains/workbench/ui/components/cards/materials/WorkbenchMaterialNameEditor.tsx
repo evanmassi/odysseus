@@ -22,6 +22,7 @@ export function WorkbenchMaterialNameEditor({
   const rememberName = useMaterialMemoryStore(state => state.rememberName);
   const [nameBefore] = useState(name);
   const [prefixBefore] = useState(kitPrefix);
+  const [typed, setTyped] = useState(() => nameUnderKit(name, prefixBefore));
 
   useEffect(
     () => () => {
@@ -33,15 +34,24 @@ export function WorkbenchMaterialNameEditor({
     [itemId, nameBefore, rememberName]
   );
 
+  const commit = () => {
+    const renamed = nameOverKit(typed, name, prefixBefore);
+    if (renamed !== name) onRename(renamed);
+  };
+
   return (
     <input
-      value={nameUnderKit(name, prefixBefore)}
+      value={typed}
       aria-invalid={isNameTaken}
       placeholder="Name"
       aria-label="Material name"
       spellCheck={false}
       className="inline-edit-field font-semibold"
-      onChange={event => onRename(nameOverKit(event.target.value, name, prefixBefore))}
+      onChange={event => setTyped(event.target.value)}
+      onBlur={commit}
+      onKeyDown={event => {
+        if (event.key === 'Enter' || event.key === 'Escape') commit();
+      }}
     />
   );
 }
