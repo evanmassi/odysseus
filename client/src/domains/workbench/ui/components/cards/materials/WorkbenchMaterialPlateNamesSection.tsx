@@ -6,13 +6,16 @@ import { usePlateSwatches } from '../../../../hooks/usePlateSwatches';
 import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { materialGroup } from '../../../../utils/materials/materialCatalog';
-import { addDonorsNamed, donorTargetsOf } from '../../../../utils/materials/materialDonors';
 import { guessMaterial } from '../../../../utils/materials/materialGuesser';
+import {
+  addInstancesNamed,
+  instanceTargetsOf,
+} from '../../../../utils/materials/materialInstances';
 import { materialFromGuess } from '../../../../utils/materials/materialItems';
 import { ensureMaterial, listedMaterials } from '../../../../utils/materials/materialLookup';
 import {
   materialKnowledge,
-  startingDonorFieldsOf,
+  startingInstanceFieldsOf,
 } from '../../../../utils/materials/materialMemory';
 import { linkPlateName } from '../../../../utils/materials/plateNameOffers';
 import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
@@ -47,7 +50,7 @@ export function WorkbenchMaterialPlateNamesSection({
     [memory, materials, fileFluors]
   );
   const materialsOnly = useMemo(() => ({ materials }), [materials]);
-  const donorTargets = useMemo(() => donorTargetsOf(materialsOnly), [materialsOnly]);
+  const instanceTargets = useMemo(() => instanceTargetsOf(materialsOnly), [materialsOnly]);
   const materialChoices = useMemo(
     () =>
       listedMaterials(materialsOnly).map(item => ({
@@ -67,15 +70,15 @@ export function WorkbenchMaterialPlateNamesSection({
         );
       }
     });
-  const onAddAsDonors = (added: readonly PlateNameOffer[], materialId: string) =>
+  const onAddAsInstances = (added: readonly PlateNameOffer[], materialId: string) =>
     updateProtocol(draft => {
       const item = listedMaterials(draft).find(candidate => candidate.id === materialId);
       if (!item) return;
-      addDonorsNamed(
+      addInstancesNamed(
         item,
         added.map(offer => offer.name),
-        startingDonorFieldsOf(memory, item.group),
-        memory.donorFields
+        startingInstanceFieldsOf(memory, item.group),
+        memory.instanceFields
       );
     });
   const onLink = (offer: PlateNameOffer, materialId: string) =>
@@ -94,7 +97,7 @@ export function WorkbenchMaterialPlateNamesSection({
           <Button variant="ghost" size="xs" onClick={() => onAdd(offers)}>
             Add all
           </Button>
-          {donorTargets.length > 0 && (
+          {instanceTargets.length > 0 && (
             <span className="w-44">
               <Select
                 size="xs"
@@ -102,8 +105,8 @@ export function WorkbenchMaterialPlateNamesSection({
                 value=""
                 placeholder="Add all to…"
                 aria-label="Add them all to a donor list"
-                options={[...donorTargets]}
-                onChange={choice => choice && onAddAsDonors(offers, String(choice))}
+                options={[...instanceTargets]}
+                onChange={choice => choice && onAddAsInstances(offers, String(choice))}
               />
             </span>
           )}
@@ -130,7 +133,7 @@ export function WorkbenchMaterialPlateNamesSection({
                     <Button variant="ghost" size="xs" onClick={() => onAdd([offer])}>
                       Add
                     </Button>
-                    {donorTargets.length > 0 && (
+                    {instanceTargets.length > 0 && (
                       <Tooltip content="Add it as a donor of a cell material, listed under that material">
                         <span className="w-36">
                           <Select
@@ -139,8 +142,8 @@ export function WorkbenchMaterialPlateNamesSection({
                             value=""
                             placeholder="Add to…"
                             aria-label={`Add ${offer.name} to a donor list`}
-                            options={[...donorTargets]}
-                            onChange={choice => choice && onAddAsDonors([offer], String(choice))}
+                            options={[...instanceTargets]}
+                            onChange={choice => choice && onAddAsInstances([offer], String(choice))}
                           />
                         </span>
                       </Tooltip>

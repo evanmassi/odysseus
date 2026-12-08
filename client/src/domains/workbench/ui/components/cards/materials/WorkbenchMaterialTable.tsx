@@ -15,12 +15,15 @@ import {
 
 import { MATERIAL_TABLE, HORIZONTAL_SCROLL } from './materialTableStyles';
 import { WorkbenchMaterialConjugateConflictPanel } from './WorkbenchMaterialConjugateConflictPanel';
-import { WorkbenchMaterialDonorTable, type DonorTableActions } from './WorkbenchMaterialDonorTable';
 import { WorkbenchMaterialFieldSelector } from './WorkbenchMaterialFieldSelector';
 import {
   WorkbenchMaterialHeaderRow,
   type MaterialSectionActions,
 } from './WorkbenchMaterialHeaderRow';
+import {
+  WorkbenchMaterialInstanceTable,
+  type InstanceTableActions,
+} from './WorkbenchMaterialInstanceTable';
 import { WorkbenchMaterialKitParts, type KitPartsActions } from './WorkbenchMaterialKitParts';
 import { WorkbenchMaterialPartFields } from './WorkbenchMaterialPartFields';
 import { WorkbenchMaterialRow, type MaterialRowActions } from './WorkbenchMaterialRow';
@@ -59,7 +62,7 @@ const NO_TARGETS: readonly SelectOption[] = [];
 const NO_PARTS: readonly MaterialItem[] = [];
 
 interface WorkbenchMaterialTableProps {
-  donorTargets: readonly SelectOption[];
+  instanceTargets: readonly SelectOption[];
   kitTargets: readonly SelectOption[];
   kitParts: ReadonlyMap<string, readonly MaterialItem[]>;
   kitView: KitView;
@@ -80,9 +83,9 @@ interface WorkbenchMaterialTableProps {
   removed: RemovedMaterial | undefined;
   editing: MaterialCellEditing;
   actions: MaterialRowActions;
-  donorActions: DonorTableActions;
+  instanceActions: InstanceTableActions;
   plateNames: readonly string[];
-  openedDonorsId: string | undefined;
+  openedInstancesId: string | undefined;
   fieldMenu: MaterialFieldMenu;
   sectionActions: MaterialSectionActions;
   onUndo: () => void;
@@ -105,14 +108,14 @@ export function WorkbenchMaterialTable({
   removed,
   editing,
   actions,
-  donorTargets,
+  instanceTargets,
   kitTargets,
   kitParts,
   kitView,
   kitActions,
-  donorActions,
+  instanceActions,
   plateNames,
-  openedDonorsId,
+  openedInstancesId,
   fieldMenu,
   sectionActions,
   onUndo,
@@ -148,7 +151,7 @@ export function WorkbenchMaterialTable({
       freshStamp={fresh.ids.has(item.id) ? fresh.stamp : undefined}
       editing={editing}
       actions={actions}
-      donorTargets={part ? NO_TARGETS : donorTargets}
+      instanceTargets={part ? NO_TARGETS : instanceTargets}
       kitTargets={part ? NO_TARGETS : kitTargets}
       hasParts={!!kitParts.get(item.id)?.length}
       partRail={part?.rail}
@@ -214,15 +217,15 @@ export function WorkbenchMaterialTable({
 
   const rows = items.map((item, index) => [
     rowOf(item, index, items[index - 1], columns, undefined),
-    item.donors && (
-      <WorkbenchMaterialDonorTable
+    item.instances && (
+      <WorkbenchMaterialInstanceTable
         key={`${item.id}-sources`}
         item={item}
-        donors={item.donors}
+        instances={item.instances}
         span={columns.length + 4}
         plateNames={plateNames}
-        isJustOpened={item.id === openedDonorsId}
-        actions={donorActions}
+        isJustOpened={item.id === openedInstancesId}
+        actions={instanceActions}
       />
     ),
     kitPartsRow(item),

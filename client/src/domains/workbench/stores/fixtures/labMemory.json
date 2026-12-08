@@ -20,7 +20,10 @@
   "lots": {
     "celllinea": [
       {
-        "values": { "lot": "L5", "expires": "2027-03-01" },
+        "values": {
+          "lot": "L5",
+          "expires": "2027-03-01"
+        },
         "units": {}
       }
     ]
@@ -47,7 +50,7 @@
       "peak": 512
     }
   },
-  "donors": {
+  "instances": {
     "d01": {
       "name": "Donor 1",
       "material": "PBMC",
@@ -58,7 +61,7 @@
       "units": {}
     }
   },
-  "donorFields": [
+  "instanceFields": [
     {
       "key": "freeze-note",
       "label": "Freeze note",
@@ -68,7 +71,7 @@
       "options": []
     }
   ],
-  "startingDonorFields": {
+  "startingInstanceFields": {
     "bio": ["internal-id", "viability", "live-cell-conc"]
   },
   "names": {},

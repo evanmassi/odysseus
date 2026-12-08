@@ -458,9 +458,9 @@ describe('short names in the values table', () => {
 });
 
 describe('plate names and needed values in the values table', () => {
-  const tCellsWithDonors: MaterialItem = {
+  const tCellsWithInstances: MaterialItem = {
     ...material('m-tcells', 'T cells', 'bio', 'Primary cells'),
-    donors: {
+    instances: {
       label: 'Donors',
       shownFields: [],
       customFields: [],
@@ -470,7 +470,7 @@ describe('plate names and needed values in the values table', () => {
       ],
     },
   };
-  const donorPlate = plateMap('map', 'Assay plate map', {
+  const instancePlate = plateMap('map', 'Assay plate map', {
     lines: [line('cells', ['D3128', 'D2044', 'Mystery'])],
     samples: {
       'p:A1': { cells: { valueId: 'D3128', amount: '1e5', unit: 'cells' } },
@@ -478,17 +478,17 @@ describe('plate names and needed values in the values table', () => {
       'p:A3': { cells: { valueId: 'Mystery' } },
     },
   });
-  const donorProtocol = (values: ProtocolValues) =>
-    protocolOf([donorPlate], values, [
+  const instanceProtocol = (values: ProtocolValues) =>
+    protocolOf([instancePlate], values, [
       ...MATERIALS.filter(item => item.id !== 'm-tcells'),
-      tCellsWithDonors,
+      tCellsWithInstances,
     ]);
   const noValues = valuesWith({});
   const rowNamed = (groups: ValueTableGroup[], label: string, name: string) =>
     groupNamed(groups, label).rows.find(row => row.name === name)!;
 
   it("files a donor's wells under its cell material, in the donor's color", () => {
-    const table = tableOf(donorProtocol(noValues));
+    const table = tableOf(instanceProtocol(noValues));
     const bio = groupNamed(table, 'Biological material');
     expect(bio.rows.map(row => [row.name, row.isSubRow])).toEqual(
       expect.arrayContaining([
@@ -504,13 +504,15 @@ describe('plate names and needed values in the values table', () => {
 
   it('leaves a name still waiting in "From your plate" out of the table', () => {
     const supplyRows = (unsorted: string[]) =>
-      groupNamed(tableOf(donorProtocol(noValues), unsorted), 'Supplies').rows.map(row => row.name);
+      groupNamed(tableOf(instanceProtocol(noValues), unsorted), 'Supplies').rows.map(
+        row => row.name
+      );
     expect(supplyRows([])).toContain('Mystery');
     expect(supplyRows(['Mystery'])).not.toContain('Mystery');
   });
 
   it('offers the volume the cell math needs on the cell row', () => {
-    const table = tableOf(donorProtocol(noValues));
+    const table = tableOf(instanceProtocol(noValues));
     const needed = rowNamed(table, 'Biological material', 'T cells').cells.find(
       cell => cell.label === 'Vol./well'
     );
@@ -523,7 +525,7 @@ describe('plate names and needed values in the values table', () => {
       rows: [{ id: 'sec-tcells', materialId: 'm-tcells' }],
       items: [{ id: 't-vol', row: 'sec-tcells', name: 'Volume per well', value: '', unit: 'µL' }],
     });
-    const table = tableOf(donorProtocol(values));
+    const table = tableOf(instanceProtocol(values));
     const cell = rowNamed(table, 'Biological material', 'T cells').cells.find(
       candidate => candidate.label === 'Volume per well'
     );
@@ -535,7 +537,7 @@ describe('plate names and needed values in the values table', () => {
 describe('cells on the values table', () => {
   const tCells = (rows: Array<{ id: string; name: string; values: Record<string, string> }>) => ({
     ...material('m-tcells', 'T cells', 'bio', 'Primary cells'),
-    donors: {
+    instances: {
       label: 'Donors',
       shownFields: [],
       customFields: [],
@@ -561,7 +563,7 @@ describe('cells on the values table', () => {
     group.rows.find(row => row.name === name)!;
   const cellOf = (group: ValueTableGroup, name: string, label: string) =>
     rowOf(group, name).cells.find(cell => cell.label === label);
-  const donors = tCells([
+  const instances = tCells([
     { id: 'd1', name: 'D1', values: { 'live-cells': '9e6' } },
     { id: 'd2', name: 'D2', values: {} },
     { id: 'd3', name: 'D3', values: { viability: '80' } },
@@ -610,7 +612,7 @@ describe('cells on the values table', () => {
   });
 
   it('lists every donor under its material with its own counts, plated or not', () => {
-    const bio = cellTable([donors]);
+    const bio = cellTable([instances]);
     expect(bio.rows.map(row => [row.name, row.isSubRow])).toEqual([
       ['T cells', false],
       ['D1', true],
@@ -623,13 +625,13 @@ describe('cells on the values table', () => {
   });
 
   it('marks the count a plated subject is missing', () => {
-    const bio = cellTable([donors]);
+    const bio = cellTable([instances]);
     expect(cellOf(bio, 'D2', 'Live cells')?.neededFor).toEqual(['Cells to prepare for D2']);
     expect(cellOf(bio, 'D1', 'Live cells')?.neededFor).toEqual([]);
   });
 
   it('shows a plated donor its wells once and the vol./well it shares with its material', () => {
-    const bio = cellTable([donors]);
+    const bio = cellTable([instances]);
     expect(rowOf(bio, 'D1').cells.filter(cell => cell.label === 'Wells')).toHaveLength(1);
     expect(cellOf(bio, 'D1', 'Wells')?.value).toBe('1');
     expect(cellOf(bio, 'D1', 'Vol./well')).toMatchObject({
@@ -662,7 +664,7 @@ describe('cells on the values table', () => {
       });
     });
     const bio = groupNamed(
-      tableOf(protocolOf([mixed], withTubes, [donors])),
+      tableOf(protocolOf([mixed], withTubes, [instances])),
       'Biological material'
     );
     expect(bio.columns.slice(5).map(column => column.label)).toEqual([
@@ -700,7 +702,7 @@ describe('cells on the values table', () => {
         },
       },
     });
-    const bio = cellTable([donors], striped);
+    const bio = cellTable([instances], striped);
     expect(rowOf(bio, 'D1').cells.filter(cell => cell.label === 'Wells')).toHaveLength(1);
     expect(cellOf(bio, 'D1', 'Wells')).toMatchObject({ value: '2', isEditable: false });
     expect(cellOf(bio, 'D2', 'Wells')?.value).toBe('1');
@@ -712,15 +714,15 @@ describe('cells on the values table', () => {
   });
 
   it('writes a typed count back to the donor in Materials', () => {
-    const protocol = protocolOf([cellPlate], plating, [donors]);
+    const protocol = protocolOf([cellPlate], plating, [instances]);
     const cell = cellOf(groupNamed(tableOf(protocol), 'Biological material'), 'D2', 'Vol.');
     const written = produce(protocol, draft => {
       const source = cell && cellSource(cell);
       if (source) writeValueSource(draft, source, '2');
     });
     const [item] = written.materials.items;
-    expect(item.donors?.rows[1].values['volume']).toBe('2');
-    expect(item.donors?.shownFields).toContain('volume');
+    expect(item.instances?.rows[1].values['volume']).toBe('2');
+    expect(item.instances?.shownFields).toContain('volume');
   });
 });
 

@@ -50,7 +50,7 @@ describe('learnFromMaterials', () => {
   it('never remembers cell counts, and keeps a cell material’s donor ID with its lot', () => {
     const pbmc = material('PBMC', 'bio', 'Primary cells');
     Object.assign(pbmc.values, { 'internal-id': 'D4007', viability: '92', volume: '10' });
-    pbmc.donors = {
+    pbmc.instances = {
       label: 'Donors',
       shownFields: [],
       customFields: [],
@@ -72,7 +72,7 @@ describe('learnFromMaterials', () => {
     const memory = learnFromMaterials(EMPTY_LAB_MEMORY, [pbmc]);
     expect(memory.materials['pbmc'].values).toEqual({});
     expect(memory.lots['pbmc']).toEqual([{ values: { 'internal-id': 'D4007' }, units: {} }]);
-    expect(memory.donors['d2044pbmc'].values).toEqual({
+    expect(memory.instances['d2044pbmc'].values).toEqual({
       'internal-id': 'D2044.PBMC',
       'cells-per-vial': '1.00E+8',
     });

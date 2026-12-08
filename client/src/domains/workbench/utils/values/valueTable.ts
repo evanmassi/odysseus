@@ -41,7 +41,7 @@ import {
   materialGroup,
   UNIT_PER_ITEM,
 } from '../materials/materialCatalog';
-import { findDonor, donorsIn } from '../materials/materialDonors';
+import { findInstance, instancesIn } from '../materials/materialInstances';
 import { UNSORTED_GROUP } from '../materials/materialItems';
 import { displayNameOf, findMaterial, findNamed } from '../materials/materialLookup';
 import {
@@ -204,7 +204,7 @@ const countCell = (entry: Extract<BoardName, { kind: 'count' }>, label: string):
   linkedTo: { kind: 'wells' },
 });
 
-const subjectOwner = (subject: CountSubject) => (subject.donor ?? subject.material).id;
+const subjectOwner = (subject: CountSubject) => (subject.instance ?? subject.material).id;
 
 function inheritedVolumeCells(subject: CountSubject, board: SolvedBoard): ValueCell[] {
   const nouns = sampleNounsOf(board.kinds, [subjectOwner(subject)]);
@@ -463,7 +463,7 @@ export function buildValueTable(
 ): ValueTableGroup[] {
   const { values } = protocol;
   const plates = protocol.plateMaps;
-  const matches = donorsIn(protocol);
+  const matches = instancesIn(protocol);
   const subjects = countSubjects(protocol, board);
   const countedIds = new Set(subjects.map(subject => subject.material.id));
   const unsorted = new Set(unsortedNames.map(normalizeMaterialKey));
@@ -609,11 +609,11 @@ export function buildValueTable(
 
   for (const subject of subjects) {
     const owner = rowForMaterial(subject.material);
-    const row = subject.donor ? subRowOf(owner, subject.donor.name.trim()) : owner;
+    const row = subject.instance ? subRowOf(owner, subject.instance.name.trim()) : owner;
     const taken = new Set(row.cells.map(cell => cell.columnKey));
     const cells = [
       ...countCells(subject, board),
-      ...(subject.donor ? inheritedVolumeCells(subject, board) : []),
+      ...(subject.instance ? inheritedVolumeCells(subject, board) : []),
     ];
     row.cells.push(...cells.filter(cell => !taken.has(cell.columnKey)));
   }
@@ -646,7 +646,7 @@ export function buildValueTable(
     for (const row of plateRows) {
       const { subject, variant, label } = plateSubject(row);
       if (unsorted.has(normalizeMaterialKey(subject))) continue;
-      const found = findDonor(matches, subject);
+      const found = findInstance(matches, subject);
       const material = findMaterial(listedMaterials, subject) ?? found?.material;
       const owner = material
         ? rowForMaterial(material)
@@ -654,7 +654,7 @@ export function buildValueTable(
       const isOnSeveralPlates = (platesBySubject.get(normalizeMaterialKey(subject))?.size ?? 0) > 1;
       const variantText = /^\d+$/.test(variant) ? `series ${variant}` : variant;
       const tags = [
-        found ? found.donor.name.trim() : '',
+        found ? found.instance.name.trim() : '',
         isOnSeveralPlates ? labwareTitle(plateMap) : '',
         variantText,
       ].filter(Boolean);
@@ -746,15 +746,15 @@ export function buildValueTable(
   }
 
   for (const subject of subjects) {
-    const owner = subject.donor && rowForMaterial(subject.material);
-    if (!owner || !subject.donor) continue;
-    const donorName = subject.donor.name.trim();
+    const owner = subject.instance && rowForMaterial(subject.material);
+    if (!owner || !subject.instance) continue;
+    const instanceName = subject.instance.name.trim();
     for (const noun of sampleNounsOf(board.kinds, [subjectOwner(subject)])) {
       const wells = findTermOn(board.kinds, WELLS, [subjectOwner(subject)], noun);
       if (wells?.kind !== 'count' || !wells.id.startsWith(cellPartId(subject, 'wells'))) {
         continue;
       }
-      const row = subRowOf(owner, donorName);
+      const row = subRowOf(owner, instanceName);
       const column = columnKey(countLabel(noun));
       if (!row.cells.some(cell => cell.columnKey === column))
         row.cells.push(countCell(wells, countLabel(noun)));

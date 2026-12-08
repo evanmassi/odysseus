@@ -23,7 +23,7 @@ const pbmc = (live: Record<string, string>): MaterialItem =>
     fieldLabels: {},
     isSetAside: false,
     recipe: [],
-    donors: {
+    instances: {
       label: 'Donors',
       shownFields: [],
       customFields: [],
@@ -182,8 +182,8 @@ describe('cell math for a donor in tubes', () => {
       ...Object.fromEntries(['A1', 'A2', 'A3'].map(well => [`p:${well}`, cells('1e5')])),
       ...Object.fromEntries([1, 2].map(n => [`t#${n}:1`, cells('5e5')])),
     };
-    const [donor] = protocol.materials.items[0].donors?.rows ?? [];
-    donor.values = { 'cells-per-vial': '5e6', 'live-cells': '1e7', 'live-cell-conc': '2e6' };
+    const [instance] = protocol.materials.items[0].instances?.rows ?? [];
+    instance.values = { 'cells-per-vial': '5e6', 'live-cells': '1e7', 'live-cell-conc': '2e6' };
     return protocol;
   };
 

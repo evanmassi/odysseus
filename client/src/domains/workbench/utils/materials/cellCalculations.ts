@@ -36,9 +36,9 @@ import { findTerm, findTermOn } from '../terms/termLookup';
 import { GENERAL, joinValueName, lowerLead } from '../values/valueNames';
 
 import { cellPartId, CELLS_TO_PREPARE } from './cellCounts';
-import { donorListName } from './materialDonors';
+import { instanceListName } from './materialInstances';
 import { nameWithoutNotes } from './materialLookup';
-import { platedCells, soleDonorOf, type PlatedCells } from './platedCells';
+import { platedCells, soleInstanceOf, type PlatedCells } from './platedCells';
 
 const isCellConcentration = (unit: string) =>
   UNIT_REGISTRY.some(entry => entry.id === unit && entry.kind === 'count-conc');
@@ -60,10 +60,10 @@ function subjectNames(
   kinds: KindIndex,
   typedKinds: KindIndex
 ): BoardName[] {
-  const { subject, material, donor, placements, typedNouns } = plated;
-  const donorList = donorListName(material);
+  const { subject, material, instance, placements, typedNouns } = plated;
+  const instanceList = instanceListName(material);
   const materialName = nameWithoutNotes(material.name);
-  const subjectId = (donor ?? material).id;
+  const subjectId = (instance ?? material).id;
   const materialOwners = [material.id];
   const owners = [subjectId];
   const kindFor = (term: Term, noun?: SampleNoun): BoardKind => ({
@@ -75,9 +75,9 @@ function subjectNames(
     noun => typedNouns.includes(noun) || placements.some(placement => placement.noun === noun)
   );
   const isSplit = nouns.length > 1;
-  const isSoleDonor = !!donor && soleDonorOf(material)?.id === donor.id;
-  const typedOwners = isSoleDonor ? [subjectId, material.id] : [subjectId];
-  const typedOwnerName = isSoleDonor ? materialName : subject;
+  const isSoleInstance = !!instance && soleInstanceOf(material)?.id === instance.id;
+  const typedOwners = isSoleInstance ? [subjectId, material.id] : [subjectId];
+  const typedOwnerName = isSoleInstance ? materialName : subject;
   const id = (part: string) => cellPartId(plated, part);
   const filled = (term: Term) => {
     const entry = findTerm(kinds, term, owners);
@@ -227,7 +227,7 @@ function subjectNames(
       kindFor(TOTAL_NEEDED)
     );
   }
-  const perVialValue = donor?.values[PER_VIAL_FIELD]?.trim();
+  const perVialValue = instance?.values[PER_VIAL_FIELD]?.trim();
   const perVial =
     findTerm(kinds, CELLS_PER_VIAL, owners)?.name ??
     (perVialValue
@@ -235,14 +235,14 @@ function subjectNames(
       : undefined);
   const liveCells = filled(LIVE_CELLS);
   const liveConcentration = filled(LIVE_CELL_CONCENTRATION);
-  const stockEntry = donor ? undefined : findTerm(kinds, STOCK_CONCENTRATION, owners);
+  const stockEntry = instance ? undefined : findTerm(kinds, STOCK_CONCENTRATION, owners);
   const stock =
     liveConcentration ??
     (stockEntry?.kind === 'value' && stockEntry.value.trim() && isCellConcentration(stockEntry.unit)
       ? stockEntry.name
       : undefined);
 
-  const isResuspended = !!donor || !!perVial || (!stock && !!liveCells);
+  const isResuspended = !!instance || !!perVial || (!stock && !!liveCells);
   if (!isResuspended) {
     const missingStock = stock
       ? undefined
@@ -273,13 +273,13 @@ function subjectNames(
       );
     }
   } else {
-    if (donor !== undefined || perVial !== undefined) {
+    if (instance !== undefined || perVial !== undefined) {
       addCalculation(
         'vials',
         `${subject} vials to thaw`,
         perVial ? `round up(${needed} ÷ ${perVial})` : '',
         '',
-        perVial ? undefined : { problem: `Needs cells per vial in ${donorList}` }
+        perVial ? undefined : { problem: `Needs cells per vial in ${instanceList}` }
       );
     }
     if (!isSplit) {

@@ -13,7 +13,7 @@ import { CELL_COUNT_FIELDS, CELL_TYPES, type CellCount } from './materialCatalog
 import { listedMaterials, nameWithoutNotes } from './materialLookup';
 import { platedCells } from './platedCells';
 
-import type { MaterialItem, ExperimentDonor, Protocol } from '@odysseus/shared-schemas';
+import type { MaterialItem, MaterialInstance, Protocol } from '@odysseus/shared-schemas';
 
 type Operation = '×' | '÷';
 
@@ -38,7 +38,7 @@ export interface CountSubject {
   owner: string;
   subject: string;
   material: MaterialItem;
-  donor: ExperimentDonor | undefined;
+  instance: MaterialInstance | undefined;
   isPlated: boolean;
 }
 
@@ -151,11 +151,11 @@ export function workedCountsByKey(
 }
 
 export const countValues = (subject: CountSubject): Readonly<Record<string, string>> =>
-  subject.donor?.values ?? subject.material.values;
+  subject.instance?.values ?? subject.material.values;
 
-type CellSubject = Pick<CountSubject, 'material' | 'donor'>;
+type CellSubject = Pick<CountSubject, 'material' | 'instance'>;
 
-const cellSubjectId = ({ material, donor }: CellSubject) => donor?.id ?? material.id;
+const cellSubjectId = ({ material, instance }: CellSubject) => instance?.id ?? material.id;
 
 export const countId = (subject: CellSubject, count: CellCount): string =>
   `${cellSubjectId(subject)}:${CELL_COUNT_FIELDS[count].key}`;
@@ -181,18 +181,18 @@ export function countSubjects(
         (CELL_TYPES.includes(material.type) || platedMaterials.has(material.id))
     )
     .flatMap(material => {
-      const donors = (material.donors?.rows ?? []).filter(donor => donor.name.trim());
-      const subjects = donors.length
-        ? donors.map(donor => ({
-            owner: donor.name.trim(),
-            subject: donor.name.trim(),
-            donor,
+      const instances = (material.instances?.rows ?? []).filter(instance => instance.name.trim());
+      const subjects = instances.length
+        ? instances.map(instance => ({
+            owner: instance.name.trim(),
+            subject: instance.name.trim(),
+            instance,
           }))
         : [
             {
               owner: material.name.trim(),
               subject: nameWithoutNotes(material.name),
-              donor: undefined,
+              instance: undefined,
             },
           ];
       return subjects.map(each => ({

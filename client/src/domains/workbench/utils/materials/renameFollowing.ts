@@ -50,7 +50,7 @@ const isSameLinks = (a: readonly MaterialLink[], b: readonly MaterialLink[]) =>
   a.every(
     (link, index) =>
       link.materialId === b[index].materialId &&
-      link.donorId === b[index].donorId &&
+      link.instanceId === b[index].instanceId &&
       link.name === b[index].name &&
       link.shortName === b[index].shortName
   );
@@ -69,7 +69,7 @@ function keptLinked(
     if (!target) continue;
     const name = linkTargetName(target);
     if (link.name !== name) shown = followedText(shown, link.name, name);
-    const shortName = target.donor ? '' : shortNameOf(target.material);
+    const shortName = target.instance ? '' : shortNameOf(target.material);
     if (link.shortName && link.shortName !== shortName)
       shown = followedText(shown, link.shortName, shortName || displayNameOf(target.material));
   }
@@ -128,8 +128,8 @@ function renameNamed(draft: Protocol, started: Linked & { text: string }, to: st
   const target = change && namedTarget(draft, started, started.text);
   if (!change || !target) return;
   const named = namedTarget(draft, { links: mentionsFinder(draft)(to) }, to);
-  if (named && (named.material !== target.material || named.donor !== target.donor)) return;
-  const renamed = target.donor ?? target.material;
+  if (named && (named.material !== target.material || named.instance !== target.instance)) return;
+  const renamed = target.instance ?? target.material;
   if (change === 'whole') renamed.name = to.trim();
   else if (change === 'short') target.material.values[SHORT_NAME_FIELD] = nameWithoutNotes(to);
   else renamed.name = withLeadingName(renamed.name, nameWithoutNotes(to));

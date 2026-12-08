@@ -5,7 +5,7 @@ import { heldNames, setWellsText } from '../plateMap/wellEdits';
 import { blankProtocol } from '../protocolFile/blankProtocol';
 
 import { SHORT_NAME_FIELD } from './materialCatalog';
-import { startDonors } from './materialDonors';
+import { startInstances } from './materialInstances';
 import { listedMaterials } from './materialLookup';
 import {
   followWellEdit,
@@ -73,13 +73,13 @@ const renamed = (protocol: Protocol, id: string, name: string) =>
       if (item) item.name = name;
     })
   );
-const withDonor = (protocol: Protocol, name: string) =>
+const withInstance = (protocol: Protocol, name: string) =>
   settled(
     produce(protocol, draft => {
       const item = listedMaterials(draft).find(candidate => candidate.id === 'stim');
       if (!item) return;
-      startDonors(item, [], []);
-      item.donors?.rows.push({ id: name, name, values: {}, units: {} });
+      startInstances(item, [], []);
+      item.instances?.rows.push({ id: name, name, values: {}, units: {} });
     })
   );
 const typeIntoWells = (protocol: Protocol, keys: string[], text: string) =>
@@ -180,11 +180,11 @@ describe('linkPlateNames', () => {
   });
 
   it('carries a donor rename onto the plate', () => {
-    const protocol = renamePlateValueTo(withDonor(twoPlateProtocol(), 'D3128'), 'D3128');
+    const protocol = renamePlateValueTo(withInstance(twoPlateProtocol(), 'D3128'), 'D3128');
     const after = settled(
       produce(protocol, draft => {
-        const donor = listedMaterials(draft)[0].donors?.rows[0];
-        if (donor) donor.name = 'D3129';
+        const instance = listedMaterials(draft)[0].instances?.rows[0];
+        if (instance) instance.name = 'D3129';
       })
     );
     expect(plateTexts(after)).toEqual(['D3129']);
@@ -217,11 +217,11 @@ describe('renamePlateValue', () => {
   });
 
   it('switches to a donor when the new name is one, leaving the material', () => {
-    const protocol = renamePlateValueTo(withDonor(twoPlateProtocol(), 'D3128'), 'D3128');
+    const protocol = renamePlateValueTo(withInstance(twoPlateProtocol(), 'D3128'), 'D3128');
     expect(plateTexts(protocol)).toEqual(['D3128']);
     expect(stimName(protocol)).toBe(STIM_NAME);
     expect(mapOf(protocol).lines[0].values[0].links).toEqual([
-      { materialId: 'stim', donorId: 'D3128', name: 'D3128' },
+      { materialId: 'stim', instanceId: 'D3128', name: 'D3128' },
     ]);
   });
 });

@@ -33,7 +33,7 @@ import {
 
 import type { WellSelection } from './useWellSelection';
 import type { SolvedBoard } from '../../../../utils/formulas/boardCalculation';
-import type { DonorSummary } from '../../../../utils/materials/materialDonors';
+import type { InstanceSummary } from '../../../../utils/materials/materialInstances';
 import type { WellSize } from '../../../../utils/plateMap/labwareSizing';
 import type { LineLayer, PlateIndicator } from '../../../../utils/plateMap/plateLayers';
 import type { ReplicatesShownAsOne } from '../../../../utils/plateMap/replicatesShownAsOne';
@@ -48,7 +48,7 @@ interface WorkbenchPlateTableProps {
   indicators: PlateIndicator[];
   size: WellSize;
   board: SolvedBoard;
-  donorSummaries: readonly DonorSummary[];
+  instanceSummaries: readonly InstanceSummary[];
   selection: WellSelection;
   shownAsOne: ReplicatesShownAsOne;
   stains: ReadonlyMap<string, PlateStain>;
@@ -145,7 +145,7 @@ export function WorkbenchPlateTable({
   indicators,
   size,
   board,
-  donorSummaries,
+  instanceSummaries,
   selection,
   shownAsOne,
   stains,
@@ -219,8 +219,8 @@ export function WorkbenchPlateTable({
   const wells = useStructuralSharing(views);
   const isStainSide = stainSamples !== undefined;
   const tooltipSource = useMemo(
-    () => ({ card, seriesById, sheet, layers, board, donorSummaries, stains, isStainSide }),
-    [card, seriesById, sheet, layers, board, donorSummaries, stains, isStainSide]
+    () => ({ card, seriesById, sheet, layers, board, instanceSummaries, stains, isStainSide }),
+    [card, seriesById, sheet, layers, board, instanceSummaries, stains, isStainSide]
   );
   const showsAssayIndicators = !isStainSide || !isRearranged(card, sheet);
   const geometry = plateGeometry(size, sheet.rows, sheet.cols, indicators);

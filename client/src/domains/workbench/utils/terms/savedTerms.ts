@@ -1,5 +1,5 @@
 import { nameKey } from '../formulas/boardCalculation';
-import { donorsIn } from '../materials/materialDonors';
+import { instancesIn } from '../materials/materialInstances';
 import { listedMaterials, nameWithoutNotes, shortNameOf } from '../materials/materialLookup';
 import { labwareOf } from '../plateMap/labwareCatalog';
 
@@ -34,7 +34,7 @@ function ownerKeysOf(protocol: Protocol): ReadonlySet<string> {
   return new Set(
     [
       ...materials.flatMap(item => [item.name, nameWithoutNotes(item.name), shortNameOf(item)]),
-      ...donorsIn(protocol).map(({ donor }) => donor.name),
+      ...instancesIn(protocol).map(({ instance }) => instance.name),
       ...protocol.flowCytometryPanels.flatMap(panel =>
         panel.markers.flatMap(row => [row.staining, row.secondary?.staining ?? ''])
       ),

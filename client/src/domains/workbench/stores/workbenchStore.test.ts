@@ -3,7 +3,7 @@ import { produce } from 'immer';
 import { showPlateMap } from '../utils/cards/createCard';
 import { referenceParts } from '../utils/formulas/nameReferences';
 import { linkReferences } from '../utils/formulas/referenceLinks';
-import { startDonors } from '../utils/materials/materialDonors';
+import { startInstances } from '../utils/materials/materialInstances';
 import { newPlateMap } from '../utils/plateMap/plateMapEdits';
 import { blankProtocol } from '../utils/protocolFile/blankProtocol';
 import { moveValueToRow } from '../utils/values/valueEdits';
@@ -166,8 +166,8 @@ describe('workbenchStore', () => {
           values: {},
           units: {},
         };
-        startDonors(pbmc, [], []);
-        pbmc.donors?.rows.push({
+        startInstances(pbmc, [], []);
+        pbmc.instances?.rows.push({
           id: 'donor-1',
           name: 'Donor 1',
           values: { 'live-cell-conc': '2000000' },
@@ -188,10 +188,10 @@ describe('workbenchStore', () => {
       })
     );
 
-    const renameDonor = (name: string) =>
+    const renameInstance = (name: string) =>
       getState().updateProtocol(draft => {
-        const donor = draft.materials.items.find(item => item.id === 'pbmc')?.donors?.rows[0];
-        if (donor) donor.name = name;
+        const instance = draft.materials.items.find(item => item.id === 'pbmc')?.instances?.rows[0];
+        if (instance) instance.name = name;
       });
 
     it('carries the rename into a formula that uses its cell math', () => {
@@ -205,7 +205,7 @@ describe('workbenchStore', () => {
       });
       expect(getState().board.results.get('f2')).toMatchObject({ status: 'ok' });
       const [before] = referenceParts(calculationItems()[1].formula);
-      renameDonor('D1');
+      renameInstance('D1');
       const [after] = referenceParts(calculationItems()[1].formula);
       expect(after).toEqual({ ...before, name: 'D1 total needed' });
       expect(getState().board.results.get('f2')).toMatchObject({ status: 'ok' });
@@ -221,7 +221,7 @@ describe('workbenchStore', () => {
       });
       const names = () => [...getState().board.names.values()].map(entry => entry.name);
       expect(names()).toContain('Seeding');
-      renameDonor('D1');
+      renameInstance('D1');
       expect(names()).toContain('Seeding');
     });
   });

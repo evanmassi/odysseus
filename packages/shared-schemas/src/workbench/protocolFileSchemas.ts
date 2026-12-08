@@ -1,13 +1,13 @@
 import { z } from 'zod';
 
 export const PROTOCOL_FILE_FORMAT = 'odysseus-workbench-protocol';
-export const PROTOCOL_FILE_VERSION = 19;
+export const PROTOCOL_FILE_VERSION = 20;
 
 const id = z.string().min(1);
 const textMap = z.record(z.string(), z.string());
 
 const FIELD_KINDS = ['text', 'number', 'date', 'choice'] as const;
-const FIELD_SCOPES = ['material', 'lot', 'run'] as const;
+const FIELD_SCOPES = ['material', 'instance', 'run'] as const;
 
 export const fieldDefinitionSchema = z.object({
   key: z.string(),
@@ -52,7 +52,7 @@ const cardFrame = {
 
 const cardBase = { ...cardFrame, title: z.string() };
 
-const experimentDonorsSchema = z.object({
+const materialInstancesSchema = z.object({
   label: z.string(),
   shownFields: z.array(z.string()),
   customFields: z.array(fieldDefinitionSchema),
@@ -71,7 +71,7 @@ const materialItemSchema = z.object({
   fieldLabels: textMap,
   isSetAside: z.boolean(),
   recipe: z.array(z.object({ id, materialId: z.string(), amount: z.string(), unit: z.string() })),
-  donors: experimentDonorsSchema.optional(),
+  instances: materialInstancesSchema.optional(),
   kitId: z.string().optional(),
 });
 
@@ -167,7 +167,7 @@ const LINE_MARKS = ['outline', 'bracket'] as const;
 
 const materialLinkSchema = z.object({
   materialId: id,
-  donorId: id.optional(),
+  instanceId: id.optional(),
   name: z.string(),
   shortName: z.string().optional(),
 });
@@ -334,8 +334,8 @@ export type ProtocolPage = z.infer<typeof pageSchema>;
 export type ProtocolCard = z.infer<typeof protocolCardSchema>;
 export type ProtocolCardType = ProtocolCard['type'];
 export type MaterialItem = z.infer<typeof materialItemSchema>;
-export type ExperimentDonors = z.infer<typeof experimentDonorsSchema>;
-export type ExperimentDonor = ExperimentDonors['rows'][number];
+export type MaterialInstances = z.infer<typeof materialInstancesSchema>;
+export type MaterialInstance = MaterialInstances['rows'][number];
 export type MaterialsCard = z.infer<typeof materialsCardSchema>;
 export type ProtocolMaterials = z.infer<typeof protocolMaterialsSchema>;
 export type ProtocolValues = z.infer<typeof protocolValuesSchema>;

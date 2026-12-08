@@ -464,7 +464,12 @@ standalone, CocktailTube, MaterialDonor, RememberedDonor, SavedDonor.
     the whole protocol); `experimentRow` if code must move first.
 15. **Donors:** `sources` → `donors`, `MaterialSource` → `ExperimentDonor` (the biobank owns
     `Donor`), lab memory `RememberedSource` → `KnownDonor`, `sourceFields` / `startingSourceFields`
-    → `donorFields` / `startingDonorFields`. The material key `vendor` → `source`, the guesser's
+    → `donorFields` / `startingDonorFields`. **Superseded 2026-12-07:** any material can now list its specific ones,
+    so in code the list and its entries are **instances** (`material.instances`, `instanceId`,
+    `MaterialInstance(s)`, `KnownInstance`, `instanceFields` / `startingInstanceFields`,
+    `materialInstances.ts`, `WorkbenchMaterialInstanceTable`) and the field scope `lot` is
+    `instance`; on screen it stays the list's own name (Donors, Clones, Lots…). See
+    `WORKBENCH_MATERIAL_INSTANCES.md`. The material key `vendor` → `source`, the guesser's
     `VENDOR_*` → `SUPPLIER_*`; the generic "where it came from" (`sourceBlockId`,
     `ValueCellSource`) → `origin`.
 16. **Cell count keys:** `count` → `total-cell-conc`; the Recipe note's key → `recipe-note`.

@@ -64,7 +64,7 @@ export function runMaterial(
   run: Pick<DilutionRun, 'links' | 'subject'>
 ): MaterialItem | undefined {
   const target = namedTarget(protocol, run, run.subject);
-  return target && !target.donor ? target.material : undefined;
+  return target && !target.instance ? target.material : undefined;
 }
 
 export function stockFor(

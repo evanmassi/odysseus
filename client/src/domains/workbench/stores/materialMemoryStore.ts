@@ -9,9 +9,10 @@ import {
   rememberFluors,
   rememberKind,
   rememberName,
-  startingDonorFieldsOf,
+  startingInstanceFieldsOf,
   toggleStartingField,
   withLoadedMemory,
+  withInstanceNames,
   withSplitDonorIds,
   withRenamedScopes,
   withValuesByScope,
@@ -23,6 +24,7 @@ import type { LabMemory, MaterialItem, ProtocolFluor } from '@odysseus/shared-sc
 const LAB_MEMORY_KEY = 'odysseus-workbench-lab-memory';
 const RANKED_FIELDS_VERSION = 2;
 const SCOPED_MEMORY_VERSION = 4;
+const INSTANCE_MEMORY_VERSION = 5;
 
 interface MaterialMemoryState {
   memory: LabMemory;
@@ -65,7 +67,7 @@ export const useMaterialMemoryStore = create<MaterialMemoryState>()(
             key,
             pins === 'startingFields'
               ? groupStartingFields(state.memory, group)
-              : startingDonorFieldsOf(state.memory, group)
+              : startingInstanceFieldsOf(state.memory, group)
           ),
         })),
     }),
@@ -78,6 +80,7 @@ export const useMaterialMemoryStore = create<MaterialMemoryState>()(
           persisted as { memory?: Partial<LabMemory> } | undefined
         )?.memory;
         if (!memory) return persisted;
+        if (version < INSTANCE_MEMORY_VERSION) memory = withInstanceNames(memory);
         if (version < RANKED_FIELDS_VERSION && memory.startingFields) {
           memory = { ...memory, startingFields: withDefaultStartingFields(memory.startingFields) };
         }

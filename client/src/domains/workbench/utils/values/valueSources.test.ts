@@ -26,7 +26,7 @@ describe('one address book for every saved number', () => {
   it.each<[ValueSource['kind'], SavedReading]>([
     ['item', 'value'],
     ['material', 'value'],
-    ['donor', 'value'],
+    ['instance', 'value'],
     ['plate', 'value'],
     ['recipe', 'value'],
     ['roundTo', 'value'],

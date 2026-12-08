@@ -16,7 +16,7 @@ import { useUpdateCard } from '../../../../hooks/useUpdateCard';
 import { useWorkbenchData } from '../../../../hooks/useWorkbenchSlice';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { APP_ROOT_ID } from '../../../../utils/dom/appRoot';
-import { donorSummaries } from '../../../../utils/materials/materialDonors';
+import { instanceSummaries } from '../../../../utils/materials/materialInstances';
 import { labwareOf } from '../../../../utils/plateMap/labwareCatalog';
 import { otherLabwareScaleFor, wellSizeFor } from '../../../../utils/plateMap/labwareSizing';
 import { indicatorWidthPad } from '../../../../utils/plateMap/plateGeometry';
@@ -78,7 +78,7 @@ interface EditorOpening {
 export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPanelProps) {
   const board = usePlateMapBoard();
   const seriesById = useWorkbenchStore(state => state.protocol.series);
-  const summaries = useWorkbenchData(state => donorSummaries(state.protocol));
+  const summaries = useWorkbenchData(state => instanceSummaries(state.protocol));
   const updateDisplay = useUpdateCard(card);
   const bodyRef = useRef<HTMLDivElement>(null);
   const roomWidth = useElementWidth(bodyRef);
@@ -312,7 +312,7 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
                 sheet.cols
               )}
               board={board}
-              donorSummaries={summaries}
+              instanceSummaries={summaries}
               selection={selection}
               shownAsOne={shownAsOne}
               stains={stainById}
@@ -331,7 +331,7 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
               layers={layers}
               scale={otherLabwareScaleFor(plateMap, roomWidth)}
               board={board}
-              donorSummaries={summaries}
+              instanceSummaries={summaries}
               selection={selection}
               stains={stainById}
               stainSamples={samples}

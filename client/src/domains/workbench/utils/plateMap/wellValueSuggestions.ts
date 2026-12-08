@@ -1,6 +1,6 @@
 import { plateValueKey, type PlateLine, type Protocol } from '@odysseus/shared-schemas';
 
-import { donorIdsOf, donorsIn } from '../materials/materialDonors';
+import { instanceIdsOf, instancesIn } from '../materials/materialInstances';
 import { listedMaterials, nameWithoutNotes, shortNameOf } from '../materials/materialLookup';
 
 export interface KnownName {
@@ -23,15 +23,15 @@ export function knownNamesIn(protocol: Pick<Protocol, 'materials' | 'plateMaps'>
     const short = shortNameOf(item);
     return { text: short || name, hint: item.type, matches: [name, short].filter(Boolean) };
   });
-  const donors = donorsIn(protocol).map(({ material, donor }) => {
-    const ids = donorIdsOf(donor.values);
+  const instances = instancesIn(protocol).map(({ material, instance }) => {
+    const ids = instanceIdsOf(instance.values);
     return {
-      text: donor.name.trim(),
+      text: instance.name.trim(),
       hint: [nameWithoutNotes(material.name), ids[0]].filter(Boolean).join(' · '),
-      matches: [donor.name, ...ids].filter(Boolean),
+      matches: [instance.name, ...ids].filter(Boolean),
     };
   });
-  return [...donors, ...materials].filter(known => known.text);
+  return [...instances, ...materials].filter(known => known.text);
 }
 
 export function wellValueSuggestions(

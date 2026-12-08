@@ -1,7 +1,7 @@
 import {
   lineValueOf,
   type MaterialItem,
-  type ExperimentDonor,
+  type MaterialInstance,
   type Protocol,
 } from '@odysseus/shared-schemas';
 
@@ -26,17 +26,17 @@ export interface CellPlacement {
 export interface PlatedCells {
   subject: string;
   material: MaterialItem;
-  donor: ExperimentDonor | undefined;
+  instance: MaterialInstance | undefined;
   placements: CellPlacement[];
   typedNouns: SampleNoun[];
 }
 
-const namedDonors = (material: MaterialItem) =>
-  (material.donors?.rows ?? []).filter(donor => donor.name.trim());
+const namedInstances = (material: MaterialItem) =>
+  (material.instances?.rows ?? []).filter(instance => instance.name.trim());
 
-export const soleDonorOf = (material: MaterialItem): ExperimentDonor | undefined => {
-  const donors = namedDonors(material);
-  return donors.length === 1 ? donors[0] : undefined;
+export const soleInstanceOf = (material: MaterialItem): MaterialInstance | undefined => {
+  const instances = namedInstances(material);
+  return instances.length === 1 ? instances[0] : undefined;
 };
 
 function typedWellNouns(protocol: CellProtocol, material: MaterialItem): SampleNoun[] {
@@ -65,12 +65,12 @@ export function platedCells(protocol: CellProtocol, board: SolvedBoard): PlatedC
         const target = value && namedTarget(protocol, value, value.text);
         const count = target ? cellCount(plateMap, protocol.series, key, line, board) : undefined;
         if (!target || count === undefined) continue;
-        const { material, donor } = target;
-        const subject = donor ? donor.name.trim() : nameWithoutNotes(material.name);
+        const { material, instance } = target;
+        const subject = instance ? instance.name.trim() : nameWithoutNotes(material.name);
         const entry = plated.get(nameKey(subject)) ?? {
           subject,
           material,
-          donor,
+          instance,
           placements: [],
           typedNouns: [],
         };
@@ -89,16 +89,16 @@ export function platedCells(protocol: CellProtocol, board: SolvedBoard): PlatedC
   }
   for (const material of listedMaterials(protocol)) {
     if (material.isSetAside || !CELL_TYPES.includes(material.type)) continue;
-    const donors = namedDonors(material);
-    if (donors.length > 1) continue;
-    const [donor] = donors;
+    const instances = namedInstances(material);
+    if (instances.length > 1) continue;
+    const [instance] = instances;
     const typedNouns = typedWellNouns(protocol, material);
     if (!typedNouns.length) continue;
-    const subject = donor ? donor.name.trim() : nameWithoutNotes(material.name);
+    const subject = instance ? instance.name.trim() : nameWithoutNotes(material.name);
     const entry = plated.get(nameKey(subject)) ?? {
       subject,
       material,
-      donor,
+      instance,
       placements: [],
       typedNouns: [],
     };

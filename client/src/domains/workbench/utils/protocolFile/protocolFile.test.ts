@@ -115,7 +115,7 @@ function savedFacts(protocol: Protocol) {
   const flowCytometryPanel = protocol.flowCytometryPanels.find(
     panel => panel.id === panelCard.shows
   );
-  if (!flowCytometryPanel) throw new Error('no panel for the Flow card');
+  if (!flowCytometryPanel) throw new Error('no panel for the Flow cytometry card');
   const stainName = (id: string | undefined) =>
     flowCytometryPanel.stains.find(stain => stain.id === id)?.name;
   const factorSeries = protocol.series['series-factor'];
@@ -125,14 +125,14 @@ function savedFacts(protocol: Protocol) {
   return {
     cardTypes: protocol.cards.map(card => card.type).sort(),
     plateMapShownOn: plateCards.map(card => card.page).sort(),
-    donorListLabel: material('PBMC').donors?.label,
-    donors: material('PBMC').donors?.rows.map(donor => ({
-      name: donor.name,
-      internalId: donor.values['internal-id'],
-      lotVial: donor.values['lot-vial'],
-      totalCellConc: donor.values['total-cell-conc'],
-      liveCellConc: donor.values['live-cell-conc'],
-      freezeNote: donor.values['freeze-note'],
+    instanceListLabel: material('PBMC').instances?.label,
+    instances: material('PBMC').instances?.rows.map(instance => ({
+      name: instance.name,
+      internalId: instance.values['internal-id'],
+      lotVial: instance.values['lot-vial'],
+      totalCellConc: instance.values['total-cell-conc'],
+      liveCellConc: instance.values['live-cell-conc'],
+      freezeNote: instance.values['freeze-note'],
     })),
     sampleEntry: {
       source: material('Cell line A').values['source'],
@@ -225,8 +225,8 @@ const EVERY_CARD_FACTS = {
     'values',
   ],
   plateMapShownOn: ['page-plates', 'page-setup'],
-  donorListLabel: 'Donors',
-  donors: [
+  instanceListLabel: 'Donors',
+  instances: [
     {
       name: 'Donor 1',
       internalId: 'D-01',

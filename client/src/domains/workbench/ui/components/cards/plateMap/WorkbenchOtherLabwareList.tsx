@@ -14,7 +14,7 @@ import { WorkbenchOtherLabwareButton, type OtherLabwareView } from './WorkbenchO
 
 import type { WellSelection } from './useWellSelection';
 import type { SolvedBoard } from '../../../../utils/formulas/boardCalculation';
-import type { DonorSummary } from '../../../../utils/materials/materialDonors';
+import type { InstanceSummary } from '../../../../utils/materials/materialInstances';
 import type { LineLayer } from '../../../../utils/plateMap/plateLayers';
 import type { PlateMapSheet } from '../../../../utils/plateMap/plateMapTabs';
 import type { ShownPlateMap } from '../../../../utils/plateMap/shownPlateMap';
@@ -27,7 +27,7 @@ interface WorkbenchOtherLabwareListProps {
   layers: readonly LineLayer[];
   scale: number;
   board: SolvedBoard;
-  donorSummaries: readonly DonorSummary[];
+  instanceSummaries: readonly InstanceSummary[];
   selection: WellSelection;
   stains: ReadonlyMap<string, PlateStain>;
   stainSamples: StainSamples | undefined;
@@ -45,7 +45,7 @@ export function WorkbenchOtherLabwareList({
   layers,
   scale,
   board,
-  donorSummaries,
+  instanceSummaries,
   selection,
   stains,
   stainSamples,
@@ -105,8 +105,8 @@ export function WorkbenchOtherLabwareList({
   const labwareRows = useStructuralSharing(labwareRowViews);
   const isStainSide = stainSamples !== undefined;
   const tooltipSource = useMemo(
-    () => ({ card, seriesById, sheet, layers, board, donorSummaries, stains, isStainSide }),
-    [card, seriesById, sheet, layers, board, donorSummaries, stains, isStainSide]
+    () => ({ card, seriesById, sheet, layers, board, instanceSummaries, stains, isStainSide }),
+    [card, seriesById, sheet, layers, board, instanceSummaries, stains, isStainSide]
   );
 
   return (

@@ -7,11 +7,11 @@ import { EMPTY_LAB_MEMORY, rememberKind, rememberName, withLoadedMemory } from '
 
 import type { FieldDefinition, LabMemory } from '@odysseus/shared-schemas';
 
-const donorField = (key: string, label: string): FieldDefinition => ({
+const instanceField = (key: string, label: string): FieldDefinition => ({
   key,
   label,
   kind: 'text',
-  scope: 'lot',
+  scope: 'instance',
   unit: '',
   options: [],
 });
@@ -75,10 +75,10 @@ describe('withLoadedMemory', () => {
   it('keeps one donor field per key, the file’s wording winning', () => {
     const here = {
       ...EMPTY_LAB_MEMORY,
-      donorFields: [donorField('age', 'Age'), donorField('hla', 'HLA')],
+      instanceFields: [instanceField('age', 'Age'), instanceField('hla', 'HLA')],
     };
-    const loaded = { ...EMPTY_LAB_MEMORY, donorFields: [donorField('age', 'Age (years)')] };
-    expect(withLoadedMemory(here, loaded).donorFields.map(field => field.label)).toEqual([
+    const loaded = { ...EMPTY_LAB_MEMORY, instanceFields: [instanceField('age', 'Age (years)')] };
+    expect(withLoadedMemory(here, loaded).instanceFields.map(field => field.label)).toEqual([
       'HLA',
       'Age (years)',
     ]);

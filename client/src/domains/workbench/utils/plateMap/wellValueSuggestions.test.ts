@@ -24,7 +24,7 @@ const protocol = {
         group: 'bio',
         type: 'Primary cells',
         name: 'PBMC (fresh)',
-        donors: {
+        instances: {
           label: 'Donors',
           shownFields: [],
           customFields: [],

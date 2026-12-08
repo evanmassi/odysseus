@@ -7,7 +7,7 @@ import { Button, Select, Tooltip, type SelectOption } from '@shared/ui';
 import { flashFresh } from '../../../../utils/dom/freshFlash';
 import { usageSummary, type NameUsage } from '../../../../utils/formulas/nameUsage';
 import { BIO_GROUP, materialFields } from '../../../../utils/materials/materialCatalog';
-import { DONORS_LABEL } from '../../../../utils/materials/materialDonors';
+import { DONORS_LABEL } from '../../../../utils/materials/materialInstances';
 import { UNSORTED_GROUP } from '../../../../utils/materials/materialItems';
 import { isKit } from '../../../../utils/materials/materialKits';
 import { nameUnderKit } from '../../../../utils/materials/usualKitParts';
@@ -44,7 +44,7 @@ import type { PlateSwatch } from '../../../../utils/plateMap/plateSwatches';
 import type { FieldDefinition, MaterialItem } from '@odysseus/shared-schemas';
 
 export interface MaterialRowActions {
-  makeDonorOf: (itemId: string, targetId: string) => void;
+  makeInstanceOf: (itemId: string, targetId: string) => void;
   moveToKit: (itemId: string, kitId: string) => void;
   startKitParts: (kitId: string) => void;
   togglePartFields: (partId: string) => void;
@@ -64,7 +64,7 @@ export interface MaterialRowActions {
     change: { amount?: string; unit?: string }
   ) => void;
   removeRecipeEntry: (itemId: string, entryId: string) => void;
-  startDonors: (itemId: string) => void;
+  startInstances: (itemId: string) => void;
 }
 
 interface WorkbenchMaterialRowProps {
@@ -85,7 +85,7 @@ interface WorkbenchMaterialRowProps {
   freshStamp: number | undefined;
   editing: MaterialCellEditing;
   actions: MaterialRowActions;
-  donorTargets: readonly SelectOption[];
+  instanceTargets: readonly SelectOption[];
   kitTargets: readonly SelectOption[];
   hasParts: boolean;
   partRail: TreeRailPlace | undefined;
@@ -141,7 +141,7 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
   freshStamp,
   editing,
   actions,
-  donorTargets,
+  instanceTargets,
   kitTargets,
   hasParts,
   partRail,
@@ -150,12 +150,12 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
   inheritedLot,
   isPartOpen,
 }: WorkbenchMaterialRowProps) {
-  const donorChoices = donorTargets.filter(target => target.value !== item.id);
+  const instanceChoices = instanceTargets.filter(target => target.value !== item.id);
   const kitChoices = hasParts ? [] : kitTargets.filter(target => target.value !== item.id);
-  const moveChoices = item.donors?.rows.length ? [] : [...kitChoices, ...donorChoices];
+  const moveChoices = item.instances?.rows.length ? [] : [...kitChoices, ...instanceChoices];
   const moveHint = [
     kitChoices.length ? 'under a kit as one of its parts' : '',
-    donorChoices.length ? 'under a cell material as one of its donors' : '',
+    instanceChoices.length ? 'under a cell material as one of its donors' : '',
   ]
     .filter(Boolean)
     .join(', or ');
@@ -190,7 +190,7 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
         lead={
           partRail ? (
             <WorkbenchTreeRail place={partRail} color={partRailColor} left={-TREE_BRANCH_INDENT} />
-          ) : !!item.donors?.rows.length || hasParts ? (
+          ) : !!item.instances?.rows.length || hasParts ? (
             <WorkbenchTreeRail place="start" color={swatch?.color} />
           ) : undefined
         }
@@ -276,7 +276,7 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
             </Button>
           </Tooltip>
         )}
-        {item.group === BIO_GROUP && !item.donors && (
+        {item.group === BIO_GROUP && !item.instances && (
           <Tooltip content={`Add ${DONORS_LABEL}`}>
             <Button
               variant="ghost"
@@ -284,7 +284,7 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
               iconOnly
               className={ROW_ACTION}
               aria-label={`Add ${DONORS_LABEL} to ${item.name}`}
-              onClick={() => actions.startDonors(item.id)}
+              onClick={() => actions.startInstances(item.id)}
             >
               <UserPlus className={ROW_ICON} />
             </Button>
@@ -306,7 +306,7 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
         )}
         {moveChoices.length > 0 && (
           <Tooltip
-            content={`Move it ${moveHint}${donorChoices.length ? '; matching fields come along' : ''}`}
+            content={`Move it ${moveHint}${instanceChoices.length ? '; matching fields come along' : ''}`}
           >
             <span className={`${ROW_ACTION} inline-flex w-36`}>
               <Select
@@ -322,7 +322,7 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
                   if (kitChoices.some(target => target.value === targetId)) {
                     actions.moveToKit(item.id, targetId);
                   } else {
-                    actions.makeDonorOf(item.id, targetId);
+                    actions.makeInstanceOf(item.id, targetId);
                   }
                 }}
               />

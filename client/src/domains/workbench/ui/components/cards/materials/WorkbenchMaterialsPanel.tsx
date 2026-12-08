@@ -28,19 +28,19 @@ import {
   materialFields,
   materialGroupsOf,
 } from '../../../../utils/materials/materialCatalog';
+import { guessMaterial } from '../../../../utils/materials/materialGuesser';
 import {
   DONORS_LABEL,
-  addCustomDonorField,
-  addDonorsNamed,
-  donorTargetsOf,
-  moveIntoDonors,
-  donorFieldChoices,
-  recallDonor,
-  startDonors,
-  toggleDonorField,
-  writeDonorField,
-} from '../../../../utils/materials/materialDonors';
-import { guessMaterial } from '../../../../utils/materials/materialGuesser';
+  addCustomInstanceField,
+  addInstancesNamed,
+  instanceTargetsOf,
+  moveIntoInstances,
+  instanceFieldChoices,
+  recallInstance,
+  startInstances,
+  toggleInstanceField,
+  writeInstanceField,
+} from '../../../../utils/materials/materialInstances';
 import {
   groupStartingFields,
   OTHER_TYPE,
@@ -63,9 +63,9 @@ import {
 import { listedMaterials } from '../../../../utils/materials/materialLookup';
 import { LOT_FIELD, LOT_KEYS } from '../../../../utils/materials/materialLots';
 import {
-  knownDonors,
+  knownInstances,
   materialKnowledge,
-  startingDonorFieldsOf,
+  startingInstanceFieldsOf,
 } from '../../../../utils/materials/materialMemory';
 import {
   addRecipeLine,
@@ -95,9 +95,9 @@ import { useMaterialAdding } from './useMaterialAdding';
 import { useMaterialCellEditing, type MaterialCell } from './useMaterialCellEditing';
 import { useMaterialRemoval } from './useMaterialRemoval';
 import { WorkbenchMaterialAddBar, type NewGroupTarget } from './WorkbenchMaterialAddBar';
-import { type DonorTableActions } from './WorkbenchMaterialDonorTable';
 import { WorkbenchMaterialGroupDialog } from './WorkbenchMaterialGroupDialog';
 import { type MaterialSectionActions } from './WorkbenchMaterialHeaderRow';
+import { type InstanceTableActions } from './WorkbenchMaterialInstanceTable';
 import { type KitPartsActions } from './WorkbenchMaterialKitParts';
 import { WorkbenchMaterialPlateNamesSection } from './WorkbenchMaterialPlateNamesSection';
 import { WorkbenchMaterialReadingsSection } from './WorkbenchMaterialReadingsSection';
@@ -110,7 +110,7 @@ import type { MaterialTypeSelection } from './materialSelectOptions';
 import type { MaterialRowActions } from './WorkbenchMaterialRow';
 import type {
   MaterialItem,
-  ExperimentDonor,
+  MaterialInstance,
   MaterialsCard,
   Protocol,
 } from '@odysseus/shared-schemas';
@@ -157,7 +157,7 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
   const [fresh, setFresh] = useState({ ids: new Set<string>(), stamp: 0 });
   const [fieldMenu, setFieldMenu] = useState<FieldMenuState>();
   const [groupDialogTarget, setGroupDialogTarget] = useState<GroupDialogTarget>();
-  const [openedDonorsId, setOpenedDonorsId] = useState<string>();
+  const [openedInstancesId, setOpenedInstancesId] = useState<string>();
   const [foldedKitIds, setFoldedKitIds] = useState<ReadonlySet<string>>(new Set());
   const [openKitIds, setOpenKitIds] = useState<ReadonlySet<string>>(new Set());
   const [justOpenedKitId, setJustOpenedKitId] = useState<string>();
@@ -248,7 +248,7 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
     () => stainingMixLines({ materials, plateMaps, flowCytometryPanels }, board),
     [materials, plateMaps, flowCytometryPanels, board]
   );
-  const donorTargets = useMemo(() => donorTargetsOf(materialsOnly), [materialsOnly]);
+  const instanceTargets = useMemo(() => instanceTargetsOf(materialsOnly), [materialsOnly]);
   const kitTargets = useMemo(() => kitTargetsOf(materialsOnly), [materialsOnly]);
   const kitView = useMemo<KitView>(
     () => ({
@@ -376,12 +376,16 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
       updateProtocol(draft => editRecipeEntry(draft, itemId, entryId, change)),
     removeRecipeEntry: (itemId, entryId) =>
       updateProtocol(draft => removeRecipeEntry(draft, itemId, entryId)),
-    makeDonorOf: (itemId, targetId) =>
+    makeInstanceOf: (itemId, targetId) =>
       updateProtocol(draft => {
         const target = listedMaterials(draft).find(candidate => candidate.id === targetId);
         if (!target) return;
-        startDonors(target, startingDonorFieldsOf(memory, target.group), memory.donorFields);
-        moveIntoDonors(draft, itemId, targetId);
+        startInstances(
+          target,
+          startingInstanceFieldsOf(memory, target.group),
+          memory.instanceFields
+        );
+        moveIntoInstances(draft, itemId, targetId);
       }),
     moveToKit: (itemId, kitId) => updateProtocol(draft => moveIntoKit(draft, itemId, kitId)),
     startKitParts: kitId => {
@@ -390,17 +394,17 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
       setJustOpenedKitId(kitId);
     },
     togglePartFields: partId => setOpenPartIds(current => toggled(current, partId)),
-    startDonors: itemId => {
+    startInstances: itemId => {
       updateItem(itemId, item =>
-        startDonors(item, startingDonorFieldsOf(memory, item.group), memory.donorFields)
+        startInstances(item, startingInstanceFieldsOf(memory, item.group), memory.instanceFields)
       );
-      setOpenedDonorsId(itemId);
+      setOpenedInstancesId(itemId);
     },
   });
 
   useEffect(() => {
-    if (openedDonorsId) setOpenedDonorsId(undefined);
-  }, [openedDonorsId]);
+    if (openedInstancesId) setOpenedInstancesId(undefined);
+  }, [openedInstancesId]);
 
   useEffect(() => {
     if (justOpenedKitId) setJustOpenedKitId(undefined);
@@ -438,62 +442,68 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
     pinnedKeys: group => new Set(groupStartingFields(memory, group)),
   });
 
-  const updateDonor = (
+  const updateInstance = (
     itemId: string,
-    donorId: string,
-    change: (donor: ExperimentDonor, draft: Protocol) => void
+    instanceId: string,
+    change: (instance: MaterialInstance, draft: Protocol) => void
   ) =>
     updateItem(itemId, (item, draft) => {
-      const donor = item.donors?.rows.find(row => row.id === donorId);
-      if (donor) change(donor, draft);
+      const instance = item.instances?.rows.find(row => row.id === instanceId);
+      if (instance) change(instance, draft);
     });
 
-  const donorActions = useStableActions<DonorTableActions>({
+  const instanceActions = useStableActions<InstanceTableActions>({
     renameList: (itemId, label) =>
       updateItem(itemId, item => {
-        if (item.donors) item.donors.label = label || DONORS_LABEL;
+        if (item.instances) item.instances.label = label || DONORS_LABEL;
       }),
     removeList: itemId =>
       updateItem(itemId, item => {
-        delete item.donors;
+        delete item.instances;
       }),
     add: (itemId, names) =>
       updateItem(itemId, item =>
-        addDonorsNamed(item, names, startingDonorFieldsOf(memory, item.group), memory.donorFields)
+        addInstancesNamed(
+          item,
+          names,
+          startingInstanceFieldsOf(memory, item.group),
+          memory.instanceFields
+        )
       ),
     recall: (itemId, remembered) =>
       updateItem(itemId, item => {
-        if (item.donors) recallDonor(item.donors, remembered);
+        if (item.instances) recallInstance(item.instances, remembered);
       }),
-    rename: (itemId, donorId, name) =>
-      updateDonor(itemId, donorId, donor => {
-        donor.name = name;
+    rename: (itemId, instanceId, name) =>
+      updateInstance(itemId, instanceId, instance => {
+        instance.name = name;
       }),
-    finishRename: (itemId, donorId) =>
-      updateDonor(itemId, donorId, donor => {
-        donor.name = withGreekLetters(donor.name.trim());
+    finishRename: (itemId, instanceId) =>
+      updateInstance(itemId, instanceId, instance => {
+        instance.name = withGreekLetters(instance.name.trim());
       }),
-    write: (itemId, donorId, key, value) =>
+    write: (itemId, instanceId, key, value) =>
       updateItem(itemId, item => {
-        const donor = item.donors?.rows.find(row => row.id === donorId);
-        if (item.donors && donor) writeDonorField(item.donors, donor, key, value);
+        const instance = item.instances?.rows.find(row => row.id === instanceId);
+        if (item.instances && instance) writeInstanceField(item.instances, instance, key, value);
       }),
-    remove: (itemId, donorId) =>
+    remove: (itemId, instanceId) =>
       updateItem(itemId, item => {
-        if (item.donors) item.donors.rows = item.donors.rows.filter(row => row.id !== donorId);
+        if (item.instances)
+          item.instances.rows = item.instances.rows.filter(row => row.id !== instanceId);
       }),
     toggleField: (itemId, key) =>
       updateItem(itemId, item => {
-        if (item.donors) toggleDonorField(item.donors, key, memory.donorFields);
+        if (item.instances) toggleInstanceField(item.instances, key, memory.instanceFields);
       }),
     addCustomField: (itemId, label) =>
       updateItem(itemId, item => {
-        if (item.donors) addCustomDonorField(item.donors, label);
+        if (item.instances) addCustomInstanceField(item.instances, label);
       }),
-    togglePin: (group, key) => toggleStartingField('startingDonorFields', group, key),
-    known: (typed, rows) => knownDonors(memory, typed, rows),
-    fieldChoices: donors => donorFieldChoices(donors, memory.donorFields),
-    pinnedKeys: group => new Set(startingDonorFieldsOf(memory, group)),
+    togglePin: (group, key) => toggleStartingField('startingInstanceFields', group, key),
+    known: (typed, rows) => knownInstances(memory, typed, rows),
+    fieldChoices: instances => instanceFieldChoices(instances, memory.instanceFields),
+    pinnedKeys: group => new Set(startingInstanceFieldsOf(memory, group)),
   });
   const plateNames = useMemo(() => plateOffers.map(offer => offer.name), [plateOffers]);
   const removingKitName = removingKit?.name.trim() ? removingKit.name.trim() : 'This kit';
@@ -581,14 +591,14 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
                   removed={section.removed}
                   editing={editing}
                   actions={rowActions}
-                  donorTargets={donorTargets}
+                  instanceTargets={instanceTargets}
                   kitTargets={kitTargets}
                   kitParts={kitParts}
                   kitView={kitView}
                   kitActions={kitActions}
-                  donorActions={donorActions}
+                  instanceActions={instanceActions}
                   plateNames={plateNames}
-                  openedDonorsId={openedDonorsId}
+                  openedInstancesId={openedInstancesId}
                   fieldMenu={{
                     isOpen: isFieldMenuOpen,
                     choices: isFieldMenuOpen

@@ -1,6 +1,6 @@
 {
   "format": "odysseus-workbench-protocol",
-  "version": 19,
+  "version": 20,
   "savedAt": "2026-11-22T12:00:00.000Z",
   "protocol": {
     "title": "Safety net protocol",
@@ -79,7 +79,7 @@
           "fieldLabels": {},
           "isSetAside": false,
           "recipe": [],
-          "donors": {
+          "instances": {
             "label": "Donors",
             "shownFields": [
               "internal-id",
@@ -413,7 +413,7 @@
                 "links": [
                   {
                     "materialId": "mat-pbmc",
-                    "donorId": "donor-1",
+                    "instanceId": "donor-1",
                     "name": "Donor 1"
                   }
                 ]
@@ -450,7 +450,7 @@
                 "links": [
                   {
                     "materialId": "mat-pbmc",
-                    "donorId": "donor-2",
+                    "instanceId": "donor-2",
                     "name": "Donor 2"
                   }
                 ]
@@ -551,8 +551,8 @@
     ],
     "flowCytometryPanels": [
       {
-        "id": "card-flow-panel",
-        "title": "Flow panel",
+        "id": "card-flow-cytometry",
+        "title": "Flow cytometry",
         "cytometer": {
           "name": "Test cytometer",
           "kind": "conventional",
@@ -727,7 +727,7 @@
         "type": "dilutions"
       },
       {
-        "id": "card-flow-panel",
+        "id": "card-flow-cytometry",
         "page": "page-plates",
         "x": 6,
         "y": 8,
@@ -735,7 +735,7 @@
         "h": 6,
         "isCollapsed": false,
         "type": "flowCytometryPanel",
-        "shows": "card-flow-panel"
+        "shows": "card-flow-cytometry"
       }
     ],
     "keptBoth": ["mat-drug"],

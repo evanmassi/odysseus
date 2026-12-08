@@ -251,7 +251,7 @@ export function switchLot(
   if (!rememberedLotWith(lots, key, value) && !rememberedLotWith(lots, key, previous)) return;
   const scopeOf = fieldScopes(item);
   for (const field of Object.keys(item.values)) {
-    if (field === key || scopeOf(field) !== 'lot') continue;
+    if (field === key || scopeOf(field) !== 'instance') continue;
     delete item.values[field];
     delete item.units[field];
   }

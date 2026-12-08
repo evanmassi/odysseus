@@ -16,7 +16,7 @@ import { wellLine } from './wellContents';
 import type { IndicatorKind, LineLayer } from './plateLayers';
 import type { PlateMapSheet } from './plateMapTabs';
 import type { SolvedBoard } from '../formulas/boardCalculation';
-import type { DonorSummary } from '../materials/materialDonors';
+import type { InstanceSummary } from '../materials/materialInstances';
 
 export type WellTooltipRow =
   | {
@@ -63,7 +63,7 @@ export function wellTooltipRows(
   key: string,
   layers: readonly LineLayer[],
   board: SolvedBoard,
-  donorSummaries: readonly DonorSummary[]
+  instanceSummaries: readonly InstanceSummary[]
 ): WellTooltipRow[] {
   const rows: WellTooltipRow[] = [];
   const ratios: WellTooltipRow[] = [];
@@ -93,7 +93,7 @@ export function wellTooltipRows(
       rows.push({ kind: 'line', indicator, name: shown.label, ...splitAmount(shown.readable) });
     }
     const source = shown.label
-      ? findNamed(donorSummaries, shown.label, found => found.name)
+      ? findNamed(instanceSummaries, shown.label, found => found.name)
       : undefined;
     if (source) rows.push({ kind: 'detail', text: source.summary });
   }
@@ -110,11 +110,11 @@ export function stainSideTooltipRows(
   key: string,
   layers: readonly LineLayer[],
   board: SolvedBoard,
-  donorSummaries: readonly DonorSummary[]
+  instanceSummaries: readonly InstanceSummary[]
 ): WellTooltipRow[] {
   const samples = stainSamples(card, sheet);
   const contentsOf = (well: string) =>
-    wellTooltipRows(card, seriesById, well, layers, board, donorSummaries);
+    wellTooltipRows(card, seriesById, well, layers, board, instanceSummaries);
   if (isAtHome(samples, key)) return contentsOf(key);
   const wells = samples.get(key) ?? [];
   if (!wells.length) return [];

@@ -9,7 +9,7 @@ import { usePlateSwatches } from '../../../../hooks/usePlateSwatches';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { formatNumber, readNumber } from '../../../../utils/formulas/quantities';
 import { workedCountsByKey, type WorkedCount } from '../../../../utils/materials/cellCounts';
-import { donorColumns, donorIdsOf } from '../../../../utils/materials/materialDonors';
+import { instanceColumns, instanceIdsOf } from '../../../../utils/materials/materialInstances';
 import { capsKeepingGreek } from '../../board/capsKeepingGreek';
 import { META_LABEL } from '../../board/metaLabelClass';
 import { TREE_BRANCH_INDENT, TREE_RAIL_X, WorkbenchTreeRail } from '../../board/WorkbenchTreeRail';
@@ -29,37 +29,37 @@ import { WorkbenchMaterialRemoveButton } from './WorkbenchMaterialRemoveButton';
 
 import type { FieldChoice } from '../../../../utils/materials/materialSectionFields';
 import type {
-  KnownDonor,
+  KnownInstance,
   FieldDefinition,
   MaterialItem,
-  ExperimentDonor,
-  ExperimentDonors,
+  MaterialInstance,
+  MaterialInstances,
 } from '@odysseus/shared-schemas';
 
-export interface DonorTableActions {
+export interface InstanceTableActions {
   renameList: (itemId: string, label: string) => void;
   removeList: (itemId: string) => void;
   add: (itemId: string, names: readonly string[]) => void;
-  recall: (itemId: string, knownDonor: KnownDonor) => void;
-  rename: (itemId: string, donorId: string, name: string) => void;
-  finishRename: (itemId: string, donorId: string) => void;
-  write: (itemId: string, donorId: string, key: string, value: string) => void;
-  remove: (itemId: string, donorId: string) => void;
+  recall: (itemId: string, knownInstance: KnownInstance) => void;
+  rename: (itemId: string, instanceId: string, name: string) => void;
+  finishRename: (itemId: string, instanceId: string) => void;
+  write: (itemId: string, instanceId: string, key: string, value: string) => void;
+  remove: (itemId: string, instanceId: string) => void;
   toggleField: (itemId: string, key: string) => void;
   addCustomField: (itemId: string, label: string) => void;
   togglePin: (group: string, key: string) => void;
-  known: (typed: string, rows: readonly ExperimentDonor[]) => KnownDonor[];
-  fieldChoices: (donors: ExperimentDonors) => FieldChoice[];
+  known: (typed: string, rows: readonly MaterialInstance[]) => KnownInstance[];
+  fieldChoices: (instances: MaterialInstances) => FieldChoice[];
   pinnedKeys: (group: string) => ReadonlySet<string>;
 }
 
-interface WorkbenchMaterialDonorTableProps {
+interface WorkbenchMaterialInstanceTableProps {
   item: MaterialItem;
-  donors: ExperimentDonors;
+  instances: MaterialInstances;
   span: number;
   plateNames: readonly string[];
   isJustOpened: boolean;
-  actions: DonorTableActions;
+  actions: InstanceTableActions;
 }
 
 const HEAD_LABEL =
@@ -71,11 +71,11 @@ const RAIL_LEFT = -TREE_BRANCH_INDENT;
 const FIELD = 'text-body-sm text-foreground placeholder:text-muted-foreground';
 const NUMBER_FIELD = `${FIELD} w-24 text-right font-mono`;
 
-const knownLabel = (knownDonor: KnownDonor) =>
+const knownLabel = (knownInstance: KnownInstance) =>
   [
-    knownDonor.name,
-    donorIdsOf(knownDonor.values)[0],
-    knownDonor.material && `(${knownDonor.material})`,
+    knownInstance.name,
+    instanceIdsOf(knownInstance.values)[0],
+    knownInstance.material && `(${knownInstance.material})`,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -85,21 +85,21 @@ function normalizedNumber(text: string): string {
   return value === undefined ? text : formatNumber(value);
 }
 
-interface DonorCellProps {
-  donor: ExperimentDonor;
+interface InstanceCellProps {
+  instance: MaterialInstance;
   column: FieldDefinition;
   workedOut: WorkedCount | undefined;
   onChange: (value: string) => void;
 }
 
-function DonorCell({ donor, column, workedOut, onChange }: DonorCellProps) {
-  const value = donor.values[column.key] ?? '';
+function InstanceCell({ instance, column, workedOut, onChange }: InstanceCellProps) {
+  const value = instance.values[column.key] ?? '';
   if (column.kind !== 'number') {
     return (
       <span className="inline-edit">
         <input
           value={value}
-          aria-label={`${column.label} of ${donor.name}`}
+          aria-label={`${column.label} of ${instance.name}`}
           spellCheck={false}
           className={`${FIELD} w-28`}
           onChange={event => onChange(event.target.value)}
@@ -117,7 +117,7 @@ function DonorCell({ donor, column, workedOut, onChange }: DonorCellProps) {
         <input
           value={value}
           placeholder={workedOut?.text}
-          aria-label={`${column.label} of ${donor.name}`}
+          aria-label={`${column.label} of ${instance.name}`}
           spellCheck={false}
           className={NUMBER_FIELD}
           onChange={event => onChange(event.target.value)}
@@ -139,23 +139,25 @@ function DonorCell({ donor, column, workedOut, onChange }: DonorCellProps) {
   );
 }
 
-export const WorkbenchMaterialDonorTable = memo(function WorkbenchMaterialDonorTable({
+export const WorkbenchMaterialInstanceTable = memo(function WorkbenchMaterialInstanceTable({
   item,
-  donors,
+  instances,
   span,
   plateNames,
   isJustOpened,
   actions,
-}: WorkbenchMaterialDonorTableProps) {
+}: WorkbenchMaterialInstanceTableProps) {
   const [draft, setDraft] = useState('');
   const [fieldQuery, setFieldQuery] = useState<string>();
   const fieldButtonRef = useRef<HTMLButtonElement>(null);
   const swatchOf = usePlateSwatches();
-  const columns = donorColumns(donors);
-  const known = actions.known(draft, donors.rows);
-  const knownByLabel = new Map(known.map(knownDonor => [knownLabel(knownDonor), knownDonor]));
+  const columns = instanceColumns(instances);
+  const known = actions.known(draft, instances.rows);
+  const knownByLabel = new Map(
+    known.map(knownInstance => [knownLabel(knownInstance), knownInstance])
+  );
 
-  const hasRows = donors.rows.length > 0;
+  const hasRows = instances.rows.length > 0;
   const railColor = swatchOf(item.name)?.color;
 
   const addDraft = () => {
@@ -171,20 +173,20 @@ export const WorkbenchMaterialDonorTable = memo(function WorkbenchMaterialDonorT
           <div className="relative flex items-center gap-2 pb-0.5 pt-1">
             {hasRows && <WorkbenchTreeRail place="passing" color={railColor} left={RAIL_LEFT} />}
             <WorkbenchPlateNameField
-              name={donors.label}
-              shown={capsKeepingGreek(donors.label)}
+              name={instances.label}
+              shown={capsKeepingGreek(instances.label)}
               label="Name of this list"
               className={META_LABEL}
               onRename={label => actions.renameList(item.id, label)}
             />
             <span className="font-mono text-data-sm text-muted-foreground">
-              {donors.rows.length}
+              {instances.rows.length}
             </span>
-            {donors.rows.length === 0 && (
+            {instances.rows.length === 0 && (
               <Tooltip content="Remove this empty list">
                 <button
                   type="button"
-                  aria-label={`Remove the ${donors.label} list`}
+                  aria-label={`Remove the ${instances.label} list`}
                   className="text-muted-foreground hover:text-danger-text"
                   onClick={() => actions.removeList(item.id)}
                 >
@@ -196,7 +198,7 @@ export const WorkbenchMaterialDonorTable = memo(function WorkbenchMaterialDonorT
           <WorkbenchMaterialFieldSelector
             isOpen={fieldQuery !== undefined}
             triggerRef={fieldButtonRef}
-            choices={fieldQuery === undefined ? [] : actions.fieldChoices(donors)}
+            choices={fieldQuery === undefined ? [] : actions.fieldChoices(instances)}
             pinnedKeys={actions.pinnedKeys(item.group)}
             query={fieldQuery ?? ''}
             onQueryChange={setFieldQuery}
@@ -209,7 +211,7 @@ export const WorkbenchMaterialDonorTable = memo(function WorkbenchMaterialDonorT
             }}
             onClose={() => setFieldQuery(undefined)}
           />
-          {donors.rows.length > 0 && (
+          {instances.rows.length > 0 && (
             <table className="border-collapse">
               <thead>
                 <tr>
@@ -244,29 +246,29 @@ export const WorkbenchMaterialDonorTable = memo(function WorkbenchMaterialDonorT
                 </tr>
               </thead>
               <tbody>
-                {donors.rows.map((donor, index) => {
-                  const workedOut = workedCountsByKey(donor.values);
+                {instances.rows.map((instance, index) => {
+                  const workedOut = workedCountsByKey(instance.values);
                   return (
-                    <tr key={donor.id} className="group">
+                    <tr key={instance.id} className="group">
                       <td className={`${CELL} ${MATERIAL_PINNED_NAME}`}>
                         <WorkbenchTreeRail
-                          place={index === donors.rows.length - 1 ? 'end' : 'middle'}
+                          place={index === instances.rows.length - 1 ? 'end' : 'middle'}
                           color={railColor}
                           left={RAIL_LEFT}
                         />
                         <span className="flex items-center gap-2">
-                          <WorkbenchIndicatorSwatch swatch={swatchOf(donor.name)} />
+                          <WorkbenchIndicatorSwatch swatch={swatchOf(instance.name)} />
                           <span className="inline-edit">
                             <input
-                              value={donor.name}
+                              value={instance.name}
                               placeholder="Name"
-                              aria-label={`Name in ${donors.label}`}
+                              aria-label={`Name in ${instances.label}`}
                               spellCheck={false}
                               className={`${FIELD} w-28 font-semibold`}
                               onChange={event =>
-                                actions.rename(item.id, donor.id, event.target.value)
+                                actions.rename(item.id, instance.id, event.target.value)
                               }
-                              onBlur={() => actions.finishRename(item.id, donor.id)}
+                              onBlur={() => actions.finishRename(item.id, instance.id)}
                             />
                           </span>
                         </span>
@@ -276,18 +278,20 @@ export const WorkbenchMaterialDonorTable = memo(function WorkbenchMaterialDonorT
                           key={column.key}
                           className={`${CELL} ${column.kind === 'number' ? 'text-right' : ''}`}
                         >
-                          <DonorCell
-                            donor={donor}
+                          <InstanceCell
+                            instance={instance}
                             column={column}
                             workedOut={workedOut.get(column.key)}
-                            onChange={value => actions.write(item.id, donor.id, column.key, value)}
+                            onChange={value =>
+                              actions.write(item.id, instance.id, column.key, value)
+                            }
                           />
                         </td>
                       ))}
                       <td className={MATERIAL_PINNED_ACTIONS}>
                         <WorkbenchMaterialRemoveButton
-                          name={donor.name}
-                          onRemove={() => actions.remove(item.id, donor.id)}
+                          name={instance.name}
+                          onRemove={() => actions.remove(item.id, instance.id)}
                         />
                       </td>
                     </tr>
@@ -300,8 +304,8 @@ export const WorkbenchMaterialDonorTable = memo(function WorkbenchMaterialDonorT
             <input
               ref={isJustOpened ? focusOnMount : undefined}
               value={draft}
-              placeholder={`Add to ${donors.label}: a name, or an ID you used before`}
-              aria-label={`Add to ${donors.label}`}
+              placeholder={`Add to ${instances.label}: a name, or an ID you used before`}
+              aria-label={`Add to ${instances.label}`}
               spellCheck={false}
               autoComplete="off"
               className={`${FIELD} w-full`}
@@ -316,14 +320,14 @@ export const WorkbenchMaterialDonorTable = memo(function WorkbenchMaterialDonorT
           <div className="flex flex-col gap-1 pt-1">
             <WorkbenchPlateSuggestionList
               label="Used before"
-              suggestions={known.map(knownDonor => ({
-                key: donorIdsOf(knownDonor.values)[0] ?? knownDonor.name,
-                text: knownLabel(knownDonor),
+              suggestions={known.map(knownInstance => ({
+                key: instanceIdsOf(knownInstance.values)[0] ?? knownInstance.name,
+                text: knownLabel(knownInstance),
               }))}
               onPick={label => {
-                const knownDonor = knownByLabel.get(label);
-                if (!knownDonor) return;
-                actions.recall(item.id, knownDonor);
+                const knownInstance = knownByLabel.get(label);
+                if (!knownInstance) return;
+                actions.recall(item.id, knownInstance);
                 setDraft('');
               }}
             />

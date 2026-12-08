@@ -8,7 +8,7 @@ import {
   materialValueId,
   type CellCount,
 } from '../materials/materialCatalog';
-import { writeDonorField } from '../materials/materialDonors';
+import { writeInstanceField } from '../materials/materialInstances';
 import { writeMaterialField } from '../materials/materialItems';
 import { editRecipeEntry } from '../materials/materialRecipe';
 import { recipeAmountId } from '../materials/materialRecipeCalculations';
@@ -29,7 +29,7 @@ type SavedNumbers = Pick<Protocol, 'materials' | 'values' | 'plateMaps' | 'serie
 export type ValueSource =
   | { kind: 'item'; itemId: string }
   | { kind: 'material'; materialId: string; field: FieldDefinition }
-  | { kind: 'donor'; materialId: string; donorId: string; field: FieldDefinition }
+  | { kind: 'instance'; materialId: string; instanceId: string; field: FieldDefinition }
   | { kind: 'plate'; row: PlateValueRow }
   | { kind: 'recipe'; materialId: string; entryId: string }
   | { kind: 'roundTo'; seriesIds: string[] }
@@ -38,16 +38,16 @@ export type ValueSource =
 const COUNT_FIELDS: readonly FieldDefinition[] = Object.values(CELL_COUNT_FIELDS);
 
 export const isCellCountSource = (source: ValueSource): boolean =>
-  (source.kind === 'material' || source.kind === 'donor') &&
+  (source.kind === 'material' || source.kind === 'instance') &&
   COUNT_FIELDS.some(field => field.key === source.field.key);
 
 export function countSource(
-  { material, donor }: Pick<CountSubject, 'material' | 'donor'>,
+  { material, instance }: Pick<CountSubject, 'material' | 'instance'>,
   count: CellCount
 ): ValueSource {
   const field = CELL_COUNT_FIELDS[count];
-  return donor
-    ? { kind: 'donor', materialId: material.id, donorId: donor.id, field }
+  return instance
+    ? { kind: 'instance', materialId: material.id, instanceId: instance.id, field }
     : { kind: 'material', materialId: material.id, field };
 }
 
@@ -60,9 +60,11 @@ function materialSourceOf(protocol: SavedNumbers, id: string): ValueSource | und
       candidate => recipeAmountId(material.id, candidate.id) === id
     );
     if (entry) return { kind: 'recipe', materialId: material.id, entryId: entry.id };
-    for (const donor of material.donors?.rows ?? []) {
-      const count = CELL_COUNTS.find(candidate => countId({ material, donor }, candidate) === id);
-      if (count) return countSource({ material, donor }, count);
+    for (const instance of material.instances?.rows ?? []) {
+      const count = CELL_COUNTS.find(
+        candidate => countId({ material, instance }, candidate) === id
+      );
+      if (count) return countSource({ material, instance }, count);
     }
   }
   return undefined;
@@ -115,8 +117,9 @@ export function writeValueSource(draft: Protocol, source: ValueSource, value: st
     writeMaterialField(material, source.field, value);
     return;
   }
-  const donor = material.donors?.rows.find(row => row.id === source.donorId);
-  if (material.donors && donor) writeDonorField(material.donors, donor, source.field.key, value);
+  const instance = material.instances?.rows.find(row => row.id === source.instanceId);
+  if (material.instances && instance)
+    writeInstanceField(material.instances, instance, source.field.key, value);
 }
 
 export function writeValueSourceUnit(draft: Protocol, source: ValueSource, unit: string): void {
