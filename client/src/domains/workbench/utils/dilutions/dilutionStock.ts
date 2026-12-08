@@ -4,7 +4,7 @@ import { dimensionKey, readableAmount, readNumber } from '../formulas/quantities
 import { isTherapeuticAntibodyName } from '../materials/materialGuesser';
 import { displayNameOf } from '../materials/materialLookup';
 import { namedTarget } from '../materials/plateLinks';
-import { MOLECULAR_WEIGHT, STOCK_CONCENTRATION } from '../terms/termList';
+import { MOLECULAR_WEIGHT, STOCK_CONCENTRATION, TOP_CONCENTRATION } from '../terms/termList';
 import { lowerLead } from '../values/valueNames';
 
 import type { DilutionRun } from './dilutionRuns';
@@ -85,10 +85,22 @@ export function stockFor(
         : `${subject || 'This treatment'} is not in Materials yet.`,
     };
   }
+  const shown = readableAmount(String(stock.value), stock.unit);
+  if (!seriesUnit) {
+    return {
+      kind: 'problem',
+      issue: `The ${lowerLead(TOP_CONCENTRATION.word)} has no unit. Add one so it can be made from the ${shown} stock.`,
+    };
+  }
+  if (!stock.unit) {
+    return {
+      kind: 'problem',
+      issue: `${displayNameOf(material)}'s ${lowerLead(STOCK_CONCENTRATION.word)} has no unit. Add one in Materials.`,
+    };
+  }
   const weight = materialNumber(material, WEIGHT_FIELD);
   const gramsPerMol = weight ? weight.value * (unitScale(weight.unit)?.factor ?? 1) : 0;
   const conversion = convertConcentration(stock.value, stock.unit, seriesUnit, gramsPerMol);
-  const shown = readableAmount(String(stock.value), stock.unit);
   if ('needsWeight' in conversion) {
     const isLarge = isLargeMolecule(material);
     return {

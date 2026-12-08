@@ -121,6 +121,7 @@ export type CalculationResult =
       missingName?: string;
       blankId?: string;
       isCycle?: boolean;
+      isWaiting?: boolean;
     }
   | {
       status: 'ok';
@@ -240,7 +241,7 @@ export function calculateBoard(entries: readonly BoardName[]): SolvedBoard {
       const isCycle = result.status === 'error' && result.isCycle;
       throw new FormulaError(
         isCycle ? result.message : `Needs ${entry.name}, which can't be worked out yet`,
-        { isCycle }
+        { isCycle, isWaiting: !isCycle }
       );
     }
     return {

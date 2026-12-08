@@ -84,6 +84,33 @@ describe('calculation sections', () => {
     ]);
   });
 
+  it('leaves out what only waits on a gap the same treatment already shows', () => {
+    const gap = {
+      kind: 'calculation' as const,
+      id: 'raji-gap',
+      name: 'Raji volume',
+      formula: '',
+      unit: '',
+      problem: 'Needs a stain step',
+      workedOut: { ...prepGroup('Raji'), key: 'stain:raji', title: 'Amount per well' },
+    };
+    const withKnockOn = calculateBoard([
+      ...names,
+      gap,
+      {
+        ...gap,
+        id: 'raji-total',
+        name: 'Raji total',
+        formula: 'Raji volume * 2',
+        problem: undefined,
+      },
+    ]);
+    const sections = calculationSections(calculations, [drug], withKnockOn, 'Assay setup');
+    expect(calculationLayout(sections, withKnockOn, []).missing).toEqual([
+      { message: 'Needs a stain step', subjects: ['Raji'] },
+    ]);
+  });
+
   it('lays a group repeated across treatments out as one table and gathers what is missing', () => {
     const withGaps = calculateBoard([
       ...names,

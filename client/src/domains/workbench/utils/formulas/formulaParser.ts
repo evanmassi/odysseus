@@ -25,7 +25,12 @@ type Token =
 export class FormulaError extends Error {
   constructor(
     message: string,
-    readonly detail: { missingName?: string; blankId?: string; isCycle?: boolean } = {}
+    readonly detail: {
+      missingName?: string;
+      blankId?: string;
+      isCycle?: boolean;
+      isWaiting?: boolean;
+    } = {}
   ) {
     super(message);
   }

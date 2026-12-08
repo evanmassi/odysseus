@@ -139,16 +139,18 @@ export function calculationLayout(
   keptSectionIds: readonly string[]
 ): CalculationLayout {
   const missing = new Map<string, Set<string>>();
+  const waiting = new Map<string, Set<string>>();
+  const note = (notes: Map<string, Set<string>>, message: string, subject: string) =>
+    notes.set(message, (notes.get(message) ?? new Set<string>()).add(subject));
   const solved = sections.map(section => ({
     ...section,
     groups: section.groups.flatMap(view => {
       const lines = view.lines.filter(line => {
         const result = board.results.get(line.id);
         if (result?.status === 'ok') return true;
-        if (result) {
-          const subjects = missing.get(result.message) ?? new Set<string>();
-          missing.set(result.message, subjects.add(section.title));
-        }
+        if (result?.status === 'error' && result.isWaiting) {
+          note(waiting, result.message, section.title);
+        } else if (result) note(missing, result.message, section.title);
         return false;
       });
       return lines.length ? [{ ...view, lines }] : [];
@@ -196,6 +198,10 @@ export function calculationLayout(
     if (isKept) parts.push({ kind: 'section', section: { ...section, groups } });
   }
 
+  const explained = new Set([...missing.values()].flatMap(subjects => [...subjects]));
+  for (const [message, subjects] of waiting) {
+    for (const subject of subjects) if (!explained.has(subject)) note(missing, message, subject);
+  }
   return {
     parts,
     missing: [...missing].map(([message, subjects]) => ({ message, subjects: [...subjects] })),
