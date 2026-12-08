@@ -7,6 +7,7 @@ import {
 } from '../utils/materials/materialMemory';
 
 import savedLabMemory from './fixtures/labMemory.json';
+import savedVersion5 from './fixtures/labMemoryVersion5.json';
 import { useMaterialMemoryStore } from './materialMemoryStore';
 
 const LAB_MEMORY_KEY = 'odysseus-workbench-lab-memory';
@@ -19,7 +20,10 @@ const boxField = {
   options: [],
 };
 
-const { instances, instanceFields, startingInstanceFields, ...sharedMemory } = savedLabMemory;
+const PBMC = { name: 'PBMC', group: 'bio', type: 'Primary cells', values: {} };
+const DONOR_KIND = 'bio|Primary cells';
+
+const { instances, instanceFields, startingInstanceFields, ...sharedMemory } = savedVersion5;
 const savedBeforeInstances = {
   ...sharedMemory,
   donors: instances,
@@ -81,20 +85,21 @@ describe('lab memory saved in the browser', () => {
     );
     expect({
       material: memory.materials['pbmc'].values,
-      lots: memory.lots['pbmc'],
+      remembered: memory.instances['pbmc'],
       fieldScopes: memory.fields['bio|Primary cells'].map(field => field.scope),
       shown: memory.materials['pbmc'].shownFields,
       pins: memory.startingFields['bio'].slice(0, 3),
-      instance: memory.instances['d4007pbmc'].values,
-      instancePins: memory.startingInstanceFields['bio'],
-      found: knownInstances(memory, 'D4007.PBMC', []).map(instance => instance.name),
+      instancePins: memory.startingInstanceFields[DONOR_KIND],
+      found: knownInstances(memory, PBMC, 'D4007.PBMC', []).map(instance => instance.name),
     }).toEqual({
       material: { 'custom-box': 'B2' },
+      remembered: [
+        { name: '4007', values: { 'internal-id': 'D4007', lot: '4007' }, units: {} },
+        { name: 'D4007', values: { 'internal-id': 'D4007.PBMC' }, units: {} },
+      ],
       fieldScopes: ['material'],
-      lots: [{ values: { 'internal-id': 'D4007', lot: '4007' }, units: {} }],
       shown: ['species', 'internal-id', 'source-id', 'lot'],
       pins: ['species', 'internal-id', 'source-id'],
-      instance: { 'internal-id': 'D4007.PBMC' },
       instancePins: ['internal-id', 'source-id', 'viability'],
       found: ['D4007'],
     });
@@ -119,10 +124,13 @@ describe('lab memory saved in the browser', () => {
       },
       3
     );
-    expect(memory.instances['d4007pbmc'].values).toEqual({
-      'internal-id': 'D4007.PBMC',
-      'cells-per-vial': '5.00E+7',
-    });
+    expect(memory.instances['pbmc']).toEqual([
+      {
+        name: 'D4007',
+        values: { 'internal-id': 'D4007.PBMC', 'cells-per-vial': '5.00E+7' },
+        units: {},
+      },
+    ]);
   });
 
   it('renames what it kept per donor and the lot scope of memory marked version 4, once', async () => {
@@ -138,14 +146,21 @@ describe('lab memory saved in the browser', () => {
     expect({
       instances: memory.instances,
       pins: memory.startingInstanceFields,
-      scopes: [memory.instanceFields[0].scope, memory.fields['bio|Primary cells'][0].scope],
-      oldKeys: Object.keys(memory).filter(key => key.startsWith('donor') || key.includes('Donor')),
+      scopes: [
+        memory.instanceFields[DONOR_KIND][0].scope,
+        memory.fields['bio|Primary cells'][0].scope,
+      ],
+      oldKeys: Object.keys(memory).filter(key => /donor|^lots$/i.test(key)),
     }).toEqual({
       instances: savedLabMemory.instances,
       pins: savedLabMemory.startingInstanceFields,
       scopes: ['instance', 'instance'],
       oldKeys: [],
     });
+  });
+
+  it('files what it remembered per lot and per donor under each material, from memory marked version 5', async () => {
+    expect(await reloadWith(savedVersion5, 5)).toEqual(savedLabMemory);
   });
 
   it('still offers what it remembers in a new protocol', async () => {
@@ -155,15 +170,13 @@ describe('lab memory saved in the browser', () => {
       fluors: [],
     });
     expect({
-      instance: knownInstances(memory, 'D-01', []).map(
-        instance => `${instance.name} of ${instance.material}`
-      ),
-      instanceFields: memory.instanceFields.map(field => field.label),
-      pinnedInstanceColumns: startingInstanceFieldsOf(memory, 'bio'),
+      instance: knownInstances(memory, PBMC, 'D-01', []).map(instance => instance.name),
+      instanceFields: memory.instanceFields[DONOR_KIND].map(field => field.label),
+      pinnedInstanceColumns: startingInstanceFieldsOf(memory, PBMC),
       fluors: knowledge.fluors.map(fluor => fluor.name),
       type: knowledge.knownTypes.get('celllinea')?.type,
     }).toEqual({
-      instance: ['Donor 1 of PBMC'],
+      instance: ['Donor 1'],
       instanceFields: ['Freeze note'],
       pinnedInstanceColumns: ['internal-id', 'viability', 'live-cell-conc'],
       fluors: ['Qx Fluor 512'],

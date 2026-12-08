@@ -1,13 +1,13 @@
 import { memo, useEffect, useRef } from 'react';
 
-import { Archive, ChevronDown, ChevronRight, PackagePlus, UserPlus } from 'lucide-react';
+import { Archive, ChevronDown, ChevronRight, ListPlus, PackagePlus } from 'lucide-react';
 
 import { Button, Select, Tooltip, type SelectOption } from '@shared/ui';
 
 import { flashFresh } from '../../../../utils/dom/freshFlash';
 import { usageSummary, type NameUsage } from '../../../../utils/formulas/nameUsage';
-import { BIO_GROUP, materialFields } from '../../../../utils/materials/materialCatalog';
-import { DONORS_LABEL } from '../../../../utils/materials/materialInstances';
+import { canListInstances, instanceListOf } from '../../../../utils/materials/instanceLists';
+import { materialFields } from '../../../../utils/materials/materialCatalog';
 import { UNSORTED_GROUP } from '../../../../utils/materials/materialItems';
 import { isKit } from '../../../../utils/materials/materialKits';
 import { nameUnderKit } from '../../../../utils/materials/usualKitParts';
@@ -155,11 +155,12 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
   const moveChoices = item.instances?.rows.length ? [] : [...kitChoices, ...instanceChoices];
   const moveHint = [
     kitChoices.length ? 'under a kit as one of its parts' : '',
-    instanceChoices.length ? 'under a cell material as one of its donors' : '',
+    instanceChoices.length ? 'under a material, into its list' : '',
   ]
     .filter(Boolean)
     .join(', or ');
   const rowRef = useRef<HTMLTableRowElement>(null);
+  const listLabel = instanceListOf(item).label;
   const fields = materialFields(item);
   const summary = [
     plateWellCount ? `Plate: ${plateWellCount} ${plateWellCount === 1 ? 'well' : 'wells'}` : '',
@@ -276,17 +277,17 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
             </Button>
           </Tooltip>
         )}
-        {item.group === BIO_GROUP && !item.instances && (
-          <Tooltip content={`Add ${DONORS_LABEL}`}>
+        {canListInstances(item) && !item.instances && (
+          <Tooltip content={`Add ${listLabel}`}>
             <Button
               variant="ghost"
               size="xs"
               iconOnly
               className={ROW_ACTION}
-              aria-label={`Add ${DONORS_LABEL} to ${item.name}`}
+              aria-label={`Add ${listLabel} to ${item.name}`}
               onClick={() => actions.startInstances(item.id)}
             >
-              <UserPlus className={ROW_ICON} />
+              <ListPlus className={ROW_ICON} />
             </Button>
           </Tooltip>
         )}
@@ -314,7 +315,7 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
                 isQuiet
                 value=""
                 placeholder="Move to…"
-                aria-label={`Move ${item.name} to a kit or donor list`}
+                aria-label={`Move ${item.name} to a kit or a material's list`}
                 options={moveChoices}
                 onChange={choice => {
                   if (!choice) return;

@@ -95,20 +95,38 @@ Each step lands green on its own (tests, typecheck, lint), committed separately.
   no lab memory file had been exported. Their 900 calculation answers came out identical: the last commit's code
   on the originals against the new code on the converted files. 1073 client tests.
 
-### Step 2: any material lists its instances
+### Step 2: any material lists its instances — built 2026-12-07
 
-- `instanceListOf(type)` (catalog) gives the default name and the starting fields per type (the table above); the
-  type's instance-scoped fields are the list's own fields, plus the count fields for cell types.
-- `WorkbenchMaterialRow`: the add button on every row ("Add Clones", list-plus icon), the BIO gate gone;
-  `instanceTargetsOf` offers every material.
-- Wording that says donor today follows the list: "Move it under a material, into its <list>", "Add to <material>
-  · <list>", "From your plate" section's "Add them all to a list".
-- Lab memory keeps the idea once: `lots` and `instances` fold into one `instances` record per material name, each
-  `{ name, values, units }`; `instanceFields` and `startingInstanceFields` keyed by material type;
-  `materialLots.ts` joins `materialInstances.ts`. "Used before" offers that material's remembered instances (today
-  it offers donors from every material). Lab memory v6.
-- Cell math reads a cell type's instances as it reads donors today; the thaw-a-vial path applies to an instance
-  with Cells per vial, not to every instance.
+- `instanceLists.ts`: `instanceListOf(item)` gives each type its list name (the table above; Tissue is Donors
+  unless its Species says another animal) and its fields: the type's instance-scoped fields, plus each kind's
+  starting fields of other scopes (a clone's Passage); cell types leave out Lot, Expires and Stock conc. and add
+  Lot / vial, Cells per vial and the six counts; a Lots list leaves out Lot. Starting columns per kind: Donors
+  as before (Internal ID, Source ID, Source, Lot / vial, Cells per vial, counts), Animals (Animal or cohort ID,
+  Internal / Source ID, Collected), Clones (Passage, Authentication date, Mycoplasma test date), Stocks (Stock
+  ID, OD at use), Batches (Titer per mL, Source line or donor, Made on, Made by), Samples (Stock conc.,
+  A260/280, RIN, Made on), Lots (Stock conc., Activity, Expires), each kept to the fields the type has.
+  `canListInstances` leaves Equipment and Software without a list (their group names are now
+  `EQUIPMENT_GROUP` / `SOFTWARE_GROUP` in the catalog, also used by Values routing).
+- Materials row: the list-plus button on every row that can have a list ("Add Clones", "Add Lots"); "Move to…"
+  and the From your plate section offer every such material ("Anti-CD3 · Lots"); wording: "Move it under a
+  material, into its list", "Move … to a kit or a material's list", "Add it to a material's list, under that
+  material", "Add them all to a list", "Add to <list>: a name, or one you used before".
+- List rows got the app's controls for the field kinds lists now carry: a unit picker for per-item units
+  (Stock conc. showed "\*"), the date picker with the past-date warning (Expires, Made on), the choice dropdown
+  (Sex). The past-date check is the shared `daysUntil` (`isExpiredValue` in the catalog), replacing a private
+  copy in the material cell.
+- Lab memory v6: `instances` is one list per material name, `{ name, values, units }`, holding both a
+  material's own lot (from its row, named by its lot or ID) and its list's rows (a Lots row named by its lot is
+  kept with that lot); entries are the same when a lot or ID matches. "Used before" offers only that
+  material's entries. `instanceFields` and `startingInstanceFields` are kept per type (`group|type`); loading a
+  lab memory file still merges list fields by key, the file's wording winning. Column pins pass their current
+  pins from the caller. `materialLots.ts` folded into `materialInstances.ts`; the browser-copy upgrade chain
+  moved to `labMemoryUpgrade.ts`, typed against the old shape (old donor pins and fields go to Primary cells).
+- Cell math: "vials to thaw" for an instance with Cells per vial, or one on a Donors list; a clone without Cells
+  per vial takes the stock path.
+- Checks: 1083 client tests (new: list names and fields per type, a reagent's row lot offered in its Lots list,
+  the thaw rule, the v5 fixture upgrading to exactly the v6 one); Evan's four protocols give identical answers
+  before and after (900); his two donor lists keep every column; headless check of a new Lots list.
 
 ### Step 3: the "which one" box
 

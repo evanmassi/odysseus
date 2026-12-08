@@ -1,3 +1,4 @@
+import { daysUntil } from '@shared/utils/dateExpiry';
 import { CONCENTRATION_UNIT_IDS } from '@shared/utils/unitOptions';
 
 import {
@@ -57,6 +58,8 @@ export const AMOUNT_FIELD = 'amount';
 export const ANTIBODY_GROUP = 'ab';
 export const BIO_GROUP = 'bio';
 export const KITS_GROUP = 'kits';
+export const EQUIPMENT_GROUP = 'equip';
+export const SOFTWARE_GROUP = 'soft';
 const INSTANCE_SCOPED: FieldExtras = { scope: 'instance' };
 const RUN_SCOPED: FieldExtras = { scope: 'run' };
 const YES_NO = ['Yes', 'No'];
@@ -116,6 +119,7 @@ const consent = field('Consent or IRB reference');
 const source = field('Source');
 const catalog = field('Catalog #', 'text', { key: 'catalog' });
 const lot = field('Lot', 'text', INSTANCE_SCOPED);
+export const LOT_FIELD = lot.key;
 const expires = dateField('Expires', { warnsWhenPast: true, ...INSTANCE_SCOPED });
 const storage = field('Storage');
 const hazard = field('Hazard or biosafety', 'text', { key: 'hazard' });
@@ -125,6 +129,7 @@ const recipe = field('Recipe', 'text', { key: 'recipe-note' });
 const laser = choiceField('Laser', LASERS);
 const conjugate = field('Conjugate');
 const species = field('Species');
+export const SPECIES_FIELD = species.key;
 const strength = field('Strength');
 const MADE_HERE = [
   numberField(VOLUME_MADE.word, 'mL', { key: 'volume-made', ...INSTANCE_SCOPED }),
@@ -257,10 +262,7 @@ const sourceId = field('Source ID', 'text', INSTANCE_SCOPED);
 export const INTERNAL_ID_FIELD = internalId.key;
 export const SOURCE_ID_FIELD = sourceId.key;
 
-export const INSTANCE_FIELDS: readonly FieldDefinition[] = [
-  internalId,
-  sourceId,
-  source,
+export const CELL_INSTANCE_FIELDS: readonly FieldDefinition[] = [
   field('Lot / vial', 'text', { key: 'lot-vial', ...INSTANCE_SCOPED }),
   numberField('Cells per vial', 'cells', INSTANCE_SCOPED),
   ...COUNT_FIELDS,
@@ -756,7 +758,7 @@ export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
       ...STARTING_SOURCING
     ),
   }),
-  materialGroupOf('equip', 'Equipment', EQUIPMENT_TAIL, [starts(model)], {
+  materialGroupOf(EQUIPMENT_GROUP, 'Equipment', EQUIPMENT_TAIL, [starts(model)], {
     Instrument: materialType(EQUIPMENT_TAIL, [
       starts(model),
       field('Manufacturer'),
@@ -767,7 +769,7 @@ export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
       field('Software version'),
     ]),
   }),
-  materialGroupOf('soft', 'Software & data', SOFTWARE_TAIL, [starts(source)], {
+  materialGroupOf(SOFTWARE_GROUP, 'Software & data', SOFTWARE_TAIL, [starts(source)], {
     Software: materialType(SOFTWARE_TAIL, [
       starts(field('Version')),
       field('Settings or template file'),
@@ -856,7 +858,13 @@ export function materialFields(item: MaterialItem): FieldDefinition[] {
   return [...offered, ...kept];
 }
 
-export const fieldUnit = (item: MaterialItem, definition: FieldDefinition): string =>
+export const isExpiredValue = (definition: FieldDefinition, value: string): boolean =>
+  !!definition.warnsWhenPast && (daysUntil(value) ?? 0) < 0;
+
+export const fieldUnit = (
+  item: Pick<MaterialItem, 'units'>,
+  definition: FieldDefinition
+): string =>
   definition.unit === UNIT_PER_ITEM
     ? (item.units[definition.key] ?? definition.defaultUnit ?? '')
     : definition.unit;

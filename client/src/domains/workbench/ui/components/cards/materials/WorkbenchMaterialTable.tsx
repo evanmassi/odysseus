@@ -3,10 +3,14 @@ import { useRef } from 'react';
 import { ScrollArea, type SelectOption } from '@shared/ui';
 
 import { usePlateSwatches } from '../../../../hooks/usePlateSwatches';
-import { columnLabel, materialFields } from '../../../../utils/materials/materialCatalog';
+import {
+  LOT_FIELD,
+  columnLabel,
+  materialFields,
+} from '../../../../utils/materials/materialCatalog';
+import { hasInstances } from '../../../../utils/materials/materialInstances';
 import { materialColumns } from '../../../../utils/materials/materialItems';
 import { inheritedKitLot } from '../../../../utils/materials/materialKits';
-import { LOT_FIELD } from '../../../../utils/materials/materialLots';
 import {
   kitPartLabel,
   missingDefaultParts,
@@ -217,11 +221,10 @@ export function WorkbenchMaterialTable({
 
   const rows = items.map((item, index) => [
     rowOf(item, index, items[index - 1], columns, undefined),
-    item.instances && (
+    hasInstances(item) && (
       <WorkbenchMaterialInstanceTable
         key={`${item.id}-sources`}
         item={item}
-        instances={item.instances}
         span={columns.length + 4}
         plateNames={plateNames}
         isJustOpened={item.id === openedInstancesId}

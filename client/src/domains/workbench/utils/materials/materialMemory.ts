@@ -1,212 +1,140 @@
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
-import {
-  INSTANCE_FIELDS,
-  INTERNAL_ID_FIELD,
-  SOURCE_ID_FIELD,
-  fieldScopes,
-} from './materialCatalog';
+import { instanceListOf } from './instanceLists';
+import { LOT_FIELD, fieldScopes } from './materialCatalog';
 import { type MaterialKnowledge, type RememberedMaterialType } from './materialGuesser';
-import { STARTING_INSTANCE_FIELDS, instanceIdsOf } from './materialInstances';
+import {
+  INSTANCE_KEYS,
+  hasInstanceKey,
+  hasInstances,
+  instanceFields,
+  instanceKeyName,
+  isSameInstance,
+  rememberedInstancesOf,
+} from './materialInstances';
 import { UNSORTED_GROUP } from './materialItems';
 import { isKit, kitMemoryKey, kitPartsOf } from './materialKits';
-import { hasLotKey, isSameLot } from './materialLots';
 
 import type {
   FieldDefinition,
-  KnownInstance,
   LabMemory,
+  MaterialInstance,
   MaterialItem,
   Protocol,
   ProtocolFluor,
-  RememberedLot,
-  RememberedMaterial,
+  RememberedInstance,
 } from '@odysseus/shared-schemas';
 
 export const EMPTY_LAB_MEMORY: LabMemory = {
   knownTypes: {},
   materials: {},
-  lots: {},
+  instances: {},
   fields: {},
   startingFields: {},
   fluors: {},
-  instances: {},
-  instanceFields: [],
+  instanceFields: {},
   startingInstanceFields: {},
   names: {},
   kitParts: {},
 };
 
+type FieldsByKind = Record<string, FieldDefinition[]>;
+
+function withFieldsLoaded(here: FieldsByKind, loaded: FieldsByKind): FieldsByKind {
+  const kinds = new Set([...Object.keys(here), ...Object.keys(loaded)]);
+  return Object.fromEntries(
+    [...kinds].map(kind => {
+      const fromFile = loaded[kind] ?? [];
+      const keptHere = (here[kind] ?? []).filter(
+        field => !fromFile.some(({ key }) => key === field.key)
+      );
+      return [kind, [...keptHere, ...fromFile]];
+    })
+  );
+}
+
 export function withLoadedMemory(memory: LabMemory, loaded: LabMemory): LabMemory {
   return {
     knownTypes: { ...memory.knownTypes, ...loaded.knownTypes },
     materials: { ...memory.materials, ...loaded.materials },
-    lots: { ...memory.lots, ...loaded.lots },
+    instances: { ...memory.instances, ...loaded.instances },
     fields: { ...memory.fields, ...loaded.fields },
     startingFields: { ...memory.startingFields, ...loaded.startingFields },
     fluors: { ...memory.fluors, ...loaded.fluors },
-    instances: { ...memory.instances, ...loaded.instances },
-    instanceFields: [
-      ...memory.instanceFields.filter(
-        field => !loaded.instanceFields.some(({ key }) => key === field.key)
-      ),
-      ...loaded.instanceFields,
-    ],
+    instanceFields: withFieldsLoaded(memory.instanceFields, loaded.instanceFields),
     startingInstanceFields: { ...memory.startingInstanceFields, ...loaded.startingInstanceFields },
     names: { ...memory.names, ...loaded.names },
     kitParts: { ...memory.kitParts, ...loaded.kitParts },
   };
 }
 
-const kindKey = (group: string, type: string) => `${group}|${type}`;
+export const materialKindKey = (item: Pick<MaterialItem, 'group' | 'type'>): string =>
+  `${item.group}|${item.type}`;
 
-const SINGLE_DONOR_ID_FIELDS: readonly string[] = ['donor-id', 'donor-or-animal-id'];
-
-const mapRecord = <T>(record: Record<string, T> = {}, change: (value: T) => T) =>
-  Object.fromEntries(Object.entries(record).map(([key, value]) => [key, change(value)]));
-
-const withInternalId = (record: Record<string, string>) =>
-  Object.fromEntries(
-    Object.entries(record).map(([key, value]) => [
-      SINGLE_DONOR_ID_FIELDS.includes(key) ? INTERNAL_ID_FIELD : key,
-      value,
-    ])
-  );
-
-const withBothIds = (keys: readonly string[]) => [
-  ...new Set(
-    keys.flatMap(key =>
-      SINGLE_DONOR_ID_FIELDS.includes(key) ? [INTERNAL_ID_FIELD, SOURCE_ID_FIELD] : [key]
-    )
-  ),
-];
-
-export const withSplitDonorIds = (memory: Partial<LabMemory>): Partial<LabMemory> => ({
-  ...memory,
-  materials: mapRecord(memory.materials, material => ({
-    ...material,
-    values: withInternalId(material.values),
-    units: withInternalId(material.units),
-    shownFields: withBothIds(material.shownFields),
-  })),
-  startingFields: mapRecord(memory.startingFields, withBothIds),
-  instances: mapRecord(memory.instances, instance => ({
-    ...instance,
-    values: withInternalId(instance.values),
-    units: withInternalId(instance.units),
-  })),
-  startingInstanceFields: mapRecord(memory.startingInstanceFields, withBothIds),
-});
-
-const OLD_INSTANCE_KEYS: Readonly<Record<string, keyof LabMemory>> = {
-  donors: 'instances',
-  donorFields: 'instanceFields',
-  startingDonorFields: 'startingInstanceFields',
-};
-
-const renameScope =
-  (from: string, to: FieldDefinition['scope']) =>
-  (definitions: readonly FieldDefinition[] = []): FieldDefinition[] =>
-    definitions.map(definition =>
-      (definition.scope as string) === from ? { ...definition, scope: to } : definition
-    );
-
-function withScopeRenamed(
-  memory: Partial<LabMemory>,
-  from: string,
-  to: FieldDefinition['scope']
-): Partial<LabMemory> {
-  const renamed = renameScope(from, to);
-  return {
-    ...memory,
-    fields: mapRecord(memory.fields, renamed),
-    instanceFields: renamed(memory.instanceFields),
-    materials: mapRecord(memory.materials, material => ({
-      ...material,
-      customFields: renamed(material.customFields),
-    })),
-  };
-}
-
-export const withRenamedScopes = (memory: Partial<LabMemory>): Partial<LabMemory> =>
-  withScopeRenamed(memory, 'protocol', 'material');
-
-export const withInstanceNames = (saved: Record<string, unknown>): Partial<LabMemory> =>
-  withScopeRenamed(
-    Object.fromEntries(
-      Object.entries(saved).map(([key, value]) => [OLD_INSTANCE_KEYS[key] ?? key, value])
-    ) as Partial<LabMemory>,
-    'lot',
-    'instance'
-  );
-
-interface ValuesAndUnits {
+export interface ValuesAndUnits {
   values: Record<string, string>;
   units: Record<string, string>;
 }
 
-const valuesWhere = (from: ValuesAndUnits, isKept: (key: string) => boolean): ValuesAndUnits => ({
+export const valuesWhere = (
+  from: ValuesAndUnits,
+  isKept: (key: string) => boolean
+): ValuesAndUnits => ({
   values: Object.fromEntries(Object.entries(from.values).filter(([key]) => isKept(key))),
   units: Object.fromEntries(Object.entries(from.units).filter(([key]) => isKept(key))),
 });
 
-const keptForInstance = (custom: readonly FieldDefinition[]) => {
-  const scopes = new Map([...INSTANCE_FIELDS, ...custom].map(field => [field.key, field.scope]));
+export const keptOutsideRuns = (fields: readonly FieldDefinition[]) => {
+  const scopes = new Map(fields.map(field => [field.key, field.scope]));
   return (key: string) => {
     const scope = scopes.get(key);
     return !!scope && scope !== 'run';
   };
 };
 
-function withLot(lots: readonly RememberedLot[], lot: RememberedLot): RememberedLot[] {
-  const others = lots.filter(other => !isSameLot(other.values, lot.values));
-  const at = lots.findIndex(other => isSameLot(other.values, lot.values));
-  if (at < 0) return [...lots, lot];
-  return [...others.slice(0, at), lot, ...others.slice(at)];
+export function withRemembered<Entry extends ValuesAndUnits>(
+  remembered: readonly Entry[],
+  entry: Entry
+): Entry[] {
+  const isSame = (other: Entry) => isSameInstance(other.values, entry.values);
+  const at = remembered.findIndex(isSame);
+  if (at < 0) return [...remembered, entry];
+  return [
+    ...remembered.slice(0, at),
+    entry,
+    ...remembered.slice(at + 1).filter(other => !isSame(other)),
+  ];
 }
 
 const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-export function withValuesByScope(memory: Partial<LabMemory>): Partial<LabMemory> {
-  const materials: Record<string, RememberedMaterial> = {};
-  const lots: Record<string, RememberedLot[]> = { ...memory.lots };
-  for (const [name, material] of Object.entries(memory.materials ?? {})) {
-    const scopeOf = fieldScopes(material);
-    materials[name] = { ...material, ...valuesWhere(material, key => scopeOf(key) === 'material') };
-    const lot = valuesWhere(material, key => scopeOf(key) === 'instance');
-    if (hasLotKey(lot.values)) lots[name] = withLot(lots[name] ?? [], lot);
-  }
-  const isKept = keptForInstance(memory.instanceFields ?? []);
-  return {
-    ...memory,
-    materials,
-    lots,
-    instances: mapRecord(memory.instances, instance => ({
-      ...instance,
-      ...valuesWhere(instance, isKept),
-    })),
-  };
-}
-
 export const learnedFields = (
   memory: LabMemory,
   item: Pick<MaterialItem, 'group' | 'type'>
-): readonly FieldDefinition[] => memory.fields[kindKey(item.group, item.type)] ?? [];
+): readonly FieldDefinition[] => memory.fields[materialKindKey(item)] ?? [];
 
-export const startingInstanceFieldsOf = (memory: LabMemory, group: string): readonly string[] =>
-  memory.startingInstanceFields[group] ?? STARTING_INSTANCE_FIELDS;
+export const learnedInstanceFields = (
+  memory: LabMemory,
+  item: Pick<MaterialItem, 'group' | 'type'>
+): readonly FieldDefinition[] => memory.instanceFields[materialKindKey(item)] ?? [];
+
+export const startingInstanceFieldsOf = (
+  memory: LabMemory,
+  item: Pick<MaterialItem, 'group' | 'type' | 'values'>
+): readonly string[] =>
+  memory.startingInstanceFields[materialKindKey(item)] ?? instanceListOf(item).starting;
 
 export type PinnedFields = 'startingFields' | 'startingInstanceFields';
 
 export function toggleStartingField(
   memory: LabMemory,
   pins: PinnedFields,
-  group: string,
+  pinKey: string,
   key: string,
   current: readonly string[]
 ): LabMemory {
   const next = current.includes(key) ? current.filter(each => each !== key) : [...current, key];
-  return { ...memory, [pins]: { ...memory[pins], [group]: next } };
+  return { ...memory, [pins]: { ...memory[pins], [pinKey]: next } };
 }
 
 export function rememberName(memory: LabMemory, from: string, to: string): LabMemory {
@@ -229,59 +157,13 @@ export function rememberKind(
   };
 }
 
-const instanceKeysOf = (values: Readonly<Record<string, string>>): string[] =>
-  instanceIdsOf(values).map(normalizeMaterialKey);
-
-function learnInstances(memory: LabMemory, items: readonly MaterialItem[]): LabMemory {
-  const knownInstances = { ...memory.instances };
-  const instanceFields = [...memory.instanceFields];
-  let hasLearned = false;
-  for (const item of items) {
-    if (!item.instances || item.isSetAside) continue;
-    for (const row of item.instances.rows) {
-      const ids = instanceKeysOf(row.values);
-      const [key] = ids;
-      if (!key) continue;
-      const learned = {
-        name: row.name,
-        material: item.name.trim(),
-        ...valuesWhere(row, keptForInstance(item.instances.customFields)),
-      };
-      for (const [knownKey, knownInstance] of Object.entries(knownInstances)) {
-        if (
-          knownKey === key ||
-          !instanceKeysOf(knownInstance.values).some(id => ids.includes(id))
-        ) {
-          continue;
-        }
-        delete knownInstances[knownKey];
-        hasLearned = true;
-      }
-      if (JSON.stringify(knownInstances[key]) !== JSON.stringify(learned)) {
-        knownInstances[key] = learned;
-        hasLearned = true;
-      }
-    }
-    for (const definition of item.instances.customFields) {
-      const isShown = item.instances.shownFields.includes(definition.key);
-      if (isShown && !instanceFields.some(known => known.key === definition.key)) {
-        instanceFields.push({ ...definition });
-        hasLearned = true;
-      }
-    }
-  }
-  return hasLearned
-    ? { ...memory, instances: knownInstances, instanceFields: instanceFields }
-    : memory;
-}
-
 export function learnFromMaterials(memory: LabMemory, items: readonly MaterialItem[]): LabMemory {
   return learnKitParts(learnInstances(learnMaterials(memory, items), items), items);
 }
 
 function learnMaterials(memory: LabMemory, items: readonly MaterialItem[]): LabMemory {
   const materials = { ...memory.materials };
-  const lots = { ...memory.lots };
+  const instances = { ...memory.instances };
   const fields = { ...memory.fields };
   let hasLearned = false;
   for (const item of items) {
@@ -299,26 +181,64 @@ function learnMaterials(memory: LabMemory, items: readonly MaterialItem[]): LabM
       materials[key] = learned;
       hasLearned = true;
     }
-    const lot = valuesWhere(item, field => scopeOf(field) === 'instance');
-    const knownLots = lots[key] ?? [];
-    const nextLots = hasLotKey(lot.values) ? withLot(knownLots, lot) : knownLots;
-    if (!sameJson(knownLots, nextLots)) {
-      lots[key] = nextLots;
+    const own = valuesWhere(item, field => scopeOf(field) === 'instance');
+    const known = instances[key] ?? [];
+    const next = hasInstanceKey(own.values)
+      ? withRemembered(known, { name: instanceKeyName(own.values), ...own })
+      : known;
+    if (!sameJson(known, next)) {
+      instances[key] = next;
       hasLearned = true;
     }
-    const kind = kindKey(item.group, item.type);
-    const known = fields[kind] ?? [];
+    const kind = materialKindKey(item);
+    const knownFields = fields[kind] ?? [];
     const fresh = item.customFields.filter(
       definition =>
         item.shownFields.includes(definition.key) &&
-        !known.some(learned => learned.key === definition.key)
+        !knownFields.some(learnedField => learnedField.key === definition.key)
     );
     if (fresh.length) {
-      fields[kind] = [...known, ...fresh.map(definition => ({ ...definition }))];
+      fields[kind] = [...knownFields, ...fresh.map(definition => ({ ...definition }))];
       hasLearned = true;
     }
   }
-  return hasLearned ? { ...memory, materials, lots, fields } : memory;
+  return hasLearned ? { ...memory, materials, instances, fields } : memory;
+}
+
+function learnInstances(memory: LabMemory, items: readonly MaterialItem[]): LabMemory {
+  const instances = { ...memory.instances };
+  const listFields = { ...memory.instanceFields };
+  let hasLearned = false;
+  for (const item of items) {
+    if (!hasInstances(item) || item.isSetAside || !item.name.trim()) continue;
+    const key = normalizeMaterialKey(item.name);
+    const { isNamedByLot } = instanceListOf(item);
+    const isKept = keptOutsideRuns(instanceFields(item));
+    const known = instances[key] ?? [];
+    let next = known;
+    for (const row of item.instances.rows) {
+      const name = row.name.trim();
+      const kept = valuesWhere(row, isKept);
+      const values = isNamedByLot ? { ...kept.values, [LOT_FIELD]: name } : kept.values;
+      if (name && hasInstanceKey(values)) next = withRemembered(next, { ...kept, name, values });
+    }
+    if (!sameJson(known, next)) {
+      instances[key] = next;
+      hasLearned = true;
+    }
+    const kind = materialKindKey(item);
+    const knownFields = listFields[kind] ?? [];
+    const fresh = item.instances.customFields.filter(
+      definition =>
+        item.instances.shownFields.includes(definition.key) &&
+        !knownFields.some(learnedField => learnedField.key === definition.key)
+    );
+    if (fresh.length) {
+      listFields[kind] = [...knownFields, ...fresh.map(definition => ({ ...definition }))];
+      hasLearned = true;
+    }
+  }
+  return hasLearned ? { ...memory, instances, instanceFields: listFields } : memory;
 }
 
 function learnKitParts(memory: LabMemory, items: readonly MaterialItem[]): LabMemory {
@@ -341,20 +261,24 @@ const INSTANCE_OFFER_LIMIT = 6;
 
 export function knownInstances(
   memory: LabMemory,
+  item: Pick<MaterialItem, 'name'>,
   typed: string,
-  listed: readonly { values: Record<string, string> }[]
-): KnownInstance[] {
+  listed: readonly MaterialInstance[]
+): RememberedInstance[] {
   const query = normalizeMaterialKey(typed);
   if (!query) return [];
-  const listedIds = new Set(listed.flatMap(row => instanceKeysOf(row.values)));
-  return Object.values(memory.instances)
-    .filter(knownInstance => {
-      const ids = instanceKeysOf(knownInstance.values);
-      return (
-        !ids.some(id => listedIds.has(id)) &&
-        [...ids, normalizeMaterialKey(knownInstance.name)].some(text => text.includes(query))
-      );
-    })
+  const isListed = (entry: RememberedInstance) =>
+    listed.some(
+      row =>
+        isSameInstance(row.values, entry.values) ||
+        normalizeMaterialKey(row.name) === normalizeMaterialKey(entry.name)
+    );
+  const isTyped = (entry: RememberedInstance) =>
+    [entry.name, ...INSTANCE_KEYS.map(key => entry.values[key] ?? '')].some(text =>
+      normalizeMaterialKey(text).includes(query)
+    );
+  return rememberedInstancesOf(memory, item)
+    .filter(entry => entry.name.trim() && !isListed(entry) && isTyped(entry))
     .slice(0, INSTANCE_OFFER_LIMIT);
 }
 

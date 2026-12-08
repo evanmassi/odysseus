@@ -72,15 +72,21 @@ describe('withLoadedMemory', () => {
     expect(merged.names).toEqual(learned.names);
   });
 
-  it('keeps one donor field per key, the file’s wording winning', () => {
+  it('keeps one donor field per key for each type, the file’s wording winning', () => {
+    const donors = 'bio|Primary cells';
     const here = {
       ...EMPTY_LAB_MEMORY,
-      instanceFields: [instanceField('age', 'Age'), instanceField('hla', 'HLA')],
+      instanceFields: {
+        [donors]: [instanceField('age', 'Age'), instanceField('hla', 'HLA')],
+        'bio|Cell line': [instanceField('stock', 'Stock box')],
+      },
     };
-    const loaded = { ...EMPTY_LAB_MEMORY, instanceFields: [instanceField('age', 'Age (years)')] };
-    expect(withLoadedMemory(here, loaded).instanceFields.map(field => field.label)).toEqual([
-      'HLA',
-      'Age (years)',
-    ]);
+    const loaded = {
+      ...EMPTY_LAB_MEMORY,
+      instanceFields: { [donors]: [instanceField('age', 'Age (years)')] },
+    };
+    const merged = withLoadedMemory(here, loaded).instanceFields;
+    expect(merged[donors].map(field => field.label)).toEqual(['HLA', 'Age (years)']);
+    expect(merged['bio|Cell line'].map(field => field.label)).toEqual(['Stock box']);
   });
 });

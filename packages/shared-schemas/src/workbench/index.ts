@@ -36,10 +36,9 @@ export {
   LAB_MEMORY_FILE_FORMAT,
   LAB_MEMORY_VERSION,
   labMemoryFileSchema,
-  type KnownInstance,
   type LabMemory,
   type LabMemoryFile,
-  type RememberedLot,
+  type RememberedInstance,
   type RememberedMaterial,
 } from './labMemorySchemas';
 

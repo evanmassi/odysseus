@@ -5,10 +5,9 @@ import { fluorEmissionColor } from '../../../../utils/fluors/fluorCatalog';
 import { displayValue } from '../../../../utils/formulas/quantities';
 import { workedCountsByKey } from '../../../../utils/materials/cellCounts';
 import { CONJUGATE_FIELD } from '../../../../utils/materials/conjugateConflicts';
-import { fieldUnit } from '../../../../utils/materials/materialCatalog';
+import { LOT_FIELD, fieldUnit, isExpiredValue } from '../../../../utils/materials/materialCatalog';
 import { RECIPE_FIELD, materialText } from '../../../../utils/materials/materialItems';
 import { displayNameOf } from '../../../../utils/materials/materialLookup';
-import { LOT_FIELD } from '../../../../utils/materials/materialLots';
 import { FLUOR_SQUARE } from '../flowCytometry/flowCytometryTableStyles';
 
 import { MATERIAL_WARNING_TEXT } from './materialTableStyles';
@@ -36,9 +35,6 @@ interface WorkbenchMaterialFieldCellProps {
   actions: FieldCellActions;
   onFillDown: () => void;
 }
-
-const localToday = (): string => new Date().toLocaleDateString('en-CA');
-const isPastDate = (value: string) => !!value.trim() && value < localToday();
 
 export function WorkbenchMaterialFieldCell({
   item,
@@ -106,7 +102,7 @@ export function WorkbenchMaterialFieldCell({
   const shown = isShown ? materialText(item, definition) : '';
   const worked = shown ? undefined : workedCountsByKey(item.values).get(definition.key);
   const kitLot = !shown && definition.key === LOT_FIELD ? inheritedLot : '';
-  const isExpired = !!definition.warnsWhenPast && isPastDate(shown);
+  const isExpired = isExpiredValue(definition, shown);
   const tone =
     definition.key === CONJUGATE_FIELD && hasConjugateConflict
       ? MATERIAL_WARNING_TEXT

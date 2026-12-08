@@ -1,8 +1,7 @@
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
-import { KITS_GROUP } from './materialCatalog';
+import { KITS_GROUP, LOT_FIELD } from './materialCatalog';
 import { findMaterial, listedMaterials } from './materialLookup';
-import { LOT_FIELD } from './materialLots';
 
 import type { MaterialItem, Protocol } from '@odysseus/shared-schemas';
 

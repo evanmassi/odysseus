@@ -14,7 +14,7 @@ import {
   offeredMaterialFields,
 } from './materialCatalog';
 import { type MaterialAmount, type MaterialGuess } from './materialGuesser';
-import { isSameLot, rememberedLotWith, rememberedLotsOf } from './materialLots';
+import { isSameInstance, rememberedInstanceWith, rememberedInstancesOf } from './materialInstances';
 
 import type {
   LabMemory,
@@ -228,8 +228,10 @@ function recallMaterial(item: MaterialItem, recalled: RememberedMaterial | undef
   item.shownFields = [...new Set([...item.shownFields, ...recalled.shownFields])];
 }
 
-function fillFromRememberedLot(item: MaterialItem, memory: LabMemory): void {
-  const remembered = rememberedLotsOf(memory, item).find(lot => isSameLot(item.values, lot.values));
+function fillFromRememberedInstance(item: MaterialItem, memory: LabMemory): void {
+  const remembered = rememberedInstancesOf(memory, item).find(entry =>
+    isSameInstance(item.values, entry.values)
+  );
   if (!remembered) return;
   for (const [key, value] of Object.entries(remembered.values)) {
     if (hasText(item.values[key])) continue;
@@ -247,15 +249,16 @@ export function switchLot(
 ): void {
   const value = item.values[key] ?? '';
   if (normalizeMaterialKey(previous) === normalizeMaterialKey(value)) return;
-  const lots = rememberedLotsOf(memory, item);
-  if (!rememberedLotWith(lots, key, value) && !rememberedLotWith(lots, key, previous)) return;
+  const remembered = rememberedInstancesOf(memory, item);
+  const isRemembered = (text: string) => !!rememberedInstanceWith(remembered, key, text);
+  if (!isRemembered(value) && !isRemembered(previous)) return;
   const scopeOf = fieldScopes(item);
   for (const field of Object.keys(item.values)) {
     if (field === key || scopeOf(field) !== 'instance') continue;
     delete item.values[field];
     delete item.units[field];
   }
-  fillFromRememberedLot(item, memory);
+  fillFromRememberedInstance(item, memory);
 }
 
 function writeGuessedValues(item: MaterialItem, values: Readonly<Record<string, string>>): void {
@@ -276,7 +279,7 @@ export function materialFromGuess(guess: MaterialGuess, memory: LabMemory): Mate
   writeGuessedValues(item, guess.values);
   if (guess.amount) placeAmount(item, guess.amount);
   recallMaterial(item, memory.materials[normalizeMaterialKey(item.name)]);
-  fillFromRememberedLot(item, memory);
+  fillFromRememberedInstance(item, memory);
   writeGuessedValues(item, guess.listFacts ?? {});
   return item;
 }

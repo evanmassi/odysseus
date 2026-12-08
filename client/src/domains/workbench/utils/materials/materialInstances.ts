@@ -1,38 +1,70 @@
-import { withGreekLetters } from '@odysseus/shared-schemas';
+import { normalizeMaterialKey, withGreekLetters } from '@odysseus/shared-schemas';
 
 import { createId } from '../ids/createId';
 
-import {
-  BIO_GROUP,
-  INSTANCE_FIELDS,
-  INTERNAL_ID_FIELD,
-  SOURCE_ID_FIELD,
-  fieldKey,
-} from './materialCatalog';
+import { instanceListOf, canListInstances } from './instanceLists';
+import { INTERNAL_ID_FIELD, LOT_FIELD, SOURCE_ID_FIELD, fieldKey } from './materialCatalog';
 import { findNamed, listedMaterials, nameWithoutNotes } from './materialLookup';
 
 import type { FieldChoice } from './materialSectionFields';
 import type {
   FieldDefinition,
+  LabMemory,
   MaterialItem,
   MaterialInstance,
   MaterialInstances,
   Protocol,
+  RememberedInstance,
 } from '@odysseus/shared-schemas';
 
-export const DONORS_LABEL = 'Donors';
-const INSTANCE_LOT_FIELD = 'lot-vial';
+type Values = Readonly<Record<string, string>>;
+
+export type ListedMaterial = MaterialItem & { instances: MaterialInstances };
+
+const VIAL_LOT_FIELD = 'lot-vial';
 const INSTANCE_KEY_OF_MATERIAL_KEY: Readonly<Record<string, string>> = {
-  lot: INSTANCE_LOT_FIELD,
+  [LOT_FIELD]: VIAL_LOT_FIELD,
 };
 
-export const instanceIdsOf = (values: Readonly<Record<string, string>>): string[] =>
+export const INSTANCE_KEYS: readonly string[] = [LOT_FIELD, INTERNAL_ID_FIELD, SOURCE_ID_FIELD];
+
+const keyIn = (values: Values, key: string) => normalizeMaterialKey(values[key] ?? '');
+
+export const hasInstanceKey = (values: Values): boolean =>
+  INSTANCE_KEYS.some(key => keyIn(values, key));
+
+export const instanceKeyName = (values: Values): string =>
+  INSTANCE_KEYS.map(key => values[key]?.trim() ?? '').find(Boolean) ?? '';
+
+export const isSameInstance = (a: Values, b: Values): boolean =>
+  INSTANCE_KEYS.some(key => {
+    const own = keyIn(a, key);
+    return !!own && own === keyIn(b, key);
+  });
+
+export const rememberedInstancesOf = (
+  memory: Pick<LabMemory, 'instances'>,
+  item: Pick<MaterialItem, 'name'>
+): readonly RememberedInstance[] => memory.instances[normalizeMaterialKey(item.name)] ?? [];
+
+export const rememberedInstanceWith = (
+  remembered: readonly RememberedInstance[],
+  key: string,
+  value: string
+): RememberedInstance | undefined => {
+  const wanted = normalizeMaterialKey(value);
+  return wanted ? remembered.find(entry => keyIn(entry.values, key) === wanted) : undefined;
+};
+
+export const hasInstances = (item: MaterialItem): item is ListedMaterial => !!item.instances;
+
+export const instanceIdsOf = (values: Values): string[] =>
   [INTERNAL_ID_FIELD, SOURCE_ID_FIELD].flatMap(key => {
     const id = values[key]?.trim();
     return id ? [id] : [];
   });
 
-function shownInstanceIdFact(values: Readonly<Record<string, string>>): string[] {
+function shownInstanceIdFact(values: Values): string[] {
   const internalId = values[INTERNAL_ID_FIELD]?.trim();
   if (internalId) return [`ID ${internalId}`];
   const sourceId = values[SOURCE_ID_FIELD]?.trim();
@@ -41,29 +73,25 @@ function shownInstanceIdFact(values: Readonly<Record<string, string>>): string[]
 
 export function instanceListName(material: MaterialItem): string {
   const label = material.instances?.label.trim();
-  return label ? label : DONORS_LABEL;
+  return label ? label : instanceListOf(material).label;
 }
 
 export const instanceTargetsOf = (
   protocol: Pick<Protocol, 'materials'>
 ): Array<{ value: string; label: string }> =>
   listedMaterials(protocol)
-    .filter(item => item.group === BIO_GROUP)
+    .filter(canListInstances)
     .map(item => ({ value: item.id, label: `${item.name} · ${instanceListName(item)}` }));
 
-export const STARTING_INSTANCE_FIELDS: readonly string[] = INSTANCE_FIELDS.map(
-  definition => definition.key
-);
-
-export const instanceFields = (instances: MaterialInstances): FieldDefinition[] => [
-  ...INSTANCE_FIELDS,
-  ...instances.customFields,
+export const instanceFields = (item: ListedMaterial): FieldDefinition[] => [
+  ...instanceListOf(item).fields,
+  ...item.instances.customFields,
 ];
 
-export const instanceColumns = (instances: MaterialInstances): FieldDefinition[] =>
-  instances.shownFields.flatMap(key =>
-    instanceFields(instances).filter(field => field.key === key)
-  );
+export function instanceColumns(item: ListedMaterial): FieldDefinition[] {
+  const fields = instanceFields(item);
+  return item.instances.shownFields.flatMap(key => fields.filter(field => field.key === key));
+}
 
 export function startInstances(
   item: MaterialItem,
@@ -71,7 +99,7 @@ export function startInstances(
   learned: readonly FieldDefinition[]
 ): void {
   item.instances ??= {
-    label: DONORS_LABEL,
+    label: instanceListOf(item).label,
     shownFields: [...startingFields],
     customFields: learned
       .filter(definition => startingFields.includes(definition.key))
@@ -81,7 +109,7 @@ export function startInstances(
 }
 
 export function addInstance(
-  instances: MaterialInstances,
+  item: ListedMaterial,
   name: string,
   recalled?: Pick<MaterialInstance, 'values' | 'units'>
 ): MaterialInstance {
@@ -91,29 +119,26 @@ export function addInstance(
     values: { ...recalled?.values },
     units: { ...recalled?.units },
   };
-  instances.rows.push(instance);
-  showFilledFields(instances, instance.values);
+  item.instances.rows.push(instance);
+  showFilledFields(item, instance.values);
   return instance;
 }
 
-function showFilledFields(
-  instances: MaterialInstances,
-  values: Readonly<Record<string, string>>
-): void {
+function showFilledFields(item: ListedMaterial, values: Values): void {
+  const keys = new Set(instanceFields(item).map(field => field.key));
+  const { shownFields } = item.instances;
   for (const [key, value] of Object.entries(values)) {
-    if (value.trim() && instanceFields(instances).some(field => field.key === key)) {
-      if (!instances.shownFields.includes(key)) instances.shownFields.push(key);
-    }
+    if (value.trim() && keys.has(key) && !shownFields.includes(key)) shownFields.push(key);
   }
 }
 
 export function recallInstance(
-  instances: MaterialInstances,
+  item: ListedMaterial,
   remembered: Pick<MaterialInstance, 'name' | 'values' | 'units'>
 ): void {
-  const listed = findNamed(instances.rows, remembered.name, row => row.name);
+  const listed = findNamed(item.instances.rows, remembered.name, row => row.name);
   if (!listed) {
-    addInstance(instances, remembered.name, remembered);
+    addInstance(item, remembered.name, remembered);
     return;
   }
   const blanks = Object.entries(remembered.values).filter(([key]) => !listed.values[key]?.trim());
@@ -121,7 +146,7 @@ export function recallInstance(
     listed.values[key] = value;
     if (remembered.units[key]) listed.units[key] = remembered.units[key];
   }
-  showFilledFields(instances, Object.fromEntries(blanks));
+  showFilledFields(item, Object.fromEntries(blanks));
 }
 
 export function addInstancesNamed(
@@ -131,37 +156,37 @@ export function addInstancesNamed(
   learned: readonly FieldDefinition[]
 ): void {
   startInstances(item, startingFields, learned);
-  const { instances: instances } = item;
-  if (!instances) return;
+  if (!hasInstances(item)) return;
   for (const name of names) {
-    if (name.trim() && !findNamed(instances.rows, name, row => row.name))
-      addInstance(instances, name);
+    if (name.trim() && !findNamed(item.instances.rows, name, row => row.name))
+      addInstance(item, name);
   }
 }
 
 export function instanceFieldChoices(
-  instances: MaterialInstances,
+  item: ListedMaterial,
   learned: readonly FieldDefinition[]
 ): FieldChoice[] {
-  const own = instanceFields(instances);
+  const own = instanceFields(item);
   const remembered = learned.filter(definition => !own.some(field => field.key === definition.key));
   return [...own, ...remembered].map(definition => ({
     definition,
-    isShown: instances.shownFields.includes(definition.key),
+    isShown: item.instances.shownFields.includes(definition.key),
   }));
 }
 
 export function toggleInstanceField(
-  instances: MaterialInstances,
+  item: ListedMaterial,
   key: string,
   learned: readonly FieldDefinition[]
 ): void {
+  const { instances } = item;
   if (instances.shownFields.includes(key)) {
     instances.shownFields = instances.shownFields.filter(shown => shown !== key);
     return;
   }
   const remembered = learned.find(definition => definition.key === key);
-  const isOwn = instanceFields(instances).some(field => field.key === key);
+  const isOwn = instanceFields(item).some(field => field.key === key);
   if (!isOwn && remembered) instances.customFields.push({ ...remembered });
   if (isOwn || remembered) instances.shownFields.push(key);
 }
@@ -212,7 +237,7 @@ export const findInstance = (
 ): KnownInstanceMatch | undefined => findNamed(matches, name, match => match.instance.name);
 
 function instanceSummary({ material, instance }: KnownInstanceMatch): string {
-  const lot = instance.values[INSTANCE_LOT_FIELD]?.trim();
+  const lot = instance.values[VIAL_LOT_FIELD]?.trim();
   const lotFact = lot ? [`Lot ${lot}`] : [];
   return [material.name.trim(), ...shownInstanceIdFact(instance.values), ...lotFact].join(' · ');
 }
@@ -231,15 +256,17 @@ export const instanceSummaries = (protocol: Pick<Protocol, 'materials'>): Instan
 export function moveIntoInstances(draft: Protocol, itemId: string, targetId: string): void {
   const target = listedMaterials(draft).find(candidate => candidate.id === targetId);
   const item = draft.materials.items.find(candidate => candidate.id === itemId);
-  if (!target?.instances || !item || itemId === targetId) return;
-  const instanceKeys = new Set(instanceFields(target.instances).map(field => field.key));
+  if (!target || !hasInstances(target) || !item || itemId === targetId) return;
+  const instanceKeys = new Set(instanceFields(target).map(field => field.key));
   const carried = Object.entries(item.values).flatMap(([key, value]) => {
-    const instanceKey = INSTANCE_KEY_OF_MATERIAL_KEY[key] ?? key;
-    return value.trim() && instanceKeys.has(instanceKey) ? [[key, instanceKey] as const] : [];
+    const instanceKey = instanceKeys.has(key) ? key : INSTANCE_KEY_OF_MATERIAL_KEY[key];
+    return value.trim() && instanceKey && instanceKeys.has(instanceKey)
+      ? [[key, instanceKey] as const]
+      : [];
   });
   draft.materials.items = draft.materials.items.filter(candidate => candidate.id !== itemId);
   if (findNamed(target.instances.rows, item.name, row => row.name)) return;
-  addInstance(target.instances, nameWithoutNotes(item.name), {
+  addInstance(target, nameWithoutNotes(item.name), {
     values: Object.fromEntries(
       carried.map(([key, instanceKey]) => [instanceKey, item.values[key]])
     ),

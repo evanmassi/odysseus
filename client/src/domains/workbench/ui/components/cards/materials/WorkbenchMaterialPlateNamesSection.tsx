@@ -15,6 +15,7 @@ import { materialFromGuess } from '../../../../utils/materials/materialItems';
 import { ensureMaterial, listedMaterials } from '../../../../utils/materials/materialLookup';
 import {
   materialKnowledge,
+  learnedInstanceFields,
   startingInstanceFieldsOf,
 } from '../../../../utils/materials/materialMemory';
 import { linkPlateName } from '../../../../utils/materials/plateNameOffers';
@@ -77,8 +78,8 @@ export function WorkbenchMaterialPlateNamesSection({
       addInstancesNamed(
         item,
         added.map(offer => offer.name),
-        startingInstanceFieldsOf(memory, item.group),
-        memory.instanceFields
+        startingInstanceFieldsOf(memory, item),
+        learnedInstanceFields(memory, item)
       );
     });
   const onLink = (offer: PlateNameOffer, materialId: string) =>
@@ -104,7 +105,7 @@ export function WorkbenchMaterialPlateNamesSection({
                 isQuiet
                 value=""
                 placeholder="Add all to…"
-                aria-label="Add them all to a donor list"
+                aria-label="Add them all to a list"
                 options={[...instanceTargets]}
                 onChange={choice => choice && onAddAsInstances(offers, String(choice))}
               />
@@ -134,14 +135,14 @@ export function WorkbenchMaterialPlateNamesSection({
                       Add
                     </Button>
                     {instanceTargets.length > 0 && (
-                      <Tooltip content="Add it as a donor of a cell material, listed under that material">
+                      <Tooltip content="Add it to a material's list, under that material">
                         <span className="w-36">
                           <Select
                             size="xs"
                             isQuiet
                             value=""
                             placeholder="Add to…"
-                            aria-label={`Add ${offer.name} to a donor list`}
+                            aria-label={`Add ${offer.name} to a list`}
                             options={[...instanceTargets]}
                             onChange={choice => choice && onAddAsInstances([offer], String(choice))}
                           />

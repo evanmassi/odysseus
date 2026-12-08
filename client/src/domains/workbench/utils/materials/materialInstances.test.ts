@@ -1,7 +1,7 @@
 import { blankProtocol } from '../protocolFile/blankProtocol';
 
+import { instanceListOf } from './instanceLists';
 import {
-  STARTING_INSTANCE_FIELDS,
   addCustomInstanceField,
   addInstance,
   findInstance,
@@ -13,24 +13,26 @@ import {
   instancesIn,
   startInstances,
   toggleInstanceField,
+  type ListedMaterial,
 } from './materialInstances';
+import { rememberedInstancesOf } from './materialInstances';
 import { materialFromGuess } from './materialItems';
 import { EMPTY_LAB_MEMORY, knownInstances, learnFromMaterials } from './materialMemory';
 
-import type { MaterialItem, MaterialInstances, Protocol } from '@odysseus/shared-schemas';
+import type { MaterialItem, Protocol } from '@odysseus/shared-schemas';
 
-const pbmc = (): MaterialItem => {
+const listed = (item: MaterialItem): ListedMaterial => {
+  if (!item.instances) throw new Error('no list');
+  return item as ListedMaterial;
+};
+
+const pbmc = (): ListedMaterial => {
   const item = materialFromGuess(
     { group: 'bio', type: 'Primary cells', name: 'PBMC', values: {}, why: '', source: 'list' },
     EMPTY_LAB_MEMORY
   );
-  startInstances(item, STARTING_INSTANCE_FIELDS, []);
-  return item;
-};
-
-const listOf = (item: MaterialItem): MaterialInstances => {
-  if (!item.instances) throw new Error('no donors list');
-  return item.instances;
+  startInstances(item, instanceListOf(item).starting, []);
+  return listed(item);
 };
 
 const withMaterials = (...items: MaterialItem[]): Protocol => {
@@ -42,7 +44,7 @@ const withMaterials = (...items: MaterialItem[]): Protocol => {
 describe('a donors list', () => {
   it('starts with the default fields and keeps an existing list', () => {
     const item = pbmc();
-    expect(instanceColumns(listOf(item)).map(column => column.label)).toEqual([
+    expect(instanceColumns(item).map(column => column.label)).toEqual([
       'Internal ID',
       'Source ID',
       'Source',
@@ -55,12 +57,12 @@ describe('a donors list', () => {
       'Total cells',
       'Live cells',
     ]);
-    addInstance(listOf(item), 'Donor 1');
+    addInstance(item, 'Donor 1');
     startInstances(item, ['internal-id'], []);
-    expect(listOf(item).rows).toHaveLength(1);
+    expect(item.instances.rows).toHaveLength(1);
   });
 
-  it('starts with pinned custom fields it has learned', () => {
+  it('starts a cell line’s list with its own fields and the pinned custom fields it has learned', () => {
     const item = materialFromGuess(
       { group: 'bio', type: 'Cell line', name: 'Raji', values: {}, why: '', source: 'list' },
       EMPTY_LAB_MEMORY
@@ -73,25 +75,25 @@ describe('a donors list', () => {
       unit: '',
       options: [],
     };
-    startInstances(item, ['internal-id', 'custom-freezer'], [freezer]);
-    expect(instanceColumns(listOf(item)).map(column => column.label)).toEqual([
-      'Internal ID',
+    startInstances(item, ['passage', 'internal-id', 'custom-freezer'], [freezer]);
+    expect(instanceColumns(listed(item)).map(column => column.label)).toEqual([
+      'Passage',
       'Freezer',
     ]);
   });
 
   it('shows a recalled donor’s filled fields, hides and adds fields', () => {
-    const instances = listOf(pbmc());
-    instances.shownFields = ['internal-id'];
-    addInstance(instances, ' Donor 2 ', {
+    const item = pbmc();
+    item.instances.shownFields = ['internal-id'];
+    addInstance(item, ' Donor 2 ', {
       values: { 'lot-vial': '7', 'internal-id': 'D-9' },
       units: {},
     });
-    expect(instances.rows[0].name).toBe('Donor 2');
-    expect(instances.shownFields).toEqual(['internal-id', 'lot-vial']);
-    toggleInstanceField(instances, 'internal-id', []);
-    addCustomInstanceField(instances, 'Freezer box');
-    expect(instanceColumns(instances).map(column => column.label)).toEqual([
+    expect(item.instances.rows[0].name).toBe('Donor 2');
+    expect(item.instances.shownFields).toEqual(['internal-id', 'lot-vial']);
+    toggleInstanceField(item, 'internal-id', []);
+    addCustomInstanceField(item.instances, 'Freezer box');
+    expect(instanceColumns(item).map(column => column.label)).toEqual([
       'Lot / vial',
       'Freezer box',
     ]);
@@ -101,7 +103,7 @@ describe('a donors list', () => {
 describe('donors on the plate', () => {
   it('finds a donor by the name on the plate and sums up its ID and lot', () => {
     const item = pbmc();
-    addInstance(listOf(item), 'Donor 1', {
+    addInstance(item, 'Donor 1', {
       values: { 'internal-id': 'D-12', 'lot-vial': '3' },
       units: {},
     });
@@ -115,11 +117,11 @@ describe('donors on the plate', () => {
 
   it('sums up the Internal ID when a donor has both, else its Source ID', () => {
     const item = pbmc();
-    addInstance(listOf(item), 'Donor 1', {
+    addInstance(item, 'Donor 1', {
       values: { 'internal-id': 'D2044.PBMC', 'source-id': '2044' },
       units: {},
     });
-    addInstance(listOf(item), 'Donor 2', { values: { 'source-id': '3128' }, units: {} });
+    addInstance(item, 'Donor 2', { values: { 'source-id': '3128' }, units: {} });
     expect(instanceSummaries(withMaterials(item)).map(instance => instance.summary)).toEqual([
       'PBMC · ID D2044.PBMC',
       'PBMC · Source ID 3128',
@@ -128,52 +130,49 @@ describe('donors on the plate', () => {
 });
 
 describe('remembered donors', () => {
-  it('remembers donors with an ID and offers them by ID or name, skipping ones listed', () => {
+  it('remembers donors with an ID under their material and offers them there, skipping ones listed', () => {
     const item = pbmc();
-    addInstance(listOf(item), 'Donor 1', { values: { 'internal-id': 'D-12' }, units: {} });
-    addInstance(listOf(item), 'Donor 2');
+    addInstance(item, 'Donor 1', { values: { 'internal-id': 'D-12' }, units: {} });
+    addInstance(item, 'Donor 2');
     const memory = learnFromMaterials(EMPTY_LAB_MEMORY, [item]);
-    expect(Object.keys(memory.instances)).toEqual(['d12']);
-    expect(knownInstances(memory, 'd-1', []).map(knownInstance => knownInstance.name)).toEqual([
-      'Donor 1',
-    ]);
-    expect(
-      knownInstances(memory, 'donor', []).map(knownInstance => knownInstance.material)
-    ).toEqual(['PBMC']);
-    expect(knownInstances(memory, 'd-1', listOf(item).rows)).toEqual([]);
+    expect(memory.instances['pbmc'].map(entry => entry.name)).toEqual(['Donor 1']);
+    expect(knownInstances(memory, item, 'd-1', []).map(entry => entry.name)).toEqual(['Donor 1']);
+    expect(knownInstances(memory, item, 'donor', []).map(entry => entry.name)).toEqual(['Donor 1']);
+    expect(knownInstances(memory, { name: 'Jurkat' }, 'd-1', [])).toEqual([]);
+    expect(knownInstances(memory, item, 'd-1', item.instances.rows)).toEqual([]);
   });
 
   it('remembers a donor by either ID and keeps it once when its Internal ID comes later', () => {
     const item = pbmc();
-    const instance = addInstance(listOf(item), 'D2044', {
+    const instance = addInstance(item, 'D2044', {
       values: { 'source-id': '2044' },
       units: {},
     });
     const bySource = learnFromMaterials(EMPTY_LAB_MEMORY, [item]);
-    expect(Object.keys(bySource.instances)).toEqual(['2044']);
-    expect(knownInstances(bySource, '2044', []).map(known => known.name)).toEqual(['D2044']);
+    expect(knownInstances(bySource, item, '2044', []).map(known => known.name)).toEqual(['D2044']);
     instance.values['internal-id'] = 'D2044.PBMC';
     const byBoth = learnFromMaterials(bySource, [item]);
-    expect(Object.keys(byBoth.instances)).toEqual(['d2044pbmc']);
-    expect(knownInstances(byBoth, '2044', []).map(known => known.name)).toEqual(['D2044']);
-    const relisted = [{ values: { 'source-id': '2044' } }];
-    expect(knownInstances(byBoth, 'd2044', relisted)).toEqual([]);
+    expect(byBoth.instances['pbmc']).toEqual([
+      { name: 'D2044', values: { 'source-id': '2044', 'internal-id': 'D2044.PBMC' }, units: {} },
+    ]);
+    const relisted = [{ id: 'x', name: 'Other', values: { 'source-id': '2044' }, units: {} }];
+    expect(knownInstances(byBoth, item, 'd2044', relisted)).toEqual([]);
   });
 
   it('fills the blanks of a listed donor with the same name instead of adding it twice', () => {
-    const instances = listOf(pbmc());
-    addInstance(instances, 'D4007', { values: { 'internal-id': 'D4007' }, units: {} });
-    recallInstance(instances, {
+    const item = pbmc();
+    addInstance(item, 'D4007', { values: { 'internal-id': 'D4007' }, units: {} });
+    recallInstance(item, {
       name: 'D4007',
       values: { 'internal-id': 'D4007.PBMC', 'cells-per-vial': '5.00E+7' },
       units: {},
     });
-    recallInstance(instances, {
+    recallInstance(item, {
       name: 'D2044',
       values: { 'internal-id': 'D2044.PBMC' },
       units: {},
     });
-    expect(instances.rows.map(row => [row.name, row.values])).toEqual([
+    expect(item.instances.rows.map(row => [row.name, row.values])).toEqual([
       ['D4007', { 'internal-id': 'D4007', 'cells-per-vial': '5.00E+7' }],
       ['D2044', { 'internal-id': 'D2044.PBMC' }],
     ]);
@@ -181,27 +180,54 @@ describe('remembered donors', () => {
 
   it('offers remembered fields and brings one in when it is turned on', () => {
     const item = pbmc();
-    const instances = listOf(item);
     const freezer = {
-      ...instanceFieldChoices(instances, [])[0].definition,
+      ...instanceFieldChoices(item, [])[0].definition,
       key: 'custom-freezer',
       label: 'Freezer',
     };
-    expect(instanceFieldChoices(instances, [freezer]).at(-1)).toEqual({
+    expect(instanceFieldChoices(item, [freezer]).at(-1)).toEqual({
       definition: freezer,
       isShown: false,
     });
-    toggleInstanceField(instances, 'custom-freezer', [freezer]);
-    expect(instanceColumns(instances).at(-1)?.label).toBe('Freezer');
-    toggleInstanceField(instances, 'custom-unknown', []);
-    expect(instances.shownFields).not.toContain('custom-unknown');
+    toggleInstanceField(item, 'custom-freezer', [freezer]);
+    expect(instanceColumns(item).at(-1)?.label).toBe('Freezer');
+    toggleInstanceField(item, 'custom-unknown', []);
+    expect(item.instances.shownFields).not.toContain('custom-unknown');
   });
 
-  it('learns custom donor fields that are shown', () => {
+  it('learns custom donor fields that are shown, for that type of material', () => {
     const item = pbmc();
-    addCustomInstanceField(listOf(item), 'Freezer box');
+    addCustomInstanceField(item.instances, 'Freezer box');
     const memory = learnFromMaterials(EMPTY_LAB_MEMORY, [item]);
-    expect(memory.instanceFields.map(field => field.label)).toEqual(['Freezer box']);
+    expect(memory.instanceFields['bio|Primary cells'].map(field => field.label)).toEqual([
+      'Freezer box',
+    ]);
+  });
+});
+
+describe('lots of a reagent', () => {
+  it('offers a lot typed on the material row in its Lots list, and remembers Lots rows by name', () => {
+    const cd3 = materialFromGuess(
+      { group: 'ab', type: 'Antibody', name: 'Anti-CD3', values: {}, why: '', source: 'list' },
+      EMPTY_LAB_MEMORY
+    );
+    Object.assign(cd3.values, { lot: 'B312845', expires: '2027-03-01' });
+    const fromRow = learnFromMaterials(EMPTY_LAB_MEMORY, [cd3]);
+    startInstances(cd3, instanceListOf(cd3).starting, []);
+    const lots = listed(cd3);
+    const [offered] = knownInstances(fromRow, lots, 'b312', []);
+    expect(offered.name).toBe('B312845');
+    recallInstance(lots, offered);
+    expect(lots.instances.rows[0]).toMatchObject({
+      name: 'B312845',
+      values: { expires: '2027-03-01' },
+    });
+    addInstance(lots, 'B356201', { values: { expires: '2028-01-01' }, units: {} });
+    const fromList = learnFromMaterials(fromRow, [lots]);
+    expect(rememberedInstancesOf(fromList, lots).map(entry => entry.name)).toEqual([
+      'B312845',
+      'B356201',
+    ]);
   });
 });
 
@@ -221,7 +247,7 @@ describe('making a material a donor', () => {
     const host = pbmc();
     const protocol = withMaterials(host, stray);
     moveIntoInstances(protocol, stray.id, host.id);
-    const [instance] = listOf(host).rows;
+    const [instance] = host.instances.rows;
     expect(instance).toMatchObject({
       name: 'Donor 1',
       values: {

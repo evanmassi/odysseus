@@ -2,7 +2,13 @@ import { withGreekLetters } from '@odysseus/shared-schemas';
 
 import { nameKey } from '../formulas/boardCalculation';
 import { displayValue } from '../formulas/quantities';
-import { fieldLabel, fieldName, materialFields } from '../materials/materialCatalog';
+import {
+  EQUIPMENT_GROUP,
+  SOFTWARE_GROUP,
+  fieldLabel,
+  fieldName,
+  materialFields,
+} from '../materials/materialCatalog';
 import { materialText } from '../materials/materialItems';
 import {
   displayNameOf,
@@ -50,7 +56,7 @@ interface ValueOwner {
   valueRowId: string | undefined;
 }
 
-const ROWLESS_GROUPS: ReadonlySet<string> = new Set(['equip', 'soft']);
+const ROWLESS_GROUPS: ReadonlySet<string> = new Set([EQUIPMENT_GROUP, SOFTWARE_GROUP]);
 
 const tidy = (text: string) => text.replace(/\s+/g, ' ').trim();
 

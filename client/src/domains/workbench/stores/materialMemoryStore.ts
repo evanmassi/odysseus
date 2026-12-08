@@ -2,29 +2,21 @@ import { LAB_MEMORY_VERSION } from '@odysseus/shared-schemas';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-import { groupStartingFields, withDefaultStartingFields } from '../utils/materials/materialItems';
+import { upgradedLabMemory } from '../utils/materials/labMemoryUpgrade';
 import {
   EMPTY_LAB_MEMORY,
   learnFromMaterials,
   rememberFluors,
   rememberKind,
   rememberName,
-  startingInstanceFieldsOf,
   toggleStartingField,
   withLoadedMemory,
-  withInstanceNames,
-  withSplitDonorIds,
-  withRenamedScopes,
-  withValuesByScope,
   type PinnedFields,
 } from '../utils/materials/materialMemory';
 
 import type { LabMemory, MaterialItem, ProtocolFluor } from '@odysseus/shared-schemas';
 
 const LAB_MEMORY_KEY = 'odysseus-workbench-lab-memory';
-const RANKED_FIELDS_VERSION = 2;
-const SCOPED_MEMORY_VERSION = 4;
-const INSTANCE_MEMORY_VERSION = 5;
 
 interface MaterialMemoryState {
   memory: LabMemory;
@@ -32,7 +24,12 @@ interface MaterialMemoryState {
   rememberName: (from: string, to: string) => void;
   learnFromMaterials: (items: readonly MaterialItem[]) => void;
   rememberFluors: (fluors: readonly ProtocolFluor[]) => void;
-  toggleStartingField: (pins: PinnedFields, group: string, key: string) => void;
+  toggleStartingField: (
+    pins: PinnedFields,
+    pinKey: string,
+    key: string,
+    current: readonly string[]
+  ) => void;
   loadMemory: (loaded: LabMemory) => void;
 }
 
@@ -58,36 +55,16 @@ export const useMaterialMemoryStore = create<MaterialMemoryState>()(
           const memory = rememberFluors(state.memory, fluors);
           return memory === state.memory ? state : { memory };
         }),
-      toggleStartingField: (pins, group, key) =>
-        set(state => ({
-          memory: toggleStartingField(
-            state.memory,
-            pins,
-            group,
-            key,
-            pins === 'startingFields'
-              ? groupStartingFields(state.memory, group)
-              : startingInstanceFieldsOf(state.memory, group)
-          ),
-        })),
+      toggleStartingField: (pins, pinKey, key, current) =>
+        set(state => ({ memory: toggleStartingField(state.memory, pins, pinKey, key, current) })),
     }),
     {
       name: LAB_MEMORY_KEY,
       version: LAB_MEMORY_VERSION,
       partialize: state => ({ memory: state.memory }),
       migrate: (persisted, version) => {
-        let memory: Partial<LabMemory> | undefined = (
-          persisted as { memory?: Partial<LabMemory> } | undefined
-        )?.memory;
-        if (!memory) return persisted;
-        if (version < INSTANCE_MEMORY_VERSION) memory = withInstanceNames(memory);
-        if (version < RANKED_FIELDS_VERSION && memory.startingFields) {
-          memory = { ...memory, startingFields: withDefaultStartingFields(memory.startingFields) };
-        }
-        if (version < SCOPED_MEMORY_VERSION) {
-          memory = withValuesByScope(withRenamedScopes(withSplitDonorIds(memory)));
-        }
-        return { memory };
+        const saved = (persisted as { memory?: Record<string, unknown> } | undefined)?.memory;
+        return saved ? { memory: upgradedLabMemory(saved, version) } : persisted;
       },
       // PITFALL: memory saved before a field was added to LabMemory lacks it; fill from the empty shape.
       merge: (persisted, current) => ({

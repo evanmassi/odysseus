@@ -71,11 +71,14 @@ describe('learnFromMaterials', () => {
     };
     const memory = learnFromMaterials(EMPTY_LAB_MEMORY, [pbmc]);
     expect(memory.materials['pbmc'].values).toEqual({});
-    expect(memory.lots['pbmc']).toEqual([{ values: { 'internal-id': 'D4007' }, units: {} }]);
-    expect(memory.instances['d2044pbmc'].values).toEqual({
-      'internal-id': 'D2044.PBMC',
-      'cells-per-vial': '1.00E+8',
-    });
+    expect(memory.instances['pbmc']).toEqual([
+      { name: 'D4007', values: { 'internal-id': 'D4007' }, units: {} },
+      {
+        name: 'D2044',
+        values: { 'internal-id': 'D2044.PBMC', 'cells-per-vial': '1.00E+8' },
+        units: {},
+      },
+    ]);
   });
 
   it('does not touch the memory it was given', () => {
@@ -183,8 +186,9 @@ describe('what lab memory keeps', () => {
   it('keeps what a material is by name, its lot facts by lot, and nothing of this run', () => {
     const memory = learnFromMaterials(EMPTY_LAB_MEMORY, [cd4()]);
     expect(memory.materials['cd4'].values).toEqual({ clone: 'RPA-T4' });
-    expect(memory.lots['cd4']).toEqual([
+    expect(memory.instances['cd4']).toEqual([
       {
+        name: 'B123',
         values: { lot: 'B123', expires: '2027-01-01', 'stock-concentration': '200' },
         units: { 'stock-concentration': 'µg/mL' },
       },
@@ -235,7 +239,7 @@ describe('what lab memory keeps', () => {
     Object.assign(raji.values, { source: 'ATCC', catalog: 'CCL-86', lot: '7' });
     const memory = learnFromMaterials(EMPTY_LAB_MEMORY, [pbmc, raji]);
     expect(memory.materials['pbmc'].values).toEqual({});
-    expect(memory.lots['pbmc'][0].values).toEqual({
+    expect(memory.instances['pbmc'][0].values).toEqual({
       source: 'STEMCELL',
       catalog: '70025',
       lot: '4007',
@@ -249,8 +253,12 @@ describe('what lab memory keeps', () => {
     let memory = learnFromMaterials(EMPTY_LAB_MEMORY, [pbmc]);
     pbmc.values['lot'] = '4007';
     memory = learnFromMaterials(memory, [pbmc]);
-    expect(memory.lots['pbmc']).toEqual([
-      { values: { 'internal-id': 'D4007', collected: '2026-01-02', lot: '4007' }, units: {} },
+    expect(memory.instances['pbmc']).toEqual([
+      {
+        name: '4007',
+        values: { 'internal-id': 'D4007', collected: '2026-01-02', lot: '4007' },
+        units: {},
+      },
     ]);
   });
 });

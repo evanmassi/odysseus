@@ -17,12 +17,23 @@
       "shownFields": ["source", "lot", "total-cell-conc"]
     }
   },
-  "lots": {
+  "instances": {
     "celllinea": [
       {
+        "name": "L5",
         "values": {
           "lot": "L5",
           "expires": "2027-03-01"
+        },
+        "units": {}
+      }
+    ],
+    "pbmc": [
+      {
+        "name": "Donor 1",
+        "values": {
+          "internal-id": "D-01",
+          "cells-per-vial": "1.00E+7"
         },
         "units": {}
       }
@@ -50,29 +61,20 @@
       "peak": 512
     }
   },
-  "instances": {
-    "d01": {
-      "name": "Donor 1",
-      "material": "PBMC",
-      "values": {
-        "internal-id": "D-01",
-        "cells-per-vial": "1.00E+7"
-      },
-      "units": {}
-    }
+  "instanceFields": {
+    "bio|Primary cells": [
+      {
+        "key": "freeze-note",
+        "label": "Freeze note",
+        "kind": "text",
+        "scope": "material",
+        "unit": "",
+        "options": []
+      }
+    ]
   },
-  "instanceFields": [
-    {
-      "key": "freeze-note",
-      "label": "Freeze note",
-      "kind": "text",
-      "scope": "material",
-      "unit": "",
-      "options": []
-    }
-  ],
   "startingInstanceFields": {
-    "bio": ["internal-id", "viability", "live-cell-conc"]
+    "bio|Primary cells": ["internal-id", "viability", "live-cell-conc"]
   },
   "names": {},
   "kitParts": {

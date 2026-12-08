@@ -36,6 +36,7 @@ import { findTerm, findTermOn } from '../terms/termLookup';
 import { GENERAL, joinValueName, lowerLead } from '../values/valueNames';
 
 import { cellPartId, CELLS_TO_PREPARE } from './cellCounts';
+import { instanceListOf } from './instanceLists';
 import { instanceListName } from './materialInstances';
 import { nameWithoutNotes } from './materialLookup';
 import { platedCells, soleInstanceOf, type PlatedCells } from './platedCells';
@@ -242,7 +243,8 @@ function subjectNames(
       ? stockEntry.name
       : undefined);
 
-  const isResuspended = !!instance || !!perVial || (!stock && !!liveCells);
+  const isFromVials = !!perVial || (!!instance && instanceListOf(material).isThawedFromVials);
+  const isResuspended = isFromVials || (!stock && !!liveCells);
   if (!isResuspended) {
     const missingStock = stock
       ? undefined
@@ -273,7 +275,7 @@ function subjectNames(
       );
     }
   } else {
-    if (instance !== undefined || perVial !== undefined) {
+    if (isFromVials) {
       addCalculation(
         'vials',
         `${subject} vials to thaw`,

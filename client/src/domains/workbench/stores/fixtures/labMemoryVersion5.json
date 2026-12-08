@@ -1,0 +1,81 @@
+{
+  "knownTypes": {
+    "celllinea": {
+      "group": "bio",
+      "type": "Cell line"
+    }
+  },
+  "materials": {
+    "celllinea": {
+      "group": "bio",
+      "type": "Cell line",
+      "values": {
+        "source": "Supplier A"
+      },
+      "units": {},
+      "customFields": [],
+      "shownFields": ["source", "lot", "total-cell-conc"]
+    }
+  },
+  "lots": {
+    "celllinea": [
+      {
+        "values": {
+          "lot": "L5",
+          "expires": "2027-03-01"
+        },
+        "units": {}
+      }
+    ]
+  },
+  "fields": {
+    "chem|Drug or inhibitor": [
+      {
+        "key": "batch-note",
+        "label": "Batch note",
+        "kind": "text",
+        "scope": "material",
+        "unit": "",
+        "options": []
+      }
+    ]
+  },
+  "startingFields": {
+    "bio": ["source", "total-cell-conc", "viability"]
+  },
+  "fluors": {
+    "qxfluor512": {
+      "name": "Qx Fluor 512",
+      "lasers": [488],
+      "peak": 512
+    }
+  },
+  "instances": {
+    "d01": {
+      "name": "Donor 1",
+      "material": "PBMC",
+      "values": {
+        "internal-id": "D-01",
+        "cells-per-vial": "1.00E+7"
+      },
+      "units": {}
+    }
+  },
+  "instanceFields": [
+    {
+      "key": "freeze-note",
+      "label": "Freeze note",
+      "kind": "text",
+      "scope": "material",
+      "unit": "",
+      "options": []
+    }
+  ],
+  "startingInstanceFields": {
+    "bio": ["internal-id", "viability", "live-cell-conc"]
+  },
+  "names": {},
+  "kitParts": {
+    "dy206": ["IL-6 capture antibody", "IL-6 detection antibody", "IL-6 standard"]
+  }
+}

@@ -95,6 +95,27 @@ const PLATING: Array<[string, string, string]> = [
   ['PBMC extra', '10', '%'],
 ];
 
+describe('thawing a specific one from vials', () => {
+  const asType = (type: string, perVial: boolean) =>
+    produce(protocolWith({ 'live-cells': '1e7' }, PLATING), draft => {
+      const [material] = draft.materials.items;
+      material.type = type;
+      if (!perVial) delete material.instances?.rows[0].values['cells-per-vial'];
+    });
+  const thaws = (protocol: Protocol) => calculate(protocol).names.has('donor 1 vials to thaw');
+
+  it('thaws a donor from vials and asks for its cells per vial when it has none', () => {
+    expect(thaws(asType('Primary cells', false))).toBe(true);
+  });
+
+  it('thaws a clone only when it has cells per vial', () => {
+    expect([thaws(asType('Cell line', false)), thaws(asType('Cell line', true))]).toEqual([
+      false,
+      true,
+    ]);
+  });
+});
+
 describe('cell math for a donor on the plate', () => {
   it('works out cells needed, vials, plating concentration, resuspend volume and left over', () => {
     const board = calculate(protocolWith({ 'total-cells': '1e7', viability: '90' }, PLATING));

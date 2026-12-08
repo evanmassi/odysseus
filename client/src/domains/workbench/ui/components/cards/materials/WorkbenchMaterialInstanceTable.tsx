@@ -3,13 +3,22 @@ import { memo, useRef, useState } from 'react';
 import { withGreekLetters } from '@odysseus/shared-schemas';
 import { X } from 'lucide-react';
 
-import { Button, Tooltip } from '@shared/ui';
+import { Button, DatePicker, Select, Tooltip } from '@shared/ui';
 
 import { usePlateSwatches } from '../../../../hooks/usePlateSwatches';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { formatNumber, readNumber } from '../../../../utils/formulas/quantities';
 import { workedCountsByKey, type WorkedCount } from '../../../../utils/materials/cellCounts';
-import { instanceColumns, instanceIdsOf } from '../../../../utils/materials/materialInstances';
+import {
+  UNIT_PER_ITEM,
+  fieldUnit,
+  isExpiredValue,
+} from '../../../../utils/materials/materialCatalog';
+import {
+  instanceColumns,
+  instanceIdsOf,
+  type ListedMaterial,
+} from '../../../../utils/materials/materialInstances';
 import { capsKeepingGreek } from '../../board/capsKeepingGreek';
 import { META_LABEL } from '../../board/metaLabelClass';
 import { TREE_BRANCH_INDENT, TREE_RAIL_X, WorkbenchTreeRail } from '../../board/WorkbenchTreeRail';
@@ -17,6 +26,7 @@ import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
 import { WorkbenchPlateNameField } from '../plateMap/WorkbenchPlateNameField';
 import { WorkbenchPlateSuggestionList } from '../plateMap/WorkbenchPlateSuggestionList';
 
+import { choiceOptions, unitOptions } from './materialSelectOptions';
 import {
   MATERIAL_PINNED_ACTIONS,
   MATERIAL_PINNED_END,
@@ -29,33 +39,31 @@ import { WorkbenchMaterialRemoveButton } from './WorkbenchMaterialRemoveButton';
 
 import type { FieldChoice } from '../../../../utils/materials/materialSectionFields';
 import type {
-  KnownInstance,
   FieldDefinition,
-  MaterialItem,
   MaterialInstance,
-  MaterialInstances,
+  RememberedInstance,
 } from '@odysseus/shared-schemas';
 
 export interface InstanceTableActions {
   renameList: (itemId: string, label: string) => void;
   removeList: (itemId: string) => void;
   add: (itemId: string, names: readonly string[]) => void;
-  recall: (itemId: string, knownInstance: KnownInstance) => void;
+  recall: (itemId: string, remembered: RememberedInstance) => void;
   rename: (itemId: string, instanceId: string, name: string) => void;
   finishRename: (itemId: string, instanceId: string) => void;
   write: (itemId: string, instanceId: string, key: string, value: string) => void;
+  writeUnit: (itemId: string, instanceId: string, key: string, unit: string) => void;
   remove: (itemId: string, instanceId: string) => void;
   toggleField: (itemId: string, key: string) => void;
   addCustomField: (itemId: string, label: string) => void;
-  togglePin: (group: string, key: string) => void;
-  known: (typed: string, rows: readonly MaterialInstance[]) => KnownInstance[];
-  fieldChoices: (instances: MaterialInstances) => FieldChoice[];
-  pinnedKeys: (group: string) => ReadonlySet<string>;
+  togglePin: (item: ListedMaterial, key: string) => void;
+  known: (item: ListedMaterial, typed: string) => RememberedInstance[];
+  fieldChoices: (item: ListedMaterial) => FieldChoice[];
+  pinnedKeys: (item: ListedMaterial) => ReadonlySet<string>;
 }
 
 interface WorkbenchMaterialInstanceTableProps {
-  item: MaterialItem;
-  instances: MaterialInstances;
+  item: ListedMaterial;
   span: number;
   plateNames: readonly string[];
   isJustOpened: boolean;
@@ -71,14 +79,8 @@ const RAIL_LEFT = -TREE_BRANCH_INDENT;
 const FIELD = 'text-body-sm text-foreground placeholder:text-muted-foreground';
 const NUMBER_FIELD = `${FIELD} w-24 text-right font-mono`;
 
-const knownLabel = (knownInstance: KnownInstance) =>
-  [
-    knownInstance.name,
-    instanceIdsOf(knownInstance.values)[0],
-    knownInstance.material && `(${knownInstance.material})`,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+const rememberedLabel = (remembered: RememberedInstance) =>
+  [remembered.name, instanceIdsOf(remembered.values)[0]].filter(Boolean).join(' · ');
 
 function normalizedNumber(text: string): string {
   const value = readNumber(text);
@@ -90,16 +92,42 @@ interface InstanceCellProps {
   column: FieldDefinition;
   workedOut: WorkedCount | undefined;
   onChange: (value: string) => void;
+  onUnitChange: (unit: string) => void;
 }
 
-function InstanceCell({ instance, column, workedOut, onChange }: InstanceCellProps) {
+function InstanceCell({ instance, column, workedOut, onChange, onUnitChange }: InstanceCellProps) {
   const value = instance.values[column.key] ?? '';
+  const label = `${column.label} of ${instance.name}`;
+  if (column.kind === 'date') {
+    return (
+      <DatePicker
+        size="xs"
+        value={value}
+        state={isExpiredValue(column, value) ? 'error' : 'default'}
+        clearable
+        aria-label={label}
+        onChange={onChange}
+      />
+    );
+  }
+  if (column.kind === 'choice') {
+    return (
+      <Select
+        size="xs"
+        options={choiceOptions(column.options)}
+        value={value}
+        aria-label={label}
+        className="min-w-32"
+        onChange={choice => onChange(String(choice ?? ''))}
+      />
+    );
+  }
   if (column.kind !== 'number') {
     return (
       <span className="inline-edit">
         <input
           value={value}
-          aria-label={`${column.label} of ${instance.name}`}
+          aria-label={label}
           spellCheck={false}
           className={`${FIELD} w-28`}
           onChange={event => onChange(event.target.value)}
@@ -117,7 +145,7 @@ function InstanceCell({ instance, column, workedOut, onChange }: InstanceCellPro
         <input
           value={value}
           placeholder={workedOut?.text}
-          aria-label={`${column.label} of ${instance.name}`}
+          aria-label={label}
           spellCheck={false}
           className={NUMBER_FIELD}
           onChange={event => onChange(event.target.value)}
@@ -127,7 +155,17 @@ function InstanceCell({ instance, column, workedOut, onChange }: InstanceCellPro
           }}
         />
       </span>
-      {column.unit && <span className="text-caption text-muted-foreground">{column.unit}</span>}
+      {column.unit === UNIT_PER_ITEM ? (
+        <Select
+          size="xs"
+          options={unitOptions(column.units ?? [])}
+          value={fieldUnit(instance, column)}
+          aria-label={`${label} unit`}
+          onChange={choice => onUnitChange(String(choice ?? ''))}
+        />
+      ) : (
+        column.unit && <span className="text-caption text-muted-foreground">{column.unit}</span>
+      )}
     </span>
   );
   return workedOut ? (
@@ -141,7 +179,6 @@ function InstanceCell({ instance, column, workedOut, onChange }: InstanceCellPro
 
 export const WorkbenchMaterialInstanceTable = memo(function WorkbenchMaterialInstanceTable({
   item,
-  instances,
   span,
   plateNames,
   isJustOpened,
@@ -151,11 +188,10 @@ export const WorkbenchMaterialInstanceTable = memo(function WorkbenchMaterialIns
   const [fieldQuery, setFieldQuery] = useState<string>();
   const fieldButtonRef = useRef<HTMLButtonElement>(null);
   const swatchOf = usePlateSwatches();
-  const columns = instanceColumns(instances);
-  const known = actions.known(draft, instances.rows);
-  const knownByLabel = new Map(
-    known.map(knownInstance => [knownLabel(knownInstance), knownInstance])
-  );
+  const { instances } = item;
+  const columns = instanceColumns(item);
+  const known = actions.known(item, draft);
+  const knownByLabel = new Map(known.map(remembered => [rememberedLabel(remembered), remembered]));
 
   const hasRows = instances.rows.length > 0;
   const railColor = swatchOf(item.name)?.color;
@@ -198,12 +234,12 @@ export const WorkbenchMaterialInstanceTable = memo(function WorkbenchMaterialIns
           <WorkbenchMaterialFieldSelector
             isOpen={fieldQuery !== undefined}
             triggerRef={fieldButtonRef}
-            choices={fieldQuery === undefined ? [] : actions.fieldChoices(instances)}
-            pinnedKeys={actions.pinnedKeys(item.group)}
+            choices={fieldQuery === undefined ? [] : actions.fieldChoices(item)}
+            pinnedKeys={actions.pinnedKeys(item)}
             query={fieldQuery ?? ''}
             onQueryChange={setFieldQuery}
             onToggle={key => actions.toggleField(item.id, key)}
-            onTogglePin={key => actions.togglePin(item.group, key)}
+            onTogglePin={key => actions.togglePin(item, key)}
             onAddCustom={() => {
               const label = withGreekLetters((fieldQuery ?? '').trim());
               if (label) actions.addCustomField(item.id, label);
@@ -285,6 +321,9 @@ export const WorkbenchMaterialInstanceTable = memo(function WorkbenchMaterialIns
                             onChange={value =>
                               actions.write(item.id, instance.id, column.key, value)
                             }
+                            onUnitChange={unit =>
+                              actions.writeUnit(item.id, instance.id, column.key, unit)
+                            }
                           />
                         </td>
                       ))}
@@ -304,7 +343,7 @@ export const WorkbenchMaterialInstanceTable = memo(function WorkbenchMaterialIns
             <input
               ref={isJustOpened ? focusOnMount : undefined}
               value={draft}
-              placeholder={`Add to ${instances.label}: a name, or an ID you used before`}
+              placeholder={`Add to ${instances.label}: a name, or one you used before`}
               aria-label={`Add to ${instances.label}`}
               spellCheck={false}
               autoComplete="off"
@@ -320,14 +359,14 @@ export const WorkbenchMaterialInstanceTable = memo(function WorkbenchMaterialIns
           <div className="flex flex-col gap-1 pt-1">
             <WorkbenchPlateSuggestionList
               label="Used before"
-              suggestions={known.map(knownInstance => ({
-                key: instanceIdsOf(knownInstance.values)[0] ?? knownInstance.name,
-                text: knownLabel(knownInstance),
+              suggestions={known.map(remembered => ({
+                key: instanceIdsOf(remembered.values)[0] ?? remembered.name,
+                text: rememberedLabel(remembered),
               }))}
               onPick={label => {
-                const knownInstance = knownByLabel.get(label);
-                if (!knownInstance) return;
-                actions.recall(item.id, knownInstance);
+                const remembered = knownByLabel.get(label);
+                if (!remembered) return;
+                actions.recall(item.id, remembered);
                 setDraft('');
               }}
             />

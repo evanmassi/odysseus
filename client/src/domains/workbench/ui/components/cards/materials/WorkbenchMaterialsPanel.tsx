@@ -22,17 +22,20 @@ import {
   CONJUGATE_FIELD,
   conjugateConflicts,
 } from '../../../../utils/materials/conjugateConflicts';
+import { instanceListOf } from '../../../../utils/materials/instanceLists';
 import {
   ANTIBODY_GROUP,
   KITS_GROUP,
   materialFields,
   materialGroupsOf,
+  LOT_FIELD,
 } from '../../../../utils/materials/materialCatalog';
 import { guessMaterial } from '../../../../utils/materials/materialGuesser';
 import {
-  DONORS_LABEL,
+  INSTANCE_KEYS,
   addCustomInstanceField,
   addInstancesNamed,
+  hasInstances,
   instanceTargetsOf,
   moveIntoInstances,
   instanceFieldChoices,
@@ -61,9 +64,10 @@ import {
   moveIntoKit,
 } from '../../../../utils/materials/materialKits';
 import { listedMaterials } from '../../../../utils/materials/materialLookup';
-import { LOT_FIELD, LOT_KEYS } from '../../../../utils/materials/materialLots';
 import {
   knownInstances,
+  learnedInstanceFields,
+  materialKindKey,
   materialKnowledge,
   startingInstanceFieldsOf,
 } from '../../../../utils/materials/materialMemory';
@@ -295,7 +299,7 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
 
   const finishCell = useCallback(
     (cell: MaterialCell, enteredWith: string) => {
-      if (LOT_KEYS.includes(cell.key)) {
+      if (INSTANCE_KEYS.includes(cell.key)) {
         updateItem(cell.itemId, item => switchLot(item, memory, cell.key, enteredWith));
       } else if (cell.key === CONJUGATE_FIELD) {
         updateItem(cell.itemId, (item, draft) => {
@@ -382,8 +386,8 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
         if (!target) return;
         startInstances(
           target,
-          startingInstanceFieldsOf(memory, target.group),
-          memory.instanceFields
+          startingInstanceFieldsOf(memory, target),
+          learnedInstanceFields(memory, target)
         );
         moveIntoInstances(draft, itemId, targetId);
       }),
@@ -396,7 +400,11 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
     togglePartFields: partId => setOpenPartIds(current => toggled(current, partId)),
     startInstances: itemId => {
       updateItem(itemId, item =>
-        startInstances(item, startingInstanceFieldsOf(memory, item.group), memory.instanceFields)
+        startInstances(
+          item,
+          startingInstanceFieldsOf(memory, item),
+          learnedInstanceFields(memory, item)
+        )
       );
       setOpenedInstancesId(itemId);
     },
@@ -438,7 +446,8 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
       updateItem(partId, item => toggleSectionField([item], key, memory)),
     addCustomField: (partId, label) =>
       updateItem(partId, item => addCustomSectionField([item], label)),
-    togglePin: (group, key) => toggleStartingField('startingFields', group, key),
+    togglePin: (group, key) =>
+      toggleStartingField('startingFields', group, key, groupStartingFields(memory, group)),
     pinnedKeys: group => new Set(groupStartingFields(memory, group)),
   });
 
@@ -455,7 +464,7 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
   const instanceActions = useStableActions<InstanceTableActions>({
     renameList: (itemId, label) =>
       updateItem(itemId, item => {
-        if (item.instances) item.instances.label = label || DONORS_LABEL;
+        if (item.instances) item.instances.label = label || instanceListOf(item).label;
       }),
     removeList: itemId =>
       updateItem(itemId, item => {
@@ -466,13 +475,13 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
         addInstancesNamed(
           item,
           names,
-          startingInstanceFieldsOf(memory, item.group),
-          memory.instanceFields
+          startingInstanceFieldsOf(memory, item),
+          learnedInstanceFields(memory, item)
         )
       ),
     recall: (itemId, remembered) =>
       updateItem(itemId, item => {
-        if (item.instances) recallInstance(item.instances, remembered);
+        if (hasInstances(item)) recallInstance(item, remembered);
       }),
     rename: (itemId, instanceId, name) =>
       updateInstance(itemId, instanceId, instance => {
@@ -487,6 +496,10 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
         const instance = item.instances?.rows.find(row => row.id === instanceId);
         if (item.instances && instance) writeInstanceField(item.instances, instance, key, value);
       }),
+    writeUnit: (itemId, instanceId, key, unit) =>
+      updateInstance(itemId, instanceId, instance => {
+        instance.units[key] = unit;
+      }),
     remove: (itemId, instanceId) =>
       updateItem(itemId, item => {
         if (item.instances)
@@ -494,16 +507,22 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
       }),
     toggleField: (itemId, key) =>
       updateItem(itemId, item => {
-        if (item.instances) toggleInstanceField(item.instances, key, memory.instanceFields);
+        if (hasInstances(item)) toggleInstanceField(item, key, learnedInstanceFields(memory, item));
       }),
     addCustomField: (itemId, label) =>
       updateItem(itemId, item => {
         if (item.instances) addCustomInstanceField(item.instances, label);
       }),
-    togglePin: (group, key) => toggleStartingField('startingInstanceFields', group, key),
-    known: (typed, rows) => knownInstances(memory, typed, rows),
-    fieldChoices: instances => instanceFieldChoices(instances, memory.instanceFields),
-    pinnedKeys: group => new Set(startingInstanceFieldsOf(memory, group)),
+    togglePin: (item, key) =>
+      toggleStartingField(
+        'startingInstanceFields',
+        materialKindKey(item),
+        key,
+        startingInstanceFieldsOf(memory, item)
+      ),
+    known: (item, typed) => knownInstances(memory, item, typed, item.instances.rows),
+    fieldChoices: item => instanceFieldChoices(item, learnedInstanceFields(memory, item)),
+    pinnedKeys: item => new Set(startingInstanceFieldsOf(memory, item)),
   });
   const plateNames = useMemo(() => plateOffers.map(offer => offer.name), [plateOffers]);
   const removingKitName = removingKit?.name.trim() ? removingKit.name.trim() : 'This kit';
@@ -613,7 +632,13 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
                     onQueryChange: next => setFieldMenu({ group: key, query: next }),
                     onToggle: fieldKey =>
                       updateGroupItems(key, items => toggleSectionField(items, fieldKey, memory)),
-                    onTogglePin: fieldKey => toggleStartingField('startingFields', key, fieldKey),
+                    onTogglePin: fieldKey =>
+                      toggleStartingField(
+                        'startingFields',
+                        key,
+                        fieldKey,
+                        groupStartingFields(memory, key)
+                      ),
                     onAddCustom: () => {
                       const label = withGreekLetters(query.trim());
                       if (!label) return;
