@@ -49,7 +49,7 @@ export function WorkbenchFlowCytometryStains({
   const columns = useMemo(() => markerColumns(layout), [layout]);
   const materialOptions = useMemo(() => materials.map(materialPickOption), [materials]);
   const materialsById = useMemo(() => new Map(materials.map(item => [item.id, item])), [materials]);
-  const [fmoMenuAt, setFmoMenuAt] = useState<CSSProperties>();
+  const [isFmoMenuOpen, setIsFmoMenuOpen] = useState(false);
   const fmoRef = useRef<HTMLSpanElement>(null);
 
   return (
@@ -100,34 +100,27 @@ export function WorkbenchFlowCytometryStains({
               variant="ghost"
               disabled={!columns.length}
               aria-haspopup="menu"
-              aria-expanded={!!fmoMenuAt}
-              onClick={() => {
-                const trigger = fmoRef.current?.getBoundingClientRect();
-                const isOpening = !fmoMenuAt && trigger;
-                setFmoMenuAt(
-                  isOpening ? { left: trigger.left, top: trigger.bottom + 4 } : undefined
-                );
-              }}
+              aria-expanded={isFmoMenuOpen}
+              onClick={() => setIsFmoMenuOpen(isOpen => !isOpen)}
             >
               FMO
             </Button>
           </span>
           <DropdownMenu
-            isOpen={!!fmoMenuAt}
-            onClose={() => setFmoMenuAt(undefined)}
+            isOpen={isFmoMenuOpen}
+            onClose={() => setIsFmoMenuOpen(false)}
             triggerRef={fmoRef}
             portal
             align="start"
             aria-label="Leave out"
             className="min-w-48 py-1"
-            style={fmoMenuAt}
           >
             {columns.map(column => (
               <MenuItem
                 key={column.marker.row.id}
                 label={column.label}
                 onClick={() => {
-                  setFmoMenuAt(undefined);
+                  setIsFmoMenuOpen(false);
                   const stain = fmoStain(columns, column.marker.row.id);
                   if (stain) actions.addStains([stain]);
                 }}

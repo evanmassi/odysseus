@@ -4,6 +4,8 @@ import { createPortal } from 'react-dom';
 
 import { useMenuKeyboardNavigation, useResolvedTheme } from '@shared/hooks';
 
+import { placeMenu, type MenuAlign, type MenuPlacement, type MenuSide } from './menuPlacement';
+
 type DropdownMotion =
   | 'reveal'
   | 'slide-down'
@@ -26,7 +28,8 @@ interface DropdownMenuProps {
   onClose: () => void;
   triggerRef?: RefObject<HTMLElement>;
   portal?: boolean;
-  align?: 'start' | 'end';
+  side?: MenuSide;
+  align?: MenuAlign;
   motion?: DropdownMotion;
   className?: string;
   style?: React.CSSProperties;
@@ -39,6 +42,7 @@ export function DropdownMenu({
   onClose,
   triggerRef,
   portal = false,
+  side = 'below',
   align = 'end',
   motion = 'reveal',
   className = '',
@@ -48,8 +52,11 @@ export function DropdownMenu({
 }: DropdownMenuProps) {
   const theme = useResolvedTheme();
   const menuRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
+  const [placement, setPlacement] = useState<MenuPlacement>();
   const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isPlacedByTrigger = portal && !!triggerRef;
 
   useLayoutEffect(() => {
     if (isOpen) {
@@ -63,6 +70,30 @@ export function DropdownMenu({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- visible is read but intentionally excluded to avoid canceling our own close timeout
   }, [isOpen]);
+
+  useLayoutEffect(() => {
+    if (!isOpen || !visible || !isPlacedByTrigger) return;
+    const place = () => {
+      const trigger = triggerRef.current?.getBoundingClientRect();
+      const menu = menuRef.current;
+      const list = listRef.current;
+      if (!trigger || !menu || !list) return;
+      const fullHeight = menu.offsetHeight - list.clientHeight + list.scrollHeight;
+      setPlacement(
+        placeMenu(trigger, { width: menu.offsetWidth, height: fullHeight }, side, align)
+      );
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    if (listRef.current) observer.observe(listRef.current);
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [isOpen, visible, isPlacedByTrigger, triggerRef, side, align]);
 
   useEffect(() => {
     return () => {
@@ -94,11 +125,13 @@ export function DropdownMenu({
   if (!visible) return null;
 
   const isClosing = !isOpen && visible;
-  const motionClass = MOTION_CLASSES[motion];
+  const shownMotion = placement?.isAbove && motion === 'slide-down' ? 'slide-up' : motion;
+  const motionClass = MOTION_CLASSES[shownMotion];
   const animationClass = isClosing ? motionClass.out : motionClass.in;
 
   const alignClass = portal ? '' : align === 'start' ? 'left-0' : 'right-0';
   const positionClass = portal ? 'fixed z-popover' : 'absolute z-50';
+  const placedClass = isPlacedByTrigger ? 'flex flex-col' : '';
 
   const menu = (
     <div
@@ -110,10 +143,16 @@ export function DropdownMenu({
       tabIndex={-1}
       onKeyDown={handleKeyDown}
       onBlur={handleBlur}
-      className={`${positionClass} isolate bg-popover shadow-lg border border-border py-1.5 ${theme === 'dark' ? 'after:absolute after:inset-0 after:bg-scanlines after:pointer-events-none after:opacity-40 after:mix-blend-multiply' : ''} ${alignClass} ${animationClass} ${className}`}
-      style={style}
+      className={`${positionClass} ${placedClass} isolate bg-popover shadow-lg border border-border py-1.5 ${theme === 'dark' ? 'after:absolute after:inset-0 after:bg-scanlines after:pointer-events-none after:opacity-40 after:mix-blend-multiply' : ''} ${alignClass} ${animationClass} ${className}`}
+      style={isPlacedByTrigger ? { left: 0, top: 0, ...style, ...placement?.style } : style}
     >
-      {children}
+      {isPlacedByTrigger ? (
+        <div ref={listRef} className="min-h-0 overflow-y-auto">
+          {children}
+        </div>
+      ) : (
+        children
+      )}
     </div>
   );
 

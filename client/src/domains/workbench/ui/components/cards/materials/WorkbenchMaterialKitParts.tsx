@@ -46,7 +46,6 @@ const HEAD_CELL =
   'whitespace-nowrap px-4 py-1.5 text-left type-label text-label-2xs font-semibold text-muted-foreground first:pl-5';
 const HEADINGS = ['Name', 'Type', 'Lot', 'Used in'];
 const RAIL_LEFT = -TREE_BRANCH_INDENT;
-const MENU_GAP = 4;
 
 export function WorkbenchMaterialKitParts({
   kit,
@@ -62,19 +61,13 @@ export function WorkbenchMaterialKitParts({
   children,
 }: WorkbenchMaterialKitPartsProps) {
   const [draft, setDraft] = useState('');
-  const [menuAt, setMenuAt] = useState<{ top: number; left: number }>();
+  const [isDefaultsMenuOpen, setIsDefaultsMenuOpen] = useState(false);
   const defaultsButtonRef = useRef<HTMLButtonElement>(null);
   const FoldIcon = isFolded ? ChevronRight : ChevronDown;
 
   const addDefaults = (names: readonly string[]) => {
-    setMenuAt(undefined);
+    setIsDefaultsMenuOpen(false);
     actions.addDefaults(kit.id, names);
-  };
-
-  const toggleDefaults = () => {
-    const button = defaultsButtonRef.current?.getBoundingClientRect();
-    const isOpening = !menuAt && !!button;
-    setMenuAt(isOpening ? { top: button.bottom + MENU_GAP, left: button.left } : undefined);
   };
 
   const addDraft = () => {
@@ -121,23 +114,23 @@ export function WorkbenchMaterialKitParts({
                 <button
                   ref={defaultsButtonRef}
                   type="button"
-                  aria-expanded={!!menuAt}
+                  aria-expanded={isDefaultsMenuOpen}
                   className={`ml-3 inline-flex items-center gap-1 type-label text-label-2xs transition-colors hover:text-foreground ${
-                    menuAt ? 'text-foreground' : 'text-foreground/55'
+                    isDefaultsMenuOpen ? 'text-foreground' : 'text-foreground/55'
                   }`}
-                  onClick={toggleDefaults}
+                  onClick={() => setIsDefaultsMenuOpen(isOpen => !isOpen)}
                 >
                   <Plus aria-hidden className={ADD_ICON} />
                   Default · {defaults.length}
                 </button>
                 <DropdownMenu
-                  isOpen={!!menuAt}
-                  onClose={() => setMenuAt(undefined)}
+                  isOpen={isDefaultsMenuOpen}
+                  onClose={() => setIsDefaultsMenuOpen(false)}
                   triggerRef={defaultsButtonRef}
                   portal
+                  align="start"
                   aria-label={`Default parts of ${kit.name}`}
                   className="min-w-56 normal-case tracking-normal"
-                  style={menuAt}
                 >
                   {defaults.length > 1 && (
                     <>

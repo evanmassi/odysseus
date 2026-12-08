@@ -1,4 +1,4 @@
-import { memo, useRef, useState, type CSSProperties } from 'react';
+import { memo, useRef, useState } from 'react';
 
 import { withGreekLetters, type SavedTerm } from '@odysseus/shared-schemas';
 
@@ -75,16 +75,12 @@ export const WorkbenchValueItem = memo(function WorkbenchValueItem({
 }: WorkbenchValueItemProps) {
   const moveRef = useRef<HTMLSpanElement>(null);
   const kindRef = useRef<HTMLSpanElement>(null);
-  const [moveMenuAt, setMoveMenuAt] = useState<CSSProperties>();
-  const [kindMenuAt, setKindMenuAt] = useState<CSSProperties>();
+  const [isMoveMenuOpen, setIsMoveMenuOpen] = useState(false);
+  const [isKindMenuOpen, setIsKindMenuOpen] = useState(false);
   const isInvalid = isUnreadableAmount(row.value, row.unit);
   const usage = usageTitle(row.usage);
   const notes = [row.neededNote, row.kindNote].filter(Boolean);
   const title = notes.length ? wellTooltipContent([usage, ...notes]) : usage;
-  const menuBelow = (ref: React.RefObject<HTMLSpanElement>, isOpen: boolean) => {
-    const trigger = ref.current?.getBoundingClientRect();
-    return !isOpen && trigger ? { left: trigger.left, top: trigger.bottom + 4 } : undefined;
-  };
 
   const handleKeyDown = (cell: ValueItemField) => (event: React.KeyboardEvent) => {
     if (event.key === 'Enter' || event.key === 'Escape') {
@@ -180,29 +176,28 @@ export const WorkbenchValueItem = memo(function WorkbenchValueItem({
               <Button
                 variant="ghost"
                 size="xs"
-                className={moveMenuAt ? '' : 'opacity-0 group-hover:opacity-100'}
+                className={isMoveMenuOpen ? '' : 'opacity-0 group-hover:opacity-100'}
                 aria-haspopup="menu"
-                aria-expanded={!!moveMenuAt}
-                onClick={() => setMoveMenuAt(menuBelow(moveRef, !!moveMenuAt))}
+                aria-expanded={isMoveMenuOpen}
+                onClick={() => setIsMoveMenuOpen(isOpen => !isOpen)}
               >
                 Move to…
               </Button>
               <DropdownMenu
-                isOpen={!!moveMenuAt}
-                onClose={() => setMoveMenuAt(undefined)}
+                isOpen={isMoveMenuOpen}
+                onClose={() => setIsMoveMenuOpen(false)}
                 triggerRef={moveRef}
                 portal
                 align="start"
                 aria-label="Move to"
                 className="min-w-48 py-1"
-                style={moveMenuAt}
               >
                 {moveTargets.map(target => (
                   <MenuItem
                     key={target.key}
                     label={target.label}
                     onClick={() => {
-                      setMoveMenuAt(undefined);
+                      setIsMoveMenuOpen(false);
                       actions.onMove(row.id, target.key);
                     }}
                   />
@@ -214,22 +209,21 @@ export const WorkbenchValueItem = memo(function WorkbenchValueItem({
             <Button
               variant="ghost"
               size="xs"
-              className={kindMenuAt ? '' : 'opacity-0 group-hover:opacity-100'}
+              className={isKindMenuOpen ? '' : 'opacity-0 group-hover:opacity-100'}
               aria-haspopup="menu"
-              aria-expanded={!!kindMenuAt}
-              onClick={() => setKindMenuAt(menuBelow(kindRef, !!kindMenuAt))}
+              aria-expanded={isKindMenuOpen}
+              onClick={() => setIsKindMenuOpen(isOpen => !isOpen)}
             >
               This is…
             </Button>
             <DropdownMenu
-              isOpen={!!kindMenuAt}
-              onClose={() => setKindMenuAt(undefined)}
+              isOpen={isKindMenuOpen}
+              onClose={() => setIsKindMenuOpen(false)}
               triggerRef={kindRef}
               portal
               align="start"
               aria-label="This is"
               className="min-w-48 py-1"
-              style={kindMenuAt}
             >
               {row.kindChoices.map(choice => (
                 <MenuItem
@@ -238,7 +232,7 @@ export const WorkbenchValueItem = memo(function WorkbenchValueItem({
                   description={kindChoiceNote(choice, row.term)}
                   disabled={isSameKind(row.term, choice.term)}
                   onClick={() => {
-                    setKindMenuAt(undefined);
+                    setIsKindMenuOpen(false);
                     actions.onKind(row.id, choice.term);
                   }}
                 />
@@ -248,7 +242,7 @@ export const WorkbenchValueItem = memo(function WorkbenchValueItem({
                   label="None"
                   description="the math doesn't read it"
                   onClick={() => {
-                    setKindMenuAt(undefined);
+                    setIsKindMenuOpen(false);
                     actions.onKind(row.id, undefined);
                   }}
                 />

@@ -33,7 +33,6 @@ interface WorkbenchCardRailShowMenuProps {
   onRemove: (entry: RailShownEntry) => void;
 }
 
-const MENU_GAP = 8;
 const MENU_HEADING = `${RAIL_HEADING} block pt-3`;
 
 export function WorkbenchCardRailShowMenu({
@@ -51,14 +50,11 @@ export function WorkbenchCardRailShowMenu({
   const anchorRef = useRef<HTMLDivElement>(null);
   const railItemRef = useRef<HTMLButtonElement>();
   const [isOpen, setIsOpen] = useState(false);
-  const [openAt, setOpenAt] = useState<{ top: number; left: number }>();
   const close = () => setIsOpen(false);
 
   const toggle = (railItem: HTMLButtonElement) => {
     if (isOpen) return close();
     railItemRef.current = railItem;
-    const anchor = anchorRef.current?.getBoundingClientRect();
-    if (anchor) setOpenAt({ top: anchor.top, left: anchor.right + MENU_GAP });
     setIsOpen(true);
   };
 
@@ -76,10 +72,10 @@ export function WorkbenchCardRailShowMenu({
         onClose={close}
         triggerRef={anchorRef}
         portal
+        side="right"
         motion="slide-right"
         aria-label={menuLabel}
         className="min-w-[200px] max-w-sm py-1"
-        style={openAt}
       >
         <WorkbenchCardRailItem
           icon={Plus}
