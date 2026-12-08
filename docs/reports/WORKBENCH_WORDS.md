@@ -277,6 +277,13 @@ Status per concept: **to settle** (a real choice), **keep** (one word already, j
   "Well volume", "Final well volume" and "Total well volume" are accepted. Messages never say
   "well total".
 
+**A3b. The Vol./well every dilution shares** (added 2026-12-07)
+
+- **Pick (2026-12-07): Dilution vol./well** in Values, under Assay setup (Evan: "it's really just
+  dilution not drug"). The Dilutions card's top row labels it plain **Vol./well**, since the card
+  says the rest. "Dilution volume per well", "Dilution vol/well" and "Dilution volume/well" are
+  accepted. Cells and recipes never read it; they keep their own Vol./well.
+
 **A4. Extra on top of what the wells use (dead volume, as a %)** — to settle
 
 - Today:
