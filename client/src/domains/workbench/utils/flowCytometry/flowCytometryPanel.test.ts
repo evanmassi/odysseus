@@ -35,7 +35,7 @@ const panel = (
   cytometer = IQUE
 ): FlowCytometryPanel => ({
   id: 'panel',
-  title: 'Flow panel',
+  title: 'Flow cytometry',
   cytometer: cytometer,
   markers: rows.map(([item, detectorId, stain = 'Surface'], index) => ({
     id: `row${index}`,
@@ -217,9 +217,9 @@ describe('a marker detected through a secondary', () => {
   const cd19 = material('Antibody', 'CD19-Fc-Biotin', { target: 'CD19', conjugate: 'Biotin' });
   const saPe = material('Secondary reagent', 'SA-PE', { conjugate: 'PE' });
   const withSecondary = (): FlowCytometryPanel => {
-    const flowPanel = panel([[cd19, '']]);
-    flowPanel.markers[0].secondary = { materialId: saPe.id, staining: 'Secondary' };
-    return flowPanel;
+    const flowCytometryPanel = panel([[cd19, '']]);
+    flowCytometryPanel.markers[0].secondary = { materialId: saPe.id, staining: 'Secondary' };
+    return flowCytometryPanel;
   };
 
   it('reads its fluor from the secondary and keeps its own marker name', () => {

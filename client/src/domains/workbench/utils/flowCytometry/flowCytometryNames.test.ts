@@ -32,7 +32,7 @@ const placement = { page: 'page', x: 0, y: 0, w: 12, h: 10, isCollapsed: false }
 
 const panel: FlowCytometryPanel = {
   id: 'panel',
-  title: 'Flow panel',
+  title: 'Flow cytometry',
   markers: [
     { id: 'cd3', materialId: cd3.id, detectorId: 'VL1', staining: 'Surface' },
     { id: 'cd4', materialId: cd4.id, detectorId: 'BL1', staining: 'Surface' },
@@ -118,7 +118,7 @@ const answer = (board: ReturnType<typeof calculateBoard>, name: string) => {
   return result?.status === 'ok' ? calculationAnswerText(result) : result?.status;
 };
 
-describe('flow panel names', () => {
+describe('flow cytometry names', () => {
   it('reads each marker’s dil. from Materials and gives each mix its wells', () => {
     const board = calculateBoard(collectBoardNames(protocol()));
     expect(board.names.get(nameKey('CD3 BV421 dil.'))).toMatchObject({
@@ -382,7 +382,7 @@ describe('an added reagent’s own amount', () => {
   });
 });
 
-describe('a secondary on the flow panel', () => {
+describe('a secondary in flow cytometry', () => {
   it('takes its vol./well from its own staining’s mix, in the stains with its primary', () => {
     const cd19 = antibody('CD19-Fc-Biotin', { amount: '50' }, { amount: '1:N' });
     const saPe = antibody('SA-PE', { amount: '200' }, { amount: '1:N' });
@@ -400,15 +400,15 @@ describe('a secondary on the flow panel', () => {
         [cd3, cd4, cd19, saPe]
       ),
       draft => {
-        const [flowPanel] = draft.flowCytometryPanels;
-        flowPanel.markers.push({
+        const [flowCytometryPanel] = draft.flowCytometryPanels;
+        flowCytometryPanel.markers.push({
           id: 'cd19',
           materialId: cd19.id,
           detectorId: 'YL1',
           staining: 'Surface',
           secondary: { materialId: saPe.id, staining: 'Secondary' },
         });
-        flowPanel.stains[0].markerIds.push('cd19');
+        flowCytometryPanel.stains[0].markerIds.push('cd19');
         keepRecognizedTerms(draft);
       }
     );

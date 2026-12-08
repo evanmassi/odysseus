@@ -15,7 +15,7 @@ export function WorkbenchFlowCytometryCardPanel({ card }: WorkbenchFlowCytometry
   if (!panel) {
     return (
       <p className="px-3 py-2 text-body-sm text-muted-foreground">
-        The Flow panel this card showed is gone.
+        The panel this card showed is gone.
       </p>
     );
   }

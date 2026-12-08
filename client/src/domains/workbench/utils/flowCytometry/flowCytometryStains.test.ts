@@ -33,7 +33,7 @@ const foxp3 = antibody('Foxp3 PE', 'Foxp3', 'PE');
 
 const card: FlowCytometryPanel = {
   id: 'panel',
-  title: 'Flow panel',
+  title: 'Flow cytometry',
   cytometer: BUILT_IN_CYTOMETERS[0],
   markers: [
     { id: 'foxp3', materialId: foxp3.id, detectorId: 'BL2', staining: 'ICS' },

@@ -85,7 +85,7 @@ export const CARD_TYPES: { readonly [Type in ProtocolCardType]: CardType<Type> }
     createContent: () => ({ side: 'assay' as const, activeTab: 0, showsReplicatesAsOne: true }),
   },
   flowCytometryPanel: {
-    label: 'Flow panel',
+    label: 'Flow cytometry',
     hint: 'Markers by laser and detector on your cytometer',
     usageTip: {
       heading: 'Lay out your markers on the cytometer',

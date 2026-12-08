@@ -27,11 +27,11 @@ export function WorkbenchFlowCytometryCardControls({
   if (title === undefined) return null;
   return (
     <>
-      <Tooltip content="Remove this Flow panel">
+      <Tooltip content="Remove this panel">
         <button
           type="button"
           className={CARD_HEADER_DANGER_BUTTON}
-          aria-label="Remove this Flow panel"
+          aria-label="Remove this panel"
           onClick={() => setIsConfirming(true)}
         >
           <Trash2 className="h-4 w-4" />

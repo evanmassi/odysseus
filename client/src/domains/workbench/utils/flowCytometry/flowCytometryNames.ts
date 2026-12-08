@@ -233,7 +233,7 @@ function panelNames(
           name: mix.name,
           groupTitle: STAINING_MIXES_TITLE,
           hint: isMakeNamed ? makeName : '',
-          label: 'Made on the Flow panel',
+          label: 'Made in Flow cytometry',
           origin,
         });
       }

@@ -19,13 +19,13 @@ const stain = (name: string, rowIds: string[], plus: Stain['plus'] = []): Stain 
 
 const panel = (stains: Stain[]): FlowCytometryPanel => ({
   id: 'panel',
-  title: 'Flow panel',
+  title: 'Flow cytometry',
   markers: [row('cd3', 'Surface'), row('cd4', 'surface'), row('foxp3', 'ICS'), row('cd69', '')],
   stains: stains,
 });
 
-const summary = (flowPanel: FlowCytometryPanel) =>
-  panelMixes(flowPanel).stainings.map(({ staining, mixes, stainsWithout }) => ({
+const summary = (flowCytometryPanel: FlowCytometryPanel) =>
+  panelMixes(flowCytometryPanel).stainings.map(({ staining, mixes, stainsWithout }) => ({
     staining,
     mixes: mixes.map(mix => [mix.name, mix.stains.map(entry => entry.name)]),
     without: stainsWithout.map(entry => entry.name),
@@ -33,13 +33,13 @@ const summary = (flowPanel: FlowCytometryPanel) =>
 
 describe('panelMixes', () => {
   it('pools stains whose markers in a staining are the same, per staining', () => {
-    const flowPanel = panel([
+    const flowCytometryPanel = panel([
       stain('Full stain', ['cd3', 'cd4', 'foxp3']),
       stain('FMO Foxp3', ['cd4', 'cd3']),
       stain('FMO CD4', ['cd3', 'foxp3']),
       stain('Unstained', []),
     ]);
-    expect(summary(flowPanel)).toEqual([
+    expect(summary(flowCytometryPanel)).toEqual([
       {
         staining: 'Surface',
         mixes: [
@@ -57,11 +57,11 @@ describe('panelMixes', () => {
   });
 
   it('keeps a stain with an extra material apart, and lists markers with no staining', () => {
-    const flowPanel = panel([
+    const flowCytometryPanel = panel([
       stain('Full stain', ['foxp3']),
       stain('Isotype', [], [{ id: 'p', materialId: 'isotype', staining: 'ICS' }]),
     ]);
-    const { stainings, rowsWithoutStaining } = panelMixes(flowPanel);
+    const { stainings, rowsWithoutStaining } = panelMixes(flowCytometryPanel);
     const ics = stainings.find(staining => staining.staining === 'ICS');
     expect(ics?.mixes.map(mix => mix.name)).toEqual(['Full stain ICS mix', 'Isotype ICS mix']);
     expect(rowsWithoutStaining.map(entry => entry.id)).toEqual(['cd69']);
@@ -95,19 +95,27 @@ describe('mixes with added reagents', () => {
 describe('mixes in their own buffer', () => {
   it('keeps stains with the same markers apart when one is made up in another buffer', () => {
     const brilliant = { ...stain('B', ['cd3']), buffers: { surface: 'brilliant' } };
-    const flowPanel = panel([stain('A', ['cd3']), brilliant, stain('C', ['cd3'])]);
-    expect(summary(flowPanel)[0].mixes.map(([, stains]) => stains)).toEqual([['A', 'C'], ['B']]);
+    const flowCytometryPanel = panel([stain('A', ['cd3']), brilliant, stain('C', ['cd3'])]);
+    expect(summary(flowCytometryPanel)[0].mixes.map(([, stains]) => stains)).toEqual([
+      ['A', 'C'],
+      ['B'],
+    ]);
   });
 });
 
 describe('a secondary in the mixes', () => {
   it('joins its own staining only in the stains that have its primary', () => {
-    const flowPanel = panel([stain('Full stain', ['cd3', 'cd19']), stain('FMO CD19', ['cd3'])]);
-    flowPanel.markers.push({
+    const flowCytometryPanel = panel([
+      stain('Full stain', ['cd3', 'cd19']),
+      stain('FMO CD19', ['cd3']),
+    ]);
+    flowCytometryPanel.markers.push({
       ...row('cd19', 'Surface'),
       secondary: { materialId: 'm-sape', staining: 'Secondary' },
     });
-    const secondary = panelMixes(flowPanel).stainings.find(entry => entry.staining === 'Secondary');
+    const secondary = panelMixes(flowCytometryPanel).stainings.find(
+      entry => entry.staining === 'Secondary'
+    );
     expect(secondary?.mixes.map(mix => mix.stains.map(entry => entry.name))).toEqual([
       ['Full stain'],
     ]);

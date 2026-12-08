@@ -181,8 +181,8 @@ export function WorkbenchCardRail() {
       icon={CARD_ICONS.flowCytometryPanel}
       label={CARD_TYPES.flowCytometryPanel.label}
       hint={CARD_TYPES.flowCytometryPanel.hint}
-      menuLabel="Show a Flow panel"
-      newLabel="Empty flow panel"
+      menuLabel="Show a panel"
+      newLabel="Empty panel"
       newHint="Start a new panel of markers"
       sections={shownSections(panels.map(panelEntry), pages, cards)}
       onNew={railItem => showInCard(railItem, newPanelIn)}

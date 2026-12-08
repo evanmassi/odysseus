@@ -50,7 +50,7 @@ export function WorkbenchMaterialStainingMixesSection({
                     size="xs"
                     onClick={() => showTarget({ type: 'flowCytometryPanel', shows: line.panelId })}
                   >
-                    Flow panel
+                    Flow cytometry
                   </Button>
                 </td>
               </tr>

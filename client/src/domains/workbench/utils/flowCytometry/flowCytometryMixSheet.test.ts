@@ -61,7 +61,7 @@ function protocolWith(
       flowCytometryPanels: [
         {
           id: 'panel',
-          title: 'Flow panel',
+          title: 'Flow cytometry',
           buffer: stainBuffer.id,
           markers: [
             { id: 'cd3', materialId: cd3.id, detectorId: 'VL1', staining: 'Surface' },
@@ -116,7 +116,7 @@ describe('mixSheet', () => {
   });
 });
 
-describe('staining mixes outside the Flow panel', () => {
+describe('staining mixes outside Flow cytometry', () => {
   const protocol = protocolWith([cd3, cd4, stainBuffer]);
   const board = calculateBoard(collectBoardNames(protocol));
 

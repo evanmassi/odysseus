@@ -6,7 +6,7 @@ const REMOVAL: Record<RemovableType, { title: string; what: string }> = {
     what: 'with everything in it and the stains painted on it',
   },
   flowCytometryPanel: {
-    title: 'Remove Flow panel',
+    title: 'Remove panel',
     what: 'with its markers and stains, and its stains come off the plates',
   },
 };

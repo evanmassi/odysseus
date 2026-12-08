@@ -39,7 +39,7 @@ export function WorkbenchPlateStainLegend({
   if (!stains.length) {
     return (
       <p className="border-t border-line-soft pt-2 text-body-sm text-muted-foreground">
-        Make stains in a Flow panel to use them on this plate.
+        Make stains in Flow cytometry to use them on this plate.
       </p>
     );
   }
