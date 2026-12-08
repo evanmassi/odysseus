@@ -1,8 +1,6 @@
 import { useMemo, useState } from 'react';
 
-import { Plus } from 'lucide-react';
-
-import { HeaderStrip, Tab } from '@shared/ui';
+import { HeaderStrip, PanelEmptyState, Tab, Tooltip } from '@shared/ui';
 import { ConfirmDialog } from '@shared/ui/components/overlays/ConfirmDialog';
 
 import { usePlateSwatches } from '../../../../hooks/usePlateSwatches';
@@ -11,8 +9,12 @@ import { useProtocolOutsidePages } from '../../../../hooks/useWorkbenchSlice';
 import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { ownDiluent, runDiluents } from '../../../../utils/dilutions/dilutionDiluents';
-import { recordOnMaterial, setSharedPrepValue } from '../../../../utils/dilutions/dilutionEdits';
-import { dilutionPrep } from '../../../../utils/dilutions/dilutionPrep';
+import {
+  recordOnMaterial,
+  setDilutionDefault,
+  setSharedPrepValue,
+} from '../../../../utils/dilutions/dilutionEdits';
+import { dilutionDefaults, dilutionPrep } from '../../../../utils/dilutions/dilutionPrep';
 import { dilutionRuns, type DilutionRun } from '../../../../utils/dilutions/dilutionRuns';
 import { STOCK_FIELD, WEIGHT_FIELD } from '../../../../utils/dilutions/dilutionStock';
 import { seriesRowView } from '../../../../utils/dilutions/seriesNumbers';
@@ -36,18 +38,26 @@ import { writeValueSource, writeValueSourceUnit } from '../../../../utils/values
 import { CARD_ICONS } from '../../board/cardIcons';
 import { materialPickOption } from '../../board/materialPickOption';
 import { WorkbenchMaterialPick } from '../../board/WorkbenchMaterialPick';
+import { WorkbenchSetting, WorkbenchSettingControl } from '../../board/WorkbenchSetting';
 import { WorkbenchTabStrip } from '../../board/WorkbenchTabStrip';
 import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
 
 import { WorkbenchDilutionDiluentField } from './WorkbenchDilutionDiluentField';
 import { PLAIN_RAIL, WorkbenchDilutionSeriesSection } from './WorkbenchDilutionSeriesSection';
 
+import type { DilutionDefaultKey } from '../../../../utils/dilutions/dilutionPrep';
 import type { PlateSwatch } from '../../../../utils/plateMap/plateSwatches';
 import type { MaterialItem, Protocol, ProtocolCard } from '@odysseus/shared-schemas';
 
 const ALL_SERIES = 'all';
 const DILUENT_GROUPS: ReadonlySet<string> = new Set(['media']);
 const DILUENT_HINT = 'e.g. medium';
+const DEFAULT_PLACEHOLDERS: Readonly<Record<DilutionDefaultKey, string | undefined>> = {
+  totalWellVolume: undefined,
+  volumePerWell: undefined,
+  extra: 'none',
+  roundTo: '5',
+};
 
 type DiluentWrite = (draft: Protocol, diluent: string) => void;
 
@@ -111,14 +121,12 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
     saved: string,
     placeholder: string,
     write: DiluentWrite,
-    clearLabel: string,
-    isInline = false
+    clearLabel: string
   ) => (
     <WorkbenchDilutionDiluentField
       materialId={diluentIdOf(saved)}
       placeholder={placeholder}
       options={diluentOptions}
-      isInline={isInline}
       clear={
         saved.trim()
           ? { label: clearLabel, onClear: () => updateProtocol(draft => write(draft, '')) }
@@ -140,29 +148,27 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
 
   const showSeries = (seriesId: string) => setShownKey(runs.length ? seriesId : ALL_SERIES);
   const newDilution = (
-    <div className="flex items-center gap-2 text-muted-foreground">
-      <Plus aria-hidden className="h-3.5 w-3.5 flex-none text-primary" />
-      <WorkbenchMaterialPick
-        label="Add dilution"
-        newLabel="New material…"
-        example="Drug X"
-        options={materialOptions}
-        onPick={materialId => {
-          let seriesId = '';
-          updateProtocol(draft => {
-            seriesId = startSeries(draft, materialId);
-          });
-          showSeries(seriesId);
-        }}
-        onCreate={text => {
-          let seriesId = '';
-          updateProtocol(draft => {
-            seriesId = startSeries(draft, ensureMaterial(draft, text, createMaterial).id);
-          });
-          showSeries(seriesId);
-        }}
-      />
-    </div>
+    <WorkbenchMaterialPick
+      isButton
+      label="Add dilution"
+      newLabel="New material…"
+      example="Drug X"
+      options={materialOptions}
+      onPick={materialId => {
+        let seriesId = '';
+        updateProtocol(draft => {
+          seriesId = startSeries(draft, materialId);
+        });
+        showSeries(seriesId);
+      }}
+      onCreate={text => {
+        let seriesId = '';
+        updateProtocol(draft => {
+          seriesId = startSeries(draft, ensureMaterial(draft, text, createMaterial).id);
+        });
+        showSeries(seriesId);
+      }}
+    />
   );
   const removeDialog = (
     <ConfirmDialog
@@ -180,51 +186,69 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
     />
   );
 
+  const hasTabs = runs.length > 1;
+  const header = hasTabs && (
+    <HeaderStrip className="-mx-4 flex items-center gap-3 px-4">
+      <WorkbenchTabStrip
+        value={isShowingAll ? ALL_SERIES : shownKey}
+        ids={[ALL_SERIES, ...runs.map(run => run.key)]}
+        onChange={setShownKey}
+      >
+        <Tab id={ALL_SERIES}>All</Tab>
+        {runs.map(run => (
+          <Tab key={run.key} id={run.key}>
+            <span className="mr-1.5 inline-flex align-middle">
+              <WorkbenchIndicatorSwatch swatch={indicatorOf(run)} />
+            </span>
+            {run.subject || 'Unnamed treatment'}
+          </Tab>
+        ))}
+      </WorkbenchTabStrip>
+    </HeaderStrip>
+  );
+
   if (!runs.length) {
     return (
-      <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
-        <CARD_ICONS.dilutions aria-hidden className="h-6 w-6 text-muted-foreground" />
-        <p className="text-body-sm text-foreground">No dilutions yet</p>
-        <p className="text-body-sm text-muted-foreground">
-          Start one here, or paint a dilution on a plate.
-        </p>
-        {newDilution}
+      <div className="px-4 pb-4 pt-5">
+        <PanelEmptyState
+          icon={CARD_ICONS.dilutions}
+          message="Add a dilution series"
+          description="Or assign one to the plate map"
+          actions={newDilution}
+        />
       </div>
     );
   }
 
-  const hasTabs = runs.length > 1;
-  const protocolDiluent = diluentField(
-    protocol.diluent,
-    DILUENT_HINT,
-    writeProtocolDiluent,
-    'No diluent',
-    hasTabs
+  const assaySetupTitle = assaySetupTitleOf(protocol);
+  const everyDilution = (
+    <div className="flex flex-wrap gap-x-7 gap-y-2 border-b border-line-soft pb-3">
+      {dilutionDefaults(protocol, board).map(setting => (
+        <WorkbenchSetting key={setting.key} label={setting.label} unit={setting.unit}>
+          <Tooltip
+            content={`Every dilution uses this unless it sets its own. Kept in ${assaySetupTitle} in Values.`}
+          >
+            <span className="inline-flex">
+              <WorkbenchSettingControl
+                label={setting.label}
+                setting={setting}
+                placeholder={DEFAULT_PLACEHOLDERS[setting.key]}
+                onChange={value =>
+                  updateProtocol(draft => setDilutionDefault(draft, setting, value, card.page))
+                }
+              />
+            </span>
+          </Tooltip>
+        </WorkbenchSetting>
+      ))}
+      {diluentField(protocol.diluent, DILUENT_HINT, writeProtocolDiluent, 'No diluent')}
+    </div>
   );
 
   return (
-    <div className={`flex flex-col gap-4 px-4 pb-3 ${hasTabs ? '' : 'pt-1'}`}>
-      {!hasTabs && protocolDiluent}
-      {hasTabs && (
-        <HeaderStrip className="-mx-4 flex items-center gap-3 px-4">
-          <WorkbenchTabStrip
-            value={isShowingAll ? ALL_SERIES : shownKey}
-            ids={[ALL_SERIES, ...runs.map(run => run.key)]}
-            onChange={setShownKey}
-          >
-            <Tab id={ALL_SERIES}>All</Tab>
-            {runs.map(run => (
-              <Tab key={run.key} id={run.key}>
-                <span className="mr-1.5 inline-flex align-middle">
-                  <WorkbenchIndicatorSwatch swatch={indicatorOf(run)} />
-                </span>
-                {run.subject || 'Unnamed treatment'}
-              </Tab>
-            ))}
-          </WorkbenchTabStrip>
-          <span className="flex-none">{protocolDiluent}</span>
-        </HeaderStrip>
-      )}
+    <div className={`flex flex-col gap-4 px-4 pb-4 ${hasTabs ? '' : 'pt-5'}`}>
+      {header}
+      {everyDilution}
       {runs.map(run => {
         if (!isShowingAll && run !== shown) return null;
         const prep = dilutionPrep(run, protocol, board, diluents.get(run.key) ?? '');
@@ -237,7 +261,6 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
             color={run.color}
             swatch={indicatorOf(run)}
             prep={prep}
-            assaySetupTitle={assaySetupTitleOf(protocol)}
             diluentField={diluentField(
               ownDiluent(run),
               readReference(protocol.diluent).name || DILUENT_HINT,
@@ -285,7 +308,7 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
           />
         );
       })}
-      {newDilution}
+      <div className="flex justify-end">{newDilution}</div>
       {removeDialog}
     </div>
   );

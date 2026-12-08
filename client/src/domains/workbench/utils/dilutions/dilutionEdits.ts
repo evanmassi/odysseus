@@ -5,7 +5,7 @@ import { writeSetting } from '../values/valueSettings';
 
 import { runMaterial } from './dilutionStock';
 
-import type { SharedPrepField } from './dilutionPrep';
+import type { DilutionDefault, SharedPrepField } from './dilutionPrep';
 import type { DilutionRun } from './dilutionRuns';
 import type { MaterialItem, Protocol } from '@odysseus/shared-schemas';
 
@@ -30,10 +30,16 @@ export function recordOnMaterial(
 export function setSharedPrepValue(
   draft: Protocol,
   run: Pick<DilutionRun, 'links' | 'subject'>,
-  { key, edit }: SharedPrepField,
+  { edit }: SharedPrepField,
   value: string,
   pageId: string
 ): void {
-  const material = key === 'totalWellVolume' ? undefined : runMaterial(draft, run);
-  writeSetting(draft, edit, value, material, pageId);
+  writeSetting(draft, edit, value, runMaterial(draft, run), pageId);
 }
+
+export const setDilutionDefault = (
+  draft: Protocol,
+  { edit }: DilutionDefault,
+  value: string,
+  pageId: string
+): void => writeSetting(draft, edit, value, undefined, pageId);

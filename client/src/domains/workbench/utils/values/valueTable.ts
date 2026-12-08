@@ -6,6 +6,7 @@ import {
   normalizeMaterialKey,
 } from '@odysseus/shared-schemas';
 
+import { sharedPrepSource } from '../dilutions/dilutionCalculations';
 import { dilutionRuns, runTags } from '../dilutions/dilutionRuns';
 import { STOCK_FIELD } from '../dilutions/dilutionStock';
 import { seriesNumbers } from '../dilutions/seriesNumbers';
@@ -56,6 +57,7 @@ import { isOneOfSeveralPlates, PLATE_TOTAL_LEAD, plateCountName } from '../plate
 import { labwareTitle } from '../plateMap/plateMapTabs';
 import { plateSwatches, type PlateSwatch } from '../plateMap/plateSwatches';
 import {
+  DILUTION_VOLUME_PER_WELL,
   MIX_CONCENTRATION,
   TOTAL_WELL_VOLUME,
   perLabwareKind,
@@ -241,6 +243,30 @@ function inheritedVolumeCell(
       linkedTo: { kind: 'worked' },
     },
   ];
+}
+
+function dilutionVolumeCell(
+  material: MaterialItem,
+  shared: BoardName,
+  assaySetupTitle: string
+): ValueCell {
+  return {
+    id: `dilution-volume:${material.id}`,
+    nameId: shared.id,
+    columnKey: columnKey(VOLUME_PER_WELL.word),
+    label: VOLUME_PER_WELL.word,
+    fullName: shared.name,
+    value: '',
+    workedValue: shared.kind === 'value' ? shared.value : '',
+    unit: shared.kind === 'value' ? shared.unit : '',
+    units: [],
+    isEditable: false,
+    canRemove: false,
+    note: `Every dilution's, set as ${DILUTION_VOLUME_PER_WELL.word} in ${assaySetupTitle}`,
+    neededFor: NOT_NEEDED,
+    origin: 'worked',
+    linkedTo: { kind: 'worked' },
+  };
 }
 
 function countCells(subject: CountSubject, board: SolvedBoard): ValueCell[] {
@@ -660,6 +686,7 @@ export function buildValueTable(
 
   const runs = dilutionRuns(protocol);
   const runTagsByKey = runTags(runs);
+  const inheritedVolumeIds = new Set<string>();
   for (const run of runs) {
     const tag = runTagsByKey.get(run.key);
     if (tag === undefined) continue;
@@ -673,6 +700,13 @@ export function buildValueTable(
         status: 'current',
       });
     const target = tag ? subRowOf(owner, `series${tag}`) : owner;
+    const sharedVolume = material && sharedPrepSource(board.kinds, material.id, 'volumePerWell');
+    if (material && sharedVolume?.isAssaySetup && !inheritedVolumeIds.has(material.id)) {
+      inheritedVolumeIds.add(material.id);
+      owner.cells.push(
+        dilutionVolumeCell(material, sharedVolume.entry, assaySetupTitleOf(protocol))
+      );
+    }
     for (const number of seriesNumbers(run, tag)) {
       const isCount = number.field === 'points' || number.field === 'replicates';
       const isTypedOver =

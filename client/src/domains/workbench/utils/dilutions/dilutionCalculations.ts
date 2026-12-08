@@ -16,6 +16,7 @@ import { stepSeriesUnit } from '../plateMap/plateSeries';
 import { boardKind } from '../terms/savedTerms';
 import {
   DILUENT_IN_TOP,
+  DILUTION_VOLUME_PER_WELL,
   EXTRA,
   MOLECULAR_WEIGHT,
   ROUND_TO,
@@ -35,23 +36,44 @@ import { dilutionRuns, runTags, type DilutionRun } from './dilutionRuns';
 import { runMaterial, STOCK_FIELD, stockFor, WEIGHT_FIELD } from './dilutionStock';
 import { isTypedCount, seriesNumbers, type SeriesField } from './seriesNumbers';
 
-export interface PrepSettings {
-  roundTo: string;
-}
-
-const PREP_DEFAULTS: PrepSettings = { roundTo: '5' };
-
-export const prepSettingsOf = (run: DilutionRun): PrepSettings => ({
-  ...PREP_DEFAULTS,
-  ...run.series.prep,
-});
+const DEFAULT_ROUND_TO = '5';
 
 const ROUND_TO_LABEL = lowerLead(ROUND_TO.word);
 
+const hasNumber = (entry: BoardName) => entry.kind !== 'value' || !!entry.value.trim();
+
+export const assaySetupRoundTo = (kinds: KindIndex): BoardName | undefined => {
+  const entry = findTerm(kinds, ROUND_TO, [GENERAL]);
+  return entry && hasNumber(entry) ? entry : undefined;
+};
+
+export interface RoundToSetting {
+  own: string;
+  shared: BoardName | undefined;
+}
+
+export function roundToOf(kinds: KindIndex, run: DilutionRun): RoundToSetting {
+  const own = run.series.prep?.roundTo?.trim() ?? '';
+  return { own, shared: own ? undefined : assaySetupRoundTo(kinds) };
+}
+
+export const roundToShown = ({ own, shared }: RoundToSetting): string =>
+  own || (shared?.kind === 'value' ? shared.value : DEFAULT_ROUND_TO);
+
 export const SHARED_PREP_VALUES = {
-  totalWellVolume: { term: TOTAL_WELL_VOLUME, unit: 'µL', readsFrom: 'assaySetup' },
-  volumePerWell: { term: VOLUME_PER_WELL, unit: 'µL', readsFrom: 'own' },
-  extra: { term: EXTRA, unit: '%', readsFrom: 'ownThenAssaySetup' },
+  totalWellVolume: {
+    term: TOTAL_WELL_VOLUME,
+    assaySetupTerm: TOTAL_WELL_VOLUME,
+    unit: 'µL',
+    readsFrom: 'assaySetup',
+  },
+  volumePerWell: {
+    term: VOLUME_PER_WELL,
+    assaySetupTerm: DILUTION_VOLUME_PER_WELL,
+    unit: 'µL',
+    readsFrom: 'ownThenAssaySetup',
+  },
+  extra: { term: EXTRA, assaySetupTerm: EXTRA, unit: '%', readsFrom: 'ownThenAssaySetup' },
 } as const;
 
 export type SharedPrepKey = keyof typeof SHARED_PREP_VALUES;
@@ -68,11 +90,11 @@ export function sharedPrepSource(
   owner: string,
   key: SharedPrepKey
 ): SharedPrepSource | undefined {
-  const { term, readsFrom } = SHARED_PREP_VALUES[key];
+  const { term, assaySetupTerm, readsFrom } = SHARED_PREP_VALUES[key];
   const own = readsFrom === 'assaySetup' ? undefined : findTerm(kinds, term, [owner]);
-  if (own) return { entry: own, isAssaySetup: false };
-  const general = readsFrom === 'own' ? undefined : findTerm(kinds, term, [GENERAL]);
-  return general && { entry: general, isAssaySetup: true };
+  if (own && hasNumber(own)) return { entry: own, isAssaySetup: false };
+  const general = findTerm(kinds, assaySetupTerm, [GENERAL]);
+  return general && hasNumber(general) ? { entry: general, isAssaySetup: true } : undefined;
 }
 
 export const ownPrepValueName = (subject: string, key: SharedPrepKey): string =>
@@ -170,7 +192,7 @@ function runNames(
   kinds: KindIndex
 ): BoardName[] {
   const subject = run.subject;
-  const settings = prepSettingsOf(run);
+  const roundToSetting = roundToOf(kinds, run);
   const named = (label: string) => `${subject} ${label}${tag}`;
   const owner = linkOwner(protocol, run, subject);
   const shared = (key: SharedPrepKey) => sharedPrepSource(kinds, owner, key)?.entry.name;
@@ -178,14 +200,14 @@ function runNames(
   const volume = shared('volumePerWell');
   const wellVolume = shared('totalWellVolume');
   const extra = shared('extra');
-  const roundTo = named(ROUND_TO_LABEL);
+  const roundTo = roundToSetting.shared?.name ?? named(ROUND_TO_LABEL);
   const numbers = seriesNumbers(run, tag);
   const numberName = (field: SeriesField) => numbers.find(number => number.field === field)?.name;
   const top = numberName('top') ?? run.series.top.trim();
   const fold = numberName('dilutionFactor') ?? run.series.dilutionFactor.trim();
   const replicates = numberName('replicates');
   const points = numberName('points');
-  const roundsTo = (readNumber(settings.roundTo) ?? 0) > 0 ? roundTo : '1 µL';
+  const roundsTo = (readNumber(roundToShown(roundToSetting)) ?? 0) > 0 ? roundTo : '1 µL';
   const stock = stockSource(protocol, run, names);
   const hasStock = 'formula' in stock;
 
@@ -241,17 +263,19 @@ function runNames(
             ...(kindOf && { kindOf }),
           };
     });
-  const inputs: BoardName[] = [
-    {
-      kind: 'value',
-      id: prepRoundToId(run),
-      name: roundTo,
-      value: settings.roundTo,
-      unit: 'µL',
-      workedOut: group,
-      origin: { type: 'dilutions' },
-    },
-  ];
+  const inputs: BoardName[] = roundToSetting.shared
+    ? []
+    : [
+        {
+          kind: 'value',
+          id: prepRoundToId(run),
+          name: roundTo,
+          value: roundToShown(roundToSetting),
+          unit: 'µL',
+          workedOut: group,
+          origin: { type: 'dilutions' },
+        },
+      ];
   const takenName = [
     ...inputs.map(entry => entry.name),
     ...Object.keys(formulas).map(key => line(key as PrepLine)),

@@ -1,32 +1,37 @@
 import { unitScale, type Protocol } from '@odysseus/shared-schemas';
 
-import { quantityOfName, type SolvedBoard } from '../formulas/boardCalculation';
+import { quantityOfName, type BoardName, type SolvedBoard } from '../formulas/boardCalculation';
+import { describeName } from '../formulas/nameDisplay';
 import { readReference } from '../formulas/nameReferences';
-import { RATIO_NOTATION, readableAmount } from '../formulas/quantities';
+import { formatNumber, RATIO_NOTATION, readableAmount } from '../formulas/quantities';
 import { displayNameOf } from '../materials/materialLookup';
 import { linkOwner } from '../materials/plateLinks';
 import { seriesDilutionFactor, seriesTop } from '../plateMap/plateSeries';
 import {
   DILUTION_FACTOR,
+  DILUTION_VOLUME_PER_WELL,
+  EXTRA,
   POINTS,
   REPLICATES,
+  ROUND_TO,
   TOP_AMOUNT,
   TOP_POSITION,
   TOTAL_WELL_VOLUME,
   VOLUME_PER_WELL,
+  type Term,
 } from '../terms/termList';
-import { lowerLead } from '../values/valueNames';
+import { findTerm } from '../terms/termLookup';
+import { GENERAL, lowerLead } from '../values/valueNames';
 import { settingOf, type Setting } from '../values/valueSettings';
 
 import {
   ownPrepValueName,
   prepLineId,
-  prepSettingsOf,
-  SHARED_PREP_KEYS,
+  roundToOf,
+  roundToShown,
   SHARED_PREP_VALUES,
   sharedPrepSource,
   type PrepLine,
-  type PrepSettings,
   type SharedPrepKey,
 } from './dilutionCalculations';
 import { diluentChoice } from './dilutionDiluents';
@@ -50,14 +55,23 @@ export interface PrepWarning {
   text: string;
 }
 
+export type SeriesPrepKey = Exclude<SharedPrepKey, 'totalWellVolume'>;
+
+const SERIES_PREP_KEYS: readonly SeriesPrepKey[] = ['volumePerWell', 'extra'];
+
 export interface SharedPrepField extends Setting {
-  key: SharedPrepKey;
-  isAssaySetup: boolean;
+  key: SeriesPrepKey;
+  inherited: string;
+}
+
+export interface SeriesRoundTo {
+  own: string;
+  inherited: string;
 }
 
 interface PrepBase {
-  settings: PrepSettings;
-  shared: Record<SharedPrepKey, SharedPrepField>;
+  roundTo: SeriesRoundTo;
+  shared: Record<SeriesPrepKey, SharedPrepField>;
   summary: string;
 }
 
@@ -103,20 +117,59 @@ const lineAnswer = (board: SolvedBoard, run: DilutionRun, line: PrepLine) =>
 const inMicroliters = (answer: LineAnswer) =>
   'magnitude' in answer ? answer.magnitude / MICROLITER : undefined;
 
+const shownNumber = (board: SolvedBoard, entry: BoardName) =>
+  entry.kind === 'value' ? entry.value : describeName(board, entry).text;
+
 function sharedPrepField(
   protocol: Pick<Protocol, 'materials' | 'plateMaps' | 'series' | 'values'>,
   board: SolvedBoard,
   run: DilutionRun,
-  key: SharedPrepKey
+  key: SeriesPrepKey
 ): SharedPrepField {
-  const found = sharedPrepSource(board.kinds, linkOwner(protocol, run, run.subject), key);
+  const owner = linkOwner(protocol, run, run.subject);
   const { term, unit } = SHARED_PREP_VALUES[key];
-  const name = key === 'totalWellVolume' ? term.word : ownPrepValueName(run.subject, key);
+  const own = findTerm(board.kinds, term, [owner]);
+  const found = sharedPrepSource(board.kinds, owner, key);
   return {
     key,
-    isAssaySetup: !!found?.isAssaySetup,
-    ...settingOf(protocol, board, found?.entry, { name, unit }),
+    inherited: found?.isAssaySetup ? shownNumber(board, found.entry) : '',
+    ...settingOf(protocol, board, own, { name: ownPrepValueName(run.subject, key), unit }),
   };
+}
+
+export type DilutionDefaultKey = SharedPrepKey | 'roundTo';
+
+export interface DilutionDefault extends Setting {
+  key: DilutionDefaultKey;
+  label: string;
+}
+
+const DILUTION_DEFAULTS: ReadonlyArray<{ key: DilutionDefaultKey; term: Term; label: string }> = [
+  { key: 'totalWellVolume', term: TOTAL_WELL_VOLUME, label: TOTAL_WELL_VOLUME.word },
+  { key: 'volumePerWell', term: DILUTION_VOLUME_PER_WELL, label: VOLUME_PER_WELL.word },
+  { key: 'extra', term: EXTRA, label: EXTRA.word },
+  { key: 'roundTo', term: ROUND_TO, label: ROUND_TO.word },
+];
+
+const DEFAULT_UNITS: Readonly<Record<DilutionDefaultKey, string>> = {
+  totalWellVolume: 'µL',
+  volumePerWell: 'µL',
+  extra: '%',
+  roundTo: 'µL',
+};
+
+export function dilutionDefaults(
+  protocol: Pick<Protocol, 'materials' | 'plateMaps' | 'series' | 'values'>,
+  board: SolvedBoard
+): DilutionDefault[] {
+  return DILUTION_DEFAULTS.map(({ key, term, label }) => ({
+    key,
+    label,
+    ...settingOf(protocol, board, findTerm(board.kinds, term, [GENERAL]), {
+      name: term.word,
+      unit: DEFAULT_UNITS[key],
+    }),
+  }));
 }
 
 function sharedMicroliters(
@@ -136,14 +189,14 @@ export function dilutionPrep(
   board: SolvedBoard,
   chosenDiluent: string
 ): DilutionPrep {
-  const settings = prepSettingsOf(run);
+  const roundToSetting = roundToOf(board.kinds, run);
   const dilutionFactor = seriesDilutionFactor(run.series, board);
   const top = seriesTop(run.series, board);
   const pointCount = runCounts(run).points;
   const isRatio = run.series.unit === RATIO_NOTATION;
   const unit = top?.unit ?? '';
   const show = (value: number) =>
-    isRatio ? `1:${shortNumber(value)}` : readableAmount(String(value), unit);
+    isRatio ? `1:${shortNumber(value)}` : readableAmount(formatNumber(value), unit);
   const summary = [
     top ? show(top.value) : readReference(run.series.top).name || '?',
     `1:${shortNumber(dilutionFactor || 0)}`,
@@ -152,10 +205,13 @@ export function dilutionPrep(
       : `${pointCount} ${pointCount === 1 ? 'point' : 'points'}`,
   ].join(' · ');
   const base = {
-    settings,
+    roundTo: {
+      own: roundToSetting.own,
+      inherited: roundToSetting.own ? '' : roundToShown(roundToSetting),
+    },
     shared: Object.fromEntries(
-      SHARED_PREP_KEYS.map(key => [key, sharedPrepField(protocol, board, run, key)])
-    ) as Record<SharedPrepKey, SharedPrepField>,
+      SERIES_PREP_KEYS.map(key => [key, sharedPrepField(protocol, board, run, key)])
+    ) as Record<SeriesPrepKey, SharedPrepField>,
     summary,
   };
   if (!top || !(dilutionFactor > 1)) {

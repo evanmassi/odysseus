@@ -56,6 +56,15 @@ export const MASS_PER_WELL: Term = {
   unit: 'µg',
 };
 
+export const DILUTION_VOLUME_PER_WELL: Term = {
+  key: 'dilution-volume-per-well',
+  word: 'Dilution vol./well',
+  meaning: 'Volume of each dilution added to each well, unless a dilution sets its own',
+  alsoAccepted: ['Dilution volume per well', 'Dilution vol/well', 'Dilution volume/well'],
+  unitKind: 'volume',
+  unit: 'µL',
+};
+
 export const TOTAL_WELL_VOLUME: Term = {
   key: 'total-well-volume',
   word: 'Total well vol.',
@@ -436,6 +445,7 @@ export const TERMS: readonly Term[] = [
   VOLUME_PER_WELL,
   CELLS_PER_WELL,
   MASS_PER_WELL,
+  DILUTION_VOLUME_PER_WELL,
   TOTAL_WELL_VOLUME,
   EXTRA,
   TOTAL_CELL_CONCENTRATION,
@@ -482,7 +492,13 @@ export const TERMS: readonly Term[] = [
 
 export const PER_WELL_TERMS: readonly Term[] = [VOLUME_PER_WELL, CELLS_PER_WELL, MASS_PER_WELL];
 
-export const ASSAY_SETUP_TERMS: readonly Term[] = [TOTAL_WELL_VOLUME, EXTRA, MIX_VOLUME_PER_WELL];
+export const ASSAY_SETUP_TERMS: readonly Term[] = [
+  TOTAL_WELL_VOLUME,
+  EXTRA,
+  MIX_VOLUME_PER_WELL,
+  DILUTION_VOLUME_PER_WELL,
+  ROUND_TO,
+];
 
 const SAMPLE_PLURALS = { ...LABWARE_KIND_PLURALS, sample: MIXED_LABWARE_WORDS.plural };
 

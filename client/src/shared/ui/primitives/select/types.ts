@@ -40,6 +40,7 @@ export interface SelectProps {
     state: { isSelected: boolean; isHighlighted: boolean }
   ) => ReactNode;
   renderValue?: (selectedOptions: SelectOption[]) => ReactNode;
+  face?: ReactNode;
 }
 
 export type SelectRef = HTMLDivElement;

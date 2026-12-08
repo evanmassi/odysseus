@@ -14,8 +14,8 @@ import {
 import { keepRecognizedTerms } from '../terms/savedTerms';
 
 import { diluentUses, runDiluents } from './dilutionDiluents';
-import { recordOnMaterial, setSharedPrepValue } from './dilutionEdits';
-import { dilutionPrep } from './dilutionPrep';
+import { recordOnMaterial, setDilutionDefault, setSharedPrepValue } from './dilutionEdits';
+import { dilutionDefaults, dilutionPrep, type DilutionDefaultKey } from './dilutionPrep';
 import { dilutionRuns, type DilutionRun } from './dilutionRuns';
 import { stockFor } from './dilutionStock';
 
@@ -62,7 +62,7 @@ function protocolWith(
     materials: { items: materials, customGroups: [] },
     values: { items: values.map((line, index) => ({ id: `v${index}`, ...line })), rows: [] },
     calculations: { items: [], materialSections: [] },
-    series: { s: series },
+    series: { s: structuredClone(series) },
     plateMaps: [
       {
         id: 'map',
@@ -120,6 +120,13 @@ const drugStock = material(
   { 'stock-concentration': '10' },
   { 'stock-concentration': 'µM' }
 );
+const defaultOf = (protocol: Protocol, key: DilutionDefaultKey) => {
+  const found = dilutionDefaults(protocol, calculateBoard(collectBoardNames(protocol))).find(
+    setting => setting.key === key
+  );
+  if (!found) throw new Error(`no ${key}`);
+  return found;
+};
 const prepFor = (protocol: Protocol) =>
   dilutionPrep(
     dilutionRuns(protocol)[0],
@@ -251,14 +258,15 @@ describe('dilution prep', () => {
       )
     );
     if (shared.kind !== 'ready' || own.kind !== 'ready') throw new Error('not ready');
-    expect(shared.shared.totalWellVolume).toMatchObject({ value: '80', isAssaySetup: true });
+    expect(defaultOf(protocolWith(doseSeries, [drugStock]), 'totalWellVolume')).toMatchObject({
+      value: '80',
+    });
     expect(shared.shared.volumePerWell).toMatchObject({
       value: '20',
       unit: 'µL',
-      isAssaySetup: false,
+      inherited: '',
       edit: { kind: 'source', source: { kind: 'item', itemId: 'v1' } },
     });
-    expect(own.shared.totalWellVolume).toMatchObject({ value: '80', isAssaySetup: true });
     expect(shared.strength).toBe('4×');
     expect(own.strength).toBe('4×');
   });
@@ -319,6 +327,32 @@ describe('dilution prep', () => {
     expect(result.points.map(({ final }) => final)).toEqual(['1:100', '1:200', '1:400', '1:800']);
     expect(result.points[0].workingConc).toBe('1:25');
     expect(result.stockShown).toBe('undiluted');
+  });
+});
+
+describe('a series in a unit the app does not rescale', () => {
+  it('rounds its concentrations like every other number', () => {
+    const units = { top: '300', dilutionFactor: '3' };
+    const activity = material(
+      'Drug X',
+      { 'stock-concentration': '1000' },
+      { 'stock-concentration': 'U/mL' }
+    );
+    const result = prepFor(protocolWith({ ...units, unit: 'U/mL' }, [activity]));
+    if (result.kind !== 'ready') throw new Error(result.problem);
+    expect(result.points[2].final).toBe('33.3 U/mL');
+  });
+
+  it('says the top conc. needs a unit when it has none', () => {
+    const result = prepFor(
+      protocolWith({ top: '300', unit: '', dilutionFactor: '3' }, [drugStock])
+    );
+    if (result.kind !== 'ready') throw new Error(result.problem);
+    expect(result.stock).toEqual({
+      kind: 'problem',
+      issue: 'The top conc. has no unit. Add one so it can be made from the 10 µM stock.',
+    });
+    expect(result.points[2].final).toBe('33.3');
   });
 });
 
@@ -482,7 +516,7 @@ describe('dilution edits', () => {
     const protocol = protocolWith(doseSeries, [drugStock], SHARED_PREP.slice(0, 1));
     const before = prepFor(protocol);
     const [run] = dilutionRuns(protocol);
-    setSharedPrepValue(protocol, run, before.shared.totalWellVolume, '100', 'page');
+    setDilutionDefault(protocol, defaultOf(protocol, 'totalWellVolume'), '100', 'page');
     setSharedPrepValue(protocol, run, before.shared.volumePerWell, '25', 'page');
     setSharedPrepValue(protocol, run, before.shared.extra, '', 'page');
     const { values } = protocol;
@@ -511,10 +545,59 @@ describe('dilution edits', () => {
   it('adds the total well vol. under Assay setup, making a Values card if there is none', () => {
     const protocol = protocolWith(doseSeries, [drugStock], []);
     protocol.cards = protocol.cards.filter(card => card.type !== 'values');
-    const { totalWellVolume } = prepFor(protocol).shared;
-    setSharedPrepValue(protocol, dilutionRuns(protocol)[0], totalWellVolume, '80', 'page');
+    setDilutionDefault(protocol, defaultOf(protocol, 'totalWellVolume'), '80', 'page');
     expect(valuesOf(protocol)).toEqual([
       { id: expect.any(String), name: 'Total well vol.', value: '80', unit: 'µL' },
+    ]);
+  });
+});
+
+describe('settings every dilution shares', () => {
+  const everyDilution: ValueLine[] = [
+    { name: 'Total well vol.', value: '80', unit: 'µL' },
+    { name: 'Dilution vol./well', value: '20', unit: 'µL' },
+    { name: 'Extra (dead vol.)', value: '10', unit: '%' },
+    { name: 'Round to', value: '10', unit: 'µL' },
+  ];
+
+  it('gives each series the shared numbers, shown in grey until it sets its own', () => {
+    const result = prepFor(protocolWith(doseSeries, [drugStock], everyDilution));
+    if (result.kind !== 'ready') throw new Error(result.problem);
+    expect(result.strength).toBe('4×');
+    expect(result.shared.volumePerWell).toMatchObject({
+      value: '',
+      inherited: '20',
+      edit: { kind: 'new', name: 'Drug X vol./well' },
+    });
+    expect(result.shared.extra).toMatchObject({ value: '', inherited: '10' });
+    expect(result.roundTo).toEqual({ own: '', inherited: '10' });
+  });
+
+  it("sets one series' own number without changing the shared one", () => {
+    const protocol = protocolWith(doseSeries, [drugStock], everyDilution);
+    const before = prepFor(protocol);
+    setSharedPrepValue(protocol, dilutionRuns(protocol)[0], before.shared.extra, '25', 'page');
+    keepRecognizedTerms(protocol);
+    expect(defaultOf(protocol, 'extra')).toMatchObject({ value: '10' });
+    expect(prepFor(protocol).shared.extra).toMatchObject({ value: '25', inherited: '' });
+  });
+
+  it('rounds to the shared Round to until the series sets its own', () => {
+    const protocol = protocolWith(doseSeries, [drugStock], everyDilution);
+    const board = calculateBoard(collectBoardNames(protocol));
+    const transfer = [...board.names.values()].find(entry => entry.name === 'Drug X transfer');
+    expect(transfer).toMatchObject({ formula: expect.stringContaining(', Round to)') });
+    setPrepSetting(protocol, 's', 'roundTo', '2');
+    expect(prepFor(protocol).roundTo).toEqual({ own: '2', inherited: '' });
+  });
+
+  it('keeps the card-wide numbers in Assay setup', () => {
+    const protocol = protocolWith(doseSeries, [drugStock], []);
+    setDilutionDefault(protocol, defaultOf(protocol, 'volumePerWell'), '20', 'page');
+    setDilutionDefault(protocol, defaultOf(protocol, 'roundTo'), '10', 'page');
+    expect(valuesOf(protocol)).toEqual([
+      { id: expect.any(String), name: 'Dilution vol./well', value: '20', unit: 'µL' },
+      { id: expect.any(String), name: 'Round to', value: '10', unit: 'µL' },
     ]);
   });
 });

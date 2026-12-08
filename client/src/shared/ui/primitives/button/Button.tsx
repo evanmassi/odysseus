@@ -123,6 +123,11 @@ const ICON_TONE: Record<ButtonVariant, string> = {
   cancel: GHOST_ICON_TONE,
 };
 
+export const buttonFace = (variant: ButtonVariant, size: ButtonSize) => ({
+  className: buttonVariants({ variant, size }),
+  iconClassName: `flex-shrink-0 ${ICON_TONE[variant]}`,
+});
+
 const SPINNER_PX: Record<ButtonSize, number> = { xs: 12, sm: 12, md: 16 };
 
 function ButtonSpinner({ size }: { size: ButtonSize }) {

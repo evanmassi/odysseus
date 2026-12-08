@@ -6,7 +6,7 @@ export { AlertBanner } from './banners/AlertBanner';
 export { Badge } from './badge/Badge';
 
 export { AuthLinkButton } from './button/AuthLinkButton';
-export { Button } from './button/Button';
+export { Button, buttonFace } from './button/Button';
 export type { ButtonVariant } from './button/types';
 
 export { Checkbox } from './checkbox/Checkbox';

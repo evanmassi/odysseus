@@ -17,8 +17,11 @@ import { WorkbenchDilutionSeriesRow } from './WorkbenchDilutionSeriesRow';
 import { WorkbenchDilutionStockField } from './WorkbenchDilutionStockField';
 import { WorkbenchDilutionStripPreview } from './WorkbenchDilutionStripPreview';
 
-import type { SharedPrepKey } from '../../../../utils/dilutions/dilutionCalculations';
-import type { DilutionPrep, SharedPrepField } from '../../../../utils/dilutions/dilutionPrep';
+import type {
+  DilutionPrep,
+  SeriesPrepKey,
+  SharedPrepField,
+} from '../../../../utils/dilutions/dilutionPrep';
 import type { SeriesField, SeriesRowView } from '../../../../utils/dilutions/seriesNumbers';
 import type { PlateSwatch } from '../../../../utils/plateMap/plateSwatches';
 
@@ -29,7 +32,6 @@ interface WorkbenchDilutionSeriesSectionProps {
   color: string | undefined;
   swatch: PlateSwatch;
   prep: DilutionPrep;
-  assaySetupTitle: string;
   diluentField: ReactNode;
   onSharedChange: (field: SharedPrepField, value: string) => void;
   onRoundToChange: (value: string) => void;
@@ -54,7 +56,6 @@ export function WorkbenchDilutionSeriesSection({
   color,
   swatch,
   prep,
-  assaySetupTitle,
   diluentField,
   onSharedChange,
   onRoundToChange,
@@ -69,26 +70,17 @@ export function WorkbenchDilutionSeriesSection({
 }: WorkbenchDilutionSeriesSectionProps) {
   const rail = color ?? PLAIN_RAIL;
 
-  const sharedField = (key: SharedPrepKey) => {
+  const sharedField = (key: SeriesPrepKey) => {
     const field = prep.shared[key];
     const label = SHARED_PREP_VALUES[key].term.word;
-    const control = (
-      <WorkbenchSettingControl
-        label={label}
-        setting={field}
-        placeholder={key === 'extra' ? NO_EXTRA : undefined}
-        onChange={value => onSharedChange(field, value)}
-      />
-    );
     return (
       <WorkbenchSetting key={key} label={label} unit={field.unit}>
-        {field.isAssaySetup ? (
-          <Tooltip content={`Shared by every dilution, kept in ${assaySetupTitle} in Values`}>
-            <span className="inline-flex">{control}</span>
-          </Tooltip>
-        ) : (
-          control
-        )}
+        <WorkbenchSettingControl
+          label={label}
+          setting={field}
+          placeholder={field.inherited || (key === 'extra' ? NO_EXTRA : undefined)}
+          onChange={value => onSharedChange(field, value)}
+        />
       </WorkbenchSetting>
     );
   };
@@ -143,7 +135,6 @@ export function WorkbenchDilutionSeriesSection({
         onTopUnitChange={onTopUnitChange}
       />
       <div className="flex flex-wrap gap-x-7 gap-y-2">
-        {sharedField('totalWellVolume')}
         {sharedField('volumePerWell')}
         <div className="flex flex-col gap-1">
           <WorkbenchSettingLabel label={WORKING_STRENGTH.word} />
@@ -155,7 +146,8 @@ export function WorkbenchDilutionSeriesSection({
         <WorkbenchSetting label={ROUND_TO.word} unit="µL">
           <WorkbenchSettingInput
             label={ROUND_TO.word}
-            value={prep.settings.roundTo}
+            value={prep.roundTo.own}
+            placeholder={prep.roundTo.inherited}
             onChange={onRoundToChange}
           />
         </WorkbenchSetting>

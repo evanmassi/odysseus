@@ -381,6 +381,27 @@ describe('the values table', () => {
     expect(cellsByLabel(chem, 'series 2')).toMatchObject({ 'Top conc.': '1 µM' });
   });
 
+  it('shows a dilution the Vol./well every dilution shares until it sets its own', () => {
+    const shared = valuesWith({
+      rows: [{ id: 'sec-drug', materialId: 'm-drug' }],
+      items: [{ id: 'every', name: 'Dilution vol./well', value: '20', unit: 'µL' }],
+    });
+    const chem = groupNamed(tableFor([killingPlate], shared), 'Chemicals & proteins');
+    const volume = chem.rows
+      .find(row => row.name === 'Drug X')
+      ?.cells.find(cell => cell.label === 'Vol./well');
+    expect(volume).toMatchObject({
+      value: '',
+      workedValue: '20',
+      unit: 'µL',
+      isEditable: false,
+      note: "Every dilution's, set as Dilution vol./well in Assay setup",
+    });
+    const own = groupNamed(tableFor([killingPlate], mainValues), 'Chemicals & proteins');
+    const ownCells = own.rows.find(row => row.name === 'Drug X')?.cells ?? [];
+    expect(ownCells.some(cell => cell.id.startsWith('dilution-volume:'))).toBe(false);
+  });
+
   it('splits a drug on two plates into a row per plate', () => {
     const plateOne = plateMap('one', 'Plate one', {
       lines: [line('drug', ['Drug X', 'DMSO'])],

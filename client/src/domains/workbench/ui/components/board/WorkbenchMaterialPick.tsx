@@ -1,8 +1,12 @@
 import { useState } from 'react';
 
-import { Select, type SelectOption } from '@shared/ui';
+import { Plus } from 'lucide-react';
+
+import { Button, buttonFace, Input, Select, type SelectOption } from '@shared/ui';
 
 import { focusOnMount } from '../../../utils/dom/focusOnMount';
+
+import { ADD_ICON } from './addIconClass';
 
 interface WorkbenchMaterialPickProps {
   label: string;
@@ -15,6 +19,7 @@ interface WorkbenchMaterialPickProps {
   clear?: { label: string; onClear: () => void };
   value?: string;
   isQuiet?: boolean;
+  isButton?: boolean;
   className?: string;
 }
 
@@ -32,10 +37,20 @@ export function WorkbenchMaterialPick({
   clear,
   value,
   isQuiet = true,
+  isButton = false,
   className,
 }: WorkbenchMaterialPickProps) {
   const [isTyping, setIsTyping] = useState(false);
   const [text, setText] = useState('');
+
+  const addIcon = <Plus aria-hidden className={ADD_ICON} />;
+  if (isButton && !isTyping && !options.length) {
+    return (
+      <Button variant="ghost" size="xs" leftIcon={addIcon} onClick={() => setIsTyping(true)}>
+        {label}
+      </Button>
+    );
+  }
 
   if (isTyping || !options.length) {
     const finish = () => {
@@ -43,16 +58,18 @@ export function WorkbenchMaterialPick({
       setIsTyping(false);
     };
     return (
-      <span className="inline-edit">
-        <input
+      <span className="inline-flex w-48">
+        <Input
+          size="sm"
+          fullWidth
           value={text}
           ref={isTyping ? focusOnMount : undefined}
-          placeholder={`${label}: type it, e.g. ${example}`}
+          placeholder={`e.g. ${example}`}
           aria-label={`${label}, new to Materials`}
           spellCheck={false}
           autoComplete="off"
-          className="w-72 bg-transparent text-body-sm text-foreground outline-none placeholder:text-muted-foreground"
-          onChange={event => setText(event.target.value)}
+          inputClassName="placeholder:italic"
+          onValueChange={setText}
           onKeyDown={event => {
             if (event.key === 'Escape') finish();
             if (event.key !== 'Enter' || !text.trim()) return;
@@ -68,8 +85,17 @@ export function WorkbenchMaterialPick({
     );
   }
 
+  const face = buttonFace('ghost', 'xs');
   return (
     <Select
+      face={
+        isButton ? (
+          <span className={face.className}>
+            <span className={face.iconClassName}>{addIcon}</span>
+            {label}
+          </span>
+        ) : undefined
+      }
       size="xs"
       isQuiet={isQuiet}
       isSearchable
