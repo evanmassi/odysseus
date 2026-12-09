@@ -8,16 +8,18 @@ import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { WorkbenchTabStrip } from '../../board/WorkbenchTabStrip';
 
 import { WorkbenchLabwarePickerPanel } from './WorkbenchLabwarePickerPanel';
+import { WorkbenchPlateFormatSelector } from './WorkbenchPlateFormatSelector';
 
 import type { LabwareType } from '../../../../utils/plateMap/labwareCatalog';
 import type { ShownPlateMap } from '../../../../utils/plateMap/shownPlateMap';
+import type { PlateFormat } from '@odysseus/shared-schemas';
 
 export interface PlateMapTabLabel {
   id: string;
   name: string;
   kind: string;
   ownName: string;
-  isPlate: boolean;
+  format?: PlateFormat;
 }
 
 interface WorkbenchPlateMapControlsProps {
@@ -27,6 +29,7 @@ interface WorkbenchPlateMapControlsProps {
   onShowTab: (id: string) => void;
   onRenameTab: (id: string, name: string) => void;
   onRemovePlate: (id: string) => void;
+  onChangeFormat: (id: string, format: PlateFormat) => void;
   onRemovePlateMap: () => void;
   canClearTab: boolean;
   onClearTab: () => void;
@@ -46,6 +49,7 @@ export function WorkbenchPlateMapControls({
   onShowTab,
   onRenameTab,
   onRemovePlate,
+  onChangeFormat,
   onRemovePlateMap,
   canClearTab,
   onClearTab,
@@ -61,6 +65,7 @@ export function WorkbenchPlateMapControls({
   const [isDuplicateMenuOpen, setIsDuplicateMenuOpen] = useState(false);
   const [renamingId, setRenamingId] = useState<string>();
   const active = tabs.find(tab => tab.id === activeId);
+  const isPlateTab = !!active?.format;
   const isLastTab = tabs.length === 1;
   const removeTab = (tab: PlateMapTabLabel) =>
     isLastTab ? onRemovePlateMap() : onRemovePlate(tab.id);
@@ -103,9 +108,16 @@ export function WorkbenchPlateMapControls({
                 <span className="inline-flex items-center gap-1">
                   <span>
                     {tab.name}
-                    <span className="ml-1.5 text-label-2xs opacity-65">{tab.kind}</span>
+                    {tab.format && tab.id === activeId ? (
+                      <WorkbenchPlateFormatSelector
+                        format={tab.format}
+                        onChange={format => onChangeFormat(tab.id, format)}
+                      />
+                    ) : (
+                      <span className="ml-1.5 text-label-2xs opacity-65">{tab.kind}</span>
+                    )}
                   </span>
-                  {(tab.isPlate || isLastTab) && tab.id === activeId && (
+                  {(!!tab.format || isLastTab) && tab.id === activeId && (
                     <span
                       role="button"
                       tabIndex={0}
@@ -142,7 +154,7 @@ export function WorkbenchPlateMapControls({
             </Button>
           </Tooltip>
         )}
-        {active?.isPlate && (
+        {isPlateTab && (
           <Tooltip
             content={
               card.showsReplicatesAsOne
@@ -162,7 +174,7 @@ export function WorkbenchPlateMapControls({
             </Button>
           </Tooltip>
         )}
-        <Tooltip content={active?.isPlate ? 'Clear this plate' : 'Clear these'}>
+        <Tooltip content={isPlateTab ? 'Clear this plate' : 'Clear these'}>
           <Button
             variant="ghost"
             size="sm"
@@ -190,9 +202,7 @@ export function WorkbenchPlateMapControls({
         </Tooltip>
         <Tooltip
           content={
-            active?.isPlate
-              ? 'Duplicate this plate'
-              : 'Duplicate these into a new card beside this one'
+            isPlateTab ? 'Duplicate this plate' : 'Duplicate these into a new card beside this one'
           }
         >
           <span ref={duplicateAnchorRef} className="relative inline-flex">
@@ -201,9 +211,9 @@ export function WorkbenchPlateMapControls({
               size="sm"
               iconOnly
               aria-label="Duplicate"
-              aria-expanded={active?.isPlate ? isDuplicateMenuOpen : undefined}
+              aria-expanded={isPlateTab ? isDuplicateMenuOpen : undefined}
               onClick={() =>
-                active?.isPlate ? setIsDuplicateMenuOpen(!isDuplicateMenuOpen) : onDuplicate('card')
+                isPlateTab ? setIsDuplicateMenuOpen(!isDuplicateMenuOpen) : onDuplicate('card')
               }
             >
               <Copy className="h-4 w-4" />

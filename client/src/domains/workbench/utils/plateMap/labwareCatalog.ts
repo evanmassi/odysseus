@@ -73,6 +73,19 @@ export const labwareOf = (type: LabwareType): PlateLabware | OtherLabware =>
     ? PLATE_LABWARE[type as keyof typeof PLATE_LABWARE]
     : OTHER_LABWARE[type as keyof typeof OTHER_LABWARE];
 
+export const labwareGroups = (matches: (type: LabwareType) => boolean = () => true) =>
+  [...new Set(LABWARE_TYPES.map(type => labwareOf(type).group))].map(group => ({
+    group,
+    types: LABWARE_TYPES.filter(type => labwareOf(type).group === group && matches(type)),
+  }));
+
+const WORD_A_GROUP_HEADING_SAYS = / (plate|flask|tube)$/;
+
+export const labwareLabelInGroup = (type: LabwareType): string =>
+  labwareOf(type).label.replace(WORD_A_GROUP_HEADING_SAYS, '');
+
+export const LABWARE_TABS_NOTE = 'Each plate gets its own tab; flasks, dishes and tubes share one.';
+
 export const LABWARE_KIND_PLURALS: Readonly<Record<LabwareKind, string>> = {
   well: 'wells',
   flask: 'flasks',

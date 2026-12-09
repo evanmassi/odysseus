@@ -1,8 +1,7 @@
 import { OTHER_LABWARE } from './labwareCatalog';
 
-import type { PlateMap } from '@odysseus/shared-schemas';
+import type { PlateFormat, PlateMap } from '@odysseus/shared-schemas';
 
-type PlateFormat = PlateMap['plates'][number]['labware'];
 export type LabwareShape = (typeof OTHER_LABWARE)[keyof typeof OTHER_LABWARE]['shape'];
 export type WellDensity = 'tiny' | 'narrow' | 'roomy';
 

@@ -9,14 +9,14 @@ import { cardColumnsFor } from './labwareSizing';
 import { labwareTitle, type PlateMapTab } from './plateMapTabs';
 import { isWellFilled } from './wellSelection';
 
-import type { PlateMap, Protocol } from '@odysseus/shared-schemas';
+import type { PlateFormat, PlateMap, Protocol } from '@odysseus/shared-schemas';
 
 export type Labware = Pick<PlateMap, 'plates' | 'otherLabware'>;
 
 export const newPlateMap = (): PlateMap => ({
   id: createId(),
   title: '',
-  plates: [{ id: createId(), labware: '96', name: '' }],
+  plates: [],
   otherLabware: [],
   lines: [],
   samples: {},
@@ -67,8 +67,6 @@ export function removePlateMap(
   draft.plateMaps = draft.plateMaps.filter(plateMap => plateMap.id !== plateMapId);
   closeCardsShowing(draft, plateMapId);
 }
-
-type PlateFormat = PlateMap['plates'][number]['labware'];
 
 const MOST_OF_A_KIND = 48;
 const ROW_LETTERS = 'ABCDEFGHIJKLMNOP';
@@ -168,6 +166,17 @@ export function applyLabware(
     plateCard.x = Math.min(plateCard.x, BOARD_COLUMNS - plateCard.w);
   }
 }
+
+export const withPlateFormat = (
+  labware: Labware,
+  plateId: string,
+  format: PlateFormat
+): Labware => ({
+  plates: labware.plates.map(plate =>
+    plate.id === plateId ? { ...plate, labware: format } : plate
+  ),
+  otherLabware: labware.otherLabware,
+});
 
 export const withoutPlate = (labware: Labware, plateId: string): Labware => ({
   plates: labware.plates.filter(plate => plate.id !== plateId),

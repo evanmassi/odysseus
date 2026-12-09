@@ -7,11 +7,14 @@ import { Input } from '@shared/ui';
 
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import {
-  LABWARE_TYPES,
+  LABWARE_TABS_NOTE,
+  labwareGroups,
   labwareOf,
   type LabwareType,
 } from '../../../../utils/plateMap/labwareCatalog';
 import { labwareCountOf } from '../../../../utils/plateMap/plateMapEdits';
+
+import { LABWARE_GROUP_HEADING } from './labwareGroupHeadingClass';
 
 import type { ShownPlateMap } from '../../../../utils/plateMap/shownPlateMap';
 
@@ -36,14 +39,9 @@ export function WorkbenchLabwarePickerPanel({
   const [query, setQuery] = useState('');
   const [pickerPosition, setPickerPosition] = useState({ left: -9999, top: 0 });
   const typed = query.trim().toLowerCase();
-  const groups = [...new Set(LABWARE_TYPES.map(type => labwareOf(type).group))].map(group => ({
-    group,
-    types: LABWARE_TYPES.filter(
-      type =>
-        labwareOf(type).group === group &&
-        (!typed || labwareOf(type).label.toLowerCase().includes(typed))
-    ),
-  }));
+  const groups = labwareGroups(
+    type => !typed || labwareOf(type).label.toLowerCase().includes(typed)
+  );
 
   useLayoutEffect(() => {
     const anchor = anchorRef.current?.getBoundingClientRect();
@@ -99,9 +97,7 @@ export function WorkbenchLabwarePickerPanel({
         {groups.map(({ group, types }) =>
           types.length ? (
             <div key={group} className="flex flex-col">
-              <span className="px-1 pb-1 pt-2 font-mono text-label-2xs uppercase tracking-label text-muted-foreground">
-                {group}
-              </span>
+              <span className={LABWARE_GROUP_HEADING}>{group}</span>
               {types.map(type => {
                 const count = labwareCountOf(card, type);
                 const { label } = labwareOf(type);
@@ -150,9 +146,7 @@ export function WorkbenchLabwarePickerPanel({
           ) : null
         )}
       </div>
-      <p className="text-caption text-muted-foreground">
-        Each plate gets its own tab; flasks, dishes and tubes share one.
-      </p>
+      <p className="text-caption text-muted-foreground">{LABWARE_TABS_NOTE}</p>
     </div>,
     document.body
   );

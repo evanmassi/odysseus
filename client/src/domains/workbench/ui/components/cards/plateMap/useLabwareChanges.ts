@@ -1,20 +1,20 @@
-import { normalizePlateMap, type PlateMapCard } from '@odysseus/shared-schemas';
+import { normalizePlateMap, type PlateFormat, type PlateMapCard } from '@odysseus/shared-schemas';
 
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { BOARD_COLUMNS } from '../../../../utils/cards/boardGeometry';
 import { showPlateMap } from '../../../../utils/cards/createCard';
 import { removalMessage, removalTitle } from '../../../../utils/cards/permanentRemoval';
-import { wordsForTypes } from '../../../../utils/plateMap/labwareCatalog';
+import { labwareLabelInGroup, wordsForTypes } from '../../../../utils/plateMap/labwareCatalog';
 import {
   addPlateMapCopy,
   applyLabware,
   duplicatePlateAsTab,
   duplicateOfTab,
-  hasAnyLabware,
   removePlateMap,
   wellsLostTo,
   withoutPlate,
   withLabwareCount,
+  withPlateFormat,
   type Labware,
 } from '../../../../utils/plateMap/plateMapEdits';
 import { labwareTitle, type PlateMapTab } from '../../../../utils/plateMap/plateMapTabs';
@@ -23,6 +23,10 @@ import type { Confirmation } from './useConfirmation';
 import type { DuplicateAs } from './WorkbenchPlateMapControls';
 import type { LabwareType } from '../../../../utils/plateMap/labwareCatalog';
 import type { ShownPlateMap } from '../../../../utils/plateMap/shownPlateMap';
+
+type ChangeWording = Pick<Confirmation, 'title' | 'confirmText'>;
+
+const REMOVING_LABWARE: ChangeWording = { title: 'Remove labware', confirmText: 'Remove' };
 
 export function useLabwareChanges(
   card: PlateMapCard,
@@ -36,14 +40,12 @@ export function useLabwareChanges(
     ...plateMap.otherLabware.map(set => set.labware),
   ]);
 
-  const changeLabware = (next: Labware) => {
-    if (!hasAnyLabware(next)) return;
+  const changeLabware = (next: Labware, wording: ChangeWording = REMOVING_LABWARE) => {
     const apply = () => updateProtocol(draft => applyLabware(draft, plateMap.id, next));
     const lost = wellsLostTo(plateMap, next);
     if (!lost) return apply();
     ask({
-      title: 'Remove labware',
-      confirmText: 'Remove',
+      ...wording,
       message: `${lost} filled ${lost === 1 ? `${words.noun} is` : `${words.plural} are`} no longer on this map and will be cleared. Continue?`,
       onConfirm: apply,
     });
@@ -85,6 +87,11 @@ export function useLabwareChanges(
     setCount: (type: LabwareType, count: number) =>
       changeLabware(withLabwareCount(plateMap, type, count)),
     removePlate: (plateId: string) => changeLabware(withoutPlate(plateMap, plateId)),
+    changePlateFormat: (plateId: string, format: PlateFormat) =>
+      changeLabware(withPlateFormat(plateMap, plateId, format), {
+        title: `Change to ${labwareLabelInGroup(format)}`,
+        confirmText: 'Change',
+      }),
     removePlateMap: () =>
       ask({
         title: removalTitle('plateMap'),

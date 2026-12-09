@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
 
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
+import { hasAnyLabware } from '../../../../utils/plateMap/plateMapEdits';
 import { shownPlateMap } from '../../../../utils/plateMap/shownPlateMap';
 
+import { WorkbenchEmptyPlateMapPanel } from './WorkbenchEmptyPlateMapPanel';
 import { WorkbenchPlateMapPanel } from './WorkbenchPlateMapPanel';
 
 import type { PlateMapCard } from '@odysseus/shared-schemas';
@@ -23,5 +25,6 @@ export function WorkbenchPlateMapCardPanel({ card }: WorkbenchPlateMapCardPanelP
       </p>
     );
   }
+  if (!hasAnyLabware(shown)) return <WorkbenchEmptyPlateMapPanel plateMap={shown} />;
   return <WorkbenchPlateMapPanel card={card} plateMap={shown} />;
 }

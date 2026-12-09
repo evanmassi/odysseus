@@ -17,7 +17,7 @@ import { useWorkbenchData } from '../../../../hooks/useWorkbenchSlice';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { APP_ROOT_ID } from '../../../../utils/dom/appRoot';
 import { instanceSummaries } from '../../../../utils/materials/materialInstances';
-import { labwareOf } from '../../../../utils/plateMap/labwareCatalog';
+import { labwareLabelInGroup } from '../../../../utils/plateMap/labwareCatalog';
 import { otherLabwareScaleFor, wellSizeFor } from '../../../../utils/plateMap/labwareSizing';
 import { indicatorWidthPad } from '../../../../utils/plateMap/plateGeometry';
 import { lineLayers, plateIndicators, plateCaptions } from '../../../../utils/plateMap/plateLayers';
@@ -240,16 +240,15 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
         ? {
             id: candidate.id,
             name: plateNameOf(plateMap, candidate.plate),
-            kind: labwareOf(candidate.plate.labware).label.replace(' plate', ''),
+            kind: labwareLabelInGroup(candidate.plate.labware),
             ownName: candidate.plate.name,
-            isPlate: true,
+            format: candidate.plate.labware,
           }
         : {
             id: candidate.id,
             name: otherLabwareTabNameOf(plateMap),
             kind: otherLabwareKinds(plateMap),
             ownName: plateMap.otherLabwareTabName ?? '',
-            isPlate: false,
           }
   );
 
@@ -276,6 +275,7 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
           }
           onRenameTab={renameTab}
           onRemovePlate={labwareChanges.removePlate}
+          onChangeFormat={labwareChanges.changePlateFormat}
           onRemovePlateMap={labwareChanges.removePlateMap}
           canClearTab={canClearTab}
           onClearTab={clearTab}

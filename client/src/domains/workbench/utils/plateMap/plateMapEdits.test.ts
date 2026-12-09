@@ -1,3 +1,5 @@
+import { indicatorColorOf, type PlateMap, type PlateMapCard } from '@odysseus/shared-schemas';
+
 import {
   addPlateMap,
   addPlateMapCopy,
@@ -11,10 +13,9 @@ import {
   wellsLostTo,
   withoutPlate,
   withLabwareCount,
+  withPlateFormat,
 } from './plateMapEdits';
 import { plateMapTabs } from './plateMapTabs';
-
-import type { PlateMap, PlateMapCard } from '@odysseus/shared-schemas';
 
 const plateMap = (): PlateMap => ({
   id: 'map',
@@ -76,6 +77,41 @@ describe('plate map edits', () => {
     expect(Object.keys(shown.samples)).toEqual(['s#2:1']);
     expect(shown.stain).toEqual({ 's#2:1': 'fmo' });
     expect(card.w).toBe(4);
+  });
+
+  it('changes a plate to another size, keeping the wells that still exist on it', () => {
+    const shown = plateMap();
+    const card = cardShowing(shown.id);
+    expect(wellsLostTo(shown, withPlateFormat(shown, 'p', '384'))).toBe(0);
+    const smaller = withPlateFormat(shown, 'p', '24');
+    expect(smaller.plates).toEqual([{ id: 'p', labware: '24', name: 'Day 1' }]);
+    expect(wellsLostTo(shown, smaller)).toBe(1);
+    applyLabware({ cards: [card], plateMaps: [shown] }, shown.id, smaller);
+    expect(Object.keys(shown.samples).sort()).toEqual(['p:A1', 's#2:1']);
+  });
+
+  it('keeps the colors of what stays when a change clears the rest', () => {
+    const shown: PlateMap = {
+      ...plateMap(),
+      otherLabware: [],
+      lines: [
+        {
+          id: 'd',
+          name: '',
+          role: 'stripe',
+          values: [
+            { id: 'gone', text: 'D3128' },
+            { id: 'kept', text: 'D2044' },
+          ],
+        },
+      ],
+      samples: { 'p:H12': { d: { valueId: 'gone' } }, 'p:A1': { d: { valueId: 'kept' } } },
+    };
+    const keptValue = () => shown.lines[0].values.find(value => value.id === 'kept');
+    const before = indicatorColorOf(shown, keptValue());
+    applyLabware({ cards: [], plateMaps: [shown] }, shown.id, withPlateFormat(shown, 'p', '24'));
+    expect(shown.lines[0].values.map(value => value.id)).toEqual(['kept']);
+    expect(indicatorColorOf(shown, keptValue())).toBe(before);
   });
 
   it('duplicates a plate tab into a new plate map with fresh well keys', () => {
