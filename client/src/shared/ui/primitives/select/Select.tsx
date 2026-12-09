@@ -10,11 +10,13 @@ import React, {
   useLayoutEffect,
 } from 'react';
 
+import { withLatinLetters } from '@odysseus/shared-schemas';
 import { cva } from 'class-variance-authority';
 import { createPortal } from 'react-dom';
 
 import { useMergedRef } from '@shared/hooks';
 
+import { MENU_GROUP_HEADING } from '../menus/menuGroupHeadingClass';
 import { ScrollArea } from '../scroll-area/ScrollArea';
 import {
   ROW_HOVER_GLOW,
@@ -32,6 +34,8 @@ const TRIGGER_FOCUS_SHADOW = 'shadow-[var(--input-focus-shadow)]';
 const POPUP_SHADOW = 'shadow-[var(--popup-shadow)]';
 
 const DROPDOWN_MAX_HEIGHT = 240;
+
+const typedKey = (text: string) => withLatinLetters(text.toLowerCase());
 
 const ICON_BUTTON =
   'p-0.5 text-secondary-foreground transition-colors hover:text-foreground dark:hover:[text-shadow:0_0_8px_color-mix(in_srgb,currentColor_70%,transparent)] focus:outline-none focus-visible:text-foreground dark:focus-visible:[text-shadow:0_0_8px_color-mix(in_srgb,currentColor_70%,transparent)]';
@@ -207,14 +211,14 @@ export const Select = forwardRef<SelectRef, SelectProps>(
     const isTiered = useMemo(() => options.some(option => option.depth), [options]);
 
     const shownOptions = useMemo(() => {
-      const wanted = query.trim().toLowerCase();
+      const wanted = typedKey(query.trim());
       if (!isSearchable || !wanted) return options;
       return options.filter(
         option =>
           !!option.isAlwaysShown ||
-          option.label.toLowerCase().includes(wanted) ||
-          !!option.description?.toLowerCase().includes(wanted) ||
-          !!option.group?.toLowerCase().includes(wanted)
+          typedKey(option.label).includes(wanted) ||
+          (!!option.description && typedKey(option.description).includes(wanted)) ||
+          (!!option.group && typedKey(option.group).includes(wanted))
       );
     }, [isSearchable, options, query]);
 
@@ -316,8 +320,9 @@ export const Select = forwardRef<SelectRef, SelectProps>(
               typeaheadRef.current = '';
             }, 500);
 
+            const typed = typedKey(typeaheadRef.current);
             const matchIndex = options.findIndex(option =>
-              option.label.toLowerCase().startsWith(typeaheadRef.current.toLowerCase())
+              typedKey(option.label).startsWith(typed)
             );
 
             if (matchIndex >= 0) {
@@ -386,6 +391,16 @@ export const Select = forwardRef<SelectRef, SelectProps>(
 
       return undefined;
     }, [isOpen]);
+
+    useEffect(() => {
+      if (!isOpen) return;
+      const dropdown = dropdownRef.current;
+      const shown =
+        highlightedIndex >= 0
+          ? dropdown?.querySelectorAll<HTMLElement>('[role="option"]')[highlightedIndex]
+          : dropdown?.querySelector<HTMLElement>('[role="option"][aria-selected="true"]');
+      shown?.scrollIntoView({ block: 'nearest' });
+    }, [isOpen, highlightedIndex]);
 
     const wrapperClasses = fullWidth ? 'relative w-full' : 'relative';
     const selectClasses = selectVariants({
@@ -563,10 +578,7 @@ export const Select = forwardRef<SelectRef, SelectProps>(
                     return (
                       <Fragment key={option.value}>
                         {startsGroup && (
-                          <div
-                            role="presentation"
-                            className="px-3 pb-0.5 pt-2 type-label text-label-2xs tracking-label-wide text-foreground/40 first:pt-1"
-                          >
+                          <div role="presentation" className={MENU_GROUP_HEADING}>
                             {option.group}
                           </div>
                         )}

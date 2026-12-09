@@ -1,14 +1,9 @@
-import {
-  indicatorColorOf,
-  lineValueOf,
-  type PlateMap,
-  type Protocol,
-} from '@odysseus/shared-schemas';
+import { lineValueOf, type PlateMap, type Protocol } from '@odysseus/shared-schemas';
 
 import { MOI_NOTATION, formatNumber } from '../formulas/quantities';
 
 import { cellCount, isRatioAt, partnerName, ratioPartner } from './cellRatios';
-import { indicatorKindOf } from './plateLayers';
+import { indicatorKindOf, shownColorOf } from './plateLayers';
 import { isAtHome, stainSamples } from './stainLayout';
 import { wellLine } from './wellContents';
 
@@ -52,7 +47,7 @@ function indicatorOf(card: PlateMap, layer: LineLayer, key: string): WellIndicat
   const value = lineValueOf(layer.line, card.samples[key]?.[layer.line.id]);
   const kind = indicatorKindOf(layer.role);
   if (!value || !kind) return undefined;
-  const color = kind === 'fill' ? value.color : indicatorColorOf(card, value);
+  const color = shownColorOf(card, value, kind);
   return color ? { kind, color } : undefined;
 }
 

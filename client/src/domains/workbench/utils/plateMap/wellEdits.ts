@@ -6,6 +6,7 @@ import {
   moveValueKeys,
   normalizeMaterialKey,
   plateValueKey,
+  type LineValue,
   type MaterialLink,
   type SampleEntry,
   type PlateLine,
@@ -13,8 +14,6 @@ import {
 } from '@odysseus/shared-schemas';
 
 import { createId } from '../ids/createId';
-
-type LineValue = PlateLine['values'][number];
 
 export interface WellRow {
   line: PlateLine | undefined;

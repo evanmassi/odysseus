@@ -2,6 +2,7 @@ import {
   indicatorColorOf,
   isFilledEntry,
   lineValueOf,
+  type LineValue,
   type PlateLine,
   type PlateMap,
   type Protocol,
@@ -85,6 +86,12 @@ export function indicatorKindOf(role: ShownRole): IndicatorKind | undefined {
   if (role === 'stripe') return 'stripe';
   return role === 'band' || role === 'tag' ? 'band' : undefined;
 }
+
+export const shownColorOf = (
+  card: PlateMap,
+  value: LineValue,
+  kind: IndicatorKind
+): string | undefined => (kind === 'fill' ? value.color : indicatorColorOf(card, value));
 
 interface IndicatorCell {
   row: number;

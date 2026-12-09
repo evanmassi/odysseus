@@ -5,6 +5,7 @@ import {
   lineValueOf,
   normalizeMaterialKey,
   unitScale,
+  type LineValue,
   type MaterialItem,
   type PlateLine,
   type PlateMap,
@@ -40,8 +41,6 @@ import {
 import { labwareTitle } from './plateMapTabs';
 import { stepSeriesUnit } from './plateSeries';
 import { colorLineAt } from './wellContents';
-
-type LineValue = PlateLine['values'][number];
 
 export interface PlateMapCount {
   name: string;

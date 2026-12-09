@@ -1,8 +1,6 @@
 import { normalizeMaterialKey } from './materialKey';
 
-import type { SampleEntry, PlateLine, PlateMap } from './protocolFileSchemas';
-
-type LineValue = PlateLine['values'][number];
+import type { LineValue, SampleEntry, PlateLine, PlateMap } from './protocolFileSchemas';
 
 const VALUE_COLORS = [
   '#6fa8e8',
@@ -221,9 +219,33 @@ function nextValueColor(plateMap: PlateMap, text: string): string {
   return VALUE_COLORS.find(color => uses.get(color) === fewest) ?? VALUE_COLORS[0];
 }
 
+const bandValuesOf = (plateMap: PlateMap): LineValue[] => {
+  const colorLines = colorLinesOf(plateMap);
+  return plateMap.lines.filter(line => !colorLines.includes(line)).flatMap(line => line.values);
+};
+
+const bandColorAt = (index: number) => BAND_COLORS[Math.max(0, index) % BAND_COLORS.length];
+
+function orderColorsOf(plateMap: PlateMap): Map<LineValue, string> {
+  return new Map(
+    bandValuesOf(plateMap).flatMap((value, index) =>
+      value.color ? [] : [[value, bandColorAt(index)] as const]
+    )
+  );
+}
+
+function keepOrderColors(plateMap: PlateMap, before: ReadonlyMap<LineValue, string>): void {
+  for (const [value, color] of orderColorsOf(plateMap)) {
+    const shown = before.get(value);
+    if (shown && shown !== color) value.color = shown;
+  }
+}
+
 export function normalizePlateMap(plateMap: PlateMap): void {
+  const orderColors = orderColorsOf(plateMap);
   pruneUnused(plateMap);
   unifyPlateValues(plateMap);
+  keepOrderColors(plateMap, orderColors);
   for (const line of colorLinesOf(plateMap)) {
     for (const value of line.values) value.color ??= nextValueColor(plateMap, value.text);
   }
@@ -232,9 +254,5 @@ export function normalizePlateMap(plateMap: PlateMap): void {
 export function indicatorColorOf(plateMap: PlateMap, value: LineValue | undefined): string {
   if (value?.color) return value.color;
   if (!value) return BAND_COLORS[0];
-  const colorLines = colorLinesOf(plateMap);
-  const bandValues = plateMap.lines
-    .filter(line => !colorLines.includes(line))
-    .flatMap(line => line.values);
-  return BAND_COLORS[Math.max(0, bandValues.indexOf(value)) % BAND_COLORS.length];
+  return bandColorAt(bandValuesOf(plateMap).indexOf(value));
 }

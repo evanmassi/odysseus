@@ -1,8 +1,8 @@
-import { indicatorColorOf, colorLinesOf, type Protocol } from '@odysseus/shared-schemas';
+import { colorLinesOf, type Protocol } from '@odysseus/shared-schemas';
 
 import { findNamed } from '../materials/materialLookup';
 
-import { lineLayers, indicatorKindOf, type IndicatorKind } from './plateLayers';
+import { lineLayers, indicatorKindOf, shownColorOf, type IndicatorKind } from './plateLayers';
 
 import type { SolvedBoard } from '../formulas/boardCalculation';
 
@@ -24,7 +24,7 @@ export function plateSwatches(
           const kind = indicatorKindOf(role);
           if (!kind) return [];
           return line.values.flatMap(value => {
-            const color = kind === 'fill' ? value.color : indicatorColorOf(plateMap, value);
+            const color = shownColorOf(plateMap, value, kind);
             return color ? [{ name: value.text, swatch: { color, kind } }] : [];
           });
         }

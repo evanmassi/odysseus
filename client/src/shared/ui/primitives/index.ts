@@ -29,6 +29,7 @@ export { ContextMenu } from './menus/ContextMenu';
 export { DropdownMenu } from './menus/DropdownMenu';
 export { MenuItem, useMenuItemHover } from './menus/MenuItem';
 export { MenuDivider } from './menus/MenuDivider';
+export { MENU_GROUP_HEADING } from './menus/menuGroupHeadingClass';
 export { OverflowMenu } from './menus/OverflowMenu';
 export type { OverflowMenuItem } from './menus/types';
 

@@ -30,10 +30,17 @@ export interface WellInstancePick {
   isMixed: boolean;
 }
 
+export interface WellSwatch {
+  valueId: string;
+  color: string | undefined;
+  owner: string;
+}
+
 interface WorkbenchWellLineRowProps {
   knownNames: readonly KnownName[];
   row: WellRow;
   instancePick: WellInstancePick | undefined;
+  swatch: WellSwatch | undefined;
   lineName: string;
   lineOffers: readonly string[];
   textPlaceholder: string;
@@ -85,6 +92,7 @@ export function WorkbenchWellLineRow({
   knownNames,
   row,
   instancePick,
+  swatch,
   lineName,
   lineOffers,
   textPlaceholder,
@@ -117,6 +125,13 @@ export function WorkbenchWellLineRow({
     ? []
     : wellValueSuggestions(row.text, row.line?.values ?? [], knownNames);
   const one = instancePick && oneOfList(instancePick.listLabel);
+  const swatchNote = swatch
+    ? `${swatch.owner}'s color`
+    : row.heldValues.length < 2
+      ? 'Name it to pick a color'
+      : instancePick && one
+        ? `Several ${instancePick.listLabel.toLowerCase()} here. Select one ${one}'s wells to change its color.`
+        : `Several here: ${row.heldValues.map(value => value.text).join(', ')}. Select one's wells to change its color.`;
   const roleOptions = Object.entries(ROLE_LABELS).map(([value, label]) => ({
     value,
     label: value === 'auto' && autoRole ? `Auto: ${ROLE_LABELS[autoRole].toLowerCase()}` : label,
@@ -137,17 +152,19 @@ export function WorkbenchWellLineRow({
         />
       </span>
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          disabled={!row.value}
-          aria-label={
-            row.value ? `Change the color of ${row.value.text}` : 'Name it to pick a color'
-          }
-          aria-expanded={isPickingColor}
-          className="h-4 w-4 flex-none border border-foreground/30 disabled:opacity-30"
-          style={{ backgroundColor: row.value?.color }}
-          onClick={() => setIsPickingColor(!isPickingColor)}
-        />
+        <Tooltip content={swatchNote}>
+          <span className="inline-flex flex-none">
+            <button
+              type="button"
+              disabled={!swatch}
+              aria-label={swatch ? `Change ${swatch.owner}'s color` : swatchNote}
+              aria-expanded={isPickingColor}
+              className="h-4 w-4 border border-foreground/30 disabled:opacity-30"
+              style={{ backgroundColor: swatch?.color }}
+              onClick={() => setIsPickingColor(!isPickingColor)}
+            />
+          </span>
+        </Tooltip>
         <span className="min-w-[6rem] flex-1">
           <Input
             ref={inputRef}
@@ -276,7 +293,7 @@ export function WorkbenchWellLineRow({
           </p>
         )}
       {ratio && (
-        <p className="flex items-center gap-1.5 pl-6 text-caption text-muted-foreground">
+        <div className="flex items-center gap-1.5 pl-6 text-caption text-muted-foreground">
           {ratio.isMoi ? 'for' : 'to'}
           <Select
             size="xs"
@@ -298,7 +315,7 @@ export function WorkbenchWellLineRow({
             onChange={choice => onPartnerChange(String(choice ?? ''))}
           />
           {ratio.workedOut && <span className="text-foreground">{ratio.workedOut}</span>}
-        </p>
+        </div>
       )}
       {sharedName && (
         <p className="pl-6 text-caption text-muted-foreground">
@@ -314,9 +331,9 @@ export function WorkbenchWellLineRow({
           </button>
         </p>
       )}
-      {isPickingColor && row.value && (
+      {isPickingColor && swatch && (
         <WorkbenchColorSwatchList
-          current={row.value.color}
+          current={swatch.color}
           onPick={color => {
             onPickColor(color);
             setIsPickingColor(false);

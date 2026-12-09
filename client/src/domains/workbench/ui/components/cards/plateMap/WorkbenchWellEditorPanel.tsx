@@ -32,6 +32,7 @@ import { namedTarget } from '../../../../utils/materials/plateLinks';
 import { nameChangeOf } from '../../../../utils/materials/renameFollowing';
 import { ratioRow } from '../../../../utils/plateMap/cellRatios';
 import { MIXED_LABWARE_WORDS, wordsForTypes } from '../../../../utils/plateMap/labwareCatalog';
+import { indicatorKindOf, shownColorOf } from '../../../../utils/plateMap/plateLayers';
 import { seriesSummary } from '../../../../utils/plateMap/plateSeries';
 import {
   dilutionLineOf,
@@ -72,7 +73,11 @@ import { ADD_ICON } from '../../board/addIconClass';
 import { WIDE_POPOUT_PANEL } from '../../board/popoutPanelClass';
 
 import { useUpdatePlateMap } from './useUpdatePlateMap';
-import { WorkbenchWellLineRow, type WellInstancePick } from './WorkbenchWellLineRow';
+import {
+  WorkbenchWellLineRow,
+  type WellInstancePick,
+  type WellSwatch,
+} from './WorkbenchWellLineRow';
 import { WorkbenchWellSeriesForm } from './WorkbenchWellSeriesForm';
 
 import type { lineLayers } from '../../../../utils/plateMap/plateLayers';
@@ -236,6 +241,19 @@ export function WorkbenchWellEditorPanel({
     };
   };
 
+  const swatchOf = (row: WellRow, lineId: string): WellSwatch | undefined => {
+    const [held, ...others] = row.heldValues;
+    if (!held || others.length) return undefined;
+    const instanceName = namedTarget(protocol, held, held.text)?.instance?.name.trim();
+    const role = layers.find(layer => layer.line.id === lineId)?.role;
+    const kind = role && indicatorKindOf(role);
+    return {
+      valueId: held.id,
+      color: kind ? shownColorOf(card, held, kind) : undefined,
+      owner: instanceName ? instanceName : held.text,
+    };
+  };
+
   const writeInstance = (
     target: EditorRow,
     materialId: string,
@@ -390,6 +408,7 @@ export function WorkbenchWellEditorPanel({
             ? nameElsewhere(card, lineId, started.valueId, keyList)
             : undefined;
         const picked = instancePickOf(row);
+        const swatch = swatchOf(row, lineId);
         return (
           <div key={`row-${lineId}`} className="flex flex-col gap-2">
             <WorkbenchWellLineRow
@@ -397,6 +416,7 @@ export function WorkbenchWellEditorPanel({
               knownNames={knownNames}
               row={row}
               instancePick={picked?.pick}
+              swatch={swatch}
               lineName={draft?.name ? draft.name : (row.line?.name ?? '')}
               lineOffers={offeredNames(lineId)}
               textPlaceholder={
@@ -459,10 +479,9 @@ export function WorkbenchWellEditorPanel({
                   setWellsText(change, keyList, lineId, picked.pick.materialName)
                 )
               }
-              onPickColor={color => {
-                const valueId = row.value?.id;
-                if (valueId) updatePlateMap(change => recolorValue(change, valueId, color));
-              }}
+              onPickColor={color =>
+                swatch && updatePlateMap(change => recolorValue(change, swatch.valueId, color))
+              }
               onOpenSeries={() =>
                 setOpenSeries(
                   seriesFormFor(

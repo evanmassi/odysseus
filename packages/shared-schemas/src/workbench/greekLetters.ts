@@ -28,3 +28,20 @@ const letterFor = (name: string) => GREEK_LETTERS[name.toLowerCase()] ?? name;
 
 export const withGreekLetters = (text: string): string =>
   text.replace(ATTACHED, letterFor).replace(LEADING, letterFor);
+
+const LATIN_FOR_GREEK: readonly (readonly [RegExp, string])[] = [
+  [/α/g, 'a'],
+  [/β/g, 'b'],
+  [/γ/g, 'g'],
+  [/δ/g, 'd'],
+  [/κ/g, 'k'],
+  [/λ/g, 'l'],
+  [/ε/g, 'e'],
+  [/ζ/g, 'z'],
+  [/θ/g, 'th'],
+  [/ω/g, 'w'],
+  [/[µμ]/g, 'u'],
+];
+
+export const withLatinLetters = (text: string): string =>
+  LATIN_FOR_GREEK.reduce((latinText, [letter, latin]) => latinText.replace(letter, latin), text);

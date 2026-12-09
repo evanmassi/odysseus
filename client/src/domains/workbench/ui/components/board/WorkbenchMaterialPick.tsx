@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Plus } from 'lucide-react';
 
@@ -44,6 +44,21 @@ export function WorkbenchMaterialPick({
 }: WorkbenchMaterialPickProps) {
   const [isTyping, setIsTyping] = useState(false);
   const [text, setText] = useState('');
+  const typedRef = useRef('');
+  const onCreateRef = useRef(onCreate);
+  useEffect(() => {
+    onCreateRef.current = onCreate;
+  });
+  useEffect(
+    () => () => {
+      if (typedRef.current.trim()) onCreateRef.current(typedRef.current);
+    },
+    []
+  );
+  const type = (next: string) => {
+    typedRef.current = next;
+    setText(next);
+  };
 
   const addIcon = <Plus aria-hidden className={ADD_ICON} />;
   if (isButton && !isTyping && !options.length) {
@@ -56,8 +71,13 @@ export function WorkbenchMaterialPick({
 
   if (isTyping || (shouldTypeWhenEmpty && !options.length)) {
     const finish = () => {
-      setText('');
+      type('');
       setIsTyping(false);
+    };
+    const create = () => {
+      const typed = typedRef.current;
+      if (typed.trim()) onCreate(typed);
+      finish();
     };
     return (
       <span className="inline-flex w-48">
@@ -71,17 +91,14 @@ export function WorkbenchMaterialPick({
           spellCheck={false}
           autoComplete="off"
           inputClassName="placeholder:italic"
-          onValueChange={setText}
+          onValueChange={type}
           onKeyDown={event => {
             if (event.key === 'Escape') finish();
-            if (event.key !== 'Enter' || !text.trim()) return;
+            if (event.key !== 'Enter') return;
             event.preventDefault();
-            onCreate(text);
-            finish();
+            create();
           }}
-          onBlur={() => {
-            if (!text.trim()) finish();
-          }}
+          onBlur={create}
         />
       </span>
     );
@@ -112,7 +129,7 @@ export function WorkbenchMaterialPick({
       aria-label={label}
       onChange={(choice, searchText) => {
         if (choice === NEW_MATERIAL) {
-          setText(searchText);
+          type(searchText);
           setIsTyping(true);
         } else if (choice === CLEAR) clear?.onClear();
         else onPick(String(choice));

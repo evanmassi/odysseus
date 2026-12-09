@@ -1,7 +1,9 @@
 export {
   PROTOCOL_FILE_FORMAT,
   PROTOCOL_FILE_VERSION,
+  PLATE_FORMATS,
   protocolFileSchema,
+  type PlateFormat,
   type FieldDefinition,
   type MaterialItem,
   type MaterialInstance,
@@ -26,6 +28,7 @@ export {
   type ProtocolFluor,
   type SampleEntry,
   type PlateLine,
+  type LineValue,
   type MaterialLink,
   type SavedTerm,
   type ProtocolSeries,
@@ -56,5 +59,5 @@ export {
 
 export { REFERENCE_LIST_VERSIONS } from './referenceListVersions';
 
-export { withGreekLetters } from './greekLetters';
+export { withGreekLetters, withLatinLetters } from './greekLetters';
 export { normalizeMaterialKey } from './materialKey';

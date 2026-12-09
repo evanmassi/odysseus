@@ -190,6 +190,7 @@ const plateLineSchema = z.object({
 });
 
 export const PLATE_FORMATS = ['6', '12', '24', '48', '96', '384'] as const;
+export type PlateFormat = (typeof PLATE_FORMATS)[number];
 export const OTHER_LABWARE = [
   'T25',
   'T75',
@@ -350,6 +351,7 @@ export type Stain = FlowCytometryPanel['stains'][number];
 export type Cytometer = z.infer<typeof cytometerSchema>;
 export type ProtocolFluor = z.infer<typeof protocolFluorSchema>;
 export type PlateLine = z.infer<typeof plateLineSchema>;
+export type LineValue = PlateLine['values'][number];
 export type MaterialLink = z.infer<typeof materialLinkSchema>;
 export type SavedTerm = z.infer<typeof savedTermSchema>;
 export type ProtocolSeries = z.infer<typeof seriesSchema>;

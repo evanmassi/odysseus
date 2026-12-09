@@ -88,3 +88,22 @@ describe('a searchable Select', () => {
     expect(picked).toEqual([['new', 'HBSS']]);
   });
 });
+
+describe('typing on a closed Select', () => {
+  const UNITS = [
+    { value: 'mL', label: 'mL' },
+    { value: 'µL', label: 'µL' },
+    { value: 'µg/mL', label: 'µg/mL' },
+  ];
+
+  it('reads µ as the u a person types', () => {
+    const picked: unknown[] = [];
+    render(
+      <Select options={UNITS} value="mL" aria-label="Unit" onChange={value => picked.push(value)} />
+    );
+    const unit = screen.getByRole('combobox', { name: 'Unit' });
+    fireEvent.keyDown(unit, { key: 'u' });
+    fireEvent.keyDown(unit, { key: 'g' });
+    expect(picked).toEqual(['µL', 'µg/mL']);
+  });
+});
