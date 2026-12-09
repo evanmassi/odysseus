@@ -671,6 +671,7 @@ export {
   moveValueKeys,
   normalizeMaterialKey,
   normalizePlateMap,
+  lineValueKey,
   plateValueKey,
   REFERENCE_LIST_VERSIONS,
   withGreekLetters,

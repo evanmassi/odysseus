@@ -4,9 +4,12 @@ import type { Ref } from 'react';
 import { type PlateLine, withGreekLetters } from '@odysseus/shared-schemas';
 import { X } from 'lucide-react';
 
-import { Input, Select, Tooltip } from '@shared/ui';
+import { Input, Select, Tooltip, type SelectOption } from '@shared/ui';
 
+import { oneOfList } from '../../../../utils/materials/instanceLists';
 import { wellValueSuggestions } from '../../../../utils/plateMap/wellValueSuggestions';
+import { upperLead } from '../../../../utils/values/valueNames';
+import { WorkbenchMaterialPick } from '../../board/WorkbenchMaterialPick';
 import { WorkbenchValueAmountField } from '../values/WorkbenchValueAmountField';
 
 import { WorkbenchColorSwatchList } from './WorkbenchColorSwatchList';
@@ -19,9 +22,18 @@ import type { ShownRole } from '../../../../utils/plateMap/plateLayers';
 import type { NameElsewhere, WellRow } from '../../../../utils/plateMap/wellEdits';
 import type { KnownName } from '../../../../utils/plateMap/wellValueSuggestions';
 
+export interface WellInstancePick {
+  materialName: string;
+  listLabel: string;
+  options: SelectOption[];
+  chosenId: string | undefined;
+  isMixed: boolean;
+}
+
 interface WorkbenchWellLineRowProps {
   knownNames: readonly KnownName[];
   row: WellRow;
+  instancePick: WellInstancePick | undefined;
   lineName: string;
   lineOffers: readonly string[];
   textPlaceholder: string;
@@ -44,6 +56,9 @@ interface WorkbenchWellLineRowProps {
   onRemove: () => void;
   onOpenSeries: () => void;
   onPickColor: (color: string) => void;
+  onPickInstance: (instanceId: string) => void;
+  onCreateInstance: (name: string) => void;
+  onClearInstance: () => void;
 }
 
 type IndicatorPart = NonNullable<PlateLine['hiddenIndicators']>[number];
@@ -69,6 +84,7 @@ const ROLE_LABELS: Readonly<Record<PlateLine['role'], string>> = {
 export function WorkbenchWellLineRow({
   knownNames,
   row,
+  instancePick,
   lineName,
   lineOffers,
   textPlaceholder,
@@ -91,9 +107,16 @@ export function WorkbenchWellLineRow({
   onRemove,
   onOpenSeries,
   onPickColor,
+  onPickInstance,
+  onCreateInstance,
+  onClearInstance,
 }: WorkbenchWellLineRowProps) {
   const [isPickingColor, setIsPickingColor] = useState(false);
-  const suggestions = wellValueSuggestions(row.text, row.line?.values ?? [], knownNames);
+  const shownText = instancePick ? instancePick.materialName : row.text;
+  const suggestions = instancePick
+    ? []
+    : wellValueSuggestions(row.text, row.line?.values ?? [], knownNames);
+  const one = instancePick && oneOfList(instancePick.listLabel);
   const roleOptions = Object.entries(ROLE_LABELS).map(([value, label]) => ({
     value,
     label: value === 'auto' && autoRole ? `Auto: ${ROLE_LABELS[autoRole].toLowerCase()}` : label,
@@ -125,13 +148,15 @@ export function WorkbenchWellLineRow({
           style={{ backgroundColor: row.value?.color }}
           onClick={() => setIsPickingColor(!isPickingColor)}
         />
-        <span className="min-w-0 flex-1">
+        <span className="min-w-[6rem] flex-1">
           <Input
             ref={inputRef}
             size="sm"
             fullWidth
-            value={row.text}
-            placeholder={row.isTextMixed ? 'Mixed. Typing replaces all' : textPlaceholder}
+            value={shownText}
+            placeholder={
+              row.isTextMixed && !instancePick ? 'Mixed. Typing replaces all' : textPlaceholder
+            }
             aria-label={`What is in these ${words.plural}`}
             spellCheck={false}
             autoComplete="off"
@@ -139,10 +164,31 @@ export function WorkbenchWellLineRow({
             onBlur={event => {
               const typed = event.currentTarget.value;
               const converted = withGreekLetters(typed);
-              if (converted !== typed) onTextChange(converted);
+              const isUntouched = instancePick && typed === instancePick.materialName;
+              if (converted !== typed && !isUntouched) onTextChange(converted);
             }}
           />
         </span>
+        {instancePick && one && (
+          <WorkbenchMaterialPick
+            label={`Which ${one}`}
+            placeholder={instancePick.isMixed ? 'Mixed' : `which ${one}?`}
+            newLabel={`New ${one}…`}
+            example={`${upperLead(one)} 2`}
+            options={instancePick.options}
+            value={instancePick.chosenId}
+            isQuiet={false}
+            shouldTypeWhenEmpty={false}
+            className="w-32"
+            clear={
+              instancePick.chosenId !== undefined || instancePick.isMixed
+                ? { label: `No ${one}`, onClear: onClearInstance }
+                : undefined
+            }
+            onPick={onPickInstance}
+            onCreate={onCreateInstance}
+          />
+        )}
         {seriesText ? (
           <Tooltip content="Change this dilution">
             <button
@@ -231,7 +277,7 @@ export function WorkbenchWellLineRow({
         )}
       {ratio && (
         <p className="flex items-center gap-1.5 pl-6 text-caption text-muted-foreground">
-          to
+          {ratio.isMoi ? 'for' : 'to'}
           <Select
             size="xs"
             isQuiet
@@ -239,11 +285,15 @@ export function WorkbenchWellLineRow({
             options={[
               {
                 value: '',
-                label: ratio.autoLabel ? `Auto: ${ratio.autoLabel}` : 'Pick the other cells',
+                label: ratio.autoLabel
+                  ? `Auto: ${ratio.autoLabel}`
+                  : ratio.isMoi
+                    ? 'Pick the cells'
+                    : 'Pick the other cells',
               },
               ...ratio.choices.map(choice => ({ value: choice.lineId, label: choice.label })),
             ]}
-            aria-label="The cells this ratio is to"
+            aria-label={ratio.isMoi ? 'The cells this MOI is for' : 'The cells this ratio is to'}
             className="w-40"
             onChange={choice => onPartnerChange(String(choice ?? ''))}
           />

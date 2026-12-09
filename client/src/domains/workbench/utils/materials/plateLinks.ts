@@ -1,7 +1,18 @@
 import { nameKey } from '../formulas/boardCalculation';
 
-import { findInstance, instancesIn, type KnownInstanceMatch } from './materialInstances';
-import { findMaterial, listedMaterials, nameWithoutNotes, shortNameOf } from './materialLookup';
+import {
+  findInstance,
+  instancesIn,
+  materialInstanceName,
+  type KnownInstanceMatch,
+} from './materialInstances';
+import {
+  findMaterial,
+  findNamed,
+  listedMaterials,
+  nameWithoutNotes,
+  shortNameOf,
+} from './materialLookup';
 
 import type { MaterialItem, MaterialLink, Protocol } from '@odysseus/shared-schemas';
 
@@ -93,7 +104,7 @@ export function namedTarget(
   const instances = targets.flatMap(({ material: owner, instance }) =>
     instance ? [{ material: owner, instance }] : []
   );
-  return findInstance(instances, text);
+  return findInstance(instances, text) ?? findNamed(instances, text, materialInstanceName);
 }
 
 export function ownerNamed(protocol: Pick<Protocol, 'materials'>, text: string): string {

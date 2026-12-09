@@ -11,6 +11,7 @@ import { labwareOf, labwareTypeAt } from '../plateMap/labwareCatalog';
 import { SAMPLE_NOUNS, WELLS, type SampleNoun } from '../terms/termList';
 
 import { CELL_TYPES } from './materialCatalog';
+import { instanceSubjectNames } from './materialInstances';
 import { listedMaterials, nameWithoutNotes } from './materialLookup';
 import { namedTarget } from './plateLinks';
 
@@ -57,6 +58,7 @@ function typedWellNouns(protocol: CellProtocol, material: MaterialItem): SampleN
 
 export function platedCells(protocol: CellProtocol, board: SolvedBoard): PlatedCells[] {
   const plated = new Map<string, PlatedCells>();
+  const subjectNameOf = instanceSubjectNames(protocol);
   const plates = protocol.plateMaps;
   for (const plateMap of plates) {
     for (const [key, lines] of Object.entries(plateMap.samples)) {
@@ -66,7 +68,9 @@ export function platedCells(protocol: CellProtocol, board: SolvedBoard): PlatedC
         const count = target ? cellCount(plateMap, protocol.series, key, line, board) : undefined;
         if (!target || count === undefined) continue;
         const { material, instance } = target;
-        const subject = instance ? instance.name.trim() : nameWithoutNotes(material.name);
+        const subject = instance
+          ? subjectNameOf({ material, instance })
+          : nameWithoutNotes(material.name);
         const entry = plated.get(nameKey(subject)) ?? {
           subject,
           material,
@@ -94,7 +98,9 @@ export function platedCells(protocol: CellProtocol, board: SolvedBoard): PlatedC
     const [instance] = instances;
     const typedNouns = typedWellNouns(protocol, material);
     if (!typedNouns.length) continue;
-    const subject = instance ? instance.name.trim() : nameWithoutNotes(material.name);
+    const subject = instance
+      ? subjectNameOf({ material, instance })
+      : nameWithoutNotes(material.name);
     const entry = plated.get(nameKey(subject)) ?? {
       subject,
       material,

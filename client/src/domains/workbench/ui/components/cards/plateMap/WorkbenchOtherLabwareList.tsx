@@ -14,7 +14,7 @@ import { WorkbenchOtherLabwareButton, type OtherLabwareView } from './WorkbenchO
 
 import type { WellSelection } from './useWellSelection';
 import type { SolvedBoard } from '../../../../utils/formulas/boardCalculation';
-import type { InstanceSummary } from '../../../../utils/materials/materialInstances';
+import type { InstanceSummaries } from '../../../../utils/materials/materialInstances';
 import type { LineLayer } from '../../../../utils/plateMap/plateLayers';
 import type { PlateMapSheet } from '../../../../utils/plateMap/plateMapTabs';
 import type { ShownPlateMap } from '../../../../utils/plateMap/shownPlateMap';
@@ -27,7 +27,7 @@ interface WorkbenchOtherLabwareListProps {
   layers: readonly LineLayer[];
   scale: number;
   board: SolvedBoard;
-  instanceSummaries: readonly InstanceSummary[];
+  instanceSummaries: InstanceSummaries;
   selection: WellSelection;
   stains: ReadonlyMap<string, PlateStain>;
   stainSamples: StainSamples | undefined;

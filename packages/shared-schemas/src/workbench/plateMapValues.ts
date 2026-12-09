@@ -29,6 +29,12 @@ const NEUTRAL_VALUE = /^(?:no|none|vehicle|media|medium|untreated|unstim\w*|blan
 
 export const plateValueKey = (text: string) => text.trim().toLowerCase();
 
+export function lineValueKey(value: LineValue): string {
+  const instances = (value.links ?? []).filter(link => link.instanceId);
+  const pinned = instances.length === 1 ? `|${instances[0].instanceId}` : '';
+  return `${plateValueKey(value.text)}${pinned}`;
+}
+
 export const isFilledEntry = (cell: SampleEntry | undefined): cell is SampleEntry =>
   !!cell && (!!cell.valueId || !!cell.amount?.trim() || cell.seriesId !== undefined);
 
@@ -115,15 +121,16 @@ function mergeValueInto(
 function mergeSameValues(plateMap: PlateMap, line: PlateLine): void {
   const byKey = new Map<string, LineValue>();
   for (const value of [...line.values]) {
-    const kept = byKey.get(plateValueKey(value.text));
+    const key = lineValueKey(value);
+    const kept = byKey.get(key);
     if (kept) mergeValueInto(plateMap, line, value, kept);
-    else byKey.set(plateValueKey(value.text), value);
+    else byKey.set(key, value);
   }
 }
 
 const sharesValue = (a: PlateLine, b: PlateLine) => {
-  const keys = new Set(a.values.map(value => plateValueKey(value.text)));
-  return b.values.some(value => keys.has(plateValueKey(value.text)));
+  const keys = new Set(a.values.map(lineValueKey));
+  return b.values.some(value => keys.has(lineValueKey(value)));
 };
 
 const sharesName = (a: PlateLine, b: PlateLine) => {

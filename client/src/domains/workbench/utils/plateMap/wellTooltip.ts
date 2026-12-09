@@ -5,8 +5,7 @@ import {
   type Protocol,
 } from '@odysseus/shared-schemas';
 
-import { formatNumber } from '../formulas/quantities';
-import { findNamed } from '../materials/materialLookup';
+import { MOI_NOTATION, formatNumber } from '../formulas/quantities';
 
 import { cellCount, isRatioAt, partnerName, ratioPartner } from './cellRatios';
 import { indicatorKindOf } from './plateLayers';
@@ -16,7 +15,7 @@ import { wellLine } from './wellContents';
 import type { IndicatorKind, LineLayer } from './plateLayers';
 import type { PlateMapSheet } from './plateMapTabs';
 import type { SolvedBoard } from '../formulas/boardCalculation';
-import type { InstanceSummary } from '../materials/materialInstances';
+import type { InstanceSummaries } from '../materials/materialInstances';
 
 export type WellTooltipRow =
   | {
@@ -44,7 +43,7 @@ const CELLS = 'cells';
 
 function splitAmount(readable: string): { amount: string; unit: string } {
   const gap = readable.indexOf(' ');
-  return gap < 0
+  return gap < 0 || readable.startsWith(`${MOI_NOTATION} `)
     ? { amount: readable, unit: '' }
     : { amount: readable.slice(0, gap), unit: readable.slice(gap + 1) };
 }
@@ -63,7 +62,7 @@ export function wellTooltipRows(
   key: string,
   layers: readonly LineLayer[],
   board: SolvedBoard,
-  instanceSummaries: readonly InstanceSummary[]
+  instanceSummaries: InstanceSummaries
 ): WellTooltipRow[] {
   const rows: WellTooltipRow[] = [];
   const ratios: WellTooltipRow[] = [];
@@ -92,10 +91,11 @@ export function wellTooltipRows(
     } else {
       rows.push({ kind: 'line', indicator, name: shown.label, ...splitAmount(shown.readable) });
     }
-    const source = shown.label
-      ? findNamed(instanceSummaries, shown.label, found => found.name)
-      : undefined;
-    if (source) rows.push({ kind: 'detail', text: source.summary });
+    const held = lineValueOf(line, card.samples[key]?.[line.id]);
+    const summary = held?.links
+      ?.map(link => link.instanceId && instanceSummaries[link.instanceId])
+      .find(Boolean);
+    if (summary) rows.push({ kind: 'detail', text: summary });
   }
   return [...ratios, ...rows];
 }
@@ -110,7 +110,7 @@ export function stainSideTooltipRows(
   key: string,
   layers: readonly LineLayer[],
   board: SolvedBoard,
-  instanceSummaries: readonly InstanceSummary[]
+  instanceSummaries: InstanceSummaries
 ): WellTooltipRow[] {
   const samples = stainSamples(card, sheet);
   const contentsOf = (well: string) =>

@@ -12,11 +12,12 @@ import {
 } from '@odysseus/shared-schemas';
 
 import { cachedPerCard } from '../cards/cachedPerCard';
-import { dimensionKey, PAIR_NOTATION, RATIO_NOTATION } from '../formulas/quantities';
+import { dimensionKey, MOI_NOTATION, PAIR_NOTATION, RATIO_NOTATION } from '../formulas/quantities';
 import {
   CELLS_PER_WELL,
   FINAL_CONCENTRATION,
   MASS_PER_WELL,
+  MOI,
   perLabwareKind,
   type SampleNoun,
   TOP_AMOUNT,
@@ -209,6 +210,7 @@ function amountTerm(
   labwareKind: SampleNoun
 ): { term: Term; noun?: SampleNoun } | undefined {
   if (unit === PAIR_NOTATION) return undefined;
+  if (unit === MOI_NOTATION) return { term: MOI };
   const key = dimensionKey(unitScale(unit)?.dimension ?? {});
   if (CONCENTRATION_DIMENSIONS.has(key)) return { term: FINAL_CONCENTRATION };
   const term = PER_LABWARE_KIND_TERMS.get(key);

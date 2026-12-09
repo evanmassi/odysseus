@@ -1,4 +1,4 @@
-import { canListInstances, instanceListOf } from './instanceLists';
+import { canListInstances, instanceListOf, oneOfList } from './instanceLists';
 
 const listOf = (group: string, type: string, values: Record<string, string> = {}) =>
   instanceListOf({ group, type, values });
@@ -96,6 +96,29 @@ describe('the list of specific ones a material keeps', () => {
       false,
       true,
       true,
+    ]);
+  });
+});
+
+describe('one of a list', () => {
+  it('is the list’s name made singular, so a renamed list reads right too', () => {
+    const labels = ['Donors', 'Batches', 'Lots', 'Clones', 'Animals', 'Samples', 'Patients'];
+    const tricky = ['Boxes', 'Bodies', 'HLA types', 'Series', 'Species', 'Viruses', 'Mice'];
+    expect([...labels, ...tricky].map(oneOfList)).toEqual([
+      'donor',
+      'batch',
+      'lot',
+      'clone',
+      'animal',
+      'sample',
+      'patient',
+      'box',
+      'body',
+      'HLA type',
+      'series',
+      'species',
+      'virus',
+      'mouse',
     ]);
   });
 });

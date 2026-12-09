@@ -3,7 +3,7 @@ import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 import { readReference } from '../formulas/nameReferences';
 import { materialNamed } from '../materials/materialLookup';
 
-import { dilutionRuns, type DilutionRun } from './dilutionRuns';
+import { dilutionRuns, isDilutionRun, type DilutionRun } from './dilutionRuns';
 
 import type { SolvedBoard } from '../formulas/boardCalculation';
 import type { MaterialItem, Protocol } from '@odysseus/shared-schemas';
@@ -45,7 +45,7 @@ export function diluentUses(
   protocol: Pick<Protocol, 'diluent' | 'materials' | 'plateMaps' | 'series'>,
   board: SolvedBoard
 ): DiluentUse[] {
-  const runs = dilutionRuns(protocol);
+  const runs = dilutionRuns(protocol).filter(isDilutionRun);
   const diluents = runDiluents(runs, protocol.diluent);
   const byMaterial = new Map<string, DiluentUse>();
   for (const run of runs) {

@@ -1,6 +1,7 @@
 import {
   amountLinePrefix,
   isFilledEntry,
+  lineValueKey,
   lineValueOf,
   moveValueKeys,
   normalizeMaterialKey,
@@ -13,9 +14,12 @@ import {
 
 import { createId } from '../ids/createId';
 
+type LineValue = PlateLine['values'][number];
+
 export interface WellRow {
   line: PlateLine | undefined;
-  value: PlateLine['values'][number] | undefined;
+  value: LineValue | undefined;
+  heldValues: LineValue[];
   text: string;
   isTextMixed: boolean;
   amount: string;
@@ -44,6 +48,7 @@ export function wellRows(card: PlateMap, keys: readonly string[]): WellRow[] {
       return {
         line,
         value: firstValue && values.every(value => value === firstValue) ? firstValue : undefined,
+        heldValues: [...new Set(values.filter(value => value !== undefined))],
         text: text.shared,
         isTextMixed: text.isMixed,
         amount: amount.shared,
@@ -71,8 +76,8 @@ export function lineNamed(
     : undefined;
 }
 
-function valueOnLine(line: PlateLine, moved: PlateLine['values'][number]) {
-  const found = line.values.find(value => plateValueKey(value.text) === plateValueKey(moved.text));
+function valueOnLine(line: PlateLine, moved: LineValue) {
+  const found = line.values.find(value => lineValueKey(value) === lineValueKey(moved));
   if (found) return found;
   const created = { id: createId(), text: moved.text, color: moved.color, links: moved.links };
   line.values.push(created);
@@ -174,9 +179,30 @@ export function setWellsText(
     first.text = text;
     return;
   }
-  let value = line.values.find(candidate => plateValueKey(candidate.text) === plateValueKey(text));
+  let value = line.values.find(candidate => lineValueKey(candidate) === plateValueKey(text));
   if (!value) {
     value = { id: createId(), text };
+    line.values.push(value);
+  }
+  const valueId = value.id;
+  writeCells(card, keys, line.id, entry => {
+    entry.valueId = valueId;
+  });
+}
+
+export function setWellsInstance(
+  card: PlateMap,
+  keys: readonly string[],
+  lineId: string | undefined,
+  link: MaterialLink,
+  text: string
+): void {
+  const line = lineFor(card, lineId);
+  let value = line.values.find(candidate =>
+    candidate.links?.some(held => held.instanceId === link.instanceId)
+  );
+  if (!value) {
+    value = { id: createId(), text, links: [link] };
     line.values.push(value);
   }
   const valueId = value.id;

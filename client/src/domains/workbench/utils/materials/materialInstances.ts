@@ -64,11 +64,11 @@ export const instanceIdsOf = (values: Values): string[] =>
     return id ? [id] : [];
   });
 
-function shownInstanceIdFact(values: Values): string[] {
+export function instanceIdFact(values: Values): string | undefined {
   const internalId = values[INTERNAL_ID_FIELD]?.trim();
-  if (internalId) return [`ID ${internalId}`];
+  if (internalId) return `ID ${internalId}`;
   const sourceId = values[SOURCE_ID_FIELD]?.trim();
-  return sourceId ? [`Source ID ${sourceId}`] : [];
+  return sourceId ? `Source ID ${sourceId}` : undefined;
 }
 
 export function instanceListName(material: MaterialItem): string {
@@ -236,22 +236,37 @@ export const findInstance = (
   name: string
 ): KnownInstanceMatch | undefined => findNamed(matches, name, match => match.instance.name);
 
+export const materialInstanceName = ({ material, instance }: KnownInstanceMatch): string =>
+  `${nameWithoutNotes(material.name)} ${instance.name.trim()}`;
+
+export function instanceSubjectNames(
+  protocol: Pick<Protocol, 'materials'>
+): (match: KnownInstanceMatch) => string {
+  const uses = new Map<string, number>();
+  for (const { instance } of instancesIn(protocol)) {
+    const key = normalizeMaterialKey(instance.name);
+    uses.set(key, (uses.get(key) ?? 0) + 1);
+  }
+  return ({ material, instance }) => {
+    const name = instance.name.trim();
+    const isShared = (uses.get(normalizeMaterialKey(name)) ?? 0) > 1;
+    return isShared ? materialInstanceName({ material, instance }) : name;
+  };
+}
+
 function instanceSummary({ material, instance }: KnownInstanceMatch): string {
   const lot = instance.values[VIAL_LOT_FIELD]?.trim();
-  const lotFact = lot ? [`Lot ${lot}`] : [];
-  return [material.name.trim(), ...shownInstanceIdFact(instance.values), ...lotFact].join(' · ');
+  return [material.name.trim(), instanceIdFact(instance.values), lot && `Lot ${lot}`]
+    .filter(Boolean)
+    .join(' · ');
 }
 
-export interface InstanceSummary {
-  name: string;
-  summary: string;
-}
+export type InstanceSummaries = Readonly<Record<string, string>>;
 
-export const instanceSummaries = (protocol: Pick<Protocol, 'materials'>): InstanceSummary[] =>
-  instancesIn(protocol).map(match => ({
-    name: match.instance.name,
-    summary: instanceSummary(match),
-  }));
+export const instanceSummaries = (protocol: Pick<Protocol, 'materials'>): InstanceSummaries =>
+  Object.fromEntries(
+    instancesIn(protocol).map(match => [match.instance.id, instanceSummary(match)])
+  );
 
 export function moveIntoInstances(draft: Protocol, itemId: string, targetId: string): void {
   const target = listedMaterials(draft).find(candidate => candidate.id === targetId);

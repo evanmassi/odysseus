@@ -50,6 +50,7 @@ export {
   lineValueOf,
   moveValueKeys,
   normalizePlateMap,
+  lineValueKey,
   plateValueKey,
 } from './plateMapValues';
 

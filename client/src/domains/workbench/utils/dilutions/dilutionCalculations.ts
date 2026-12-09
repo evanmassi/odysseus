@@ -32,7 +32,7 @@ import { findTerm, totalWellVolumeGap } from '../terms/termLookup';
 import { assaySetupTitleOf, GENERAL, joinValueName, lowerLead } from '../values/valueNames';
 
 import { diluentChoice, diluentNeedId, runDiluents, type DiluentChoice } from './dilutionDiluents';
-import { dilutionRuns, runTags, type DilutionRun } from './dilutionRuns';
+import { dilutionRuns, isDilutionRun, runTags, type DilutionRun } from './dilutionRuns';
 import { runMaterial, STOCK_FIELD, stockFor, WEIGHT_FIELD } from './dilutionStock';
 import { isTypedCount, seriesNumbers, type SeriesField } from './seriesNumbers';
 
@@ -337,8 +337,9 @@ export function dilutionCalculationNames(
 ): BoardName[] {
   const names = new Map(taken.map(entry => [nameKey(entry.name), entry]));
   const kinds = kindIndex(taken, false);
-  const runs = dilutionRuns(protocol);
-  const tags = runTags(runs);
+  const allRuns = dilutionRuns(protocol);
+  const tags = runTags(allRuns);
+  const runs = allRuns.filter(isDilutionRun);
   const diluents = runDiluents(runs, protocol.diluent);
   const uses = new Map<string, DiluentUse>();
   const runEntries = runs.flatMap(run => {

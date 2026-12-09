@@ -57,6 +57,22 @@ const isSameLinks = (a: readonly MaterialLink[], b: readonly MaterialLink[]) =>
 
 type Linked = { links?: MaterialLink[] };
 
+function keepingPinnedInstances(
+  found: readonly MaterialLink[],
+  kept: readonly MaterialLink[]
+): MaterialLink[] {
+  const foundIds = new Set(found.map(link => link.instanceId));
+  const isKept = (link: MaterialLink) =>
+    !!link.instanceId && kept.some(held => held.instanceId === link.instanceId);
+  const isGone = (held: MaterialLink) => !!held.instanceId && !foundIds.has(held.instanceId);
+  const pinnedNames = new Set(
+    [...found.filter(isKept), ...kept.filter(isGone)].map(link => normalizeMaterialKey(link.name))
+  );
+  return found.filter(
+    link => !link.instanceId || isKept(link) || !pinnedNames.has(normalizeMaterialKey(link.name))
+  );
+}
+
 function keptLinked(
   draft: Protocol,
   mentionsOf: (text: string) => MaterialLink[],
@@ -73,7 +89,7 @@ function keptLinked(
     if (link.shortName && link.shortName !== shortName)
       shown = followedText(shown, link.shortName, shortName || displayNameOf(target.material));
   }
-  const links = mentionsOf(shown);
+  const links = keepingPinnedInstances(mentionsOf(shown), holder.links ?? []);
   if (isSameLinks(holder.links ?? [], links)) return shown;
   if (links.length) holder.links = links;
   else delete holder.links;
@@ -171,7 +187,8 @@ export function followWellEdit(
   const now = heldNames(plateMap, keys);
   for (const [lineId, start] of started) {
     const current = now.get(lineId);
-    if (current && !isStillPainted(plateMap, lineId, start))
+    const wasInstance = !!namedTarget(draft, start, start.text)?.instance;
+    if (current && !wasInstance && !isStillPainted(plateMap, lineId, start))
       renameNamed(draft, start, current.text);
   }
 }

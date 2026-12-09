@@ -15,7 +15,11 @@ import {
   setSharedPrepValue,
 } from '../../../../utils/dilutions/dilutionEdits';
 import { dilutionDefaults, dilutionPrep } from '../../../../utils/dilutions/dilutionPrep';
-import { dilutionRuns, type DilutionRun } from '../../../../utils/dilutions/dilutionRuns';
+import {
+  dilutionRuns,
+  isDilutionRun,
+  type DilutionRun,
+} from '../../../../utils/dilutions/dilutionRuns';
 import { STOCK_FIELD, WEIGHT_FIELD } from '../../../../utils/dilutions/dilutionStock';
 import { seriesRowView } from '../../../../utils/dilutions/seriesNumbers';
 import { readReference, referenceText } from '../../../../utils/formulas/nameReferences';
@@ -85,7 +89,7 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
   const memory = useMaterialMemoryStore(state => state.memory);
   const known = useMemo(() => materialKnowledge(memory, protocol), [memory, protocol]);
   const swatchOf = usePlateSwatches();
-  const runs = dilutionRuns(protocol);
+  const runs = dilutionRuns(protocol).filter(isDilutionRun);
   const indicatorOf = (run: DilutionRun): PlateSwatch =>
     swatchOf(run.subject) ?? { color: run.color ?? PLAIN_RAIL, kind: 'fill' };
   const diluents = runDiluents(runs, protocol.diluent);

@@ -10,6 +10,7 @@ import {
   instanceColumns,
   instanceFieldChoices,
   instanceSummaries,
+  instanceSubjectNames,
   instancesIn,
   startInstances,
   toggleInstanceField,
@@ -110,9 +111,7 @@ describe('donors on the plate', () => {
     const protocol = withMaterials(item);
     expect(findInstance(instancesIn(protocol), 'donor 1')?.instance.name).toBe('Donor 1');
     expect(findInstance(instancesIn(protocol), 'Donor 2')).toBeUndefined();
-    expect(instanceSummaries(protocol)).toEqual([
-      { name: 'Donor 1', summary: 'PBMC · ID D-12 · Lot 3' },
-    ]);
+    expect(Object.values(instanceSummaries(protocol))).toEqual(['PBMC · ID D-12 · Lot 3']);
   });
 
   it('sums up the Internal ID when a donor has both, else its Source ID', () => {
@@ -122,9 +121,36 @@ describe('donors on the plate', () => {
       units: {},
     });
     addInstance(item, 'Donor 2', { values: { 'source-id': '3128' }, units: {} });
-    expect(instanceSummaries(withMaterials(item)).map(instance => instance.summary)).toEqual([
+    expect(Object.values(instanceSummaries(withMaterials(item)))).toEqual([
       'PBMC · ID D2044.PBMC',
       'PBMC · Source ID 3128',
+    ]);
+  });
+});
+
+describe('naming a specific one in calculations', () => {
+  it('uses its own name, adding its material only when another material has one of the same name', () => {
+    const blood = pbmc();
+    addInstance(blood, 'Donor 1');
+    addInstance(blood, 'D2044');
+    const monocytes = materialFromGuess(
+      {
+        group: 'bio',
+        type: 'Primary cells',
+        name: 'Monocytes',
+        values: {},
+        why: '',
+        source: 'list',
+      },
+      EMPTY_LAB_MEMORY
+    );
+    startInstances(monocytes, [], []);
+    addInstance(listed(monocytes), 'Donor 1');
+    const protocol = withMaterials(blood, monocytes);
+    expect(instancesIn(protocol).map(instanceSubjectNames(protocol))).toEqual([
+      'PBMC Donor 1',
+      'D2044',
+      'Monocytes Donor 1',
     ]);
   });
 });

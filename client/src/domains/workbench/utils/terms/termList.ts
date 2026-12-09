@@ -215,6 +215,22 @@ export const PER_TEST: Term = {
   unit: 'µL',
 };
 
+export const MOI: Term = {
+  key: 'moi',
+  word: 'MOI',
+  meaning: 'Infectious units added per cell',
+  alsoAccepted: ['Multiplicity of infection'],
+};
+
+export const TITER: Term = {
+  key: 'titer',
+  word: 'Titer',
+  meaning: 'Infectious units per mL of the stock',
+  alsoAccepted: ['Titer per mL', 'Titre'],
+  unitKind: 'count-conc',
+  unit: 'TU/mL',
+};
+
 export const TOTAL_NEEDED: Term = {
   key: 'total-needed',
   word: 'Total needed',
@@ -464,6 +480,8 @@ export const TERMS: readonly Term[] = [
   RECONSTITUTION_VOLUME,
   ANTIBODY_DILUTION,
   PER_TEST,
+  MOI,
+  TITER,
   TOTAL_NEEDED,
   TOTAL_VOLUME_NEEDED,
   CELLS_PER_VIAL,

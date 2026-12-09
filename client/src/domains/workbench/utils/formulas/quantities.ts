@@ -18,6 +18,7 @@ export type FormattedQuantity = { text: string } | { error: string };
 export const AUTO_UNIT = 'auto';
 export const RATIO_NOTATION = '1:N';
 export const PAIR_NOTATION = 'N:N';
+export const MOI_NOTATION = 'MOI';
 export const DILUTION_FACTOR_NOTATION = '1:DF';
 export const FOLD_UNIT = 'X';
 const NO_DIMENSION: UnitDimension = {};
@@ -149,6 +150,7 @@ export function displayValue(value: string, unit: string): string {
   if (showsOneToPrefix(unit)) return `1:${text}`;
   if (unit === PAIR_NOTATION) return text.replace(/\s*:\s*/, ':');
   const readable = readableNumberText(text);
+  if (unit === MOI_NOTATION) return `${MOI_NOTATION} ${readable}`;
   if (unit === FOLD_UNIT) return `${readable}×`;
   return withUnit(readable, unit);
 }

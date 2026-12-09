@@ -128,37 +128,90 @@ Each step lands green on its own (tests, typecheck, lint), committed separately.
   the thaw rule, the v5 fixture upgrading to exactly the v6 one); Evan's four protocols give identical answers
   before and after (900); his two donor lists keep every column; headless check of a new Lots list.
 
-### Step 3: the "which one" box
+### Step 3: the "which one" box — built 2026-12-08
 
-- **The link sticks.** A value's instance link stays as long as its text still names that instance:
-  `keptLinked` keeps an existing instance link before re-reading the text, so a same-named instance under another
-  material never steals it. A value linked to an instance is keyed by it, not by its text, so two "Prep 1"s on
-  one line stay two.
-- **Writer**: `setWellsInstance(draft, keys, lineId, material, instance)` finds or makes the value for that
-  instance (text = its name, link = material + instance); a new name first adds it under the material (fields
-  left to fill in).
-- **Editor**: `WorkbenchWellLineRow` gets the second box beside "What is in these wells" (shared Select with
-  search: listed instances, then "+ New <one> '<typed>'"); the material box shows the linked material's name.
-  Mixed instances across the selected wells show as mixed, like other mixed fields.
-- **By-name lookups read the link** (list above). Calculation names keep today's "<donor> cells/well" naming and
-  add the material only when two instances share a name ("Lenti-GFP Prep 1 vol./well").
-- **Hover**: "<material> · <which one>" from the link (replaces the name-matched donor summary row).
+- **The link sticks.** `keptLinked` still rebuilds a value's links from its text, but when the text names
+  several same-named instances, the one the value was already linked to wins (`keepingPinnedInstances`).
+  A value pinned to one instance is keyed by it (`lineValueKey` in shared-schemas: text plus that instance),
+  so two "Prep 1"s on one line stay two and lines holding them aren't merged as twins.
+- **Writer**: `setWellsInstance(card, keys, lineId, link)` finds the line's value for that instance or makes one
+  (text = its name, the link pinned) and points the wells at it. A new name is first added under the material
+  (`startInstances` with the type's starting fields from lab memory, then `addInstance`).
+- **Editor**: a line whose wells all hold one material (that material, or any of its instances) gets box 2, the
+  shared `WorkbenchMaterialPick`: "which donor?" (the list's name made singular, `oneOfList`, so a renamed list
+  carries through), the listed ones with their ID beneath, "New donor…" (what was typed in the search carries
+  into the new-name box, Enter adds it) and "No donor" (back to the material alone). Box 2 stays a list even when
+  nothing is listed yet (`shouldTypeWhenEmpty={false}`); different ones across the selected wells read "Mixed".
+  Box 1 shows the material. The well editor is 520 px wide (`WIDE_POPOUT_PANEL`) so both boxes fit inline, as in
+  the mock; the other popouts stay 420 px.
+- **Typing never renames a specific one from the well editor.** Box 1 on such a line changes what the wells hold;
+  the edit session's rename-by-typing (`followWellEdit`) and its "Rename everywhere" prompt skip lines that held
+  a specific one. Renaming one happens in its Materials list or the plate legend, as before.
+- **Read by link**: `namedTarget` already read a value's own links; the Values card now files plate amounts and
+  counts through their painted value's link (`findInstance` by name only when there is none), and the hover finds
+  its "<material> · ID … · Lot …" line by the well's instance link (`instanceSummaries` keyed by instance id).
+- **Calculation names**: a specific one is named by itself ("D2044 cells/well") unless another material has one
+  of the same name, then its material leads ("Monocytes Donor 1") — `instanceSubjectNames`, used by cell counts
+  and plated cells, so two same-named donors no longer merge into one subject.
+- Checks: 1087 client tests (new: a picked one keeps its link beside a same-named one, two values on one line;
+  typing over it in the well editor never renames it — both fail without their fix; calculation names; list
+  singulars); headless browser on Evan's CPI titration file: box 2 on the donor and stimulant lines, picking
+  D6303 and adding D9999 from the well editor (D9999 then listed under PBMC in Materials).
 
-### Step 4: MOI
+### Step 4: MOI — built 2026-12-08
 
-- **Unit**: `MOI` joins the well amount notations (`valueUnits.ts`), shown before the number (`displayValue`,
-  `WorkbenchValueAmountField`, the tooltip's `splitAmount`). An MOI term names plate amounts "Lenti-GFP MOI" and
-  "… MOI in <treatment>" (`amountTerm` in `plateMapNames.ts`).
-- **Titer**: the field reads "Titer" with units TU/mL (default), IU/mL, PFU/mL; the registry gets TU/mL and PFU/mL
-  and gives IU/mL its factor (count per mL, like cells/mL). The saved field key stays `titer-per-ml`. A Titer term
-  lets the math find it on the batch first, then the material (`findTerm` owners `[instanceId, materialId]`).
-- **Generator** (`boardNames.ts`, after cells): for each MOI amount on a well, the cells in that well
-  (`ratioPartner` / `cellCount`), the virus or its batch (the link), and the titer give "<virus> vol./well" =
-  MOI × cells/well ÷ titer, grouped like other plate amounts ("in <treatment>" when wells differ), and
-  "<virus> Total needed" = vol./well × wells × (1 + Extra). Worked out in Calculations, needs shown in Values.
-- **Gaps** in the house wording: "Needs Prep 2's titer in Materials", "Needs cells in these wells", "Pick the
-  cells this MOI is for".
-- MOI series skip `dilutionRuns`.
+- **Unit**: `MOI_NOTATION` ("MOI") is a well amount notation beside 1:N and N:N, unitless to the math, shown
+  before its number ("MOI 5") on the plate, in the hover and in Values; the well editor's amount box keeps the
+  number then its unit picker ("5 [MOI]"), since a prefix would print MOI twice. The `MOI` term names plate amounts
+  "Lenti-GFP MOI" (`amountTerm`).
+- **Titer**: the Virus or vector field reads "Titer" with units TU/mL (default), IU/mL, PFU/mL (key still
+  `titer-per-ml`, `TITER_FIELD`); the registry gained TU/mL and PFU/mL and gave IU/mL its factor (counts per mL,
+  like cells/mL, which also lets a cytokine stock in IU/mL be worked out in dilutions). The `TITER` term lets the
+  math find the virus's titer by kind.
+- **Generator** `moiCalculationNames` (`materials/moiCalculations.ts`, after the cell math): every well whose line
+  holds an MOI (typed or a series point) is grouped by its virus or batch (the link, so a picked batch counts as
+  itself), its MOI and the cells in that well (the line's partner: its "for [cells]" pick, else the one cells line
+  in the well, `countedLinesAt` / `ratioPartner`). Each group gives "<virus> vol./well" = MOI × cells ÷ titer
+  (" at MOI 5" added when a virus has several groups), and the virus gives "<virus> total needed" = vol./well ×
+  wells, × (1 + Extra) when Extra is set; worked out under the heading "MOI". A batch's own titer becomes the input
+  "<batch> titer" and wins over the virus's.
+- **Gaps**: "Needs Lenti-GFP's titer in Materials", "Needs cells in these wells" (tubes for tubes), "Pick the
+  cells this MOI is for" when a well has several cell lines and none is picked.
+- **Cells picker**: the "to [cells]" line under an N:N ratio now also shows under an MOI, reading "for [cells] =
+  4.00E+4 cells".
+- **Dilutions**: an MOI series is not a dilution (`isDilution`), placed or not.
+- Checks: 1093 client tests (new: MOI math with Extra, a batch's titer first, the three gaps and a picked cells
+  line, an MOI series' volumes per point kept out of Dilutions, MOI display and plate naming, the MOI cells row);
+  headless browser on a copy of Evan's CPI titration file with Lenti-GFP (titer 2e8) at MOI 5 on six D2044 wells:
+  Calculations shows Vol./well 1 µL and Total needed 6 µL, and the well editor shows the virus line with "which
+  batch?", "5 MOI" and "for Auto: D2044 = 4.00E+4 cells".
+
+### Review of steps 3 and 4 (2026-12-08)
+
+A code review of the uncommitted steps found, and these were fixed before committing:
+
+- The hover's details went stale: `instanceSummaries` returned a Map, which `useWorkbenchData` compares as JSON
+  ("{}" every time). It is a plain record now.
+- Two same-named batches (Lenti-GFP's and Lenti-mCherry's "Prep 1") collided in plate counts and amount names.
+  A pick whose name another material shares now writes "Lenti-GFP Prep 1" into the wells (the same form as the
+  calculation names, `materialInstanceName`), and `namedTarget` reads that form.
+- A pinned batch that was removed moved silently to another material's same-named batch; its links now drop
+  instead (`keepingPinnedInstances` treats a gone pin like a kept one).
+- Typing a name into wells could join a value pinned to some other material's batch; `setWellsText` now reuses
+  only values not pinned to one.
+- Box 1 on a row holding a specific one: leaving it untouched no longer rewrites the wells through the Greek-letter
+  conversion, and its suggestions are hidden (box 2 does the picking).
+- MOI series left every `dilutionRuns` reader; `dilutionRuns` keeps them again and `isDilutionRun` leaves them out
+  only of the Dilutions card, the dilution prep, diluent totals and the Calculations prep warnings (the well
+  editor's existing series and the Values series cells keep them; run tags still count every run).
+- Wells at one MOI without cells (none, or several unpicked) now group as one, so the total never counts a group
+  twice.
+- `oneOfList` handles Series, Species, Viruses and Mice.
+- The batch titer's unit goes through `fieldUnit`, and the field's default unit and label come from the `TITER`
+  term (`TITER_DEFINITION`).
+- Kept on purpose: IU/mL as units per mL. None of Evan's files use IU/mL; for a virus it means infectious units,
+  and a cytokine stock in IU/mL now works out in dilutions. A well amount in IU/mL is now named "… final conc."
+  like other concentrations.
 
 ### Step 5: check
 

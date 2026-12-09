@@ -53,6 +53,7 @@ import {
   recipePlacements,
   type RecipePlacement,
 } from '../materials/materialRecipeCalculations';
+import { namedTarget } from '../materials/plateLinks';
 import { isOneOfSeveralPlates, PLATE_TOTAL_LEAD, plateCountName } from '../plateMap/plateMapNames';
 import { labwareTitle } from '../plateMap/plateMapTabs';
 import { plateSwatches, type PlateSwatch } from '../plateMap/plateSwatches';
@@ -646,8 +647,16 @@ export function buildValueTable(
     for (const row of plateRows) {
       const { subject, variant, label } = plateSubject(row);
       if (unsorted.has(normalizeMaterialKey(subject))) continue;
-      const found = findInstance(matches, subject);
-      const material = findMaterial(listedMaterials, subject) ?? found?.material;
+      const painted =
+        row.source.kind === 'count' ? row.source.count.painted : row.source.amount.painted;
+      const linked = painted && namedTarget(protocol, painted, subject);
+      const linkedInstance = linked?.instance && {
+        material: linked.material,
+        instance: linked.instance,
+      };
+      const found = painted ? linkedInstance : findInstance(matches, subject);
+      const material =
+        linked?.material ?? findMaterial(listedMaterials, subject) ?? found?.material;
       const owner = material
         ? rowForMaterial(material)
         : findNamed(mixRows, subject, candidate => candidate.name);

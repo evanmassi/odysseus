@@ -349,6 +349,11 @@ Status per concept: **to settle** (a real choice), **keep** (one word already, j
 
 ---
 
+- **Added 2026-12-08 (MOI build, `WORKBENCH_MATERIAL_INSTANCES.md` step 4):** **MOI**, a well amount
+  written before its number ("MOI 5"), infectious units added per cell; plate amounts read
+  "Lenti-GFP MOI". **Titer**, the virus or batch field (was "Titer per mL", key unchanged), in TU/mL,
+  IU/mL or PFU/mL; generated batch values read "Prep 2 titer".
+
 ## B. Totals the math works out
 
 **B1. Total of a material to prepare (per well × wells × extra)** — to settle

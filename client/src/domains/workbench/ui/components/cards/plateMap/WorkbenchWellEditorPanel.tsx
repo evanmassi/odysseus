@@ -7,11 +7,28 @@ import { Button } from '@shared/ui';
 
 import { placeBeside, usePanelPosition } from '../../../../hooks/usePanelPosition';
 import { useWorkbenchData } from '../../../../hooks/useWorkbenchSlice';
+import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { dilutionRuns } from '../../../../utils/dilutions/dilutionRuns';
 import { runCounts } from '../../../../utils/dilutions/seriesNumbers';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { createId } from '../../../../utils/ids/createId';
+import { canListInstances } from '../../../../utils/materials/instanceLists';
+import {
+  addInstance,
+  hasInstances,
+  instanceIdFact,
+  instanceListName,
+  instanceSubjectNames,
+  startInstances,
+  type ListedMaterial,
+} from '../../../../utils/materials/materialInstances';
+import { displayNameOf, findNamed } from '../../../../utils/materials/materialLookup';
+import {
+  learnedInstanceFields,
+  startingInstanceFieldsOf,
+} from '../../../../utils/materials/materialMemory';
+import { namedTarget } from '../../../../utils/materials/plateLinks';
 import { nameChangeOf } from '../../../../utils/materials/renameFollowing';
 import { ratioRow } from '../../../../utils/plateMap/cellRatios';
 import { MIXED_LABWARE_WORDS, wordsForTypes } from '../../../../utils/plateMap/labwareCatalog';
@@ -40,6 +57,7 @@ import {
   renameValue,
   setRatioPartner,
   setWellsAmount,
+  setWellsInstance,
   setWellsText,
   setWellsUnit,
   toggleIndicatorPart,
@@ -51,16 +69,16 @@ import {
 import { selectionName } from '../../../../utils/plateMap/wellSelection';
 import { knownNamesIn } from '../../../../utils/plateMap/wellValueSuggestions';
 import { ADD_ICON } from '../../board/addIconClass';
-import { POPOUT_PANEL } from '../../board/popoutPanelClass';
+import { WIDE_POPOUT_PANEL } from '../../board/popoutPanelClass';
 
 import { useUpdatePlateMap } from './useUpdatePlateMap';
-import { WorkbenchWellLineRow } from './WorkbenchWellLineRow';
+import { WorkbenchWellLineRow, type WellInstancePick } from './WorkbenchWellLineRow';
 import { WorkbenchWellSeriesForm } from './WorkbenchWellSeriesForm';
 
 import type { lineLayers } from '../../../../utils/plateMap/plateLayers';
 import type { PlateMapSheet, PlateMapTab } from '../../../../utils/plateMap/plateMapTabs';
 import type { ShownPlateMap } from '../../../../utils/plateMap/shownPlateMap';
-import type { PlateMap, Protocol } from '@odysseus/shared-schemas';
+import type { MaterialInstance, MaterialItem, PlateMap, Protocol } from '@odysseus/shared-schemas';
 
 interface DraftLine {
   lineId: string;
@@ -89,6 +107,7 @@ interface WorkbenchWellEditorPanelProps {
 const BLANK_ROW: WellRow = {
   line: undefined,
   value: undefined,
+  heldValues: [],
   text: '',
   isTextMixed: false,
   amount: '',
@@ -138,6 +157,7 @@ export function WorkbenchWellEditorPanel({
   const [openSeries, setOpenSeries] = useState<SeriesForm>();
   const [fit, setFit] = useState<SeriesFit>();
   const protocol = useWorkbenchStore(state => state.protocol);
+  const memory = useMaterialMemoryStore(state => state.memory);
   const runs = useMemo(() => dilutionRuns(protocol), [protocol]);
   const keyList = [...keys];
   const onWells = wellRows(card, keyList).flatMap(row =>
@@ -185,6 +205,56 @@ export function WorkbenchWellEditorPanel({
     });
     if (pending) setDrafts(shownDrafts.filter(draft => draft !== pending));
   };
+
+  const instancePickOf = (
+    row: WellRow
+  ): { material: MaterialItem; pick: WellInstancePick } | undefined => {
+    const targets = row.heldValues.map(value => namedTarget(protocol, value, value.text));
+    const material = targets[0]?.material;
+    if (!material || !canListInstances(material)) return undefined;
+    if (targets.some(target => target?.material.id !== material.id)) return undefined;
+    const chosen = new Set(targets.map(target => target?.instance?.id));
+    const options = (material.instances?.rows ?? [])
+      .filter(instance => instance.name.trim())
+      .map(instance => {
+        const fact = instanceIdFact(instance.values);
+        return {
+          value: instance.id,
+          label: instance.name.trim(),
+          ...(fact && { description: fact }),
+        };
+      });
+    return {
+      material,
+      pick: {
+        materialName: displayNameOf(material),
+        listLabel: instanceListName(material),
+        options,
+        chosenId: chosen.size === 1 ? [...chosen][0] : undefined,
+        isMixed: chosen.size > 1,
+      },
+    };
+  };
+
+  const writeInstance = (
+    target: EditorRow,
+    materialId: string,
+    chooseInstance: (material: ListedMaterial) => MaterialInstance | undefined
+  ) =>
+    writeRow(target, (draft, protocolDraft) => {
+      const material = protocolDraft.materials.items.find(item => item.id === materialId);
+      if (!material) return;
+      startInstances(
+        material,
+        startingInstanceFieldsOf(memory, material),
+        learnedInstanceFields(memory, material)
+      );
+      const instance = hasInstances(material) ? chooseInstance(material) : undefined;
+      if (!instance) return;
+      const link = { materialId, instanceId: instance.id, name: instance.name.trim() };
+      const text = instanceSubjectNames(protocolDraft)({ material, instance });
+      setWellsInstance(draft, keyList, target.lineId, link, text);
+    });
 
   const nameRow = (target: EditorRow, name: string) => {
     const existing = lineNamed(card, keyList, name);
@@ -294,7 +364,7 @@ export function WorkbenchWellEditorPanel({
       ref={editorRef}
       role="dialog"
       aria-label={`Edit ${where || count}`}
-      className={POPOUT_PANEL}
+      className={WIDE_POPOUT_PANEL}
       style={editorPosition}
     >
       <div className="flex items-center gap-2">
@@ -314,16 +384,19 @@ export function WorkbenchWellEditorPanel({
         const edit = (change: (draft: PlateMap) => void) => writeRow(target, change);
         const form = openSeries?.lineId === lineId ? openSeries : undefined;
         const started = draft ? undefined : startedNames.get(lineId);
+        const wasInstance = !!started && !!namedTarget(protocol, started, started.text)?.instance;
         const sharedName =
-          started && nameChangeOf(started, row.text)
+          started && !wasInstance && nameChangeOf(started, row.text)
             ? nameElsewhere(card, lineId, started.valueId, keyList)
             : undefined;
+        const picked = instancePickOf(row);
         return (
           <div key={`row-${lineId}`} className="flex flex-col gap-2">
             <WorkbenchWellLineRow
               words={words}
               knownNames={knownNames}
               row={row}
+              instancePick={picked?.pick}
               lineName={draft?.name ? draft.name : (row.line?.name ?? '')}
               lineOffers={offeredNames(lineId)}
               textPlaceholder={
@@ -363,6 +436,28 @@ export function WorkbenchWellEditorPanel({
               }
               onRemove={() =>
                 updatePlateMap(change => removeLineFromWells(change, keyList, lineId))
+              }
+              onPickInstance={instanceId =>
+                picked &&
+                writeInstance(target, picked.material.id, material =>
+                  material.instances.rows.find(instance => instance.id === instanceId)
+                )
+              }
+              onCreateInstance={name =>
+                picked &&
+                writeInstance(
+                  target,
+                  picked.material.id,
+                  material =>
+                    findNamed(material.instances.rows, name, instance => instance.name) ??
+                    addInstance(material, name)
+                )
+              }
+              onClearInstance={() =>
+                picked &&
+                writeRow(target, change =>
+                  setWellsText(change, keyList, lineId, picked.pick.materialName)
+                )
               }
               onPickColor={color => {
                 const valueId = row.value?.id;

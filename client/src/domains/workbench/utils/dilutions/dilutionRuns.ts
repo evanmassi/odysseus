@@ -7,6 +7,7 @@ import {
 } from '@odysseus/shared-schemas';
 
 import { cachedPerCardWith } from '../cards/cachedPerCard';
+import { MOI_NOTATION } from '../formulas/quantities';
 import { plateNameOf, labwareTitle } from '../plateMap/plateMapTabs';
 
 import type { StepSeries } from '../plateMap/plateSeries';
@@ -134,6 +135,8 @@ export function dilutionRuns(
   const painted = new Set(runs.flatMap(run => run.seriesIds));
   return [...runs, ...unpaintedRuns(protocol, painted)];
 }
+
+export const isDilutionRun = (run: DilutionRun): boolean => run.series.unit !== MOI_NOTATION;
 
 export function runTags(runs: readonly DilutionRun[]): Map<string, string> {
   const seen = new Map<string, number>();

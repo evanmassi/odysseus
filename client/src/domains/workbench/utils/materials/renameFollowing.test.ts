@@ -1,7 +1,8 @@
+import { normalizePlateMap } from '@odysseus/shared-schemas';
 import { produce } from 'immer';
 
 import { newPlateMap } from '../plateMap/plateMapEdits';
-import { heldNames, setWellsText } from '../plateMap/wellEdits';
+import { heldNames, setWellsInstance, setWellsText } from '../plateMap/wellEdits';
 import { blankProtocol } from '../protocolFile/blankProtocol';
 
 import { SHORT_NAME_FIELD } from './materialCatalog';
@@ -352,5 +353,86 @@ describe('renaming a material one keystroke at a time', () => {
       ['Drug C', ['c']],
       ['CPI Protein Pool', ['cpi']],
     ]);
+  });
+});
+
+describe('a specific one picked in the well editor', () => {
+  const virus = (id: string, name: string) => ({
+    ...materialNamed(id, name),
+    type: 'Virus or vector',
+  });
+  const twoPreps = () =>
+    settled(
+      produce(
+        plateProtocol([virus('gfp', 'Lenti-GFP'), virus('cherry', 'Lenti-mCherry')], 'Lenti-GFP'),
+        draft => {
+          for (const [materialId, prepId] of [
+            ['gfp', 'gfp-prep'],
+            ['cherry', 'cherry-prep'],
+          ]) {
+            const item = draft.materials.items.find(candidate => candidate.id === materialId);
+            if (!item) continue;
+            startInstances(item, [], []);
+            item.instances?.rows.push({ id: prepId, name: 'Prep 1', values: {}, units: {} });
+          }
+        }
+      )
+    );
+  const picked = () =>
+    settled(
+      produce(twoPreps(), draft => {
+        const plateMap = mapOf(draft);
+        const pick = (instanceId: string, materialId: string, keys: string[], text: string) =>
+          setWellsInstance(
+            plateMap,
+            keys,
+            'line',
+            { materialId, instanceId, name: 'Prep 1' },
+            text
+          );
+        pick('cherry-prep', 'cherry', P1_WELLS, 'Lenti-mCherry Prep 1');
+        pick('gfp-prep', 'gfp', P2_WELLS, 'Lenti-GFP Prep 1');
+        normalizePlateMap(plateMap);
+      })
+    );
+
+  it('keeps each picked one when another material has one of the same name, named with its material', () => {
+    const instanceIds = (protocol: Protocol) =>
+      mapOf(protocol).lines[0].values.map(value => [
+        value.text,
+        value.links?.flatMap(link => link.instanceId ?? []),
+      ]);
+    expect(instanceIds(picked())).toEqual([
+      ['Lenti-mCherry Prep 1', ['cherry-prep']],
+      ['Lenti-GFP Prep 1', ['gfp-prep']],
+    ]);
+    const plainPrep = settled(
+      produce(picked(), draft => {
+        const value = mapOf(draft).lines[0].values[0];
+        value.text = 'Prep 1';
+      })
+    );
+    expect(instanceIds(plainPrep)[0]).toEqual(['Prep 1', ['cherry-prep']]);
+  });
+
+  it('never moves a picked one to another material’s same-named one when it is removed', () => {
+    const removed = settled(
+      produce(picked(), draft => {
+        const cherry = draft.materials.items.find(item => item.id === 'cherry');
+        if (cherry?.instances) cherry.instances.rows = [];
+      })
+    );
+    expect(mapOf(removed).lines[0].values[0].links?.some(link => link.instanceId)).toBe(false);
+  });
+
+  it('never renames the specific one when its wells are typed over in the well editor', () => {
+    const before = picked();
+    const started = heldNames(mapOf(before), P1_WELLS);
+    const edited = typeIntoWells(before, P1_WELLS, 'Prep 2');
+    const followed = settled(
+      produce(edited, draft => followWellEdit(draft, 'map', started, P1_WELLS))
+    );
+    const cherry = listedMaterials(followed).find(item => item.id === 'cherry');
+    expect(cherry?.instances?.rows.map(row => row.name)).toEqual(['Prep 1']);
   });
 });

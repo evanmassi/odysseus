@@ -33,7 +33,7 @@ import {
 
 import type { WellSelection } from './useWellSelection';
 import type { SolvedBoard } from '../../../../utils/formulas/boardCalculation';
-import type { InstanceSummary } from '../../../../utils/materials/materialInstances';
+import type { InstanceSummaries } from '../../../../utils/materials/materialInstances';
 import type { WellSize } from '../../../../utils/plateMap/labwareSizing';
 import type { LineLayer, PlateIndicator } from '../../../../utils/plateMap/plateLayers';
 import type { ReplicatesShownAsOne } from '../../../../utils/plateMap/replicatesShownAsOne';
@@ -48,7 +48,7 @@ interface WorkbenchPlateTableProps {
   indicators: PlateIndicator[];
   size: WellSize;
   board: SolvedBoard;
-  instanceSummaries: readonly InstanceSummary[];
+  instanceSummaries: InstanceSummaries;
   selection: WellSelection;
   shownAsOne: ReplicatesShownAsOne;
   stains: ReadonlyMap<string, PlateStain>;

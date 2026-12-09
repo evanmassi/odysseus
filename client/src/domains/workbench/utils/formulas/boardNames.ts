@@ -13,6 +13,7 @@ import {
 } from '../materials/materialCatalog';
 import { shortNameOf } from '../materials/materialLookup';
 import { recipeCalculationNames } from '../materials/materialRecipeCalculations';
+import { moiCalculationNames } from '../materials/moiCalculations';
 import { linkOwner, ownerNamed } from '../materials/plateLinks';
 import { hasNamedSeriesTop } from '../plateMap/cellRatios';
 import {
@@ -256,5 +257,6 @@ function boardNamesReading(protocol: Protocol, board: SolvedBoard): BoardName[] 
     ...dilutionCalculationNames(protocol, ownNames),
     ...cellCalculationNames(protocol, ownNames, board),
   ];
-  return [...generated, ...flowCytometryCalculationNames(protocol, generated)];
+  const withMoi = [...generated, ...moiCalculationNames(protocol, generated, board)];
+  return [...withMoi, ...flowCytometryCalculationNames(protocol, withMoi)];
 }

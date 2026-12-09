@@ -12,7 +12,7 @@ import { useProtocolData } from '../../../../hooks/useWorkbenchSlice';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { prepLineId } from '../../../../utils/dilutions/dilutionCalculations';
 import { dilutionPrep } from '../../../../utils/dilutions/dilutionPrep';
-import { dilutionRuns } from '../../../../utils/dilutions/dilutionRuns';
+import { dilutionRuns, isDilutionRun } from '../../../../utils/dilutions/dilutionRuns';
 import {
   type SolvedBoard,
   type CalculationResult,
@@ -108,7 +108,7 @@ function prepWarnings(
   board: SolvedBoard
 ) {
   const byLine = new Map<string, string[]>();
-  for (const run of dilutionRuns(protocol)) {
+  for (const run of dilutionRuns(protocol).filter(isDilutionRun)) {
     const prep = dilutionPrep(run, protocol, board, '');
     if (prep.kind !== 'ready') continue;
     for (const warning of prep.warnings) {

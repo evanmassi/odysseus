@@ -1,7 +1,7 @@
 import { createContext } from 'react';
 
 import type { SolvedBoard } from '../../../../utils/formulas/boardCalculation';
-import type { InstanceSummary } from '../../../../utils/materials/materialInstances';
+import type { InstanceSummaries } from '../../../../utils/materials/materialInstances';
 import type { LineLayer } from '../../../../utils/plateMap/plateLayers';
 import type { PlateMapSheet } from '../../../../utils/plateMap/plateMapTabs';
 import type { ShownPlateMap } from '../../../../utils/plateMap/shownPlateMap';
@@ -14,7 +14,7 @@ export interface WellTooltipSource {
   sheet: PlateMapSheet;
   layers: readonly LineLayer[];
   board: SolvedBoard;
-  instanceSummaries: readonly InstanceSummary[];
+  instanceSummaries: InstanceSummaries;
   stains: ReadonlyMap<string, PlateStain>;
   isStainSide: boolean;
 }

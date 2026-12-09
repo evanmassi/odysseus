@@ -11,7 +11,18 @@ const empty = calculateBoard([]);
 const coCulture = () =>
   ({
     lines: [
-      { id: 't', name: '', role: 'stripe', values: [{ id: 'tv', text: 'T donor A' }] },
+      {
+        id: 't',
+        name: '',
+        role: 'stripe',
+        values: [
+          {
+            id: 'tv',
+            text: 'T donor A',
+            links: [{ materialId: 't-cells', instanceId: 'donor-a', name: 'T donor A' }],
+          },
+        ],
+      },
       { id: 'r', name: '', role: 'auto', values: [{ id: 'rv', text: 'Raji' }] },
     ],
     samples: {
@@ -27,8 +38,8 @@ const coCulture = () =>
     stainedIn: {},
   }) as unknown as ShownPlateMap;
 
-const rowsAt = (plateMap: ShownPlateMap, sources: Array<{ name: string; summary: string }> = []) =>
-  wellTooltipRows(plateMap, {}, 'p:A1', lineLayers(plateMap, {}, [], empty), empty, sources);
+const rowsAt = (plateMap: ShownPlateMap, summaries: Record<string, string> = {}) =>
+  wellTooltipRows(plateMap, {}, 'p:A1', lineLayers(plateMap, {}, [], empty), empty, summaries);
 
 describe('well tooltip rows', () => {
   it('gives each cell its own count and says the ratio once, naming both sides', () => {
@@ -54,8 +65,8 @@ describe('well tooltip rows', () => {
     expect(rows[1]).toMatchObject({ name: 'T donor A', amount: '', unit: '' });
   });
 
-  it('puts a donor’s details under its row and colors each row by its indicator', () => {
-    const rows = rowsAt(coCulture(), [{ name: 'T donor A', summary: 'T cells · ID T-201' }]);
+  it('puts a donor’s details under its row, found by its link, and colors each row by its indicator', () => {
+    const rows = rowsAt(coCulture(), { 'donor-a': 'T cells · ID T-201' });
     expect(rows[2]).toEqual({ kind: 'detail', text: 'T cells · ID T-201' });
     expect(rows[1]).toMatchObject({ indicator: { kind: 'stripe', color: expect.any(String) } });
   });
@@ -72,7 +83,7 @@ describe('well tooltip rows', () => {
     plateMap.samples['p:A2'] = structuredClone(plateMap.samples['p:A1']);
     const sheet = sheetOf(plateMap, activeTabOf(plateMap));
     const layers = lineLayers(plateMap, {}, [], empty);
-    const pooled = stainSideTooltipRows(plateMap, {}, sheet, 'p:B1', layers, empty, []);
+    const pooled = stainSideTooltipRows(plateMap, {}, sheet, 'p:B1', layers, empty, {});
     expect(pooled[0]).toEqual({ kind: 'note', text: 'Came from A1, A2' });
     expect(pooled).toHaveLength(1 + rowsAt(plateMap).length);
     expect(stainedElsewhereRows(plateMap, sheet, 'p:A2', () => 'Full Stain')).toEqual([

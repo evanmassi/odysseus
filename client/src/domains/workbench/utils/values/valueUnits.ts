@@ -2,7 +2,7 @@ import { UNIT_REGISTRY, unitScale, type UnitKind } from '@odysseus/shared-schema
 
 import { unitKindLabel } from '@shared/utils/unitOptions';
 
-import { AUTO_UNIT, PAIR_NOTATION, RATIO_NOTATION } from '../formulas/quantities';
+import { AUTO_UNIT, MOI_NOTATION, PAIR_NOTATION, RATIO_NOTATION } from '../formulas/quantities';
 
 import type { SelectOption } from '@shared/ui';
 
@@ -14,6 +14,7 @@ const NOTATION_LABELS: ReadonlyArray<[string, string]> = [
   ['X', 'fold ×'],
   [RATIO_NOTATION, 'dilution 1:N'],
   [PAIR_NOTATION, 'ratio N:N'],
+  [MOI_NOTATION, 'MOI'],
 ];
 
 const NOTATION_IDS = new Set(NOTATION_LABELS.map(([id]) => id));

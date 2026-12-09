@@ -12,6 +12,7 @@ import {
   PROTEIN_CONCENTRATION,
   RECONSTITUTION_VOLUME,
   STOCK_CONCENTRATION,
+  TITER,
   TOP_CONCENTRATION,
   TOTAL_CELL_CONCENTRATION,
   TOTAL_CELLS,
@@ -257,6 +258,12 @@ export const CELL_TYPES: readonly string[] = [
   'Microbial strain',
 ];
 
+export const TITER_DEFINITION = numberField(TITER.word, UNIT_PER_ITEM, {
+  key: 'titer-per-ml',
+  defaultUnit: TITER.unit,
+  units: ['TU/mL', 'IU/mL', 'PFU/mL'],
+  ...INSTANCE_SCOPED,
+});
 const internalId = field('Internal ID', 'text', INSTANCE_SCOPED);
 const sourceId = field('Source ID', 'text', INSTANCE_SCOPED);
 export const INTERNAL_ID_FIELD = internalId.key;
@@ -391,7 +398,7 @@ export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
     'Virus or vector': bio(
       starts(field('Virus type')),
       starts(field('Construct')),
-      starts(numberField('Titer per mL', '', INSTANCE_SCOPED)),
+      starts(TITER_DEFINITION),
       field('Serotype or pseudotype'),
       field('Biosafety level'),
       ...SOURCING,

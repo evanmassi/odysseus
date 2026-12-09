@@ -20,6 +20,7 @@ interface WorkbenchMaterialPickProps {
   value?: string;
   isQuiet?: boolean;
   isButton?: boolean;
+  shouldTypeWhenEmpty?: boolean;
   className?: string;
 }
 
@@ -38,6 +39,7 @@ export function WorkbenchMaterialPick({
   value,
   isQuiet = true,
   isButton = false,
+  shouldTypeWhenEmpty = true,
   className,
 }: WorkbenchMaterialPickProps) {
   const [isTyping, setIsTyping] = useState(false);
@@ -52,7 +54,7 @@ export function WorkbenchMaterialPick({
     );
   }
 
-  if (isTyping || !options.length) {
+  if (isTyping || (shouldTypeWhenEmpty && !options.length)) {
     const finish = () => {
       setText('');
       setIsTyping(false);

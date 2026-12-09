@@ -97,6 +97,7 @@ describe('cells worked out from a ratio', () => {
     const plateMap = coCulture();
     const tCells = lineOf(plateMap, 't');
     expect(ratioRow(plateMap, noSeries, ['p:A1'], tCells, empty)).toEqual({
+      isMoi: false,
       choices: [{ lineId: 'r', label: 'Raji' }],
       chosenId: '',
       autoLabel: 'Raji',
@@ -106,6 +107,16 @@ describe('cells worked out from a ratio', () => {
       'cells differ by well'
     );
     expect(ratioRow(plateMap, noSeries, ['p:A1'], lineOf(plateMap, 'r'), empty)).toBeUndefined();
+  });
+
+  it('offers the cells an MOI is for, with their count', () => {
+    const plateMap = coCulture();
+    plateMap.samples['p:A1']['t'] = { valueId: 'tv', amount: '5', unit: 'MOI' };
+    expect(ratioRow(plateMap, noSeries, ['p:A1'], lineOf(plateMap, 't'), empty)).toMatchObject({
+      isMoi: true,
+      autoLabel: 'Raji',
+      workedOut: '= 1.00E+4 cells',
+    });
   });
 
   it('drops a partner that is gone and follows a partner merged into another line', () => {

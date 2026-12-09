@@ -6,7 +6,13 @@ import {
   type Protocol,
 } from '@odysseus/shared-schemas';
 
-import { formatNumber, PAIR_NOTATION, readNumber, readPair } from '../formulas/quantities';
+import {
+  formatNumber,
+  MOI_NOTATION,
+  PAIR_NOTATION,
+  readNumber,
+  readPair,
+} from '../formulas/quantities';
 import { readTypedAmount } from '../units/textAmounts';
 
 import { wellAmount } from './plateSeries';
@@ -36,6 +42,17 @@ function typedCount(
   return typed && isCellCountUnit(typed.unit) ? readNumber(typed.value) : undefined;
 }
 
+export const countedLinesAt = (
+  card: PlateMap,
+  seriesById: Protocol['series'],
+  key: string,
+  line: PlateLine,
+  board: SolvedBoard
+): PlateLine[] =>
+  card.lines.filter(
+    other => other.id !== line.id && typedCount(card, seriesById, key, other, board) !== undefined
+  );
+
 export function ratioPartner(
   card: PlateMap,
   seriesById: Protocol['series'],
@@ -45,9 +62,7 @@ export function ratioPartner(
 ): PlateLine | undefined {
   const chosen = card.lines.find(other => other.id === line.ratioTo && other.id !== line.id);
   if (chosen) return chosen;
-  const counted = card.lines.filter(
-    other => other.id !== line.id && typedCount(card, seriesById, key, other, board) !== undefined
-  );
+  const counted = countedLinesAt(card, seriesById, key, line, board);
   return counted.length === 1 ? counted[0] : undefined;
 }
 
@@ -58,6 +73,25 @@ export const isRatioAt = (
   line: PlateLine,
   board: SolvedBoard
 ): boolean => wellAmount(card, seriesById, key, line, board)?.unit === PAIR_NOTATION;
+
+const isMoiAt = (
+  card: PlateMap,
+  seriesById: Protocol['series'],
+  key: string,
+  line: PlateLine,
+  board: SolvedBoard
+): boolean => wellAmount(card, seriesById, key, line, board)?.unit === MOI_NOTATION;
+
+function partnerCells(
+  card: PlateMap,
+  seriesById: Protocol['series'],
+  key: string,
+  line: PlateLine,
+  board: SolvedBoard
+): number | undefined {
+  const partner = ratioPartner(card, seriesById, key, line, board);
+  return partner && cellCount(card, seriesById, key, partner, board);
+}
 
 export function cellCount(
   card: PlateMap,
@@ -85,6 +119,7 @@ export interface RatioChoice {
 }
 
 export interface RatioRow {
+  isMoi: boolean;
   choices: RatioChoice[];
   chosenId: string;
   autoLabel: string | undefined;
@@ -99,10 +134,13 @@ export function ratioRow(
   board: SolvedBoard
 ): RatioRow | undefined {
   const [firstKey] = keys;
-  if (!firstKey || !keys.some(key => isRatioAt(card, seriesById, key, line, board)))
+  const isMoi = keys.some(key => isMoiAt(card, seriesById, key, line, board));
+  if (!firstKey || !(isMoi || keys.some(key => isRatioAt(card, seriesById, key, line, board))))
     return undefined;
   const auto = ratioPartner(card, seriesById, firstKey, { ...line, ratioTo: undefined }, board);
-  const counts = keys.map(key => cellCount(card, seriesById, key, line, board));
+  const counts = keys.map(key =>
+    (isMoi ? partnerCells : cellCount)(card, seriesById, key, line, board)
+  );
   const known = [...new Set(counts.filter(count => count !== undefined))];
   const workedOut =
     known.length === 1 && counts.every(count => count !== undefined)
@@ -111,6 +149,7 @@ export function ratioRow(
         ? 'cells differ by well'
         : '';
   return {
+    isMoi,
     choices: card.lines
       .filter(other => other.id !== line.id && keys.some(key => card.samples[key]?.[other.id]))
       .map(other => ({ lineId: other.id, label: partnerName(card, firstKey, other) })),

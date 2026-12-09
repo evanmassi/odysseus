@@ -10,6 +10,7 @@ import { termOfName } from '../terms/termLookup';
 import { joinValueName } from '../values/valueNames';
 
 import { CELL_COUNT_FIELDS, CELL_TYPES, type CellCount } from './materialCatalog';
+import { instanceSubjectNames } from './materialInstances';
 import { listedMaterials, nameWithoutNotes } from './materialLookup';
 import { platedCells } from './platedCells';
 
@@ -173,6 +174,7 @@ export function countSubjects(
   const plated = platedCells(protocol, board);
   const platedSubjects = new Set(plated.map(entry => nameKey(entry.subject)));
   const platedMaterials = new Set(plated.map(entry => entry.material.id));
+  const subjectNameOf = instanceSubjectNames(protocol);
   return listedMaterials(protocol)
     .filter(
       material =>
@@ -183,11 +185,10 @@ export function countSubjects(
     .flatMap(material => {
       const instances = (material.instances?.rows ?? []).filter(instance => instance.name.trim());
       const subjects = instances.length
-        ? instances.map(instance => ({
-            owner: instance.name.trim(),
-            subject: instance.name.trim(),
-            instance,
-          }))
+        ? instances.map(instance => {
+            const name = subjectNameOf({ material, instance });
+            return { owner: name, subject: name, instance };
+          })
         : [
             {
               owner: material.name.trim(),

@@ -1,3 +1,5 @@
+import { lowerLead } from '../values/valueNames';
+
 import {
   CELL_INSTANCE_FIELDS,
   CELL_TYPES,
@@ -81,6 +83,20 @@ interface InstanceList {
   starting: readonly string[];
   isNamedByLot: boolean;
   isThawedFromVials: boolean;
+}
+
+const SAME_IN_SINGULAR: ReadonlySet<string> = new Set(['series', 'species']);
+const IRREGULAR_SINGULARS: Readonly<Record<string, string>> = { mice: 'mouse' };
+
+export function oneOfList(label: string): string {
+  const words = lowerLead(label.trim());
+  const last = words.split(' ').at(-1)?.toLowerCase() ?? '';
+  if (SAME_IN_SINGULAR.has(last)) return words;
+  const irregular = IRREGULAR_SINGULARS[last];
+  if (irregular) return `${words.slice(0, words.length - last.length)}${irregular}`;
+  if (/ies$/i.test(words)) return words.replace(/ies$/i, 'y');
+  if (/(ch|sh|x|ss|z|us)es$/i.test(words)) return words.replace(/es$/i, '');
+  return /[^s]s$/i.test(words) ? words.slice(0, -1) : words;
 }
 
 export const canListInstances = (item: Pick<MaterialItem, 'group'>): boolean =>
