@@ -37,6 +37,14 @@ const DROPDOWN_MAX_HEIGHT = 240;
 
 const typedKey = (text: string) => withLatinLetters(text.toLowerCase());
 
+const nextMatchIndex = (options: readonly SelectOption[], prefix: string, from: number) => {
+  for (let step = 0; step < options.length; step++) {
+    const index = (from + step) % options.length;
+    if (typedKey(options[index].label).startsWith(prefix)) return index;
+  }
+  return -1;
+};
+
 const ICON_BUTTON =
   'p-0.5 text-secondary-foreground transition-colors hover:text-foreground dark:hover:[text-shadow:0_0_8px_color-mix(in_srgb,currentColor_70%,transparent)] focus:outline-none focus-visible:text-foreground dark:focus-visible:[text-shadow:0_0_8px_color-mix(in_srgb,currentColor_70%,transparent)]';
 
@@ -321,9 +329,13 @@ export const Select = forwardRef<SelectRef, SelectProps>(
             }, 500);
 
             const typed = typedKey(typeaheadRef.current);
-            const matchIndex = options.findIndex(option =>
-              typedKey(option.label).startsWith(typed)
-            );
+            const isOneLetterRepeated = [...typed].every(letter => letter === typed[0]);
+            const currentIndex = isOpen
+              ? highlightedIndex
+              : options.findIndex(option => option.value === value);
+            const matchIndex = isOneLetterRepeated
+              ? nextMatchIndex(options, typed[0], currentIndex + 1)
+              : nextMatchIndex(options, typed, Math.max(currentIndex, 0));
 
             if (matchIndex >= 0) {
               if (isOpen) {
@@ -336,7 +348,7 @@ export const Select = forwardRef<SelectRef, SelectProps>(
           }
         }
       },
-      [isOpen, isSearchable, highlightedIndex, options, shownOptions, handleOptionSelect]
+      [isOpen, isSearchable, highlightedIndex, options, shownOptions, value, handleOptionSelect]
     );
 
     useEffect(() => {

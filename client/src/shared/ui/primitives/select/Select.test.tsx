@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { Select } from './Select';
@@ -105,5 +107,40 @@ describe('typing on a closed Select', () => {
     fireEvent.keyDown(unit, { key: 'u' });
     fireEvent.keyDown(unit, { key: 'g' });
     expect(picked).toEqual(['µL', 'µg/mL']);
+  });
+
+  it('steps to the next choice with the same letter each time it is pressed, then wraps', () => {
+    const picked: unknown[] = [];
+    function UnitPicker() {
+      const [unit, setUnit] = useState<string | number | null>('mL');
+      return (
+        <Select
+          options={UNITS}
+          value={unit}
+          aria-label="Unit"
+          onChange={value => {
+            picked.push(value);
+            setUnit(value);
+          }}
+        />
+      );
+    }
+    render(<UnitPicker />);
+    const unit = screen.getByRole('combobox', { name: 'Unit' });
+    fireEvent.keyDown(unit, { key: 'u' });
+    fireEvent.keyDown(unit, { key: 'u' });
+    fireEvent.keyDown(unit, { key: 'u' });
+    expect(picked).toEqual(['µL', 'µg/mL', 'µL']);
+  });
+
+  it('moves the highlight of an open list the same way', () => {
+    const picked: unknown[] = [];
+    render(<Select options={UNITS} aria-label="Unit" onChange={value => picked.push(value)} />);
+    const unit = screen.getByRole('combobox', { name: 'Unit' });
+    fireEvent.click(unit);
+    fireEvent.keyDown(unit, { key: 'u' });
+    fireEvent.keyDown(unit, { key: 'u' });
+    fireEvent.keyDown(unit, { key: 'Enter' });
+    expect(picked).toEqual(['µg/mL']);
   });
 });
