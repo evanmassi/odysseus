@@ -6,7 +6,7 @@ import { nameKey, type SolvedBoard } from '../../../../utils/formulas/boardCalcu
 import { describeName } from '../../../../utils/formulas/nameDisplay';
 import { seriesTopTerm } from '../../../../utils/plateMap/plateMapNames';
 import { DILUTION_FACTOR } from '../../../../utils/terms/termList';
-import { VALUE_UNIT_OPTIONS } from '../../../../utils/values/valueUnits';
+import { WorkbenchValueAmountField } from '../values/WorkbenchValueAmountField';
 
 import type { LabwareWords } from '../../../../utils/plateMap/labwareCatalog';
 import type { SeriesFit, SeriesForm } from '../../../../utils/plateMap/seriesEdits';
@@ -153,31 +153,20 @@ export function WorkbenchWellSeriesForm({
           <div className="flex items-center gap-2">
             <span className={LABEL}>{topWord}</span>
             <span className="min-w-0 flex-1">
-              <Input
-                ref={firstFieldRef}
+              <WorkbenchValueAmountField
                 size="sm"
                 fullWidth
                 value={form.top}
-                aria-label={topWord}
+                unit={topLink ? '' : form.unit}
+                unitOptions={topLink ? [] : undefined}
                 placeholder="10, or a value's name"
-                spellCheck={false}
-                autoComplete="off"
+                label={topWord}
+                inputRef={firstFieldRef}
                 onValueChange={top => onChange({ top })}
+                onUnitChange={unit => onChange({ unit })}
               />
             </span>
-            {topLink ? (
-              <span className="font-mono text-data-sm text-foreground">{topLink}</span>
-            ) : (
-              <Select
-                size="xs"
-                isQuiet
-                options={[...VALUE_UNIT_OPTIONS]}
-                value={form.unit}
-                aria-label="Unit"
-                onChange={unit => onChange({ unit: String(unit ?? '') })}
-                className="w-28"
-              />
-            )}
+            {topLink && <span className="font-mono text-data-sm text-foreground">{topLink}</span>}
           </div>
           {suggestionsFor('top')}
           <div className="flex items-center gap-2">

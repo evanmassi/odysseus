@@ -3,8 +3,10 @@ import { X } from 'lucide-react';
 import { Tooltip } from '@shared/ui';
 
 import { useFocusLeave } from '../../../../hooks/useFocusLeave';
+import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { displayValue, isUnreadableAmount } from '../../../../utils/formulas/quantities';
 import { withPerLabwareKind } from '../../../../utils/terms/termLookup';
+import { unitChoices } from '../../../../utils/values/valueUnits';
 import { wellTooltipContent } from '../plateMap/wellTooltipContent';
 
 import { NEEDED_TEXT, VALUE_CELL } from './valueTableStyles';
@@ -82,11 +84,12 @@ export function WorkbenchValueCell({
       {isEditing ? (
         <span className="flex items-center justify-end gap-1">
           <WorkbenchValueAmountField
+            size="inline"
             value={view.value}
             unit={view.unit}
             placeholder={view.workedValue || '0'}
-            isFocusedOnMount
-            units={view.units}
+            inputRef={focusOnMount}
+            unitOptions={view.units && unitChoices(view.units)}
             isInvalid={isInvalid}
             onValueChange={onValueChange}
             onUnitChange={onUnitChange}

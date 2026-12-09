@@ -2,10 +2,11 @@ import { useState } from 'react';
 
 import { X } from 'lucide-react';
 
-import { Select, Tooltip } from '@shared/ui';
+import { Tooltip } from '@shared/ui';
 import { CONCENTRATION_UNIT_IDS } from '@shared/utils/unitOptions';
 
 import { unitChoices } from '../../../../utils/values/valueUnits';
+import { WorkbenchValueAmountField } from '../values/WorkbenchValueAmountField';
 
 import type { RecipeLine } from '../../../../utils/materials/materialRecipe';
 
@@ -20,6 +21,7 @@ interface WorkbenchMaterialRecipeEditorProps {
 }
 
 const FIELD = 'text-body-sm text-foreground placeholder:text-muted-foreground';
+const RECIPE_UNIT_OPTIONS = unitChoices(CONCENTRATION_UNIT_IDS);
 
 export function WorkbenchMaterialRecipeEditor({
   lines,
@@ -43,23 +45,15 @@ export function WorkbenchMaterialRecipeEditor({
               <span className="italic text-muted-foreground">removed from Materials</span>
             )}
           </span>
-          <span className="inline-edit" data-align="end">
-            <input
-              value={entry.amount}
-              placeholder="0"
-              aria-label={`Amount of ${ingredient?.name ?? 'ingredient'} in the mix`}
-              className={`${FIELD} text-right font-mono`}
-              onChange={event => onAmountChange(entry.id, event.target.value)}
-            />
-          </span>
-          <Select
-            size="xs"
-            isQuiet
-            value={entry.unit}
-            options={unitChoices(CONCENTRATION_UNIT_IDS)}
-            aria-label="Unit"
-            className="w-24"
-            onChange={unit => onUnitChange(entry.id, String(unit ?? ''))}
+          <WorkbenchValueAmountField
+            size="inline"
+            value={entry.amount}
+            unit={entry.unit}
+            unitOptions={RECIPE_UNIT_OPTIONS}
+            placeholder="0"
+            label={`Amount of ${ingredient?.name ?? 'ingredient'} in the mix`}
+            onValueChange={amount => onAmountChange(entry.id, amount)}
+            onUnitChange={unit => onUnitChange(entry.id, unit)}
           />
           <Tooltip content="Remove from the recipe">
             <button

@@ -25,6 +25,7 @@ import { TREE_BRANCH_INDENT, TREE_RAIL_X, WorkbenchTreeRail } from '../../board/
 import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
 import { WorkbenchPlateNameField } from '../plateMap/WorkbenchPlateNameField';
 import { WorkbenchPlateSuggestionList } from '../plateMap/WorkbenchPlateSuggestionList';
+import { WorkbenchValueAmountField } from '../values/WorkbenchValueAmountField';
 
 import { choiceOptions, unitOptions } from './materialSelectOptions';
 import {
@@ -139,35 +140,41 @@ function InstanceCell({ instance, column, workedOut, onChange, onUnitChange }: I
       </span>
     );
   }
-  const field = (
-    <span className="inline-flex items-center gap-1">
-      <span className="inline-edit" data-align="end">
-        <input
+  const normalize = (typed: string) => {
+    const normalized = normalizedNumber(typed);
+    if (normalized !== typed) onChange(normalized);
+  };
+  const field =
+    column.unit === UNIT_PER_ITEM ? (
+      <span className="inline-flex">
+        <WorkbenchValueAmountField
+          size="inline"
           value={value}
+          unit={fieldUnit(instance, column)}
+          unitOptions={unitOptions(column.units ?? [])}
           placeholder={workedOut?.text}
-          aria-label={label}
-          spellCheck={false}
-          className={NUMBER_FIELD}
-          onChange={event => onChange(event.target.value)}
-          onBlur={event => {
-            const normalized = normalizedNumber(event.target.value);
-            if (normalized !== event.target.value) onChange(normalized);
-          }}
+          label={label}
+          onValueChange={onChange}
+          onValueBlur={normalize}
+          onUnitChange={onUnitChange}
         />
       </span>
-      {column.unit === UNIT_PER_ITEM ? (
-        <Select
-          size="xs"
-          options={unitOptions(column.units ?? [])}
-          value={fieldUnit(instance, column)}
-          aria-label={`${label} unit`}
-          onChange={choice => onUnitChange(String(choice ?? ''))}
-        />
-      ) : (
-        column.unit && <span className="text-caption text-muted-foreground">{column.unit}</span>
-      )}
-    </span>
-  );
+    ) : (
+      <span className="inline-flex items-center gap-1">
+        <span className="inline-edit" data-align="end">
+          <input
+            value={value}
+            placeholder={workedOut?.text}
+            aria-label={label}
+            spellCheck={false}
+            className={NUMBER_FIELD}
+            onChange={event => onChange(event.target.value)}
+            onBlur={event => normalize(event.target.value)}
+          />
+        </span>
+        {column.unit && <span className="text-caption text-muted-foreground">{column.unit}</span>}
+      </span>
+    );
   return workedOut ? (
     <Tooltip content={`Worked out: ${workedOut.working}. Type a number to replace it`}>
       {field}

@@ -1,10 +1,6 @@
-/**
- * Input Component Types
- */
-
 import type { ComponentProps } from 'react';
 
-export type InputSize = 'xs' | 'sm' | 'md';
+export type InputSize = 'inline' | 'xs' | 'sm' | 'md';
 
 export type InputState = 'default' | 'error' | 'warning' | 'success';
 

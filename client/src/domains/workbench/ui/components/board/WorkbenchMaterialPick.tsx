@@ -21,6 +21,7 @@ interface WorkbenchMaterialPickProps {
   isQuiet?: boolean;
   isButton?: boolean;
   shouldTypeWhenEmpty?: boolean;
+  size?: 'xs' | 'sm';
   className?: string;
 }
 
@@ -40,6 +41,7 @@ export function WorkbenchMaterialPick({
   isQuiet = true,
   isButton = false,
   shouldTypeWhenEmpty = true,
+  size = 'xs',
   className,
 }: WorkbenchMaterialPickProps) {
   const [isTyping, setIsTyping] = useState(false);
@@ -115,7 +117,7 @@ export function WorkbenchMaterialPick({
           </span>
         ) : undefined
       }
-      size="xs"
+      size={size}
       isQuiet={isQuiet}
       isSearchable
       value={value ?? null}

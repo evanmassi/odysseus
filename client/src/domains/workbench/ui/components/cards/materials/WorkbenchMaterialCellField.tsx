@@ -4,6 +4,7 @@ import { RATIO_NOTATION } from '../../../../utils/formulas/quantities';
 import { CONJUGATE_FIELD } from '../../../../utils/materials/conjugateConflicts';
 import { UNIT_PER_ITEM, fieldUnit } from '../../../../utils/materials/materialCatalog';
 import { WorkbenchConjugateField } from '../../fluors/WorkbenchConjugateField';
+import { WorkbenchValueAmountField } from '../values/WorkbenchValueAmountField';
 
 import { choiceOptions, unitOptions } from './materialSelectOptions';
 
@@ -69,29 +70,34 @@ export function WorkbenchMaterialCellField({
       unitName && unitName.toLowerCase() !== definition.label.toLowerCase() ? unitName : '';
     return (
       <span className="flex items-center justify-end gap-1">
-        {unit === RATIO_NOTATION && <span className="font-mono text-data-sm">1:</span>}
-        <span className="w-[4.5rem] flex-none">
-          <Input
-            size="xs"
-            fullWidth
-            value={value}
-            placeholder={placeholder}
-            aria-label={label}
-            spellCheck={false}
-            inputClassName="text-right font-mono"
-            onValueChange={onValueChange}
-          />
-        </span>
         {definition.unit === UNIT_PER_ITEM ? (
-          <Select
+          <WorkbenchValueAmountField
             size="xs"
-            options={unitOptions(definition.units ?? [])}
-            value={unit}
-            aria-label={`${label} unit`}
-            onChange={choice => onUnitChange(String(choice ?? ''))}
+            value={value}
+            unit={unit}
+            unitOptions={unitOptions(definition.units ?? [])}
+            placeholder={placeholder}
+            label={label}
+            onValueChange={onValueChange}
+            onUnitChange={onUnitChange}
           />
         ) : (
-          <span className="text-body-sm text-muted-foreground">{shortUnit(unit)}</span>
+          <>
+            {unit === RATIO_NOTATION && <span className="font-mono text-data-sm">1:</span>}
+            <span className="w-[4.5rem] flex-none">
+              <Input
+                size="xs"
+                fullWidth
+                value={value}
+                placeholder={placeholder}
+                aria-label={label}
+                spellCheck={false}
+                inputClassName="text-right font-mono"
+                onValueChange={onValueChange}
+              />
+            </span>
+            <span className="text-body-sm text-muted-foreground">{shortUnit(unit)}</span>
+          </>
         )}
         {shownUnitName && (
           <span className="text-body-sm text-muted-foreground">{shownUnitName}</span>

@@ -7,21 +7,17 @@ import type { MarkerAmount } from '../../../../utils/flowCytometry/markerAmount'
 
 interface WorkbenchFlowCytometryAmountFieldProps {
   amount: Pick<MarkerAmount, 'value' | 'unit' | 'label'>;
-  placeholder?: string;
-  isUnitShown?: boolean;
   name: string;
   onChange: (value: string) => void;
 }
 
 export function WorkbenchFlowCytometryAmountField({
   amount,
-  placeholder: shownPlaceholder,
-  isUnitShown = true,
   name,
   onChange,
 }: WorkbenchFlowCytometryAmountFieldProps) {
   const isRatio = amount.unit === RATIO_NOTATION;
-  const placeholder = shownPlaceholder ?? (isRatio ? 'N' : '');
+  const placeholder = isRatio ? 'N' : '';
   return (
     <span className="inline-flex items-center justify-end gap-0.5 font-mono">
       {isRatio && '1:'}
@@ -39,7 +35,7 @@ export function WorkbenchFlowCytometryAmountField({
           }
         />
       </span>
-      {isUnitShown && !isRatio && <span className="text-muted-foreground">{amount.unit}</span>}
+      {!isRatio && <span className="text-muted-foreground">{amount.unit}</span>}
     </span>
   );
 }

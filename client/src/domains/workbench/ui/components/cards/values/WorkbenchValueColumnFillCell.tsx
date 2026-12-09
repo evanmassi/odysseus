@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { useFocusLeave } from '../../../../hooks/useFocusLeave';
+import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { isUnreadableAmount } from '../../../../utils/formulas/quantities';
 
 import { VALUE_HEAD_CELL } from './valueTableStyles';
@@ -47,10 +48,11 @@ export function WorkbenchValueColumnFillCell({
           Fill {count} empty
         </span>
         <WorkbenchValueAmountField
+          size="inline"
           value={value}
           unit={unit}
           placeholder="0"
-          isFocusedOnMount
+          inputRef={focusOnMount}
           isInvalid={isInvalid}
           onValueChange={setValue}
           onUnitChange={setUnit}

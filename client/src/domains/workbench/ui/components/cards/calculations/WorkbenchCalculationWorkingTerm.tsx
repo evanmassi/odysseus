@@ -5,6 +5,7 @@ import { Tooltip } from '@shared/ui';
 import { useFocusLeave } from '../../../../hooks/useFocusLeave';
 import { useShowTarget } from '../../../../hooks/useShowTarget';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
+import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { nameKey } from '../../../../utils/formulas/boardCalculation';
 import { isUnreadableAmount } from '../../../../utils/formulas/quantities';
 import { withPerLabwareKind } from '../../../../utils/terms/termLookup';
@@ -94,10 +95,11 @@ export function WorkbenchCalculationWorkingTerm({
           }}
         >
           <WorkbenchValueAmountField
+            size="inline"
             value={entry.value}
             unit={entry.unit}
             placeholder="0"
-            isFocusedOnMount
+            inputRef={focusOnMount}
             isInvalid={isUnreadableAmount(entry.value, entry.unit)}
             onValueChange={value => updateProtocol(draft => writeValueSource(draft, source, value))}
             onUnitChange={unit =>

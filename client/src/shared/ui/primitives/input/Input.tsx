@@ -1,9 +1,3 @@
-/**
- * Input Component
- *
- * Text/number input with size and state variants.
- */
-
 import { forwardRef, useCallback } from 'react';
 import type { ChangeEvent } from 'react';
 
@@ -37,6 +31,7 @@ const inputVariants = cva(
   {
     variants: {
       size: {
+        inline: 'h-5 px-2 font-mono text-data-sm',
         xs: 'h-7 px-2 text-body-sm',
         sm: 'h-8 px-3 text-body',
         md: 'h-9 px-3 text-body',
@@ -63,7 +58,6 @@ const inputVariants = cva(
   }
 );
 
-// Hide the native number spinners so numeric fields match text fields.
 const NUMBER_SPINNER_HIDDEN =
   ' [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none';
 

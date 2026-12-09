@@ -102,10 +102,11 @@ export function WorkbenchDilutionSeriesRow({
     <div className="flex flex-wrap gap-x-7 gap-y-2">
       <WorkbenchSetting label={view.topWord}>
         <WorkbenchValueAmountField
+          size="xs"
           value={view.top}
           unit={view.unit}
           placeholder="0"
-          isFocusedOnMount={false}
+          label={view.topWord}
           isInvalid={isUnreadableAmount(view.top, view.unit)}
           onValueChange={value => onChange('top', value)}
           onUnitChange={onTopUnitChange}

@@ -2,16 +2,19 @@ import { Fragment, type CSSProperties } from 'react';
 
 import { X } from 'lucide-react';
 
-import { Select, Tooltip, type SelectOption } from '@shared/ui';
+import { Tooltip, type SelectOption } from '@shared/ui';
 
 import { useShowTarget } from '../../../../hooks/useShowTarget';
+import { dilutionFactor } from '../../../../utils/flowCytometry/flowCytometryPanel';
 import {
   markerAmount,
   REAGENT_UNITS,
   reagentUnit,
 } from '../../../../utils/flowCytometry/markerAmount';
+import { RATIO_NOTATION } from '../../../../utils/formulas/quantities';
 import { WorkbenchMaterialPick } from '../../board/WorkbenchMaterialPick';
 import { TREE_BRANCH_INDENT, WorkbenchTreeRail } from '../../board/WorkbenchTreeRail';
+import { WorkbenchValueAmountField } from '../values/WorkbenchValueAmountField';
 
 import {
   FLOW_CYTOMETRY_CELL,
@@ -19,7 +22,6 @@ import {
   HOVER_ROW,
   stepColor,
 } from './flowCytometryTableStyles';
-import { WorkbenchFlowCytometryAmountField } from './WorkbenchFlowCytometryAmountField';
 import { WorkbenchFlowCytometryTextCell } from './WorkbenchFlowCytometryTextCell';
 
 import type { FlowCytometryActions } from './useFlowCytometryActions';
@@ -112,21 +114,21 @@ export function WorkbenchFlowCytometryStainRow({
           return (
             <span key={entry.id} className="inline-flex items-center gap-1.5">
               <span>{name}</span>
-              <WorkbenchFlowCytometryAmountField
-                amount={{ value: entry.amount ?? '', unit, label: 'Amount' }}
-                placeholder={fallback?.unit === unit ? fallback.value || undefined : undefined}
-                isUnitShown={false}
-                name={name}
-                onChange={value => actions.setPlusAmount(stain.id, entry.id, value)}
-              />
-              <Select
-                size="xs"
-                isQuiet
-                value={unit}
-                options={UNIT_OPTIONS}
-                aria-label={`Unit of ${name} in ${stainName}`}
-                className="w-28"
-                onChange={choice => actions.setPlusUnit(stain.id, entry.id, String(choice ?? ''))}
+              <WorkbenchValueAmountField
+                size="inline"
+                value={entry.amount ?? ''}
+                unit={unit}
+                unitOptions={UNIT_OPTIONS}
+                placeholder={fallback?.unit === unit ? fallback.value : undefined}
+                label={`Amount of ${name} in ${stainName}`}
+                onValueChange={value =>
+                  actions.setPlusAmount(
+                    stain.id,
+                    entry.id,
+                    unit === RATIO_NOTATION ? dilutionFactor(value) : value
+                  )
+                }
+                onUnitChange={next => actions.setPlusUnit(stain.id, entry.id, next)}
               />
               <Tooltip content="Remove from this stain">
                 <button

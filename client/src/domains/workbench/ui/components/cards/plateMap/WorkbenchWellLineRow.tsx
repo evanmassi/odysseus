@@ -139,7 +139,7 @@ export function WorkbenchWellLineRow({
 
   return (
     <div className="flex flex-col gap-1">
-      <span className="pl-6">
+      <span className="pl-7">
         <WorkbenchPlateNameField
           name={lineName}
           shown={lineName || <span className="italic">Name this line</span>}
@@ -151,7 +151,7 @@ export function WorkbenchWellLineRow({
           onRename={onRenameLine}
         />
       </span>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-3">
         <Tooltip content={swatchNote}>
           <span className="inline-flex flex-none">
             <button
@@ -165,7 +165,7 @@ export function WorkbenchWellLineRow({
             />
           </span>
         </Tooltip>
-        <span className="min-w-[6rem] flex-1">
+        <span className="min-w-[9rem] flex-1">
           <Input
             ref={inputRef}
             size="sm"
@@ -187,30 +187,32 @@ export function WorkbenchWellLineRow({
           />
         </span>
         {instancePick && one && (
-          <WorkbenchMaterialPick
-            label={`Which ${one}`}
-            placeholder={instancePick.isMixed ? 'Mixed' : `which ${one}?`}
-            newLabel={`New ${one}…`}
-            example={`${upperLead(one)} 2`}
-            options={instancePick.options}
-            value={instancePick.chosenId}
-            isQuiet={false}
-            shouldTypeWhenEmpty={false}
-            className="w-32"
-            clear={
-              instancePick.chosenId !== undefined || instancePick.isMixed
-                ? { label: `No ${one}`, onClear: onClearInstance }
-                : undefined
-            }
-            onPick={onPickInstance}
-            onCreate={onCreateInstance}
-          />
+          <span className="block min-w-40 flex-none">
+            <WorkbenchMaterialPick
+              label={`Which ${one}`}
+              placeholder={instancePick.isMixed ? 'Mixed' : `which ${one}?`}
+              newLabel={`New ${one}…`}
+              example={`${upperLead(one)} 2`}
+              options={instancePick.options}
+              value={instancePick.chosenId}
+              isQuiet={false}
+              shouldTypeWhenEmpty={false}
+              size="sm"
+              clear={
+                instancePick.chosenId !== undefined || instancePick.isMixed
+                  ? { label: `No ${one}`, onClear: onClearInstance }
+                  : undefined
+              }
+              onPick={onPickInstance}
+              onCreate={onCreateInstance}
+            />
+          </span>
         )}
         {seriesText ? (
           <Tooltip content="Change this dilution">
             <button
               type="button"
-              className="whitespace-nowrap border border-line-soft px-2 py-1 font-mono text-data-sm text-foreground hover:border-primary/60"
+              className="flex h-8 items-center whitespace-nowrap border border-line-soft px-2 font-mono text-data-sm text-foreground hover:border-primary/60"
               onClick={onOpenSeries}
             >
               {seriesText}
@@ -219,12 +221,10 @@ export function WorkbenchWellLineRow({
         ) : (
           <>
             <WorkbenchValueAmountField
+              size="sm"
               value={row.amount}
               unit={row.unit}
-              units={undefined}
-              isInvalid={false}
               placeholder={row.isAmountMixed ? 'Mixed' : 'Amount'}
-              isFocusedOnMount={false}
               onValueChange={onAmountChange}
               onUnitChange={onUnitChange}
             />
@@ -270,7 +270,7 @@ export function WorkbenchWellLineRow({
       {showsRole &&
         row.line &&
         hasIndicatorParts(row.line.role === 'auto' ? autoRole : row.line.role) && (
-          <p className="flex items-center gap-1.5 pl-6 text-caption text-muted-foreground">
+          <p className="flex items-center gap-1.5 pl-7 text-caption text-muted-foreground">
             Shows
             {INDICATOR_PARTS.map(({ part, label }) => {
               const isShown = !row.line?.hiddenIndicators?.includes(part);
@@ -293,7 +293,7 @@ export function WorkbenchWellLineRow({
           </p>
         )}
       {ratio && (
-        <div className="flex items-center gap-1.5 pl-6 text-caption text-muted-foreground">
+        <div className="flex items-center gap-1.5 pl-7 text-caption text-muted-foreground">
           {ratio.isMoi ? 'for' : 'to'}
           <Select
             size="xs"
@@ -318,7 +318,7 @@ export function WorkbenchWellLineRow({
         </div>
       )}
       {sharedName && (
-        <p className="pl-6 text-caption text-muted-foreground">
+        <p className="pl-7 text-caption text-muted-foreground">
           {sharedName.text} is also on {sharedName.wellCount}{' '}
           {sharedName.wellCount === 1 ? words.noun : words.plural}
           {sharedName.labwareName && ` on ${sharedName.labwareName}`} ·{' '}

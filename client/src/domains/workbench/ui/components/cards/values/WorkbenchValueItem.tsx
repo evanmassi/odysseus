@@ -145,10 +145,11 @@ export const WorkbenchValueItem = memo(function WorkbenchValueItem({
         >
           {editingCell === 'value' ? (
             <WorkbenchValueAmountField
+              size="inline"
               value={row.value}
               unit={row.unit}
               placeholder="0"
-              isFocusedOnMount
+              inputRef={focusOnMount}
               isInvalid={isInvalid}
               onValueChange={value => actions.onValueChange(row.id, value)}
               onUnitChange={unit => actions.onUnitChange(row.id, unit)}
