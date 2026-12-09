@@ -6,7 +6,7 @@ import { Tooltip } from '@shared/ui';
 import { CONCENTRATION_UNIT_IDS } from '@shared/utils/unitOptions';
 
 import { unitChoices } from '../../../../utils/values/valueUnits';
-import { WorkbenchValueAmountField } from '../values/WorkbenchValueAmountField';
+import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 
 import type { RecipeLine } from '../../../../utils/materials/materialRecipe';
 
@@ -45,7 +45,7 @@ export function WorkbenchMaterialRecipeEditor({
               <span className="italic text-muted-foreground">removed from Materials</span>
             )}
           </span>
-          <WorkbenchValueAmountField
+          <WorkbenchAmountField
             size="inline"
             value={entry.amount}
             unit={entry.unit}

@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 
-import { PAIR_NOTATION } from '../../../../utils/formulas/quantities';
+import { PAIR_NOTATION } from '../../../utils/formulas/quantities';
 
-import { WorkbenchValueAmountField } from './WorkbenchValueAmountField';
+import { WorkbenchAmountField } from './WorkbenchAmountField';
 
 const UNITS = [
   { value: '', label: 'none' },
@@ -13,7 +13,7 @@ describe('the amount and unit field', () => {
   it('reads "unit" in an empty unit box and hands back the unit picked', () => {
     const picked: string[] = [];
     render(
-      <WorkbenchValueAmountField
+      <WorkbenchAmountField
         size="sm"
         value=""
         unit=""
@@ -32,7 +32,7 @@ describe('the amount and unit field', () => {
   it('splits a ratio into two number boxes', () => {
     const typed: string[] = [];
     render(
-      <WorkbenchValueAmountField
+      <WorkbenchAmountField
         size="inline"
         value="10:1"
         unit={PAIR_NOTATION}
@@ -50,7 +50,7 @@ describe('the amount and unit field', () => {
   it('shows a unit with no choices as text and hands back the number on leaving', () => {
     const left: string[] = [];
     render(
-      <WorkbenchValueAmountField
+      <WorkbenchAmountField
         size="xs"
         value="2e6"
         unit="cells"

@@ -21,11 +21,11 @@ import {
 } from '../../../../utils/materials/materialInstances';
 import { capsKeepingGreek } from '../../board/capsKeepingGreek';
 import { META_LABEL } from '../../board/metaLabelClass';
+import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 import { TREE_BRANCH_INDENT, TREE_RAIL_X, WorkbenchTreeRail } from '../../board/WorkbenchTreeRail';
 import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
 import { WorkbenchPlateNameField } from '../plateMap/WorkbenchPlateNameField';
 import { WorkbenchPlateSuggestionList } from '../plateMap/WorkbenchPlateSuggestionList';
-import { WorkbenchValueAmountField } from '../values/WorkbenchValueAmountField';
 
 import { choiceOptions, unitOptions } from './materialSelectOptions';
 import {
@@ -147,7 +147,7 @@ function InstanceCell({ instance, column, workedOut, onChange, onUnitChange }: I
   const field =
     column.unit === UNIT_PER_ITEM ? (
       <span className="inline-flex">
-        <WorkbenchValueAmountField
+        <WorkbenchAmountField
           size="inline"
           value={value}
           unit={fieldUnit(instance, column)}

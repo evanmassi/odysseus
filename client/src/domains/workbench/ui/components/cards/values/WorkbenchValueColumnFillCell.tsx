@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { useFocusLeave } from '../../../../hooks/useFocusLeave';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { isUnreadableAmount } from '../../../../utils/formulas/quantities';
+import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 
 import { VALUE_HEAD_CELL } from './valueTableStyles';
-import { WorkbenchValueAmountField } from './WorkbenchValueAmountField';
 
 interface WorkbenchValueColumnFillCellProps {
   count: number;
@@ -47,7 +47,7 @@ export function WorkbenchValueColumnFillCell({
         <span className="font-sans text-label-xs font-normal text-muted-foreground">
           Fill {count} empty
         </span>
-        <WorkbenchValueAmountField
+        <WorkbenchAmountField
           size="inline"
           value={value}
           unit={unit}

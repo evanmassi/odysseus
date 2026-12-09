@@ -3,8 +3,8 @@ import { Autocomplete, DatePicker, Input, Select } from '@shared/ui';
 import { RATIO_NOTATION } from '../../../../utils/formulas/quantities';
 import { CONJUGATE_FIELD } from '../../../../utils/materials/conjugateConflicts';
 import { UNIT_PER_ITEM, fieldUnit } from '../../../../utils/materials/materialCatalog';
+import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 import { WorkbenchConjugateField } from '../../fluors/WorkbenchConjugateField';
-import { WorkbenchValueAmountField } from '../values/WorkbenchValueAmountField';
 
 import { choiceOptions, unitOptions } from './materialSelectOptions';
 
@@ -71,7 +71,7 @@ export function WorkbenchMaterialCellField({
     return (
       <span className="flex items-center justify-end gap-1">
         {definition.unit === UNIT_PER_ITEM ? (
-          <WorkbenchValueAmountField
+          <WorkbenchAmountField
             size="xs"
             value={value}
             unit={unit}

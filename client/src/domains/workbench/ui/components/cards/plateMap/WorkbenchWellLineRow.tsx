@@ -9,8 +9,8 @@ import { Input, Select, Tooltip, type SelectOption } from '@shared/ui';
 import { oneOfList } from '../../../../utils/materials/instanceLists';
 import { wellValueSuggestions } from '../../../../utils/plateMap/wellValueSuggestions';
 import { upperLead } from '../../../../utils/values/valueNames';
+import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 import { WorkbenchMaterialPick } from '../../board/WorkbenchMaterialPick';
-import { WorkbenchValueAmountField } from '../values/WorkbenchValueAmountField';
 
 import { WorkbenchColorSwatchList } from './WorkbenchColorSwatchList';
 import { WorkbenchPlateNameField } from './WorkbenchPlateNameField';
@@ -220,7 +220,7 @@ export function WorkbenchWellLineRow({
           </Tooltip>
         ) : (
           <>
-            <WorkbenchValueAmountField
+            <WorkbenchAmountField
               size="sm"
               value={row.amount}
               unit={row.unit}

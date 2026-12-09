@@ -2,8 +2,8 @@ import type { Ref } from 'react';
 
 import { Input, Select, type SelectOption } from '@shared/ui';
 
-import { PAIR_NOTATION, showsOneToPrefix } from '../../../../utils/formulas/quantities';
-import { VALUE_UNIT_OPTIONS } from '../../../../utils/values/valueUnits';
+import { PAIR_NOTATION, showsOneToPrefix } from '../../../utils/formulas/quantities';
+import { VALUE_UNIT_OPTIONS } from '../../../utils/values/valueUnits';
 
 type AmountFieldSize = 'inline' | 'xs' | 'sm';
 
@@ -25,7 +25,7 @@ interface NumberBox {
   ref?: Ref<HTMLInputElement>;
 }
 
-interface WorkbenchValueAmountFieldProps {
+interface WorkbenchAmountFieldProps {
   size: AmountFieldSize;
   value: string;
   unit: string;
@@ -40,7 +40,7 @@ interface WorkbenchValueAmountFieldProps {
   onUnitChange: (unit: string) => void;
 }
 
-export function WorkbenchValueAmountField({
+export function WorkbenchAmountField({
   size,
   value,
   unit,
@@ -53,7 +53,7 @@ export function WorkbenchValueAmountField({
   onValueChange,
   onValueBlur,
   onUnitChange,
-}: WorkbenchValueAmountFieldProps) {
+}: WorkbenchAmountFieldProps) {
   const [first, second = ''] = value.split(':');
   const hasOneToPrefix = showsOneToPrefix(unit);
   const numberBox = ({ width, shown, hint, name, onChange, ref }: NumberBox) => (

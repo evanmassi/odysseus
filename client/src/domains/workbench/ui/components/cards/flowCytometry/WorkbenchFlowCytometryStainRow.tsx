@@ -12,9 +12,9 @@ import {
   reagentUnit,
 } from '../../../../utils/flowCytometry/markerAmount';
 import { RATIO_NOTATION } from '../../../../utils/formulas/quantities';
+import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 import { WorkbenchMaterialPick } from '../../board/WorkbenchMaterialPick';
 import { TREE_BRANCH_INDENT, WorkbenchTreeRail } from '../../board/WorkbenchTreeRail';
-import { WorkbenchValueAmountField } from '../values/WorkbenchValueAmountField';
 
 import {
   FLOW_CYTOMETRY_CELL,
@@ -114,7 +114,7 @@ export function WorkbenchFlowCytometryStainRow({
           return (
             <span key={entry.id} className="inline-flex items-center gap-1.5">
               <span>{name}</span>
-              <WorkbenchValueAmountField
+              <WorkbenchAmountField
                 size="inline"
                 value={entry.amount ?? ''}
                 unit={unit}

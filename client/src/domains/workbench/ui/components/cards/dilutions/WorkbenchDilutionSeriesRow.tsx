@@ -7,8 +7,8 @@ import { Tooltip } from '@shared/ui';
 import { isUnreadableAmount } from '../../../../utils/formulas/quantities';
 import { DILUTION_FACTOR, POINTS, REPLICATES } from '../../../../utils/terms/termList';
 import { CARD_ICONS } from '../../board/cardIcons';
+import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 import { WorkbenchSetting, WorkbenchSettingInput } from '../../board/WorkbenchSetting';
-import { WorkbenchValueAmountField } from '../values/WorkbenchValueAmountField';
 
 import type {
   CountField,
@@ -101,7 +101,7 @@ export function WorkbenchDilutionSeriesRow({
   return (
     <div className="flex flex-wrap gap-x-7 gap-y-2">
       <WorkbenchSetting label={view.topWord}>
-        <WorkbenchValueAmountField
+        <WorkbenchAmountField
           size="xs"
           value={view.top}
           unit={view.unit}

@@ -6,7 +6,7 @@ import { nameKey, type SolvedBoard } from '../../../../utils/formulas/boardCalcu
 import { describeName } from '../../../../utils/formulas/nameDisplay';
 import { seriesTopTerm } from '../../../../utils/plateMap/plateMapNames';
 import { DILUTION_FACTOR } from '../../../../utils/terms/termList';
-import { WorkbenchValueAmountField } from '../values/WorkbenchValueAmountField';
+import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 
 import type { LabwareWords } from '../../../../utils/plateMap/labwareCatalog';
 import type { SeriesFit, SeriesForm } from '../../../../utils/plateMap/seriesEdits';
@@ -153,7 +153,7 @@ export function WorkbenchWellSeriesForm({
           <div className="flex items-center gap-2">
             <span className={LABEL}>{topWord}</span>
             <span className="min-w-0 flex-1">
-              <WorkbenchValueAmountField
+              <WorkbenchAmountField
                 size="sm"
                 fullWidth
                 value={form.top}

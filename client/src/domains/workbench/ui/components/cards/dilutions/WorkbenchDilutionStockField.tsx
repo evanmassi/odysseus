@@ -7,7 +7,7 @@ import { readNumber } from '../../../../utils/formulas/quantities';
 import { MOLAR_MASS_UNITS } from '../../../../utils/materials/materialCatalog';
 import { MOLECULAR_WEIGHT, STOCK_CONCENTRATION } from '../../../../utils/terms/termList';
 import { unitChoices } from '../../../../utils/values/valueUnits';
-import { WorkbenchValueAmountField } from '../values/WorkbenchValueAmountField';
+import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 
 import type { StockReading } from '../../../../utils/dilutions/dilutionStock';
 
@@ -34,7 +34,7 @@ export function WorkbenchDilutionStockField({ ask, onSave }: WorkbenchDilutionSt
       <span>{ask.issue}</span>
       <span className="flex items-center gap-1.5 text-foreground">
         {ask.need === 'weight' ? MOLECULAR_WEIGHT.word : 'Stock'}
-        <WorkbenchValueAmountField
+        <WorkbenchAmountField
           size="xs"
           value={value}
           unit={unit}

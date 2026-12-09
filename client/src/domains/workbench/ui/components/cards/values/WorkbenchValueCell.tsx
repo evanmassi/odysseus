@@ -7,10 +7,10 @@ import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { displayValue, isUnreadableAmount } from '../../../../utils/formulas/quantities';
 import { withPerLabwareKind } from '../../../../utils/terms/termLookup';
 import { unitChoices } from '../../../../utils/values/valueUnits';
+import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 import { wellTooltipContent } from '../plateMap/wellTooltipContent';
 
 import { NEEDED_TEXT, VALUE_CELL } from './valueTableStyles';
-import { WorkbenchValueAmountField } from './WorkbenchValueAmountField';
 
 export interface ValueCellView {
   name: string;
@@ -83,7 +83,7 @@ export function WorkbenchValueCell({
     >
       {isEditing ? (
         <span className="flex items-center justify-end gap-1">
-          <WorkbenchValueAmountField
+          <WorkbenchAmountField
             size="inline"
             value={view.value}
             unit={view.unit}

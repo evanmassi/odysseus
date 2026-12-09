@@ -11,10 +11,10 @@ import { usageTitle } from '../../../../utils/formulas/nameUsage';
 import { displayValue, isUnreadableAmount } from '../../../../utils/formulas/quantities';
 import { type KindChoice } from '../../../../utils/terms/savedTerms';
 import { withPerLabwareKind } from '../../../../utils/terms/termLookup';
+import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 import { wellTooltipContent } from '../plateMap/wellTooltipContent';
 
 import { NEEDED_TEXT } from './valueTableStyles';
-import { WorkbenchValueAmountField } from './WorkbenchValueAmountField';
 
 export type ValueItemField = 'name' | 'value';
 
@@ -144,7 +144,7 @@ export const WorkbenchValueItem = memo(function WorkbenchValueItem({
           onFocus={leave.onFocus}
         >
           {editingCell === 'value' ? (
-            <WorkbenchValueAmountField
+            <WorkbenchAmountField
               size="inline"
               value={row.value}
               unit={row.unit}

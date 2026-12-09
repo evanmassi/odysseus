@@ -14,7 +14,7 @@ import {
   writeValueSource,
   writeValueSourceUnit,
 } from '../../../../utils/values/valueSources';
-import { WorkbenchValueAmountField } from '../values/WorkbenchValueAmountField';
+import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 
 import { WorkbenchCalculationWorkingQuantity } from './WorkbenchCalculationWorkingQuantity';
 
@@ -94,7 +94,7 @@ export function WorkbenchCalculationWorkingTerm({
             setIsEditing(false);
           }}
         >
-          <WorkbenchValueAmountField
+          <WorkbenchAmountField
             size="inline"
             value={entry.value}
             unit={entry.unit}
