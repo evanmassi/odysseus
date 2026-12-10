@@ -94,7 +94,14 @@ describe('series edits', () => {
     );
     expect(
       seriesPreview(card, sheet, row, { ...form, dilutionFactor: '3' }, calculateBoard([]))
-    ).toBe('12 points: 10 µM, 3.33 µM, 1.11 µM, 0.37 µM, …, 5.65E-5 µM');
+    ).toEqual({
+      kind: 'points',
+      count: 12,
+      head: ['10', '3.33', '1.11', '0.37'],
+      tail: '5.65E-5',
+      unit: 'µM',
+      blanks: 0,
+    });
     expect(
       seriesPreview(
         card,
@@ -103,7 +110,23 @@ describe('series edits', () => {
         { ...form, isList: true, typedValues: 'High, Low' },
         calculateBoard([])
       )
-    ).toBe('3 points: High, Low, and 1 left blank');
+    ).toEqual({
+      kind: 'points',
+      count: 3,
+      head: ['High', 'Low'],
+      tail: undefined,
+      unit: '',
+      blanks: 1,
+    });
+    expect(
+      seriesPreview(
+        card,
+        sheet,
+        row,
+        { ...form, top: 'CPI Protein Pool top', dilutionFactor: '3' },
+        calculateBoard([])
+      ).kind
+    ).toBe('hint');
   });
 
   it('default a new series to a unit already used on its line', () => {

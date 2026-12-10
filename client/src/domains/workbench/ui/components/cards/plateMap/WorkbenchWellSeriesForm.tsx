@@ -1,4 +1,6 @@
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
+
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, type LucideIcon } from 'lucide-react';
 
 import { Button, Input, Select, Tooltip, type SelectOption } from '@shared/ui';
 
@@ -7,14 +9,15 @@ import { describeName } from '../../../../utils/formulas/nameDisplay';
 import { seriesTopTerm } from '../../../../utils/plateMap/plateMapNames';
 import { DILUTION_FACTOR } from '../../../../utils/terms/termList';
 import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
+import { WorkbenchSetting, WorkbenchSettingLabel } from '../../board/WorkbenchSetting';
 
 import type { LabwareWords } from '../../../../utils/plateMap/labwareCatalog';
-import type { SeriesFit, SeriesForm } from '../../../../utils/plateMap/seriesEdits';
+import type { SeriesFit, SeriesForm, SeriesPreview } from '../../../../utils/plateMap/seriesEdits';
 
 interface WorkbenchWellSeriesFormProps {
   form: SeriesForm;
   isUnnamed: boolean;
-  preview: string;
+  preview: SeriesPreview;
   board: SolvedBoard;
   firstFieldRef: Ref<HTMLInputElement>;
   onChange: (change: Partial<SeriesForm>) => void;
@@ -27,15 +30,62 @@ interface WorkbenchWellSeriesFormProps {
   onFitChoice: (keepsPlanned: boolean) => void;
 }
 
-const DIRECTIONS: ReadonlyArray<[SeriesForm['direction'], string, string]> = [
-  ['right', '→', 'Left to right'],
-  ['down', '↓', 'Top to bottom'],
-  ['left', '←', 'Right to left'],
-  ['up', '↑', 'Bottom to top'],
+const DIRECTIONS: ReadonlyArray<[SeriesForm['direction'], LucideIcon, string]> = [
+  ['right', ArrowRight, 'Left to right'],
+  ['down', ArrowDown, 'Top to bottom'],
+  ['left', ArrowLeft, 'Right to left'],
+  ['up', ArrowUp, 'Bottom to top'],
 ];
 const SUGGESTION_LIMIT = 6;
+const STRONGEST_POINT_TINT = 0.35;
+const FAINTEST_POINT_TINT = 0.06;
 const LABEL = 'w-16 flex-none text-caption text-muted-foreground';
-const LINK = 'self-start text-caption text-primary hover:underline';
+const LINK = 'ml-auto whitespace-nowrap text-caption text-primary hover:underline';
+const LINKED_TEXT = 'whitespace-nowrap font-mono text-data-sm text-foreground';
+
+function SeriesNotice({ children }: { children: ReactNode }) {
+  return (
+    <p className="flex items-baseline gap-1.5 text-caption text-warning-text">
+      <span aria-hidden className="h-1.5 w-1.5 flex-none bg-current" />
+      {children}
+    </p>
+  );
+}
+
+function SeriesPoints({ preview }: { preview: Extract<SeriesPreview, { kind: 'points' }> }) {
+  const chips = preview.tail === undefined ? preview.head : [...preview.head, preview.tail];
+  const tint = (index: number) =>
+    STRONGEST_POINT_TINT -
+    ((STRONGEST_POINT_TINT - FAINTEST_POINT_TINT) * index) / Math.max(1, chips.length - 1);
+  const chip = (text: string, index: number) => (
+    <span
+      key={index}
+      className="border border-line-soft px-1.5 py-0.5 font-mono text-data-sm text-foreground"
+      style={{ backgroundColor: `hsl(var(--primary) / ${tint(index)})` }}
+    >
+      {text}
+    </span>
+  );
+  return (
+    <span className="flex flex-wrap items-center gap-1">
+      {preview.head.map(chip)}
+      {preview.tail !== undefined && (
+        <>
+          <span className="text-muted-foreground">…</span>
+          {chip(preview.tail, chips.length - 1)}
+        </>
+      )}
+      {preview.unit && (
+        <span className="ml-0.5 font-mono text-data-sm text-muted-foreground">{preview.unit}</span>
+      )}
+      {preview.blanks > 0 && (
+        <span className="ml-1 text-caption text-muted-foreground">
+          and {preview.blanks} left blank
+        </span>
+      )}
+    </span>
+  );
+}
 
 function nameSuggestions(board: SolvedBoard, typed: string) {
   const key = nameKey(typed);
@@ -77,7 +127,7 @@ export function WorkbenchWellSeriesForm({
   const suggestionsFor = (part: 'top' | 'dilutionFactor') => {
     const found = nameSuggestions(board, form[part]);
     return found.length > 0 ? (
-      <div className="flex flex-wrap gap-1 pl-[4.5rem]">
+      <div className="flex flex-wrap gap-1">
         {found.map(({ name, shown }) => (
           <button
             key={name}
@@ -127,35 +177,27 @@ export function WorkbenchWellSeriesForm({
           </Button>
         </div>
       )}
-      {form.isList ? (
-        <>
-          <div className="flex items-center gap-2">
-            <span className={LABEL}>Values</span>
-            <span className="min-w-0 flex-1">
-              <Input
-                ref={firstFieldRef}
-                size="sm"
-                fullWidth
-                value={form.typedValues}
-                aria-label="Values, separated by commas"
-                placeholder="10:1, 5:1, 2.5:1, 1:1"
-                spellCheck={false}
-                onValueChange={typedValues => onChange({ typedValues })}
-              />
-            </span>
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
+        {form.isList ? (
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <WorkbenchSettingLabel label="Values" />
+            <Input
+              ref={firstFieldRef}
+              size="sm"
+              fullWidth
+              value={form.typedValues}
+              aria-label="Values, separated by commas"
+              placeholder="10:1, 5:1, 2.5:1, 1:1"
+              spellCheck={false}
+              onValueChange={typedValues => onChange({ typedValues })}
+            />
           </div>
-          <button type="button" className={LINK} onClick={() => onChange({ isList: false })}>
-            Use Top and Dil. factor instead
-          </button>
-        </>
-      ) : (
-        <>
-          <div className="flex items-center gap-2">
-            <span className={LABEL}>{topWord}</span>
-            <span className="min-w-0 flex-1">
+        ) : (
+          <>
+            <WorkbenchSetting label={topWord}>
               <WorkbenchAmountField
                 size="sm"
-                fullWidth
+                fitsText
                 value={form.top}
                 unit={topLink ? '' : form.unit}
                 unitOptions={topLink ? [] : undefined}
@@ -165,75 +207,76 @@ export function WorkbenchWellSeriesForm({
                 onValueChange={top => onChange({ top })}
                 onUnitChange={unit => onChange({ unit })}
               />
-            </span>
-            {topLink && <span className="font-mono text-data-sm text-foreground">{topLink}</span>}
-          </div>
-          {suggestionsFor('top')}
-          <div className="flex items-center gap-2">
-            <span className={LABEL}>{DILUTION_FACTOR.word}</span>
-            <span className="font-mono text-data-sm text-muted-foreground">1:</span>
-            <span className="w-24">
-              <Input
-                size="sm"
-                fullWidth
-                value={form.dilutionFactor}
-                aria-label={`${DILUTION_FACTOR.word}, 1 in`}
-                placeholder="3"
-                spellCheck={false}
-                autoComplete="off"
-                onValueChange={dilutionFactor => onChange({ dilutionFactor })}
-              />
-            </span>
-            {dilutionFactorLink && (
-              <span className="font-mono text-data-sm text-foreground">{dilutionFactorLink}</span>
-            )}
-          </div>
-          {suggestionsFor('dilutionFactor')}
-          <button type="button" className={LINK} onClick={() => onChange({ isList: true })}>
-            Type each value instead
-          </button>
-        </>
-      )}
-      <div className="flex items-center gap-2">
-        <span className={LABEL}>Direction</span>
-        {DIRECTIONS.map(([direction, arrow, label]) => (
-          <Tooltip content={label} key={direction}>
-            <button
-              type="button"
-              aria-label={label}
-              aria-pressed={form.direction === direction}
-              className={`h-7 w-8 border text-body-sm ${
-                form.direction === direction
-                  ? 'border-primary/60 bg-primary/15 text-foreground'
-                  : 'border-line-soft text-muted-foreground hover:text-foreground'
-              }`}
-              onClick={() => onChange({ direction })}
-            >
-              {arrow}
-            </button>
-          </Tooltip>
-        ))}
+              {topLink && <span className={LINKED_TEXT}>{topLink}</span>}
+            </WorkbenchSetting>
+            <WorkbenchSetting label={DILUTION_FACTOR.word}>
+              <span className="font-mono text-data-sm">1:</span>
+              <span className="w-24 flex-none">
+                <Input
+                  size="sm"
+                  fullWidth
+                  value={form.dilutionFactor}
+                  aria-label={`${DILUTION_FACTOR.word}, 1 in`}
+                  placeholder="3"
+                  spellCheck={false}
+                  autoComplete="off"
+                  onValueChange={dilutionFactor => onChange({ dilutionFactor })}
+                />
+              </span>
+              {dilutionFactorLink && <span className={LINKED_TEXT}>{dilutionFactorLink}</span>}
+            </WorkbenchSetting>
+          </>
+        )}
+        <WorkbenchSetting label="Direction">
+          {DIRECTIONS.map(([direction, Arrow, label]) => (
+            <Tooltip content={label} key={direction}>
+              <button
+                type="button"
+                aria-label={label}
+                aria-pressed={form.direction === direction}
+                className={`flex h-8 w-8 flex-none items-center justify-center border ${
+                  form.direction === direction
+                    ? 'border-primary/60 bg-primary/15 text-foreground'
+                    : 'border-line-soft text-muted-foreground hover:text-foreground'
+                }`}
+                onClick={() => onChange({ direction })}
+              >
+                <Arrow aria-hidden className="h-4 w-4" />
+              </button>
+            </Tooltip>
+          ))}
+        </WorkbenchSetting>
       </div>
-      <p className="text-caption text-muted-foreground">{preview}</p>
+      {!form.isList && suggestionsFor('top')}
+      {!form.isList && suggestionsFor('dilutionFactor')}
+      <div className="flex items-center gap-2">
+        {preview.kind === 'points' ? (
+          <>
+            <span className="whitespace-nowrap text-caption text-muted-foreground">
+              {preview.count} {preview.count === 1 ? 'point' : 'points'}
+            </span>
+            <SeriesPoints preview={preview} />
+          </>
+        ) : (
+          <span className="text-caption text-muted-foreground">{preview.text}</span>
+        )}
+        <button type="button" className={LINK} onClick={() => onChange({ isList: !form.isList })}>
+          {form.isList ? 'Use Top and Dil. factor instead' : 'Type each value instead'}
+        </button>
+      </div>
       {!form.isList && !form.unit && !topLink && (
-        <p className="text-caption text-warning-text">
-          {`No unit yet, so the ${words.plural} will show bare numbers. Pick one next to ${topWord}.`}
-        </p>
+        <SeriesNotice>{`No unit yet: ${words.plural} show bare numbers.`}</SeriesNotice>
       )}
-      {isUnnamed && (
-        <p className="text-caption text-warning-text">
-          {`Name what is being diluted in the box above, so the ${words.plural} and the Dilutions card can say what it is.`}
-        </p>
-      )}
-      <div className="flex gap-2">
-        <Button type="submit" variant="ghost" size="sm">
-          Done
-        </Button>
+      {isUnnamed && <SeriesNotice>Name what&apos;s being diluted, above.</SeriesNotice>}
+      <div className="flex justify-end gap-2">
         {onRemove && (
-          <Button variant="ghost" size="sm" onClick={onRemove}>
+          <Button variant="ghost-danger" size="sm" onClick={onRemove}>
             Clear from the plate
           </Button>
         )}
+        <Button type="submit" variant="ghost" size="sm">
+          Done
+        </Button>
       </div>
     </form>
   );

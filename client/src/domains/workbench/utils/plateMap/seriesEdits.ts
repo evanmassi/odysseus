@@ -69,6 +69,7 @@ const NEIGHBORS = [
   [0, -1],
 ] as const;
 
+const HAS_NUMBER = /\d/;
 const PREVIEW_HEAD = 4;
 const PREVIEW_ROOM = 6;
 
@@ -315,31 +316,54 @@ export function removeSeriesEverywhere(
   for (const seriesId of seriesIds) delete draft.series[seriesId];
 }
 
+export type SeriesPreview =
+  | { kind: 'hint'; text: string }
+  | {
+      kind: 'points';
+      count: number;
+      head: readonly string[];
+      tail: string | undefined;
+      unit: string;
+      blanks: number;
+    };
+
+function sharedUnitOf(values: readonly string[]): string {
+  const unit = values[0].match(/\s(\S+)$/)?.[1] ?? '';
+  const isUnit = unit !== '' && readNumber(unit) === undefined;
+  return isUnit && values.every(value => value.endsWith(` ${unit}`)) ? unit : '';
+}
+
 export function seriesPreview(
   card: PlateMap,
   sheet: PlateMapSheet,
   keys: ReadonlySet<string>,
   form: SeriesForm,
   board: SolvedBoard
-): string {
+): SeriesPreview {
   const targets = seriesTargets(card, sheet, keys, form);
   const pointCount = new Set(wellPoints(sheet, targets, form.direction).values()).size;
   const series = seriesShape(form);
-  const values = Array.from({ length: pointCount }, (_, point) => {
+  const filled = Array.from({ length: pointCount }, (_, point) => {
     const { amount, unit } = pointAmount(series, point, board);
     return amount ? displayValue(amount, unit) : '';
-  });
-  const filled = values.filter(Boolean);
+  }).filter(text => text && (form.isList || HAS_NUMBER.test(text)));
   if (!filled.length) {
-    return form.isList
-      ? 'Type the values, separated by commas.'
-      : `Type a ${lowerLead(TOP_AMOUNT.word)} and a ${lowerLead(DILUTION_FACTOR.word)}, or pick them from Values.`;
+    return {
+      kind: 'hint',
+      text: form.isList
+        ? 'Type the values, separated by commas.'
+        : `Type a ${lowerLead(TOP_AMOUNT.word)} and a ${lowerLead(DILUTION_FACTOR.word)}, or pick them from Values.`,
+    };
   }
-  const shown =
-    filled.length > PREVIEW_ROOM
-      ? [...filled.slice(0, PREVIEW_HEAD), '…', filled[filled.length - 1]]
-      : filled;
-  const blanks = pointCount - filled.length;
-  const pointWord = pointCount === 1 ? 'point' : 'points';
-  return `${pointCount} ${pointWord}: ${shown.join(', ')}${blanks ? `, and ${blanks} left blank` : ''}`;
+  const unit = sharedUnitOf(filled);
+  const shown = unit ? filled.map(value => value.slice(0, -(unit.length + 1))) : filled;
+  const isShortened = shown.length > PREVIEW_ROOM;
+  return {
+    kind: 'points',
+    count: pointCount,
+    head: isShortened ? shown.slice(0, PREVIEW_HEAD) : shown,
+    tail: isShortened ? shown[shown.length - 1] : undefined,
+    unit,
+    blanks: pointCount - filled.length,
+  };
 }

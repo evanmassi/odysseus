@@ -29,9 +29,9 @@ export function WorkbenchSettingLabel({ label }: { label: string }) {
 
 export function WorkbenchSetting({ label, unit, children }: WorkbenchSettingProps) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-1">
       <WorkbenchSettingLabel label={label} />
-      <span className="flex items-center gap-1.5 text-body-sm text-muted-foreground">
+      <span className="flex min-w-0 items-center gap-1.5 text-body-sm text-muted-foreground">
         {children}
         {unit}
       </span>

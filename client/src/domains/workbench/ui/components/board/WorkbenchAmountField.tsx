@@ -21,6 +21,7 @@ interface NumberBox {
   shown: string;
   hint?: string;
   name: string;
+  textChars?: number;
   onChange: (typed: string) => void;
   ref?: Ref<HTMLInputElement>;
 }
@@ -33,7 +34,7 @@ interface WorkbenchAmountFieldProps {
   isInvalid?: boolean;
   placeholder?: string;
   label?: string;
-  fullWidth?: boolean;
+  fitsText?: boolean;
   inputRef?: Ref<HTMLInputElement>;
   onValueChange: (value: string) => void;
   onValueBlur?: (value: string) => void;
@@ -48,7 +49,7 @@ export function WorkbenchAmountField({
   isInvalid = false,
   placeholder,
   label = 'Amount',
-  fullWidth = false,
+  fitsText = false,
   inputRef,
   onValueChange,
   onValueBlur,
@@ -56,19 +57,20 @@ export function WorkbenchAmountField({
 }: WorkbenchAmountFieldProps) {
   const [first, second = ''] = value.split(':');
   const hasOneToPrefix = showsOneToPrefix(unit);
-  const numberBox = ({ width, shown, hint, name, onChange, ref }: NumberBox) => (
+  const numberBox = ({ width, shown, hint, name, textChars, onChange, ref }: NumberBox) => (
     <span className={width}>
       <Input
         ref={ref}
         size={size}
-        fullWidth
+        fullWidth={textChars === undefined}
+        style={textChars === undefined ? undefined : { width: `${textChars}ch` }}
         state={isInvalid ? 'error' : 'default'}
         value={shown}
         placeholder={hint}
         aria-label={name}
         spellCheck={false}
         autoComplete="off"
-        inputClassName="text-right font-mono"
+        inputClassName={`text-right font-mono ${textChars === undefined ? '' : 'box-content max-w-full'}`}
         onFocus={event => event.currentTarget.select()}
         onBlur={event => onValueBlur?.(event.currentTarget.value)}
         onValueChange={onChange}
@@ -78,7 +80,7 @@ export function WorkbenchAmountField({
 
   return (
     <span
-      className={`items-center ${size === 'inline' ? 'gap-1' : 'gap-1.5'} ${fullWidth ? 'flex w-full' : 'inline-flex'}`}
+      className={`items-center ${size === 'inline' ? 'gap-1' : 'gap-1.5'} ${fitsText ? 'flex min-w-0' : 'inline-flex'}`}
     >
       {unit === PAIR_NOTATION ? (
         <>
@@ -103,10 +105,11 @@ export function WorkbenchAmountField({
         <>
           {hasOneToPrefix && <span className={NOTATION_TEXT}>1:</span>}
           {numberBox({
-            width: fullWidth ? 'min-w-0 flex-1' : `flex-none ${WIDTHS[size].number}`,
+            width: fitsText ? 'min-w-0' : `flex-none ${WIDTHS[size].number}`,
             shown: value,
             hint: placeholder,
             name: label,
+            textChars: fitsText ? Math.max(value.length, placeholder?.length ?? 0, 1) : undefined,
             onChange: onValueChange,
             ref: inputRef,
           })}
