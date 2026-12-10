@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { Plus } from 'lucide-react';
+import { Check, Plus } from 'lucide-react';
 
 import { Button, buttonFace, Input, Select, type SelectOption } from '@shared/ui';
 
@@ -27,6 +27,10 @@ interface WorkbenchMaterialPickProps {
 
 const NEW_MATERIAL = '__new-material__';
 const CLEAR = '__clear__';
+const SAVED_SHOWN_MS = 2000;
+const SAVED_FADE_MS = 500;
+
+type SavedPhase = 'shown' | 'fading';
 
 export function WorkbenchMaterialPick({
   label,
@@ -46,6 +50,7 @@ export function WorkbenchMaterialPick({
 }: WorkbenchMaterialPickProps) {
   const [isTyping, setIsTyping] = useState(false);
   const [text, setText] = useState('');
+  const [savedPhase, setSavedPhase] = useState<SavedPhase>();
   const typedRef = useRef('');
   const onCreateRef = useRef(onCreate);
   useEffect(() => {
@@ -57,6 +62,15 @@ export function WorkbenchMaterialPick({
     },
     []
   );
+  useEffect(() => {
+    if (!savedPhase) return;
+    const isShown = savedPhase === 'shown';
+    const timer = setTimeout(
+      () => setSavedPhase(isShown ? 'fading' : undefined),
+      isShown ? SAVED_SHOWN_MS : SAVED_FADE_MS
+    );
+    return () => clearTimeout(timer);
+  }, [savedPhase]);
   const type = (next: string) => {
     typedRef.current = next;
     setText(next);
@@ -78,7 +92,10 @@ export function WorkbenchMaterialPick({
     };
     const create = () => {
       const typed = typedRef.current;
-      if (typed.trim()) onCreate(typed);
+      if (typed.trim()) {
+        onCreate(typed);
+        setSavedPhase('shown');
+      }
       finish();
     };
     return (
@@ -120,6 +137,24 @@ export function WorkbenchMaterialPick({
       size={size}
       isQuiet={isQuiet}
       isSearchable
+      state={savedPhase === 'shown' && value !== undefined ? 'success' : 'default'}
+      renderValue={
+        savedPhase
+          ? ([selected]) => (
+              <span className="flex items-center gap-2 text-foreground">
+                {selected?.icon}
+                {selected?.label}
+                <Check
+                  role="img"
+                  aria-label="Saved"
+                  className={`h-3.5 w-3.5 flex-none text-success-text transition-opacity duration-500 motion-reduce:transition-none ${
+                    savedPhase === 'fading' ? 'opacity-0' : ''
+                  }`}
+                />
+              </span>
+            )
+          : undefined
+      }
       value={value ?? null}
       placeholder={placeholder ?? label}
       className={className}
