@@ -79,6 +79,7 @@ function protocolWith(
       },
     ],
     flowCytometryPanels: [],
+    notes: [],
     cards: [
       {
         id: 'materials',

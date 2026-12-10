@@ -6,6 +6,8 @@ import { WorkbenchFlowCytometryCardControls } from '../cards/flowCytometry/Workb
 import { WorkbenchFlowCytometryCardPanel } from '../cards/flowCytometry/WorkbenchFlowCytometryCardPanel';
 import { WorkbenchFlowDiagramPanel } from '../cards/flowDiagram/WorkbenchFlowDiagramPanel';
 import { WorkbenchMaterialsPanel } from '../cards/materials/WorkbenchMaterialsPanel';
+import { WorkbenchNoteCardControls } from '../cards/notes/WorkbenchNoteCardControls';
+import { WorkbenchNoteCardPanel } from '../cards/notes/WorkbenchNoteCardPanel';
 import { WorkbenchPlateMapCardControls } from '../cards/plateMap/WorkbenchPlateMapCardControls';
 import { WorkbenchPlateMapCardPanel } from '../cards/plateMap/WorkbenchPlateMapCardPanel';
 import { WorkbenchProcedurePanel } from '../cards/procedure/WorkbenchProcedurePanel';
@@ -24,6 +26,7 @@ export const CARD_PANELS: CardPanels = {
   calculations: WorkbenchCalculationsPanel,
   plateMap: WorkbenchPlateMapCardPanel,
   flowCytometryPanel: WorkbenchFlowCytometryCardPanel,
+  note: WorkbenchNoteCardPanel,
   dilutions: WorkbenchDilutionsPanel,
   flowDiagram: WorkbenchFlowDiagramPanel,
 };
@@ -31,4 +34,5 @@ export const CARD_PANELS: CardPanels = {
 export const CARD_HEADER_CONTROLS: CardPanels = {
   plateMap: WorkbenchPlateMapCardControls,
   flowCytometryPanel: WorkbenchFlowCytometryCardControls,
+  note: WorkbenchNoteCardControls,
 };

@@ -1,6 +1,6 @@
 {
   "format": "odysseus-workbench-protocol",
-  "version": 20,
+  "version": 21,
   "savedAt": "2026-11-24T00:00:00.000Z",
   "protocol": {
     "title": "Cell viability dose response",
@@ -925,6 +925,7 @@
       }
     ],
     "flowCytometryPanels": [],
+    "notes": [],
     "cards": [
       {
         "id": "bw90g70",

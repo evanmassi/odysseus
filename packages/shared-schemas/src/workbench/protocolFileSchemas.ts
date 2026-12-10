@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const PROTOCOL_FILE_FORMAT = 'odysseus-workbench-protocol';
-export const PROTOCOL_FILE_VERSION = 20;
+export const PROTOCOL_FILE_VERSION = 21;
 
 const id = z.string().min(1);
 const textMap = z.record(z.string(), z.string());
@@ -285,6 +285,36 @@ const flowCytometryPanelCardSchema = z.object({
   shows: id,
 });
 
+const noteRunSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('text'),
+    text: z.string().min(1),
+    isBold: z.boolean().optional(),
+    isItalic: z.boolean().optional(),
+  }),
+  z.object({ kind: z.literal('reference'), name: z.string().min(1), id: z.string().optional() }),
+]);
+
+const NOTE_PART_KINDS = ['paragraph', 'heading', 'bullet', 'numbered'] as const;
+
+const notePartSchema = z.object({
+  kind: z.enum(NOTE_PART_KINDS),
+  runs: z.array(noteRunSchema),
+  level: z.union([z.literal(2), z.literal(3)]).optional(),
+});
+
+const noteSchema = z.object({
+  id,
+  title: z.string(),
+  body: z.array(notePartSchema),
+});
+
+const noteCardSchema = z.object({
+  ...cardFrame,
+  type: z.literal('note'),
+  shows: id,
+});
+
 export const protocolFluorSchema = z.object({
   name: z.string().min(1),
   lasers: z.array(z.number().positive()).min(1),
@@ -297,6 +327,7 @@ const protocolCardSchema = z.discriminatedUnion('type', [
   z.object({ ...cardBase, type: z.literal('calculations') }),
   plateMapCardSchema,
   flowCytometryPanelCardSchema,
+  noteCardSchema,
   z.object({ ...cardBase, type: z.literal('procedure') }),
   z.object({ ...cardBase, type: z.literal('dilutions') }),
   z.object({ ...cardBase, type: z.literal('flowDiagram') }),
@@ -315,6 +346,7 @@ const protocolSchema = z.object({
   series: z.record(z.string(), seriesSchema),
   plateMaps: z.array(plateMapSchema),
   flowCytometryPanels: z.array(flowCytometryPanelSchema),
+  notes: z.array(noteSchema),
   cards: z.array(protocolCardSchema),
   keptBoth: z.array(z.string()),
   ignoredSuggestions: z.array(z.string()),
@@ -347,6 +379,10 @@ export type PlateMap = z.infer<typeof plateMapSchema>;
 export type PlateMapCard = z.infer<typeof plateMapCardSchema>;
 export type FlowCytometryPanel = z.infer<typeof flowCytometryPanelSchema>;
 export type FlowCytometryPanelCard = z.infer<typeof flowCytometryPanelCardSchema>;
+export type ProtocolNote = z.infer<typeof noteSchema>;
+export type NotePart = z.infer<typeof notePartSchema>;
+export type NoteRun = z.infer<typeof noteRunSchema>;
+export type NoteCard = z.infer<typeof noteCardSchema>;
 export type Stain = FlowCytometryPanel['stains'][number];
 export type Cytometer = z.infer<typeof cytometerSchema>;
 export type ProtocolFluor = z.infer<typeof protocolFluorSchema>;

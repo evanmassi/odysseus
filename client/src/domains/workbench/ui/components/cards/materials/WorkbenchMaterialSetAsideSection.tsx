@@ -43,7 +43,9 @@ export function WorkbenchMaterialSetAsideSection({
   onUndo,
 }: WorkbenchMaterialSetAsideSectionProps) {
   const rows = items.map((item, index) => {
-    const used = usageSummary(usage.get(item.id) ?? { steps: [], calculationCount: 0 });
+    const used = usageSummary(
+      usage.get(item.id) ?? { steps: [], calculationCount: 0, noteCount: 0 }
+    );
     return (
       <tr key={item.id} className={materialRowClass(index)}>
         <td className={`${MATERIAL_CELL} text-muted-foreground line-through`}>{item.name}</td>

@@ -4,6 +4,7 @@ import { CARD_TYPES, defaultCardTitle } from './cardTypes';
 
 import type {
   FlowCytometryPanelCard,
+  NoteCard,
   PlateMapCard,
   Protocol,
   ProtocolCard,
@@ -18,7 +19,7 @@ interface Placement {
   h: number;
 }
 
-export type ShowingCard = PlateMapCard | FlowCytometryPanelCard;
+export type ShowingCard = PlateMapCard | FlowCytometryPanelCard | NoteCard;
 
 type TitledCardType = Exclude<ProtocolCardType, ShowingCard['type']>;
 
@@ -84,17 +85,18 @@ export function showPlateMap(
   return card;
 }
 
-function showFlowCytometryPanel(
+function showInNewCard(
   draft: Pick<Protocol, 'cards'>,
-  panelId: string,
+  type: Exclude<ShowingCard['type'], 'plateMap'>,
+  shownId: string,
   placement: Placement
-): FlowCytometryPanelCard {
-  const card: FlowCytometryPanelCard = {
+): FlowCytometryPanelCard | NoteCard {
+  const card: FlowCytometryPanelCard | NoteCard = {
     id: createId(),
-    type: 'flowCytometryPanel',
+    type,
     isCollapsed: false,
     ...placement,
-    shows: panelId,
+    shows: shownId,
   };
   draft.cards.push(card);
   return card;
@@ -116,7 +118,7 @@ export function openCard(
   const shownPlacement = { ...placement, w: shownWidth };
   return target.type === 'plateMap'
     ? showPlateMap(draft, target.shows, shownPlacement, 'assay')
-    : showFlowCytometryPanel(draft, target.shows, shownPlacement);
+    : showInNewCard(draft, target.type, target.shows, shownPlacement);
 }
 
 export function firstCardOrNew<Type extends TitledCardType>(

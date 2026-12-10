@@ -15,7 +15,7 @@ const TYPED_REFERENCE = /\{([^{}]*)$/;
 const CHIP = 'cursor-default select-all border-b border-dotted border-primary/70';
 const BLANK_SLOT = 'border-b border-dashed border-warning-text/75 bg-warning-text/[0.12] px-0.5';
 
-function chipNode(reference: NameReference, board: SolvedBoard): HTMLSpanElement {
+export function chipNode(reference: NameReference, board: SolvedBoard): HTMLSpanElement {
   const display = describeName(board, reference);
   const chip = document.createElement('span');
   chip.className = `${CHIP} ${referenceToneClass(display)}`;

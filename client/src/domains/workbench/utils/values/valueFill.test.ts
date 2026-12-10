@@ -25,6 +25,7 @@ const sampleEntry = (id: string, name: string) => ({
 
 const protocol = {
   flowCytometryPanels: [],
+  notes: [],
   cards: [
     { id: 'materials', type: 'materials' },
     { id: 'values', type: 'values' },

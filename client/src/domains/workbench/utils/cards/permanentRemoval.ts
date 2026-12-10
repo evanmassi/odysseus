@@ -1,4 +1,4 @@
-export type RemovableType = 'plateMap' | 'flowCytometryPanel';
+export type RemovableType = 'plateMap' | 'flowCytometryPanel' | 'note';
 
 const REMOVAL: Record<RemovableType, { title: string; what: string }> = {
   plateMap: {
@@ -8,6 +8,10 @@ const REMOVAL: Record<RemovableType, { title: string; what: string }> = {
   flowCytometryPanel: {
     title: 'Remove panel',
     what: 'with its markers and stains, and its stains come off the plates',
+  },
+  note: {
+    title: 'Remove note',
+    what: 'with everything written in it',
   },
 };
 

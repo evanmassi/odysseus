@@ -9,6 +9,7 @@ import type { Protocol } from '@odysseus/shared-schemas';
 export interface NameUsage {
   steps: string[];
   calculationCount: number;
+  noteCount: number;
 }
 
 export function nameUsage(
@@ -22,7 +23,9 @@ export function nameUsage(
     if (!entry) return undefined;
     return wanted.has(entry.id) ? entry.id : entry.id.split(':')[0];
   };
-  const usage = new Map(ids.map(id => [id, { steps: [] as string[], calculationCount: 0 }]));
+  const usage = new Map(
+    ids.map(id => [id, { steps: [] as string[], calculationCount: 0, noteCount: 0 }])
+  );
   const labels = stepLabels(protocol.pages);
   for (const page of protocol.pages) {
     for (const step of page.steps) {
@@ -32,6 +35,17 @@ export function nameUsage(
         const label = labels.get(step.id) ?? '';
         if (use && !use.steps.includes(label)) use.steps.push(label);
       }
+    }
+  }
+  for (const note of protocol.notes) {
+    const owners = new Set(
+      note.body.flatMap(part =>
+        part.runs.flatMap(run => (run.kind === 'reference' ? (ownerOf(run) ?? []) : []))
+      )
+    );
+    for (const owner of owners) {
+      const use = usage.get(owner);
+      if (use) use.noteCount += 1;
     }
   }
   const names = [...board.names.values()].map(entry => entry.name);
@@ -49,11 +63,12 @@ export function nameUsage(
   return usage;
 }
 
-export function usageSummary({ steps, calculationCount }: NameUsage): string {
+export function usageSummary({ steps, calculationCount, noteCount }: NameUsage): string {
   const parts: string[] = [];
   if (steps.length) parts.push(`${steps.length === 1 ? 'Step' : 'Steps'} ${steps.join(', ')}`);
   if (calculationCount)
     parts.push(`${calculationCount} calculation${calculationCount === 1 ? '' : 's'}`);
+  if (noteCount) parts.push(`${noteCount} note${noteCount === 1 ? '' : 's'}`);
   return parts.join(' · ');
 }
 

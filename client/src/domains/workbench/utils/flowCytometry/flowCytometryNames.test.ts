@@ -94,6 +94,7 @@ const protocol = (
       series: {},
       plateMaps: [plateMap],
       flowCytometryPanels: [panel],
+      notes: [],
       cards: [
         {
           ...placement,

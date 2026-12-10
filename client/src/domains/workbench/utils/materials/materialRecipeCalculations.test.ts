@@ -54,6 +54,7 @@ function protocolWith(mixValues: Array<[name: string, value: string, unit: strin
     series: {},
     plateMaps: [],
     flowCytometryPanels: [],
+    notes: [],
     cards: [
       { id: 'materials', type: 'materials', page: 'page' },
       { id: 'values', type: 'values', page: 'page' },

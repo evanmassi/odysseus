@@ -209,6 +209,17 @@ function savedFacts(protocol: Protocol) {
     fluors: protocol.fluors.map(fluor => fluor.name),
     ignoredSuggestions: protocol.ignoredSuggestions,
     steps: protocol.pages[0].steps.map(step => step.text),
+    notes: protocol.notes.map(note => ({
+      title: note.title,
+      parts: note.body.map(part => part.kind),
+      levels: note.body.map(part => part.level ?? 1),
+      boldText: note.body.flatMap(part =>
+        part.runs.flatMap(run => (run.kind === 'text' && run.isBold ? [run.text] : []))
+      ),
+      quotes: note.body.flatMap(part =>
+        part.runs.flatMap(run => (run.kind === 'reference' ? [run.name] : []))
+      ),
+    })),
   };
 }
 
@@ -219,6 +230,7 @@ const EVERY_CARD_FACTS = {
     'flowCytometryPanel',
     'flowDiagram',
     'materials',
+    'note',
     'plateMap',
     'plateMap',
     'procedure',
@@ -302,6 +314,15 @@ const EVERY_CARD_FACTS = {
   fluors: ['Qx Fluor 512'],
   ignoredSuggestions: ['plate:Edge', 'value:Spin speed'],
   steps: ['Prepare cells', 'Thaw PBMC.', 'Spin 300 g, 5 min.'],
+  notes: [
+    {
+      title: 'Run notes',
+      parts: ['heading', 'paragraph', 'bullet', 'bullet', 'numbered'],
+      levels: [1, 1, 1, 2, 1],
+      boldText: ['overnight'],
+      quotes: ['Total well vol.'],
+    },
+  ],
 };
 
 describe('a file holding every card', () => {

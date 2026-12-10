@@ -43,6 +43,13 @@ export function linkReferences(draft: Protocol, board: SolvedBoard): void {
   for (const page of draft.pages) {
     for (const step of page.steps) step.text = linkedStep(step.text, board);
   }
+  for (const run of draft.notes.flatMap(note => note.body.flatMap(part => part.runs))) {
+    if (run.kind !== 'reference') continue;
+    const entry = findReferenced(board, run);
+    if (!entry) continue;
+    run.name = entry.name;
+    run.id = entry.id;
+  }
   for (const series of Object.values(draft.series)) {
     if (series.prep?.diluent)
       series.prep.diluent = linkedWhole(series.prep.diluent, board, MATERIAL_KINDS);

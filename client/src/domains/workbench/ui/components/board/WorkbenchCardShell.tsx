@@ -37,10 +37,12 @@ export const WorkbenchCardShell = memo(function WorkbenchCardShell({
       ? state.protocol.plateMaps.find(candidate => candidate.id === card.shows)
       : undefined
   );
-  const panelTitle = useWorkbenchStore(state =>
+  const shownItemTitle = useWorkbenchStore(state =>
     card.type === 'flowCytometryPanel'
       ? state.protocol.flowCytometryPanels.find(candidate => candidate.id === card.shows)?.title
-      : undefined
+      : card.type === 'note'
+        ? state.protocol.notes.find(candidate => candidate.id === card.shows)?.title
+        : undefined
   );
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
   const [isRenaming, setIsRenaming] = useState(false);
@@ -58,7 +60,7 @@ export const WorkbenchCardShell = memo(function WorkbenchCardShell({
     ? labwareTitle(plateMap)
     : 'title' in card
       ? card.title
-      : (panelTitle ?? automaticTitle);
+      : (shownItemTitle ?? automaticTitle);
   const hasOwnTitle = shownTitle.trim().toLowerCase() !== automaticTitle.toLowerCase();
 
   const toggleFold = () =>
@@ -84,8 +86,11 @@ export const WorkbenchCardShell = memo(function WorkbenchCardShell({
         if (target) target.title = isAutomatic ? '' : typed;
         return;
       }
-      if (card.type === 'flowCytometryPanel') {
-        const target = draft.flowCytometryPanels.find(candidate => candidate.id === card.shows);
+      if (card.type === 'flowCytometryPanel' || card.type === 'note') {
+        const target =
+          card.type === 'note'
+            ? draft.notes.find(candidate => candidate.id === card.shows)
+            : draft.flowCytometryPanels.find(candidate => candidate.id === card.shows);
         if (target) target.title = savedTitle;
         return;
       }

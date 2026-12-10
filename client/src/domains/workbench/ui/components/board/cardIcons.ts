@@ -1,5 +1,6 @@
 import {
   ArrowDownToLine,
+  FileText,
   FlaskConical,
   FunctionSquare,
   Grid3x3,
@@ -18,6 +19,7 @@ export const CARD_ICONS: Readonly<Record<ProtocolCardType, LucideIcon>> = {
   calculations: FunctionSquare,
   plateMap: Grid3x3,
   flowCytometryPanel: Rainbow,
+  note: FileText,
   procedure: ListOrdered,
   dilutions: ArrowDownToLine,
   flowDiagram: Workflow,

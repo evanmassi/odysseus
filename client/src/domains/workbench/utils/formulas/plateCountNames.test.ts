@@ -61,6 +61,7 @@ const boardOf = (plateMaps: PlateMap[]) =>
           series: {},
           plateMaps,
           flowCytometryPanels: [],
+          notes: [],
           cards: [],
         } as unknown as Protocol,
         draft => {

@@ -1,6 +1,6 @@
 {
   "format": "odysseus-workbench-protocol",
-  "version": 20,
+  "version": 21,
   "savedAt": "2026-11-22T12:00:00.000Z",
   "protocol": {
     "title": "Safety net protocol",
@@ -629,6 +629,79 @@
         ]
       }
     ],
+    "notes": [
+      {
+        "id": "note-1",
+        "title": "Run notes",
+        "body": [
+          {
+            "kind": "heading",
+            "runs": [
+              {
+                "kind": "text",
+                "text": "Before you start"
+              }
+            ]
+          },
+          {
+            "kind": "paragraph",
+            "runs": [
+              {
+                "kind": "text",
+                "text": "Rest the cells "
+              },
+              {
+                "kind": "text",
+                "text": "overnight",
+                "isBold": true
+              },
+              {
+                "kind": "text",
+                "text": " before plating."
+              }
+            ]
+          },
+          {
+            "kind": "bullet",
+            "runs": [
+              {
+                "kind": "text",
+                "text": "Each well gets "
+              },
+              {
+                "kind": "reference",
+                "name": "Total well vol.",
+                "id": "value-well"
+              },
+              {
+                "kind": "text",
+                "text": " total."
+              }
+            ]
+          },
+          {
+            "kind": "bullet",
+            "runs": [
+              {
+                "kind": "text",
+                "text": "Mix 5×"
+              }
+            ],
+            "level": 2
+          },
+          {
+            "kind": "numbered",
+            "runs": [
+              {
+                "kind": "text",
+                "text": "Fill the edge wells with PBS.",
+                "isItalic": true
+              }
+            ]
+          }
+        ]
+      }
+    ],
     "cards": [
       {
         "id": "card-materials",
@@ -736,6 +809,17 @@
         "isCollapsed": false,
         "type": "flowCytometryPanel",
         "shows": "card-flow-cytometry"
+      },
+      {
+        "id": "card-note",
+        "page": "page-setup",
+        "x": 6,
+        "y": 20,
+        "w": 6,
+        "h": 4,
+        "isCollapsed": false,
+        "type": "note",
+        "shows": "note-1"
       }
     ],
     "keptBoth": ["mat-drug"],

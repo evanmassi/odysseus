@@ -130,6 +130,7 @@ const protocolOf = (
 ): Protocol =>
   ({
     flowCytometryPanels: [],
+    notes: [],
     cards: [],
     plateMaps,
     series: SERIES,

@@ -15,6 +15,7 @@ import {
   newFlowCytometryPanel,
   removeFlowCytometryPanel,
 } from '../../../utils/flowCytometry/flowCytometryPanel';
+import { newNote, removeNote } from '../../../utils/notes/noteEdits';
 import { addPlateMap, newPlateMap, removePlateMap } from '../../../utils/plateMap/plateMapEdits';
 import {
   plateNameOf,
@@ -37,6 +38,7 @@ import type {
   FlowCytometryPanel,
   PlateMap,
   Protocol,
+  ProtocolNote,
   ProtocolCard,
   ProtocolCardType,
   ProtocolPage,
@@ -44,7 +46,7 @@ import type {
 
 const RAIL_GROUPS: ReadonlyArray<[string, ProtocolCardType[]]> = [
   ['Inputs', ['materials', 'flowCytometryPanel']],
-  ['Write', ['procedure', 'flowDiagram']],
+  ['Write', ['procedure', 'flowDiagram', 'note']],
   ['Numbers', ['values', 'calculations', 'dilutions']],
   ['Layout', ['plateMap']],
 ];
@@ -72,6 +74,31 @@ const panelEntry = (panel: FlowCytometryPanel): RailShownEntry => ({
     `${panel.markers.length} ${panel.markers.length === 1 ? 'marker' : 'markers'}`,
   ].join(' · '),
 });
+
+const NOTE_HINT_WORDS = 8;
+
+function noteHint(note: ProtocolNote): string {
+  const words = note.body
+    .flatMap(part => part.runs.map(run => (run.kind === 'text' ? run.text : run.name)))
+    .join(' ')
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!words.length) return 'Empty';
+  const shown = words.slice(0, NOTE_HINT_WORDS).join(' ');
+  return words.length > NOTE_HINT_WORDS ? `${shown}…` : shown;
+}
+
+const noteEntry = (note: ProtocolNote): RailShownEntry => ({
+  id: note.id,
+  label: note.title,
+  hint: noteHint(note),
+});
+
+const REMOVERS: Readonly<Record<RemovableType, (draft: Protocol, shownId: string) => void>> = {
+  plateMap: removePlateMap,
+  flowCytometryPanel: removeFlowCytometryPanel,
+  note: removeNote,
+};
 
 function shownSections(
   entries: readonly RailShownEntry[],
@@ -103,6 +130,7 @@ export function WorkbenchCardRail() {
   const cards = useWorkbenchStore(state => state.protocol.cards);
   const plateMaps = useWorkbenchStore(state => state.protocol.plateMaps);
   const panels = useWorkbenchStore(state => state.protocol.flowCytometryPanels);
+  const notes = useWorkbenchStore(state => state.protocol.notes);
   const showCard = useShowCard();
   const [removing, setRemoving] = useState<{ type: RemovableType; entry: RailShownEntry }>();
   const hasProcedure = cards.some(card => card.page === activePageId && card.type === 'procedure');
@@ -142,9 +170,16 @@ export function WorkbenchCardRail() {
     return open(draft, { type: 'flowCytometryPanel', shows: panel.id });
   };
 
+  const newNoteIn = (draft: Protocol) => {
+    const note = newNote();
+    draft.notes.push(note);
+    return open(draft, { type: 'note', shows: note.id });
+  };
+
   const addCard = (type: ProtocolCardType, railItem: HTMLButtonElement | undefined) => {
     if (type === 'plateMap') return showInCard(railItem, newPlateMapIn);
     if (type === 'flowCytometryPanel') return showInCard(railItem, newPanelIn);
+    if (type === 'note') return showInCard(railItem, newNoteIn);
     showInCard(railItem, draft => open(draft, { type }));
   };
 
@@ -152,11 +187,7 @@ export function WorkbenchCardRail() {
     if (!removing) return;
     const { type, entry } = removing;
     setRemoving(undefined);
-    updateProtocol(draft =>
-      type === 'plateMap'
-        ? removePlateMap(draft, entry.id)
-        : removeFlowCytometryPanel(draft, entry.id)
-    );
+    updateProtocol(draft => REMOVERS[type](draft, entry.id));
   };
 
   const plateMapMenu = (
@@ -193,9 +224,27 @@ export function WorkbenchCardRail() {
     />
   );
 
+  const noteMenu = (
+    <WorkbenchCardRailShowMenu
+      icon={CARD_ICONS.note}
+      label={CARD_TYPES.note.label}
+      hint={CARD_TYPES.note.hint}
+      menuLabel="Show a note"
+      newLabel="New note"
+      newHint="Start a new note"
+      sections={shownSections(notes.map(noteEntry), pages, cards)}
+      onNew={railItem => showInCard(railItem, newNoteIn)}
+      onRemove={entry => setRemoving({ type: 'note', entry })}
+      onShow={(noteId, railItem) =>
+        showInCard(railItem, draft => open(draft, { type: 'note', shows: noteId }))
+      }
+    />
+  );
+
   const showMenus: Partial<Record<ProtocolCardType, ReactNode>> = {
     plateMap: plateMaps.length ? plateMapMenu : undefined,
     flowCytometryPanel: panels.length ? panelMenu : undefined,
+    note: notes.length ? noteMenu : undefined,
   };
 
   const groups = RAIL_GROUPS.map(

@@ -102,6 +102,13 @@ export const CARD_TYPES: { readonly [Type in ProtocolCardType]: CardType<Type> }
     fitsContent: true,
     createContent: () => ({}),
   },
+  note: {
+    label: 'Notes',
+    hint: 'Background, reminders, and observations',
+    size: [6, 6],
+    fitsContent: true,
+    createContent: () => ({}),
+  },
   procedure: {
     label: 'Procedure',
     hint: 'The outline of what you do',

@@ -1,6 +1,6 @@
 {
   "format": "odysseus-workbench-protocol",
-  "version": 20,
+  "version": 21,
   "savedAt": "2026-11-24T00:00:00.000Z",
   "protocol": {
     "title": "IL-6 sandwich ELISA",
@@ -856,6 +856,7 @@
       }
     ],
     "flowCytometryPanels": [],
+    "notes": [],
     "cards": [
       {
         "id": "c4wnnas",
