@@ -88,12 +88,15 @@ interface WorkbenchMaterialRowProps {
   instanceTargets: readonly SelectOption[];
   kitTargets: readonly SelectOption[];
   hasParts: boolean;
+  isInUse: boolean;
   partRail: TreeRailPlace | undefined;
   partRailColor: string | undefined;
   kitPrefix: string;
   inheritedLot: string;
   isPartOpen: boolean | undefined;
 }
+
+const IN_USE_HINT = "In use elsewhere, so it can't go into a list";
 
 const COMPARED_PROPS = new Set<keyof WorkbenchMaterialRowProps>([
   'columns',
@@ -144,21 +147,29 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
   instanceTargets,
   kitTargets,
   hasParts,
+  isInUse,
   partRail,
   partRailColor,
   kitPrefix,
   inheritedLot,
   isPartOpen,
 }: WorkbenchMaterialRowProps) {
-  const instanceChoices = instanceTargets.filter(target => target.value !== item.id);
+  const instanceChoices = instanceTargets
+    .filter(target => target.value !== item.id)
+    .map(target => (isInUse ? { ...target, disabled: true } : target));
   const kitChoices = hasParts ? [] : kitTargets.filter(target => target.value !== item.id);
   const moveChoices = item.instances?.rows.length ? [] : [...kitChoices, ...instanceChoices];
+  const canGoInList = instanceChoices.length > 0 && !isInUse;
   const moveHint = [
     kitChoices.length ? 'under a kit as one of its parts' : '',
-    instanceChoices.length ? 'under a material, into its list' : '',
+    canGoInList ? 'under a material, into its list' : '',
   ]
     .filter(Boolean)
     .join(', or ');
+  const moveTip =
+    isInUse && instanceChoices.length
+      ? IN_USE_HINT
+      : `Move it ${moveHint}${canGoInList ? '; matching fields come along' : ''}`;
   const rowRef = useRef<HTMLTableRowElement>(null);
   const listLabel = instanceListOf(item).label;
   const fields = materialFields(item);
@@ -306,9 +317,7 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
           </Tooltip>
         )}
         {moveChoices.length > 0 && (
-          <Tooltip
-            content={`Move it ${moveHint}${instanceChoices.length ? '; matching fields come along' : ''}`}
-          >
+          <Tooltip content={moveTip}>
             <span className={`${ROW_ACTION} inline-flex w-36`}>
               <Select
                 size="xs"

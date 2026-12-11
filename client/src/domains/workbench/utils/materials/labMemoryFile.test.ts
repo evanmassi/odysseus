@@ -3,6 +3,7 @@ import { LAB_MEMORY_VERSION, normalizeMaterialKey } from '@odysseus/shared-schem
 import { WorkbenchFileError } from '../protocolFile/workbenchFile';
 
 import { labMemoryFileName, readLabMemoryFile, writeLabMemoryFile } from './labMemoryFile';
+import { LOT_FIELD } from './materialCatalog';
 import { EMPTY_LAB_MEMORY, rememberKind, rememberName, withLoadedMemory } from './materialMemory';
 
 import type { FieldDefinition, LabMemory } from '@odysseus/shared-schemas';
@@ -88,5 +89,32 @@ describe('withLoadedMemory', () => {
     const merged = withLoadedMemory(here, loaded).instanceFields;
     expect(merged[donors].map(field => field.label)).toEqual(['HLA', 'Age (years)']);
     expect(merged['bio|Cell line'].map(field => field.label)).toEqual(['Stock box']);
+  });
+
+  it('keeps this computer’s lots and fields where the file knows others for the same material or type', () => {
+    const pbmc = normalizeMaterialKey('PBMC');
+    const drugs = 'chem|Drug or inhibitor';
+    const lotOf = (lot: string, expires: string) => ({
+      name: lot,
+      values: { [LOT_FIELD]: lot, expires },
+      units: {},
+    });
+    const here = {
+      ...EMPTY_LAB_MEMORY,
+      instances: { [pbmc]: [lotOf('L1', '2026'), lotOf('L3', '2026')] },
+      fields: { [drugs]: [instanceField('target', 'Target'), instanceField('vendor', 'Vendor')] },
+    };
+    const loaded = {
+      ...EMPTY_LAB_MEMORY,
+      instances: { [pbmc]: [lotOf('L2', '2027'), lotOf('L3', '2027')] },
+      fields: { [drugs]: [instanceField('vendor', 'Supplier'), instanceField('cas', 'CAS')] },
+    };
+    const merged = withLoadedMemory(here, loaded);
+    expect(merged.instances[pbmc]).toEqual([
+      lotOf('L1', '2026'),
+      lotOf('L3', '2027'),
+      lotOf('L2', '2027'),
+    ]);
+    expect(merged.fields[drugs].map(field => field.label)).toEqual(['Target', 'Supplier', 'CAS']);
   });
 });

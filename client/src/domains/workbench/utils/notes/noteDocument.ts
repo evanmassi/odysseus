@@ -2,6 +2,7 @@ import { NOTE_MARKS, NOTE_NODES, noteSchema } from './noteSchema';
 
 import type { NotePart, NoteRun } from '@odysseus/shared-schemas';
 import type { Mark, Node, NodeType } from 'prosemirror-model';
+import type { EditorState } from 'prosemirror-state';
 
 type ListKind = Extract<NotePart['kind'], 'bullet' | 'numbered'>;
 
@@ -123,4 +124,14 @@ export function noteBodyOf(doc: Node): NotePart[] {
     });
   });
   return parts.some(part => part.runs.length) ? parts : [];
+}
+
+export function withNoteBody(state: EditorState, body: readonly NotePart[]): EditorState {
+  const doc = noteDocOf(body);
+  const start = state.doc.content.findDiffStart(doc.content);
+  const end = state.doc.content.findDiffEnd(doc.content);
+  if (start === null || !end) return state;
+  const overlap = Math.max(0, start - Math.min(end.a, end.b));
+  const replaced = state.tr.replace(start, end.a + overlap, doc.slice(start, end.b + overlap));
+  return state.apply(replaced.setMeta('addToHistory', false));
 }

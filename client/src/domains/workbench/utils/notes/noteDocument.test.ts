@@ -1,4 +1,6 @@
-import { noteBodyOf, noteDocOf } from './noteDocument';
+import { EditorState } from 'prosemirror-state';
+
+import { noteBodyOf, noteDocOf, withNoteBody } from './noteDocument';
 import { NOTE_NODES } from './noteSchema';
 
 import type { NotePart } from '@odysseus/shared-schemas';
@@ -54,6 +56,31 @@ describe('a note in the editor', () => {
       { kind: 'bullet', runs: [text('Too deep')], level: 3 },
     ];
     expect(noteBodyOf(noteDocOf(skipped))[1].level).toBe(2);
+  });
+
+  it('takes in a changed body by replacing only what changed', () => {
+    const nested: NotePart[] = [
+      { kind: 'numbered', runs: [text('Thaw')] },
+      { kind: 'bullet', runs: [text('37 °C bath')], level: 2 },
+      { kind: 'bullet', runs: [text('2 min')], level: 3 },
+    ];
+    const state = EditorState.create({ doc: noteDocOf([...NOTE, ...nested]) });
+    const changes: NotePart[][] = [
+      NOTE.map(part => ({
+        ...part,
+        runs: part.runs.map(run =>
+          run.kind === 'reference' ? { ...run, name: 'Well vol.' } : run
+        ),
+      })),
+      NOTE.filter((_part, index) => index !== 3),
+      [...NOTE, nested[0], { ...nested[1], kind: 'numbered' }],
+      [...NOTE, nested[0], nested[2]],
+      [],
+    ];
+    for (const body of changes) {
+      expect(withNoteBody(state, body).doc.eq(noteDocOf(body))).toBe(true);
+    }
+    expect(withNoteBody(state, [...NOTE, ...nested])).toBe(state);
   });
 
   it('saves a note with no words as empty, so its empty look comes back', () => {

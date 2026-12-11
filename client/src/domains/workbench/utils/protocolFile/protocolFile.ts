@@ -20,12 +20,19 @@ export function readProtocolFile(text: string): Protocol {
   return protocol;
 }
 
-export function writeProtocolFile(protocol: Protocol): string {
-  const file: ProtocolFile = {
+function protocolFileOf(protocol: Protocol): ProtocolFile {
+  return {
     format: PROTOCOL_FILE_FORMAT,
     version: PROTOCOL_FILE_VERSION,
     savedAt: new Date().toISOString(),
     protocol,
   };
-  return workbenchFileText(file);
+}
+
+export function writeProtocolFile(protocol: Protocol): string {
+  return workbenchFileText(protocolFileOf(protocol));
+}
+
+export function writeCompactProtocolFile(protocol: Protocol): string {
+  return JSON.stringify(protocolFileOf(protocol));
 }

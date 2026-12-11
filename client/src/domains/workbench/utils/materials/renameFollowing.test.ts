@@ -417,12 +417,17 @@ describe('a specific one picked in the well editor', () => {
 
   it('never moves a picked one to another material’s same-named one when it is removed', () => {
     const removed = settled(
-      produce(picked(), draft => {
-        const cherry = draft.materials.items.find(item => item.id === 'cherry');
-        if (cherry?.instances) cherry.instances.rows = [];
-      })
+      settled(
+        produce(picked(), draft => {
+          const cherry = draft.materials.items.find(item => item.id === 'cherry');
+          if (cherry?.instances) cherry.instances.rows = [];
+        })
+      )
     );
-    expect(mapOf(removed).lines[0].values[0].links?.some(link => link.instanceId)).toBe(false);
+    const instanceIds = mapOf(removed).lines[0].values[0].links?.flatMap(
+      link => link.instanceId ?? []
+    );
+    expect(instanceIds).toEqual(['cherry-prep']);
   });
 
   it('never renames the specific one when its wells are typed over in the well editor', () => {

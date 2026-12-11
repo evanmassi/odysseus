@@ -31,10 +31,8 @@ import {
 import { WorkbenchMaterialKitParts, type KitPartsActions } from './WorkbenchMaterialKitParts';
 import { WorkbenchMaterialPartFields } from './WorkbenchMaterialPartFields';
 import { WorkbenchMaterialRow, type MaterialRowActions } from './WorkbenchMaterialRow';
-import { WorkbenchMaterialUndoRow } from './WorkbenchMaterialUndoRow';
 
 import type { MaterialCellEditing } from './useMaterialCellEditing';
-import type { RemovedMaterial } from './useMaterialRemoval';
 import type { DiluentUse } from '../../../../utils/dilutions/dilutionDiluents';
 import type { NameUsage } from '../../../../utils/formulas/nameUsage';
 import type { ConjugateConflict } from '../../../../utils/materials/conjugateConflicts';
@@ -83,8 +81,8 @@ interface WorkbenchMaterialTableProps {
   diluentUses: ReadonlyMap<string, DiluentUse>;
   panelDetectors: ReadonlyMap<string, string>;
   takenNameIds: ReadonlySet<string>;
+  inUseIds: ReadonlySet<string>;
   fresh: { ids: ReadonlySet<string>; stamp: number };
-  removed: RemovedMaterial | undefined;
   editing: MaterialCellEditing;
   actions: MaterialRowActions;
   instanceActions: InstanceTableActions;
@@ -92,7 +90,6 @@ interface WorkbenchMaterialTableProps {
   openedInstancesId: string | undefined;
   fieldMenu: MaterialFieldMenu;
   sectionActions: MaterialSectionActions;
-  onUndo: () => void;
 }
 
 export function WorkbenchMaterialTable({
@@ -108,8 +105,8 @@ export function WorkbenchMaterialTable({
   diluentUses,
   panelDetectors,
   takenNameIds,
+  inUseIds,
   fresh,
-  removed,
   editing,
   actions,
   instanceTargets,
@@ -122,7 +119,6 @@ export function WorkbenchMaterialTable({
   openedInstancesId,
   fieldMenu,
   sectionActions,
-  onUndo,
 }: WorkbenchMaterialTableProps) {
   const fieldButtonRef = useRef<HTMLButtonElement>(null);
   const swatchOf = usePlateSwatches();
@@ -158,6 +154,7 @@ export function WorkbenchMaterialTable({
       instanceTargets={part ? NO_TARGETS : instanceTargets}
       kitTargets={part ? NO_TARGETS : kitTargets}
       hasParts={!!kitParts.get(item.id)?.length}
+      isInUse={inUseIds.has(item.id)}
       partRail={part?.rail}
       partRailColor={part && swatchOf(part.kit.name)?.color}
       kitPrefix={part ? kitPartPrefix(item.name, kitPartLabel(part.kit)) : ''}
@@ -168,8 +165,7 @@ export function WorkbenchMaterialTable({
 
   const kitPartsRow = (kit: MaterialItem) => {
     const parts = kitParts.get(kit.id) ?? NO_PARTS;
-    const removedPart = removed?.item.kitId === kit.id ? removed : undefined;
-    if (!parts.length && !removedPart && !kitView.openIds.has(kit.id)) return undefined;
+    if (!parts.length && !kitView.openIds.has(kit.id)) return undefined;
     const partColumns = materialFields(kit).filter(field => field.key === LOT_FIELD);
     const partRows = parts.map((part, index) => [
       rowOf(part, index, parts[index - 1], partColumns, {
@@ -190,16 +186,6 @@ export function WorkbenchMaterialTable({
         />
       ),
     ]);
-    if (removedPart) {
-      partRows.splice(Math.min(removedPart.placeIndex, partRows.length), 0, [
-        <WorkbenchMaterialUndoRow
-          key="undo"
-          removed={removedPart}
-          span={partColumns.length + 3}
-          onUndo={onUndo}
-        />,
-      ]);
-    }
     return (
       <WorkbenchMaterialKitParts
         key={`${kit.id}-parts`}
@@ -233,19 +219,6 @@ export function WorkbenchMaterialTable({
     ),
     kitPartsRow(item),
   ]);
-  const removedKitId = removed?.item.kitId;
-  const tableRemoved =
-    removedKitId && items.some(item => item.id === removedKitId) ? undefined : removed;
-  if (tableRemoved) {
-    rows.splice(Math.min(tableRemoved.placeIndex, rows.length), 0, [
-      <WorkbenchMaterialUndoRow
-        key="undo"
-        removed={tableRemoved}
-        span={columns.length + 3}
-        onUndo={onUndo}
-      />,
-    ]);
-  }
 
   return (
     <>

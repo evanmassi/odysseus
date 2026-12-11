@@ -7,14 +7,22 @@ import { useMaterialMemoryStore } from '../stores/materialMemoryStore';
 import { selectIsDirty, useWorkbenchStore } from '../stores/workbenchStore';
 import { blankProtocol } from '../utils/protocolFile/blankProtocol';
 import { experimentId } from '../utils/protocolFile/experimentId';
-import { readProtocolFile, writeProtocolFile } from '../utils/protocolFile/protocolFile';
+import {
+  readProtocolFile,
+  writeCompactProtocolFile,
+  writeProtocolFile,
+} from '../utils/protocolFile/protocolFile';
 import { WorkbenchFileError } from '../utils/protocolFile/workbenchFile';
+
+import { afterPendingLeaves } from './useFocusLeave';
 
 const RECOVERY_DELAY_MS = 250;
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 function restoreRecoveryCopy() {
+  // PITFALL: WorkbenchPage remounts on every visit while the store lives on; only a store nothing has opened or edited yet takes the copy.
+  if (useWorkbenchStore.getState().newestRevision > 0) return;
   const copy = ProtocolFileService.loadRecoveryCopy();
   if (!copy) return;
   try {
@@ -50,19 +58,24 @@ export function useProtocolFileActions(confirmDiscard: () => Promise<boolean>) {
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const unsubscribe = useWorkbenchStore.subscribe(state => {
+    const writeRecoveryCopy = () => {
+      timer = undefined;
+      const state = useWorkbenchStore.getState();
+      ProtocolFileService.saveRecoveryCopy({
+        fileText: writeCompactProtocolFile(state.protocol),
+        fileName: state.fileName,
+        isDirty: selectIsDirty(state),
+      });
+    };
+    const unsubscribe = useWorkbenchStore.subscribe(() => {
       clearTimeout(timer);
-      timer = setTimeout(() => {
-        ProtocolFileService.saveRecoveryCopy({
-          fileText: writeProtocolFile(state.protocol),
-          fileName: state.fileName,
-          isDirty: selectIsDirty(state),
-        });
-      }, RECOVERY_DELAY_MS);
+      timer = setTimeout(writeRecoveryCopy, RECOVERY_DELAY_MS);
     });
     return () => {
-      clearTimeout(timer);
       unsubscribe();
+      if (timer === undefined) return;
+      clearTimeout(timer);
+      writeRecoveryCopy();
     };
   }, []);
 
@@ -124,6 +137,7 @@ export function useProtocolFileActions(confirmDiscard: () => Promise<boolean>) {
 
   const save = useCallback(async (asNewFile: boolean) => {
     (document.activeElement as HTMLElement | null)?.blur();
+    await afterPendingLeaves();
     const { protocol, markSaved } = useWorkbenchStore.getState();
     const suggestedName = `${experimentId(protocol)}.json`;
     if (!ProtocolFileService.canSaveInPlace) {

@@ -1,7 +1,7 @@
 import { blankProtocol } from '../protocolFile/blankProtocol';
 
 import { materialFromGuess } from './materialItems';
-import { addKitPart, inheritedKitLot, kitTargetsOf, moveIntoKit, tablePeers } from './materialKits';
+import { addKitPart, inheritedKitLot, kitTargetsOf, moveIntoKit } from './materialKits';
 import { EMPTY_LAB_MEMORY } from './materialMemory';
 
 import type { MaterialItem, Protocol } from '@odysseus/shared-schemas';
@@ -61,19 +61,12 @@ describe('kit parts', () => {
     expect(inheritedKitLot(part, kit)).toBe('');
   });
 
-  it("places a part among its kit's parts and a loose material among its group", () => {
+  it('offers a kit as a place to move a material into', () => {
     const kit = material('kits', 'Immunoassay kit', 'V-PLEX Panel');
     const plate = material('supplies', 'Plate', 'MULTI-SPOT plate');
     const tips = material('supplies', 'Tips', '200 µL tips');
     const protocol = withMaterials(kit, plate, tips);
     moveIntoKit(protocol, plate.id, kit.id);
-    const [, part, loose] = protocol.materials.items;
-    expect(tablePeers(protocol.materials.items, part).map(item => item.name)).toEqual([
-      'MULTI-SPOT plate',
-    ]);
-    expect(tablePeers(protocol.materials.items, loose).map(item => item.name)).toEqual([
-      '200 µL tips',
-    ]);
     expect(kitTargetsOf(protocol)).toEqual([{ value: kit.id, label: 'V-PLEX Panel · Parts' }]);
   });
 });

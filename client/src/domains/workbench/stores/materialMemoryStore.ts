@@ -1,6 +1,6 @@
 import { LAB_MEMORY_VERSION } from '@odysseus/shared-schemas';
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 
 import { upgradedLabMemory } from '../utils/materials/labMemoryUpgrade';
 import {
@@ -17,6 +17,18 @@ import {
 import type { LabMemory, MaterialItem, ProtocolFluor } from '@odysseus/shared-schemas';
 
 const LAB_MEMORY_KEY = 'odysseus-workbench-lab-memory';
+
+const labMemoryStorage: StateStorage = {
+  getItem: name => localStorage.getItem(name),
+  setItem: (name, value) => {
+    try {
+      localStorage.setItem(name, value);
+    } catch {
+      // PITFALL: persist writes synchronously inside every action; a full or blocked localStorage must not throw mid-edit.
+    }
+  },
+  removeItem: name => localStorage.removeItem(name),
+};
 
 interface MaterialMemoryState {
   memory: LabMemory;
@@ -60,6 +72,7 @@ export const useMaterialMemoryStore = create<MaterialMemoryState>()(
     }),
     {
       name: LAB_MEMORY_KEY,
+      storage: createJSONStorage(() => labMemoryStorage),
       version: LAB_MEMORY_VERSION,
       partialize: state => ({ memory: state.memory }),
       migrate: (persisted, version) => {

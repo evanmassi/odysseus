@@ -5,12 +5,14 @@ import { referenceParts } from '../utils/formulas/nameReferences';
 import { linkReferences } from '../utils/formulas/referenceLinks';
 import { startInstances } from '../utils/materials/materialInstances';
 import { newPlateMap } from '../utils/plateMap/plateMapEdits';
+import { setWellsInstance, setWellsText } from '../utils/plateMap/wellEdits';
 import { blankProtocol } from '../utils/protocolFile/blankProtocol';
+import { readProtocolFile, writeProtocolFile } from '../utils/protocolFile/protocolFile';
 import { moveValueToRow } from '../utils/values/valueEdits';
 
 import { selectIsDirty, useWorkbenchStore } from './workbenchStore';
 
-import type { Protocol } from '@odysseus/shared-schemas';
+import type { MaterialItem, PlateMap, Protocol } from '@odysseus/shared-schemas';
 
 function boardWith(): Protocol {
   const protocol = blankProtocol();
@@ -284,6 +286,32 @@ describe('formulas and steps point at the number', () => {
     expect(stepText()).toBe('Add {Volume|v1} to each well');
   });
 
+  it('keeps the last name of a number whose name is cleared, so the file still opens', () => {
+    const quote = { kind: 'reference' as const, name: 'Per well', id: 'v1' };
+    getState().updateProtocol(draft => {
+      draft.notes.push({ id: 'n1', title: '', body: [{ kind: 'paragraph', runs: [quote] }] });
+    });
+    getState().updateProtocol(draft => {
+      draft.values.items[0] = { ...draft.values.items[0], name: '' };
+    });
+    const reopened = readProtocolFile(writeProtocolFile(getState().protocol));
+    expect(reopened.notes[0].body[0].runs).toEqual([quote]);
+    expect(reopened.pages[0].steps[0].text).toBe('Add {Per well|v1} to each well');
+    expect(reopened.calculations.items[0].formula).toBe('{Per well|v1} * 96');
+  });
+
+  it('takes step text holding a % after a | in braces, and the file still opens', () => {
+    getState().updateProtocol(draft => {
+      draft.pages[0].steps[0].text = 'Wash in {PBS | 2% FBS}';
+    });
+    expect(referenceParts(stepText())).toEqual([
+      { kind: 'text', text: 'Wash in ' },
+      { kind: 'reference', name: 'PBS', id: ' 2% FBS' },
+    ]);
+    getState().openProtocol(readProtocolFile(writeProtocolFile(getState().protocol)), 'test.json');
+    expect(referenceParts(stepText())[1]).toMatchObject({ id: ' 2% FBS' });
+  });
+
   it('keeps the diluent on its material through a rename', () => {
     getState().updateProtocol(draft => {
       draft.diluent = 'Drug';
@@ -369,11 +397,157 @@ describe('undo and redo', () => {
     expect(getState().future).toHaveLength(0);
   });
 
+  it('keeps the saved state as its own undo step when typing goes on right after saving', () => {
+    retitle('Saved');
+    getState().markSaved('plate.json');
+    retitle('Saved, then more');
+    getState().undo();
+    expect(titleNow()).toBe('Saved');
+    expect(selectIsDirty(getState())).toBe(false);
+  });
+
   it('starts over when a file opens', () => {
     retitle('A');
     getState().openProtocol(blankProtocol(), 'other.json');
     getState().undo();
     expect(getState().past).toHaveLength(0);
     expect(titleNow()).toBe(blankProtocol().title);
+  });
+});
+
+describe('a plate name linked to a donor or a prep', () => {
+  const withList = (id: string, name: string, type: string, rows: string[][]): MaterialItem => ({
+    id,
+    group: 'bio',
+    type,
+    name,
+    shownFields: [],
+    values: {},
+    units: {},
+    customFields: [],
+    fieldLabels: {},
+    isSetAside: false,
+    recipe: [],
+    instances: {
+      label: 'Preps',
+      shownFields: [],
+      customFields: [],
+      rows: rows.map(([rowId, rowName]) => ({ id: rowId, name: rowName, values: {}, units: {} })),
+    },
+  });
+  const plateWith = (paint: (plateMap: PlateMap) => void): PlateMap => {
+    const plateMap: PlateMap = {
+      ...newPlateMap(),
+      id: 'map',
+      plates: [{ id: 'p1', labware: '96', name: '' }],
+      lines: [{ id: 'line', name: '', role: 'band', values: [] }],
+    };
+    paint(plateMap);
+    return plateMap;
+  };
+  const open = (items: MaterialItem[], plateMap: PlateMap) => {
+    const protocol = blankProtocol();
+    protocol.materials.items.push(...items);
+    protocol.plateMaps.push(plateMap);
+    getState().openProtocol(protocol, 'test.json');
+  };
+  const plateValues = () =>
+    getState().protocol.plateMaps[0].lines[0].values.map(value => [
+      value.text,
+      (value.links ?? []).flatMap(link => link.instanceId ?? []),
+    ]);
+  const editMaterial = (id: string, change: (item: MaterialItem) => void) =>
+    getState().updateProtocol(draft => {
+      const item = draft.materials.items.find(candidate => candidate.id === id);
+      if (item) change(item);
+    });
+
+  describe('two vectors that each have a "Prep 1"', () => {
+    const vectors = () => [
+      withList('gfp', 'Lenti-GFP', 'Virus or vector', [['gfp-prep', 'Prep 1']]),
+      withList('cherry', 'Lenti-mCherry', 'Virus or vector', [['cherry-prep', 'Prep 1']]),
+    ];
+    const picked = [
+      ['Lenti-mCherry Prep 1', ['cherry-prep']],
+      ['Lenti-GFP Prep 1', ['gfp-prep']],
+    ];
+
+    beforeEach(() =>
+      open(
+        vectors(),
+        plateWith(plateMap => {
+          setWellsInstance(
+            plateMap,
+            ['p1:A1', 'p1:A2'],
+            'line',
+            { materialId: 'cherry', instanceId: 'cherry-prep', name: 'Prep 1' },
+            'Lenti-mCherry Prep 1'
+          );
+          setWellsInstance(
+            plateMap,
+            ['p1:B1'],
+            'line',
+            { materialId: 'gfp', instanceId: 'gfp-prep', name: 'Prep 1' },
+            'Lenti-GFP Prep 1'
+          );
+        })
+      )
+    );
+
+    it('keeps a pick on its own prep while its material is set aside, and after it comes back', () => {
+      expect(plateValues()).toEqual(picked);
+      editMaterial('cherry', item => {
+        item.isSetAside = true;
+      });
+      expect(plateValues()[0]).toEqual(['Lenti-mCherry Prep 1', ['cherry-prep']]);
+      editMaterial('cherry', item => {
+        item.isSetAside = false;
+      });
+      expect(plateValues()).toEqual(picked);
+    });
+
+    it('never moves a pick to the other prep when its own material is removed and put back', () => {
+      const cherry = getState().protocol.materials.items[1];
+      getState().updateProtocol(draft => {
+        draft.materials.items.splice(1, 1);
+      });
+      expect(plateValues()[0][1]).not.toContain('gfp-prep');
+      getState().updateProtocol(draft => {
+        draft.materials.items.splice(1, 0, cherry);
+      });
+      expect(plateValues()).toEqual(picked);
+    });
+
+    it('never moves a pick to the other prep when its own prep is removed', () => {
+      editMaterial('cherry', item => {
+        if (item.instances) item.instances.rows = [];
+      });
+      expect(plateValues()[0]).toEqual(['Lenti-mCherry Prep 1', ['cherry-prep']]);
+      expect(plateValues()[1]).toEqual(['Lenti-GFP Prep 1', ['gfp-prep']]);
+    });
+
+    it('links a typed prep name only to the prep of the vector it names', () => {
+      open(
+        vectors(),
+        plateWith(plateMap => setWellsText(plateMap, ['p1:A1'], 'line', 'Lenti-mCherry Prep 1'))
+      );
+      expect(plateValues()).toEqual([['Lenti-mCherry Prep 1', ['cherry-prep']]]);
+    });
+  });
+
+  it('keeps a donor on the plate while its name is cleared and retyped', () => {
+    open(
+      [withList('pbmc', 'PBMC', 'Primary cells', [['d1', 'D2044']])],
+      plateWith(plateMap => setWellsText(plateMap, ['p1:A1', 'p1:A2'], 'line', 'D2044'))
+    );
+    const renameDonor = (name: string) =>
+      editMaterial('pbmc', item => {
+        if (item.instances) item.instances.rows[0].name = name;
+      });
+    expect(plateValues()).toEqual([['D2044', ['d1']]]);
+    renameDonor('');
+    expect(plateValues()).toEqual([['D2044', ['d1']]]);
+    renameDonor('D2045');
+    expect(plateValues()).toEqual([['D2045', ['d1']]]);
   });
 });

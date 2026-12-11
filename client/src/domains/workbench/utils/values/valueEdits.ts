@@ -33,10 +33,6 @@ interface LinkedValue {
   units: readonly string[];
 }
 
-export type RemovedValues =
-  | { kind: 'item'; item: ValueItem; index: number; label: string }
-  | { kind: 'row'; valueRow: ValueRow; items: ValueItem[]; index: number; label: string };
-
 export const materialsById = (protocol: Pick<Protocol, 'materials'>): Map<string, MaterialItem> =>
   new Map(protocol.materials.items.map(item => [item.id, item]));
 
@@ -257,43 +253,12 @@ export function renameValueRow(draft: Protocol, valueRowId: string, name: string
   if (material) material.name = name;
 }
 
-export function removeValue(draft: Protocol, itemId: string): RemovedValues | undefined {
-  const { values } = draft;
-  const item = values.items.find(candidate => candidate.id === itemId);
-  if (!item) return undefined;
-  const linked = linkedValueOf(values, item, materialsById(draft));
-  const label = (linked ? linked.label : 'name' in item ? item.name : '') || 'a value';
-  const index = valuesInRow(values, item.row ?? '').indexOf(item);
-  values.items = values.items.filter(candidate => candidate.id !== itemId);
-  return { kind: 'item', item: { ...item }, index, label };
+export function removeValue(draft: Protocol, itemId: string): void {
+  draft.values.items = draft.values.items.filter(candidate => candidate.id !== itemId);
 }
 
-export function removeValueRow(draft: Protocol, valueRowId: string): RemovedValues | undefined {
+export function removeValueRow(draft: Protocol, valueRowId: string): void {
   const { values } = draft;
-  const valueRow = values.rows.find(candidate => candidate.id === valueRowId);
-  if (!valueRow) return undefined;
-  const items = values.items.filter(item => item.row === valueRowId).map(item => ({ ...item }));
-  const label = `${valueRowName(valueRow, materialsById(draft)) || 'mix'} row`;
-  const index = values.rows.indexOf(valueRow);
   values.rows = values.rows.filter(candidate => candidate.id !== valueRowId);
   values.items = values.items.filter(item => item.row !== valueRowId);
-  return { kind: 'row', valueRow: { ...valueRow }, items, index, label };
-}
-
-export function restoreValues(draft: Protocol, removed: RemovedValues): void {
-  const { values } = draft;
-  if (removed.kind === 'row') {
-    values.rows.splice(Math.min(removed.index, values.rows.length), 0, removed.valueRow);
-    values.items.push(...removed.items);
-    return;
-  }
-  const peers = valuesInRow(values, removed.item.row ?? '');
-  const before = peers[removed.index];
-  const last = peers.at(-1);
-  const at = before
-    ? values.items.indexOf(before)
-    : last
-      ? values.items.indexOf(last) + 1
-      : values.items.length;
-  values.items.splice(at, 0, removed.item);
 }

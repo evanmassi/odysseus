@@ -129,12 +129,17 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
     [plateMap, seriesById, sheet, board, samples]
   );
   const selection = useWellSelection(sheet, tab.id, closeEditor);
-  const startedNames = useWellEditSession(plateMap.id, selection.keys, editor !== undefined);
+  const { startedNames, startBeforeTyping } = useWellEditSession(
+    plateMap.id,
+    selection.keys,
+    editor !== undefined
+  );
 
   const openEditorWith = (seedText?: string) => {
     if (seedText === undefined) return focusEditor();
     const keys = [...selection.keys];
     const firstLineId = startingLineId(plateMap, keys);
+    startBeforeTyping();
     updatePlateMap(draft => setWellsText(draft, keys, firstLineId, seedText));
     focusEditor();
   };
@@ -156,6 +161,7 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
 
   const [menuPosition, setMenuPosition] = useState<{ x: number; y: number }>();
   const openMenu = (key: string, at: { x: number; y: number }) => {
+    closeEditor();
     const position = sheet.positions.find(candidate => candidate.key === key);
     if (position) selection.openAt(position);
     setMenuPosition(at);

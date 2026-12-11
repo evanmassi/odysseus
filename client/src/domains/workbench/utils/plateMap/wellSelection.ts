@@ -1,4 +1,12 @@
-import { isFilledEntry, type SampleEntry, type PlateMap } from '@odysseus/shared-schemas';
+import {
+  isFilledEntry,
+  type LineValue,
+  type PlateLine,
+  type PlateMap,
+  type SampleEntry,
+} from '@odysseus/shared-schemas';
+
+import { valueOnLine } from './wellEdits';
 
 import type { PlateMapSheet } from './plateMapTabs';
 
@@ -7,9 +15,20 @@ export interface GridPoint {
   col: number;
 }
 
-export interface CopiedWell {
+interface CopiedWell {
   rowOffset: number;
   colOffset: number;
+  lines: Record<string, SampleEntry>;
+  stainId: string | undefined;
+}
+
+export interface CopiedWells {
+  wells: CopiedWell[];
+  lines: PlateLine[];
+}
+
+interface PasteTarget {
+  key: string;
   lines: Record<string, SampleEntry>;
   stainId: string | undefined;
 }
@@ -23,6 +42,12 @@ export const keysInRect = (sheet: PlateMapSheet, from: GridPoint, to: GridPoint)
       position => between(position.row, from.row, to.row) && between(position.col, from.col, to.col)
     )
     .map(position => position.key);
+
+export function keysOnSheet(sheet: PlateMapSheet, keys: ReadonlySet<string>): ReadonlySet<string> {
+  const onSheet = new Set(sheet.positions.map(position => position.key));
+  const kept = [...keys].filter(key => onSheet.has(key));
+  return kept.length === keys.size ? keys : new Set(kept);
+}
 
 export const movedPoint = (
   sheet: PlateMapSheet,
@@ -65,9 +90,9 @@ export function copyWells(
   card: PlateMap,
   sheet: PlateMapSheet,
   keys: ReadonlySet<string>
-): CopiedWell[] {
+): CopiedWells {
   const corner = cornerOf(sheet, keys);
-  return sheet.positions
+  const wells = sheet.positions
     .filter(position => keys.has(position.key))
     .map(position => ({
       rowOffset: position.row - corner.row,
@@ -75,13 +100,15 @@ export function copyWells(
       lines: structuredClone(card.samples[position.key] ?? {}),
       stainId: card.stain[position.key],
     }));
+  const copiedLineIds = new Set(wells.flatMap(well => Object.keys(well.lines)));
+  return { wells, lines: structuredClone(card.lines.filter(line => copiedLineIds.has(line.id))) };
 }
 
 export function pasteTargets(
   sheet: PlateMapSheet,
   copied: readonly CopiedWell[],
   keys: ReadonlySet<string>
-): Array<{ key: string; lines: Record<string, SampleEntry>; stainId: string | undefined }> {
+): PasteTarget[] {
   const corner = cornerOf(sheet, keys);
   return copied.flatMap(({ rowOffset, colOffset, lines, stainId }) => {
     const target = sheet.positions.find(
@@ -89,6 +116,35 @@ export function pasteTargets(
     );
     return target ? [{ key: target.key, lines, stainId }] : [];
   });
+}
+
+function pastedLine(card: PlateMap, copied: PlateLine): PlateLine {
+  const line = card.lines.find(candidate => candidate.id === copied.id);
+  if (line) return line;
+  const restored = { ...structuredClone(copied), values: [] };
+  card.lines.push(restored);
+  return restored;
+}
+
+const pastedValue = (line: PlateLine, copied: LineValue): LineValue =>
+  line.values.find(value => value.id === copied.id) ?? valueOnLine(line, copied);
+
+export function pasteWells(
+  card: PlateMap,
+  copiedLines: readonly PlateLine[],
+  targets: readonly PasteTarget[]
+): void {
+  for (const target of targets) {
+    const lines: Record<string, SampleEntry> = {};
+    for (const [lineId, entry] of Object.entries(target.lines)) {
+      const copied = copiedLines.find(line => line.id === lineId);
+      if (!copied) continue;
+      const line = pastedLine(card, copied);
+      const value = copied.values.find(candidate => candidate.id === entry.valueId);
+      lines[lineId] = value ? { ...entry, valueId: pastedValue(line, value).id } : { ...entry };
+    }
+    card.samples[target.key] = lines;
+  }
 }
 
 export function shiftedTargets(

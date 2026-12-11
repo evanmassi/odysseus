@@ -19,18 +19,6 @@ export const isKitPart = (item: MaterialItem, kitIds: ReadonlySet<string>): bool
 export const kitPartsOf = (items: readonly MaterialItem[], kitId: string): MaterialItem[] =>
   items.filter(item => item.kitId === kitId);
 
-export function tablePeers(items: readonly MaterialItem[], item: MaterialItem): MaterialItem[] {
-  const kitIds = kitIdsOf(items);
-  const isPart = isKitPart(item, kitIds);
-  return items.filter(
-    other =>
-      !other.isSetAside &&
-      (isPart
-        ? other.kitId === item.kitId
-        : other.group === item.group && !isKitPart(other, kitIds))
-  );
-}
-
 export const kitTargetsOf = (
   protocol: Pick<Protocol, 'materials'>
 ): Array<{ value: string; label: string }> =>

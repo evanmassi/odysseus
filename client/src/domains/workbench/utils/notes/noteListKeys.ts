@@ -3,28 +3,35 @@ import { liftListItem, sinkListItem } from 'prosemirror-schema-list';
 
 import { NOTE_NODES } from './noteSchema';
 
-import type { Command, EditorState } from 'prosemirror-state';
+import type { Node, ResolvedPos } from 'prosemirror-model';
+import type { Command } from 'prosemirror-state';
 
 const MAX_LIST_LEVEL = 3;
 
-function listLevelAt(state: EditorState): number {
-  const { $from } = state.selection;
+const isList = (node: Node) =>
+  node.type === NOTE_NODES.bulletList || node.type === NOTE_NODES.numberedList;
+
+function listLevelAt($pos: ResolvedPos, depth = $pos.depth): number {
   let level = 0;
-  for (let depth = $from.depth; depth > 0; depth -= 1) {
-    const { type } = $from.node(depth);
-    if (type === NOTE_NODES.bulletList || type === NOTE_NODES.numberedList) level += 1;
-  }
+  for (let at = depth; at > 0; at -= 1) if (isList($pos.node(at))) level += 1;
   return level;
 }
 
+const deepestListIn = (nodes: readonly Node[]): number =>
+  Math.max(0, ...nodes.map(node => deepestListIn(node.children) + (isList(node) ? 1 : 0)));
+
 export const moveListItemIn: Command = (state, dispatch) => {
-  const level = listLevelAt(state);
-  if (level > 0 && level < MAX_LIST_LEVEL) sinkListItem(NOTE_NODES.listItem)(state, dispatch);
+  const { $from, $to } = state.selection;
+  const range = $from.blockRange($to, isList);
+  const movedItems = range?.parent.children.slice(range.startIndex, range.endIndex) ?? [];
+  if (range && listLevelAt($from, range.depth) + deepestListIn(movedItems) < MAX_LIST_LEVEL) {
+    sinkListItem(NOTE_NODES.listItem)(state, dispatch);
+  }
   return true;
 };
 
 export const moveListItemOut: Command = (state, dispatch) => {
-  if (listLevelAt(state) > 1) liftListItem(NOTE_NODES.listItem)(state, dispatch);
+  if (listLevelAt(state.selection.$from) > 1) liftListItem(NOTE_NODES.listItem)(state, dispatch);
   return true;
 };
 

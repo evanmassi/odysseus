@@ -8,6 +8,7 @@ import { Button, Select, Tooltip } from '@shared/ui';
 
 import { useFollowedNames } from '../../../../hooks/useFollowedNames';
 import { placeBeside, usePanelPosition } from '../../../../hooks/usePanelPosition';
+import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { APP_ROOT_ID } from '../../../../utils/dom/appRoot';
 import {
   formulaCompletions,
@@ -35,13 +36,14 @@ import type { TrayInsertion } from '../../tray/insertTrayStore';
 import type { MaterialItem, ProtocolCalculations } from '@odysseus/shared-schemas';
 
 type CalculationItem = ProtocolCalculations['items'][number];
+type CalculationChange = Partial<Omit<CalculationItem, 'id' | 'materialId' | 'materialName'>>;
 
 interface WorkbenchCalculationEditorProps {
   calculation: CalculationItem;
   material: MaterialItem | undefined;
   board: SolvedBoard;
   anchorOf: () => DOMRect | undefined;
-  onChange: (change: Partial<Omit<CalculationItem, 'id' | 'materialId' | 'materialName'>>) => void;
+  onChange: (change: CalculationChange) => void;
   onAddMissing: (name: string) => void;
   onRemove: () => void;
   onClose: () => void;
@@ -70,6 +72,8 @@ export function WorkbenchCalculationEditor({
   );
   const [completions, setCompletions] = useState<FormulaCompletion[]>([]);
   const [highlighted, setHighlighted] = useState(0);
+  const revision = useWorkbenchStore(state => state.revision);
+  const writtenAt = useRef(revision);
   const { followed, toggleFollowed } = useFollowedNames();
   const isNameTaken =
     board.takenNameIds.has(calculation.id) || board.takenKindIds.has(calculation.id);
@@ -79,6 +83,13 @@ export function WorkbenchCalculationEditor({
   const editorPosition = usePanelPosition(editorRef, anchorOf, placeBeside);
 
   useEffect(() => expressionRef.current?.focus(), []);
+
+  useEffect(() => {
+    if (revision === writtenAt.current) return;
+    writtenAt.current = revision;
+    setName(nameWithin(fullName, material));
+    setExpression(namesWithin(calculation.formula, board, material));
+  }, [revision, fullName, material, calculation.formula, board]);
 
   useEffect(() => {
     const appRoot = document.getElementById(APP_ROOT_ID);
@@ -97,6 +108,11 @@ export function WorkbenchCalculationEditor({
     return () => document.removeEventListener('keydown', closeOnEscape);
   }, [onClose]);
 
+  const write = (change: CalculationChange) => {
+    onChange(change);
+    writtenAt.current = useWorkbenchStore.getState().revision;
+  };
+
   const refreshCompletions = (text: string, caret: number) => {
     setCompletions(formulaCompletions(board, material, formulaWordAt(text, caret).text, fullName));
     setHighlighted(0);
@@ -104,7 +120,7 @@ export function WorkbenchCalculationEditor({
 
   const changeExpression = (text: string, caret: number) => {
     setExpression(text);
-    onChange({ formula: namesInFull(text, board, material, calculation.formula) });
+    write({ formula: namesInFull(text, board, material, calculation.formula) });
     refreshCompletions(text, caret);
   };
 
@@ -167,7 +183,7 @@ export function WorkbenchCalculationEditor({
               className={`${LINE_INPUT} ${isNameTaken ? 'text-danger-text' : ''}`}
               onChange={event => {
                 setName(event.target.value);
-                onChange({ name: joinValueName(material?.name.trim() ?? '', event.target.value) });
+                write({ name: joinValueName(material?.name.trim() ?? '', event.target.value) });
               }}
               onKeyDown={event => {
                 if (event.key === 'Enter') onClose();
@@ -176,7 +192,7 @@ export function WorkbenchCalculationEditor({
                 const converted = withGreekLetters(name);
                 if (converted === name) return;
                 setName(converted);
-                onChange({ name: joinValueName(material?.name.trim() ?? '', converted) });
+                write({ name: joinValueName(material?.name.trim() ?? '', converted) });
               }}
             />
           </span>
@@ -190,7 +206,7 @@ export function WorkbenchCalculationEditor({
           renderValue={([selected]) =>
             selected?.value === AUTO_UNIT ? (shownAutoUnit ?? selected.label) : selected?.label
           }
-          onChange={unit => onChange({ unit: String(unit ?? AUTO_UNIT) })}
+          onChange={unit => write({ unit: String(unit ?? AUTO_UNIT) })}
           className="w-28 flex-none"
         />
         <Tooltip content="Remove">
@@ -238,7 +254,7 @@ export function WorkbenchCalculationEditor({
             const converted = withGreekLetters(expression);
             if (converted === expression) return;
             setExpression(converted);
-            onChange({ formula: namesInFull(converted, board, material) });
+            write({ formula: namesInFull(converted, board, material) });
           }}
           onKeyDown={event => {
             if (!completions.length) {

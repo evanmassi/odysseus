@@ -155,7 +155,11 @@ export const useWorkbenchStore = create<WorkbenchState>(set => ({
 
   showPage: pageId => set({ activePageId: pageId }),
 
-  markSaved: fileName => set(state => ({ fileName, savedRevision: state.revision })),
+  markSaved: fileName =>
+    set(state => {
+      lastEditAt = 0;
+      return { fileName, savedRevision: state.revision };
+    }),
 
   undo: () =>
     set(state => {

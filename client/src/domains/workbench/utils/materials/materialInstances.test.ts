@@ -12,6 +12,7 @@ import {
   instanceSummaries,
   instanceSubjectNames,
   instancesIn,
+  materialIdsInUse,
   startInstances,
   toggleInstanceField,
   type ListedMaterial,
@@ -286,5 +287,52 @@ describe('making a material a donor', () => {
     });
     expect(instancesIn(protocol)).toHaveLength(1);
     expect(protocol.materials.items).toEqual([host]);
+  });
+
+  it('leaves a material where it is while another card points at it', () => {
+    const stray = materialFromGuess(
+      { group: 'unsorted', type: '', name: 'Donor 1', values: {}, why: '', source: 'list' },
+      EMPTY_LAB_MEMORY
+    );
+    const host = pbmc();
+    const protocol = withMaterials(host, stray);
+    protocol.calculations.items.push({
+      id: 'c1',
+      name: 'Donor 1 cells',
+      materialId: stray.id,
+      formula: '2',
+      unit: '',
+    });
+    moveIntoInstances(protocol, stray.id, host.id);
+    expect(protocol.materials.items).toEqual([host, stray]);
+    expect(host.instances.rows).toEqual([]);
+  });
+});
+
+describe('materials in use', () => {
+  it('lists every material another part of the protocol points at, or that has a recipe or parts', () => {
+    const material = (name: string) =>
+      materialFromGuess(
+        { group: 'unsorted', type: '', name, values: {}, why: '', source: 'list' },
+        EMPTY_LAB_MEMORY
+      );
+    const [mix, ingredient, kit, part, antibody, loose] = [
+      'Mix',
+      'Ingredient',
+      'Kit',
+      'Part',
+      'Antibody',
+      'Loose',
+    ].map(material);
+    mix.recipe = [{ id: 'r1', materialId: ingredient.id, amount: '1', unit: 'mL' }];
+    part.kitId = kit.id;
+    const protocol = withMaterials(mix, ingredient, kit, part, antibody, loose);
+    protocol.flowCytometryPanels.push({
+      id: 'p1',
+      title: 'Panel',
+      markers: [{ id: 'k1', materialId: antibody.id, detectorId: '', staining: 'Surface' }],
+      stains: [],
+    });
+    expect(materialIdsInUse(protocol)).toEqual([mix.id, ingredient.id, kit.id, antibody.id].sort());
   });
 });

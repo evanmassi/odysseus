@@ -1,0 +1,310 @@
+# Workbench review (2026-12-10)
+
+Pre-export review of the whole workbench: 12 reviewers (11 slices plus one tracing the seams between cards) and
+mechanical sweeps. Nothing has been changed. Baseline is green: typecheck, lint, 104 test files / 850 tests.
+
+Paths: `wb/` = `client/src/domains/workbench/`, `schemas/` = `packages/shared-schemas/src/workbench/`.
+**Checked** = confirmed in the code by the coordinator. **Reproduced** = the reviewer proved it with a scratch test
+outside the repo. **Read** = found by reading the code.
+
+**Clean everywhere:** no protocol or lab-memory text reaches the server, logs or a third party (all 12 agree); no
+comments except `PITFALL:` lines; no default exports, `any`, or `console`; layers import the right way; the version
+guard and its message work; undo snapshots the whole protocol; every schema field survives save and reopen apart from
+the items below.
+
+## A. Breaks the file or silently loses or changes data
+
+**Status (2026-12-10): group A complete** (uncommitted; new code names approved by Evan). 19 fixed. Each was reproduced by a failing test, fixed in an isolated copy, then brought over;
+the gate is green (113 files / 909 tests). Fixed: A1–A6, A9–A15, A17–A19, A21–A24. A8: Evan dropped the cards' own
+Undo rows (Materials and Values); Ctrl+Z is the one undo. A7: left as is (nothing is in production; files will be
+single-version once the workbench settles). A16: removing a step takes its sub-steps (a section's Remove still takes
+only the heading). A20: a material other cards point at (or with its own recipe or parts) can't go into a list;
+the lists are greyed in "Move to…" with "In use elsewhere, so it can't go into a list" (materialIdsInUse). A1
+leftover: opening the plate's right-click menu closes the well editor first. Also open: paste from the right-click menu
+while the well editor is open can still rename (close the editor when the menu opens?).
+
+- **A1** Paste, cut+paste, Move and Ctrl+Z in the plate map rename materials. `useWellEditSession.ts:26-37` saves the
+  selected wells' names on every selection change, even with the editor closed, and the next change treats any
+  difference as a rename. Fix: only while the editor is open. _Checked, reproduced._
+- **A2** Renaming a material and then pressing Tab or clicking another cell loses the new name.
+  `WorkbenchMaterialNameEditor.tsx:37-55` saves only on blur, Enter or Escape; `WorkbenchMaterialEditableCell.tsx:43-63`
+  switches cells without a blur. Since 9b8e7b44. Fix: save on unmount. _Checked, reproduced._
+- **A3** Retyping a donor's or lot's name blanks it on the plate. `WorkbenchMaterialInstanceTable.tsx:311-314` saves per
+  keystroke; at "" the plate link follows to "" and is dropped (`renameFollowing.ts:41,84-87`, `plateLinks.ts:90-92`).
+  Fix: save on blur/Enter; ignore blank names when linking. _Reproduced._
+- **A4** A note quoting a value whose name is then cleared saves a file that can't be reopened.
+  `utils/formulas/referenceLinks.ts:46-52` copies the blank name; the schema needs at least one letter
+  (`schemas/protocolFileSchemas.ts:295`). Steps get `{|id}` the same way. Fix: keep the last name. _Checked, reproduced._
+- **A5** A `%` after `|` in braces throws (`utils/formulas/nameReferences.ts:22-26`, decodeURIComponent). Typing
+  "{PBS | 2% FBS}" in a step loses the text; a file holding it won't open ("URI malformed"). Fix: decode only the four
+  escapes the app writes. _Reproduced by two reviewers._
+- **A6** Coming back to the Workbench page re-loads the crash-recovery copy (`hooks/useProtocolFileActions.ts:44-49,63-66`).
+  It wipes undo, resets to page 1, and the pending 250 ms write is cancelled, so the last edit is lost. Fix: restore once
+  per page load; finish the pending write on leave. _Checked._
+- **A7** After a file version bump, the unsaved recovery copy can't be opened and is overwritten within 250 ms
+  (`useProtocolFileActions.ts:17-29,51-62`). Fix: keep it under its own key and offer it as a download. _Read._
+- **A8** The cards' own 8-second "Undo" plus Ctrl+Z puts an item back twice with the same id, which is saved to the file.
+  Materials `useMaterialRemoval.ts:34-38,88-101`; Values `WorkbenchValuesPanel.tsx:383-398`, `valueEdits.ts:283-299`.
+  See decision E4. _Reproduced by two reviewers._
+- **A9** Pasting wells whose line, value or stain was removed since copying leaves invisible "filled" wells, saved for
+  good (`utils/plateMap/wellSelection.ts:10-15,64-92`, `useWellKeyboard.ts:110-139`; `schemas/plateMapValues.ts:177-202`
+  never prunes them). Fix: copy by content and relink on paste; prune broken entries. _Reproduced by two reviewers._
+- **A10** After shrinking the labware, the selection keeps wells that no longer exist; Enter opens the editor off screen
+  and typing writes wells that don't exist (`useWellSelection.ts:42`). Fix: drop keys not on the sheet. _Read._
+- **A11** Space or any letter on the plate's row/column header buttons erases the first line in every selected well, with
+  no confirmation; Enter on a header opens the editor instead of selecting (`useWellKeyboard.ts:191-225`,
+  `WorkbenchPlateTable.tsx:239-283`). Fix: only arrows when the key isn't on the grid itself. _Read._
+- **A12** Clearing a plate amount, dilution top or dil. factor in a Values cell removes the cell mid-typing; the wells keep
+  an empty amount (`WorkbenchValuesPanel.tsx:465-468`). A unit change to another kind moves the cell. Fix: commit on
+  blur/Enter. _Reproduced._
+- **A13** A donor/prep pick whose material or instance is removed or set aside re-links to another material's instance
+  with the same name, and restoring doesn't undo it (`renameFollowing.ts:60-74,92-95`, `workbenchStore.ts:12,66-71`,
+  `plateLinks.ts:246-249,283`). Example: Lenti-GFP and Lenti-mCherry both have "Prep 1". Typed text links every
+  same-named instance. _Reproduced._
+- **A14** Copying or cutting a quote inside a note drops its link and wipes the note's undo; a pasted empty quote makes
+  the file unopenable (`utils/notes/noteSchema.ts:32-38`, `WorkbenchNoteEditor.tsx:192-206`). _Checked, reproduced._
+- **A15** Tab can push a nested list past three levels; the structure changes after save and reopen
+  (`utils/notes/noteListKeys.ts:20-24`). _Reproduced._
+- **A16** Removing a procedure step leaves its sub-steps under the step before (`WorkbenchStepRowControls.tsx:64`). _Checked._
+- **A17** Loading a lab-memory file replaces this browser's remembered fields and instances instead of merging
+  (`utils/materials/materialMemory.ts:56-69`). _Read._
+- **A18** A full browser storage makes lab-memory actions throw mid-edit (`stores/materialMemoryStore.ts:36-78`); the
+  recovery copy fails silently and leaves an old copy that A6 then restores (`ProtocolFileService.ts:138-144`). _Read._
+- **A19** Pasting from Google Docs makes a note all bold and loses the real bold and italic; a pasted numbered list's
+  starting number isn't saved (`noteSchema.ts:42-49`). _Reproduced._
+- **A20** "Move to… a material's list" deletes the item's id, so flow markers, recipes, series and Values/Calculations
+  rows show "removed"; kit parts keep a stale link (`utils/materials/materialInstances.ts:271-294`). _Read._
+- **A21** A stray `{` in step text hides the user's words inside a quote chip: three readers disagree
+  (`utils/steps/stepTemplate.ts:19-20`, `stepReadings.ts:130,136` vs `nameReferences.ts:10`). _Reproduced by two reviewers._
+- **A22** Ctrl+S saves before fields that finish on leave have finished (material cell, Values cells)
+  (`useProtocolFileActions.ts:125-132`, `hooks/useFocusLeave.ts:10`). _Read._
+- **A23** Ctrl+Z while the calculation editor is open: the editor keeps the undone text and writes it back on the next
+  keystroke (`WorkbenchCalculationEditor.tsx`). _Read._
+- **A24** The just-saved state can drop out of undo (typing within 1 s of a save merges into the step before)
+  (`stores/workbenchStore.ts:158`). _Read._
+
+## B. Wrong numbers
+
+- **B1** Material names starting with a digit, or holding × · ÷ −, break the workbench's own formulas (dilutions,
+  recipes, cell math, MOI, flow mixes). `utils/formulas/formulaParser.ts:56-61,86-117` reads numbers before names and
+  rewrites × inside names. 7-AAD, 2-ME, 5-FU, 4-1BB, 10× PBS: 17 of 18 sample answers fail. _Checked, reproduced._
+- **B2** A Values entry named like a series number ("Drug X dil. factor") silently replaces it in the prep: the card shows
+  1:3, transfers are worked out for 1:10 (`utils/dilutions/dilutionCalculations.ts:237-238,279-282`). Fix: show the
+  "Rename" problem. _Checked, reproduced._
+- **B3** A top typed "1,000" is read as 1 on the card and plate while the stock is worked out for 1000; wells show
+  "0.1,000 nM" (`utils/plateMap/plateSeries.ts:83-92,146-157`). ".5" and "1e5" aren't read in typed amounts
+  (`utils/units/textAmounts.ts:75`); "1,000" in a formula errors or splits into two arguments (`formulaParser.ts:118`).
+  Fix: one number reader. _Checked, reproduced._
+- **B4** A stock saved with Materials' default unit is reported as "has no unit" (`utils/dilutions/dilutionStock.ts:25-28,95`,
+  `dilutionCalculations.ts:159`). _Reproduced._
+- **B5** A U/mL series from a U/mL stock: "U/mL cannot become U/mL" (`dilutionStock.ts:38-42`). _Reproduced._
+- **B6** The stock prompt keeps its old text when it turns into the molecular-weight prompt, giving a stock volume 1000×
+  too small with no error (`WorkbenchDilutionStockField.tsx:21-22`, `WorkbenchDilutionSeriesSection.tsx:160-162`,
+  `dilutionStock.ts:102`, `dilutionPrep.ts:117-118`). _Reproduced._
+- **B7** Impossible preps become negative or too-small numbers on the board and in Materials: dil. factor ≤ 1, stock
+  weaker than the top, diluent total missing the top tube, cell stock weaker than plating (`dilutionCalculations.ts:214-226`,
+  `dilutionPrep.ts:217-223`, `cellCalculations.ts:269-275`). _Reproduced._
+- **B8** Flow: a step holding only reagents (Fc block, viability dye) ignores its own "Staining vol./well"
+  (`utils/terms/savedTerms.ts:38-40`). _Checked, reproduced._
+- **B9** Flow: generated names are shared across panels, so a second panel using the same antibody or stain names loses
+  its vol./well and pull rows; one secondary for two primaries gets one dose while the buffer subtracts two
+  (`flowCytometryNames.ts:80-84,279`, `WorkbenchFlowCytometryPanel.tsx:84`). _Reproduced._
+- **B10** Flow: a Staining vol./well set as a calculation shows "Per well —" (`flowCytometryMixSheet.ts:131-141` vs
+  `flowCytometryNames.ts:97-105`). _Reproduced._
+- **B11** Flow: typing an antibody that's already on the panel adds it twice (`useFlowCytometryActions.ts:132-145`). _Read._
+- **B12** Well counts are too low when one name sits on two lines (responder/stimulator layouts)
+  (`utils/plateMap/plateMapNames.ts:124-150`). _Reproduced._
+- **B13** Wells emptied from the editor, Dilutions, Values or by paste keep their stain, so mix volumes count them
+  (`utils/plateMap/stainLayout.ts:205-215`). _Read._
+- **B14** "1 h 30 min" counts as 1 h in the flow diagram and its totals (`utils/flowDiagram/stepWaits.ts:69`). _Reproduced._
+- **B15** A board name that equals a unit word ("Cells") is linked inside a number, so "1e6 cells × Wells" fails
+  (`formulaScopes.ts:98-149`). _Reproduced._
+- **B16** Renaming in the calculation editor can move it under a material and double the prefix ("PBMC PBMC to"); the
+  section's add box does the same (`WorkbenchCalculationEditor.tsx:168-171`, `calculationEdits.ts:25-33,56-65`,
+  `WorkbenchCalculationsPanel.tsx:216-221`). _Reproduced._
+- **B17** "Add 'X' as a value" doesn't fix a material's calculation; clicking again makes a duplicate
+  (`WorkbenchCalculationsPanel.tsx:435-439`, `referenceLinks.ts:174-177`). _Reproduced._
+- **B18** Workings find a number by name while the formula used the id: one number shown, another edited
+  (`WorkbenchCalculationWorkingTerm.tsx:52`, `WorkbenchCalculationWorkingChain.tsx:46-49`). _Read._
+- **B19** Column fill into a fixed-unit field drops the typed unit: 500 µL becomes 500 mL (`valueFill.ts:72-74`,
+  `WorkbenchValueColumnFillCell.tsx:199-208`, `valueEdits.ts:217-220`). _Read._
+- **B20** Plate counts land on the first Plate material, not the one named like the map (`valueTable.ts:309-322`). _Reproduced._
+- **B21** `round()` has no float tolerance: round(0.35, 0.1) = 0.3 (`boardCalculation.ts:154`). _Read._
+- **B22** Typed Points/Replicates accept 2.5, or 1e7 (which freezes the tab); replicates below the plate's count give a
+  short prep with no warning (`seriesNumbers.ts:219-222`, `dilutionPrep.ts:279`). _Read._
+- **B23** A fluor that no laser on the cytometer can excite gets no warning (`markerPlacement.ts:69`). _Reproduced._
+- **B24** The recipe warning compares numbers across units, giving a false "makes 2×" (`materialRecipeCalculations.ts:215-233`). _Read._
+- **B25** A working says "rounded" when nothing was rounded (`WorkbenchCalculationWorkingRow.tsx:360`). _Read._
+- **B26** Ratio answers can read "1:Infinity" or "1:-0.5" (`quantities.ts:196-201`). _Read._
+- **B27** A Values column mixing sources is treated as typed: its heading offers a rename that does nothing
+  (`valueTable.ts:410`). _Reproduced._
+
+## C. Recognizing materials
+
+- **C1** A vendor followed by a word with a digit takes that word as the catalog number: "BioLegend CD4 BV421" is named
+  "BV421"; "Abcam CD8" is added with no name (`materialGuesser.ts:384,436-453`; `useMaterialAdding.ts:154-169`). _Reproduced._
+- **C2** A last word with 5+ digits becomes the catalog even when it's a known clone (145-2C11, H57-597)
+  (`materialGuesser.ts:387,396-404`). _Reproduced._
+- **C3** R&D and Sigma catalog shapes swallow protein names (CXCL12, IL6) (`materialGuesser.ts:456-472`). _Reproduced._
+- **C4** "Helios" always files as an instrument; the target never matches (`materialLexicon.ts:588` vs `:618`). _Reproduced._
+- **C5** Paste drops a conjugate column whose text appears inside the name ("Perforin / PE") (`pastedMaterials.ts:85-87`). _Reproduced._
+- **C6** A paste without headers collapses empty cells, shifting columns (`pastedMaterials.ts:123`). _Reproduced._
+- **C7** Paste review applies the picked type after building the item, losing conjugate or clone; single add does it
+  first (`materialReview.ts:68-74` vs `useMaterialAdding.ts:73-75`). _Reproduced._
+- **C8** Catch-all table headings ("Chemicals") stop the reference lists from refining the type
+  (`materialGuesser.ts:1281-1286,1319,1518`). _Reproduced._
+- **C9** Reference lists only help the Materials add bar and paste; nine other places that create a material from a name
+  skip them ("HeLa" started from Dilutions stays unsorted). The same recipe is copied nine times. _Read._
+- **C10** A mixture's recipe is written under the wrong key and never fills (`materialGuesser.ts:1226`). _Reproduced._
+- **C11** Guessed RRID, CAS, catalog or conjugate are silently dropped for types without that field
+  (`materialItems.ts:264-275`). _Reproduced._
+- **C12** One failed list download disables every list until reload; the empty answer is cached as a success for a day
+  (`referenceLists.worker.ts:73-79,141`). _Read._
+- **C13** The lookup worker has no error or database-upgrade handling, so lookups can hang forever
+  (`referenceLists.worker.ts:62-71`, `ReferenceListService.ts:19-29`). _Read._
+- **C14** Name lookups are saved to the app's localStorage cache for up to a day, and pause when the browser reports
+  offline (`hooks/useReferenceMatches.ts:23-29`; `app/cache/queryClient.ts:240-249`). Fix: add `referenceLists` to the
+  do-not-persist list and set `networkMode: 'always'`. _Checked; four reviewers._
+- **C15** Remembered instance values copy "N/A" placeholders (`materialItems.ts:231-242`). _Reproduced._
+- **C16** Vendor suggestions never show for Source (keyed `vendor`) (`materialSuggestions.ts:8-11`). _Read._
+- **C17** Cellosaurus details are filled by name even when the typed RRID points elsewhere (`referenceGuess.ts:114-131`). _Read._
+- **C18** Paste edge cases: quoted cells with line breaks, single-cell lines after a header, a header without a name
+  column (`pastedMaterials.ts:60-61,102,123`). _Read._
+- **C19** Kit parts' remembered fluors aren't copied into the file (`useMaterialAdding.ts:132-136`). _Read._
+- **C20** A custom group named with "|" makes its materials vanish (`materialSelectOptions.ts:17-23`). _Read._
+- **C21** Plate-name offers ignore word boundaries (IL-2 hides IL-21, PBS hides DPBS) (`plateNameOffers.ts:28-30,49`). _Read._
+
+## D. Things that don't follow each other across cards
+
+- **D1** Name matching treats hyphens and Greek or accented letters as word breaks: "Serum-free media" links to Serum and
+  counts as Serum wells, renaming Serum gives "FBS-free media", "TNFα" links to TNF (`plateLinks.ts:27-28,220-221`,
+  `renameFollowing.ts:33-46`). _Reproduced by two reviewers._
+- **D2** Usage counts miss uses. Series quotes aren't counted, so Values calls a used value "unused". Materials "Used in"
+  skips secondaries, stain reagents, buffers and Values rows. "Still in" on set aside counts only steps, calculations and
+  notes (`nameUsage.ts:15-64`, `WorkbenchMaterialRow.tsx:165-172`, `WorkbenchMaterialSetAsideSection.tsx:104-114`).
+  Fix: one shared usage summary.
+- **D3** A set-aside material with the same name is handled three ways: the add bar restores it without its kit parts,
+  paste merges into the hidden item, and the other create paths make a duplicate (`useMaterialAdding.ts:158-165`,
+  `materialReview.ts:194-208`, `materialLookup.ts:168-188`).
+- **D4** A set-aside antibody shows as "removed from Materials" in Flow cytometry (`WorkbenchFlowCytometryPanel.tsx:69`).
+- **D5** Setting a kit aside also takes parts already set aside on their own; a kit changed to another type keeps its
+  parts linked (`useMaterialRemoval.ts:40-44,61-65,104-115`, `materialKits.ts:11,19-20`).
+- **D6** Board and Values disagree on whether a hidden Materials field is still a value (`valueEdits.ts:43-63` vs
+  `boardNames.ts:54-58`). _Reproduced._
+- **D7** Series left behind when a plate map is removed or wells are cleared: typed-value series are invisible but saved;
+  others show as "Unnamed treatment" and their names leave the board (`plateMapEdits.ts:63-69`, `dilutionRuns.ts:85-107`,
+  `seriesEdits.ts:282-317`). _Three reviewers._
+- **D8** Step quotes are written by name and linked later; Notes link at pick time. Names holding "|" are misread and
+  names holding braces can't be quoted in steps (`stepEditorContent.ts:117,156`, `stepReadings.ts:348-356`).
+- **D9** A calculation's answer is worded four ways ("50 µL" vs "50 µL/well"; "?" vs "1.00E+6 cells")
+  (`WorkbenchCalculationRow.tsx:29`, `nameDisplay.ts:54`, `WorkbenchCalculationWorkingRow.tsx:357`). The export needs one.
+- **D10** Removed or set-aside quotes lose their marking outside Procedure (`stepTemplate.ts:70`, used by the flow diagram).
+- **D11** The open plate tab is saved as a position, so adding, removing or duplicating a plate changes what this and
+  other cards show (`plateMapTabs.ts:43-46`, `useLabwareChanges.ts:54-62`). _Two reviewers._ Needs a file version bump.
+- **D12** Moving or pasting steps creates sub-steps with no parent; numbering, labels and the flow diagram each treat them
+  differently (`stepOrder.ts:94-123`, `stepNumbering.ts:31,52`, `flowDiagramModel.ts:204-208`). _Reproduced._
+- **D13** A section made only of waits disappears from the flow diagram (`flowDiagramModel.ts:161-167,236`). _Reproduced._
+- **D14** Readings name sub-steps by bare letter ("step a") while usage says "1a, 2a" (`stepReadings.ts:228`); section
+  step counts differ between Procedure and the flow diagram.
+- **D15** Values: suggestions offer values already on the row (clicking adds a hidden item); two cells in one column on
+  one row hide each other (`WorkbenchValuesPanel.tsx:414-426`, `WorkbenchValueTableRow.tsx:286`). _Reproduced._
+- **D16** Changing a unit from a Calculations working does nothing for Materials and instance numbers; instance titer and
+  cells per vial can't be reached from Values (`valueSources.ts:54-93,125-133`).
+- **D17** Two antibodies sharing a color are grouped by the free-text Panel field, not by Flow cytometry panels, so
+  conflicts are reported that aren't real (`conjugateConflicts.ts:15,25`).
+- **D18** Flow: the step an added reagent goes into can't be chosen (Fc block on "Unstained" lands under Viability); a
+  fluor added to the file can't be corrected.
+- **D19** Calculation tables drop warnings that groups show (`calculationSections.ts:190`).
+- **D20** Plate colors collide (a cleared donor's color is reused; two palettes share a color); one plate's color line
+  stops another plate getting colors (`schemas/plateMapValues.ts:5-24,63-75,222-242`). _Reproduced._
+- **D21** Two plate maps can end up with the same automatic title; the second's names are ignored (`plateMapEdits.ts:30-52`).
+- **D22** The well editor's dilution form names the top differently from Dilutions ("Top amount" vs "Top conc.");
+  Dilutions marks a top that names a value as invalid (`WorkbenchWellSeriesForm.tsx:124,267`,
+  `WorkbenchDilutionSeriesRow.tsx:287-296`).
+- **D23** Lab memory learns materials only while a Materials card is on screen (`WorkbenchMaterialsPanel.tsx:328-332`).
+- **D24** Two "make sure a card exists" helpers place the new card differently (`createCard.ts:124-142` vs
+  `valueEdits.ts:171-174`).
+- **D25** MOI quietly reuses a same-named value where dilutions and cell math show a "Rename" problem
+  (`moiCalculations.ts:137-175`). Needs a check.
+
+## E. Decisions
+
+- **E1** Logging out leaves the open protocol and lab memory in the browser for whoever logs in next.
+- **E2** The Chromium-only open/save path (file picker, recent files, Save vs Save as) never runs in Firefox. Remove it?
+- **E3** One recovery slot is shared by every browser tab, so a second tab can overwrite the first's unsaved work.
+- **E4** The cards' own 8-second "Undo" (Materials, Values) beside Ctrl+Z: drop it, or keep it and guard it?
+- **E5** Lab memory in the browser has upgrade code (v1–v5 to v6) though lab-memory files are version-guarded.
+- **E6** Custom Materials columns are remembered across protocols. Does that clash with "no value memory across protocols"?
+- **E7** Saved fields nothing writes any more: `amountNames`, `materialSections`, `expandedHeight` (plus the always-on
+  `fitsContent`). Drop them in a file version bump (with D11's tab id), or bring the features back?
+- **E8** Removed things leave their ids in the file. The export needs a rule for them.
+- **E9** Cell and E:T (8:1) series show on the Dilutions card and ask for a stock. How should they be prepared?
+- **E10** Notes don't take names from the name tray (only `{`).
+- **E11** If the Notes editor fails to load (say after a deploy), the whole workbench shows the error screen.
+- **E12** `WorkbenchCardPendingPanel.tsx` can never show. Delete it?
+- **E13** Client-only helpers live in shared-schemas (plate palettes, Greek letters, material key). Move them?
+
+## F. Keyboard, focus and small on-screen glitches
+
+- Plate map: Escape closes the whole well editor when it should close a dropdown; focus is lost after closing the
+  editor; other labware can't be selected by keyboard; no keyboard context menu; an empty plate draws an empty legend
+  (`!used` is always false); leaving a labware count box always commits, and a blank one removes that labware; the first
+  arrow selects B1; controls sit inside the tab button.
+- Board and notes: the rail's note preview adds spaces around bold words; clicking a legend swatch with a field focused
+  inserts the name and opens recolor; the name tray doesn't move when its height changes; a new page can repeat a name;
+  the Show menu's Remove can't be reached by keyboard; card title rename has its own look and needs a double-click;
+  copying a note to plain text drops quotes.
+- Procedure and flow diagram: any typed `[…]` shows as an unfilled blank; pasting keeps HTML and joins lines; waits on
+  an arrow can't be opened; Tab in an untouched blank indents the step; long wait labels may run under boxes (check);
+  blank suggestions miss upper-case choices; sub-step letters run past z.
+- Values: renaming a column re-creates its box each keystroke; Tab skips the second ratio box and the unit picker;
+  read-only cells may not show hover text in Firefox (check).
+- Flow cytometry: a typed marker lands on the wrong detector in spectral mode; the secondary picker can't be left
+  without picking; a stain named after its step gives "Fc block Fc block Fc block amount".
+- Materials: Escape saves a rename (the list-name box cancels); the Pin button doesn't update; hiding a field in a
+  section also changes set-aside items and kit parts in that group.
+- Dilutions: the top is rounded to 3 significant figures for later points; "1:0" when no factor is typed; clearing a
+  typed-over count snaps back.
+- Calculations: the edit-in-place box in a working disappears mid-edit; accepting a suggestion after a hyphen repeats
+  the start of the name; leaving the formula box can drop "was removed" links; an unknown word swallows everything up
+  to the next operator ("2 x Total").
+- Other: the title bar re-renders on every edit; reopening the same file may keep a calculation editor open (check);
+  name suggestions re-sort ~3,000 names per keystroke.
+
+## G. Guideline cleanups (no change in behaviour)
+
+Done one folder at a time after the fixes, with typecheck, lint and tests after each.
+
+- **Dead code:** `dialNearest`/`dialUp`, the unused `plating` pipettes and `Pipette.name`; `fluorSpelling`;
+  `SHARED_PREP_KEYS` and `StockReading.inSeriesUnit` (tests only); `renameValue`'s linked branch; an unreachable
+  `valueTable.ts:664` branch; `mix.name` guards; two guards that never change anything
+  (`WorkbenchProcedurePanel.tsx:157`, `protocolText.ts:62`); `savedAt` in both file formats; `WELLS_USED` listed twice;
+  lexicon entries that can never win (about 25 Buffer names, nigericin, Ni-NTA agarose, U-PLEX, Qiagen twice, the PDB
+  rule, extract/probe dye); about 41 fluor aliases that match a sibling spelling; `focusesFirstRow` (always true); the
+  `isStainSide` parameter; the optional `CARD_PANELS` type (with E12).
+- **Unexport:** about 80 exports used only in their own file, and six exported only for tests (`listWithAnd`,
+  `KNOWN_CLONES`, `countText`, `plateOfferKey`, `withLeadingName`, `wellPoints`).
+- **One copy instead of several:**
+  - steps: the step verb list (×4, already drifted, Procedure misses 8 verbs); trailing-dot stripping (×5)
+  - plate maps: the well-key format (6 files) and `ROW_LETTERS` (×2); `isWellFilled` re-inlined (×4); the per-well
+    write loop in `paintSeries`/`writeSeries`
+  - materials: the non-fluor conjugate list (×2, drifted); "removed from Materials" (×9); the create-from-name recipe
+    (×9, with C9); `materialsById` (×2); `customFieldDefinition` (×2)
+  - flow cytometry: plurals, counts and the volume lookup shared by flow names and the mix sheet (the cause of B10);
+    `REAGENT_UNITS`; `STEP_COLORS` keys
+  - quotes and notes: the typed-quote regex (×2); `NOTE_LISTS` (×2)
+  - calculations: "Name = formula" parsing (×2, part of B16); the `CalculationItem` alias (×3); `isWordCharacter` (×2)
+  - Values and the card UI: swatch, zebra and cell class strings; the two header-control components; "Tab at the edge"
+    logic (×2)
+  - small: `APP_ROOT_ID` (×3); `MASS_CONCENTRATION`, `STARTS_WITH_NUMBER` and `toPrecision(3)` formatting duplicated
+- **Moves and renames:**
+  - plate-map pieces used by other cards (IndicatorSwatch with 8 users, PlateNameField, PlateSuggestionList,
+    wellTooltipContent) → `board/`
+  - the quote chip, suggestion list and `referenceOptions` → out of `procedure/`, since Notes uses them
+  - `cachedPerCard` → `cachedPerObject`
+  - series helpers → `plateSeries.ts`; `calculationSuggestions` → its own file
+  - name clashes: the two `OTHER_LABWARE`s and the two `DiluentUse`s
+  - small: a misplaced PITFALL (`WorkbenchPlateMapPanel.tsx:70`); the plate-tab rename box should use the shared
+    rename look; the detector picker's `string | null` prop
+- **Stale tests:** fixtures that carry removed fields behind `as` casts (eight plate-map tests, the selection test, the
+  protocol-file test's `plate.series`); a test still named "with typed counts winning".

@@ -6,6 +6,7 @@ import {
   moveStepWithSubSteps,
   moveStepDown,
   moveStepUp,
+  removeStep,
   shiftStepLevel,
 } from './stepOrder';
 
@@ -93,6 +94,22 @@ describe('sub-sub-steps', () => {
   it('move with their sub-step, and both move with the step', () => {
     expect(ids(moveStepDown(nested, 'a1'))).toBe('a a2 a1 a1x b');
     expect(ids(moveStepWithSubSteps(nested, 'a', 'b', true))).toBe('b a a1 a1x a2');
+  });
+});
+
+describe('removeStep', () => {
+  it('takes a step’s sub-steps with it', () => {
+    expect(ids(removeStep(steps, 'c'))).toBe('S1 a a1 b S2');
+    expect(ids(removeStep(steps, 'a'))).toBe('S1 b S2 c c1 c2');
+  });
+
+  it('takes a sub-step’s own sub-steps and leaves its siblings', () => {
+    const nested = [step('a'), step('a1', 2), step('a1x', 3), step('a2', 2)];
+    expect(ids(removeStep(nested, 'a1'))).toBe('a a2');
+  });
+
+  it('takes only the heading of a section, leaving its steps', () => {
+    expect(ids(removeStep(steps, 'S2'))).toBe('S1 a a1 b c c1 c2');
   });
 });
 

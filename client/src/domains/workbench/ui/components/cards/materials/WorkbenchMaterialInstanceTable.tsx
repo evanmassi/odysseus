@@ -6,6 +6,7 @@ import { X } from 'lucide-react';
 import { Button, DatePicker, Select, Tooltip } from '@shared/ui';
 
 import { usePlateSwatches } from '../../../../hooks/usePlateSwatches';
+import { useTypedText } from '../../../../hooks/useTypedText';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { formatNumber, readNumber } from '../../../../utils/formulas/quantities';
 import { workedCountsByKey, type WorkedCount } from '../../../../utils/materials/cellCounts';
@@ -51,7 +52,6 @@ export interface InstanceTableActions {
   add: (itemId: string, names: readonly string[]) => void;
   recall: (itemId: string, remembered: RememberedInstance) => void;
   rename: (itemId: string, instanceId: string, name: string) => void;
-  finishRename: (itemId: string, instanceId: string) => void;
   write: (itemId: string, instanceId: string, key: string, value: string) => void;
   writeUnit: (itemId: string, instanceId: string, key: string, unit: string) => void;
   remove: (itemId: string, instanceId: string) => void;
@@ -86,6 +86,30 @@ const rememberedLabel = (remembered: RememberedInstance) =>
 function normalizedNumber(text: string): string {
   const value = readNumber(text);
   return value === undefined ? text : formatNumber(value);
+}
+
+interface InstanceNameFieldProps {
+  name: string;
+  label: string;
+  onRename: (name: string) => void;
+}
+
+function InstanceNameField({ name, label, onRename }: InstanceNameFieldProps) {
+  const nameBox = useTypedText(onRename);
+  return (
+    <input
+      value={nameBox.typed ?? name}
+      placeholder="Name"
+      aria-label={label}
+      spellCheck={false}
+      className={`${FIELD} w-28 font-semibold`}
+      onChange={event => nameBox.type(event.target.value)}
+      onBlur={nameBox.finish}
+      onKeyDown={event => {
+        if (event.key === 'Enter') nameBox.finish();
+      }}
+    />
+  );
 }
 
 interface InstanceCellProps {
@@ -302,16 +326,10 @@ export const WorkbenchMaterialInstanceTable = memo(function WorkbenchMaterialIns
                         <span className="flex items-center gap-2">
                           <WorkbenchIndicatorSwatch swatch={swatchOf(instance.name)} />
                           <span className="inline-edit">
-                            <input
-                              value={instance.name}
-                              placeholder="Name"
-                              aria-label={`Name in ${instances.label}`}
-                              spellCheck={false}
-                              className={`${FIELD} w-28 font-semibold`}
-                              onChange={event =>
-                                actions.rename(item.id, instance.id, event.target.value)
-                              }
-                              onBlur={() => actions.finishRename(item.id, instance.id)}
+                            <InstanceNameField
+                              name={instance.name}
+                              label={`Name in ${instances.label}`}
+                              onRename={name => actions.rename(item.id, instance.id, name)}
                             />
                           </span>
                         </span>

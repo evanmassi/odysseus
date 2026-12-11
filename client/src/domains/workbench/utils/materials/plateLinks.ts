@@ -4,6 +4,7 @@ import {
   findInstance,
   instancesIn,
   materialInstanceName,
+  namedInstancesOf,
   type KnownInstanceMatch,
 } from './materialInstances';
 import {
@@ -88,7 +89,7 @@ export function linkedTo(
 ): LinkTarget | undefined {
   const material = listedMaterials(protocol).find(item => item.id === link.materialId);
   if (!material || !link.instanceId) return material && { material, instance: undefined };
-  const instance = material.instances?.rows.find(row => row.id === link.instanceId);
+  const instance = namedInstancesOf(material).find(row => row.id === link.instanceId);
   return instance && { material, instance };
 }
 

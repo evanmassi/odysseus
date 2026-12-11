@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 
+import { withGreekLetters } from '@odysseus/shared-schemas';
+
+import { useTypedText } from '../../../../hooks/useTypedText';
 import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { nameOverKit, nameUnderKit } from '../../../../utils/materials/usualKitParts';
@@ -22,8 +25,12 @@ export function WorkbenchMaterialNameEditor({
   const rememberName = useMaterialMemoryStore(state => state.rememberName);
   const [nameBefore] = useState(name);
   const [prefixBefore] = useState(kitPrefix);
-  const [typed, setTyped] = useState(() => nameUnderKit(name, prefixBefore));
+  const nameBox = useTypedText(typed => {
+    const renamed = withGreekLetters(nameOverKit(typed, name, prefixBefore));
+    if (renamed !== name) onRename(renamed);
+  });
 
+  // PITFALL: this must stay below useTypedText, whose unmount save has to land before the name is remembered.
   useEffect(
     () => () => {
       const nameAfter = useWorkbenchStore
@@ -34,23 +41,18 @@ export function WorkbenchMaterialNameEditor({
     [itemId, nameBefore, rememberName]
   );
 
-  const commit = () => {
-    const renamed = nameOverKit(typed, name, prefixBefore);
-    if (renamed !== name) onRename(renamed);
-  };
-
   return (
     <input
-      value={typed}
+      value={nameBox.typed ?? nameUnderKit(name, prefixBefore)}
       aria-invalid={isNameTaken}
       placeholder="Name"
       aria-label="Material name"
       spellCheck={false}
       className="inline-edit-field font-semibold"
-      onChange={event => setTyped(event.target.value)}
-      onBlur={commit}
+      onChange={event => nameBox.type(event.target.value)}
+      onBlur={nameBox.finish}
       onKeyDown={event => {
-        if (event.key === 'Enter' || event.key === 'Escape') commit();
+        if (event.key === 'Enter' || event.key === 'Escape') nameBox.finish();
       }}
     />
   );

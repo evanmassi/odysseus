@@ -25,7 +25,6 @@ import {
 import { instanceListOf } from '../../../../utils/materials/instanceLists';
 import {
   ANTIBODY_GROUP,
-  KITS_GROUP,
   materialFields,
   materialGroupsOf,
   LOT_FIELD,
@@ -37,6 +36,7 @@ import {
   addInstancesNamed,
   hasInstances,
   instanceTargetsOf,
+  materialIdsInUse,
   moveIntoInstances,
   instanceFieldChoices,
   recallInstance,
@@ -137,8 +137,6 @@ const PART_CELLS = [...FIXED_CELLS, LOT_FIELD];
 const toggled = (ids: ReadonlySet<string>, id: string): ReadonlySet<string> =>
   ids.has(id) ? new Set([...ids].filter(other => other !== id)) : new Set([...ids, id]);
 
-const NAME_CELL = 'name';
-
 const cellValue = ({ itemId, key }: MaterialCell): string =>
   useWorkbenchStore.getState().protocol.materials.items.find(item => item.id === itemId)?.values[
     key
@@ -151,6 +149,8 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
   const materialsOnly = useMemo(() => ({ materials }), [materials]);
   const takenNameIdList = useWorkbenchData(state => [...state.board.takenNameIds]);
   const takenNameIds = useMemo(() => new Set(takenNameIdList), [takenNameIdList]);
+  const inUseIdList = useWorkbenchData(state => materialIdsInUse(state.protocol));
+  const inUseIds = useMemo(() => new Set(inUseIdList), [inUseIdList]);
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
   const updateCard = useUpdateCard(card);
   const memory = useMaterialMemoryStore(state => state.memory);
@@ -180,7 +180,6 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
   );
   const adding = useMaterialAdding(known, markFresh);
   const removal = useMaterialRemoval(id => markFresh([id]));
-  const { removed } = removal;
 
   const kitIds = useMemo(() => kitIdsOf(materials.items), [materials.items]);
   const kitParts = useMemo(() => {
@@ -191,8 +190,6 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
     }
     return parts;
   }, [materials.items, kitIds]);
-  const removedGroup =
-    removed && (isKitPart(removed.item, kitIds) ? KITS_GROUP : removed.item.group);
   const sections = useMemo(
     () =>
       materialGroupsOf(materials.customGroups)
@@ -206,17 +203,13 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
             columns: materialColumns(items),
             conflicts: group.key === ANTIBODY_GROUP ? conjugateConflicts(items) : [],
             isFolded: card.foldedGroups.includes(group.key),
-            removed:
-              removed && !removed.isFromSetAside && removedGroup === group.key
-                ? removed
-                : undefined,
           };
         })
-        .filter(section => section.items.length || section.removed)
+        .filter(section => section.items.length)
         .sort(
           (x, y) => Number(y.group.key === UNSORTED_GROUP) - Number(x.group.key === UNSORTED_GROUP)
         ),
-    [materials, card.foldedGroups, removed, removedGroup, kitIds]
+    [materials, card.foldedGroups, kitIds]
   );
   const setAsideIds = new Set(materials.items.filter(item => item.isSetAside).map(item => item.id));
   const setAsideItems = materials.items.filter(
@@ -307,10 +300,6 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
           const { name, toKeep } = resolveFluor(catalog, Object.values(memory.fluors), typed);
           if (toKeep) keepFluorInFile(draft, toKeep);
           if (name !== typed) item.values[cell.key] = name;
-        });
-      } else if (cell.key === NAME_CELL) {
-        updateItem(cell.itemId, item => {
-          item.name = withGreekLetters(item.name);
         });
       } else {
         updateItem(cell.itemId, item => {
@@ -485,11 +474,7 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
       }),
     rename: (itemId, instanceId, name) =>
       updateInstance(itemId, instanceId, instance => {
-        instance.name = name;
-      }),
-    finishRename: (itemId, instanceId) =>
-      updateInstance(itemId, instanceId, instance => {
-        instance.name = withGreekLetters(instance.name.trim());
+        instance.name = withGreekLetters(name.trim());
       }),
     write: (itemId, instanceId, key, value) =>
       updateItem(itemId, item => {
@@ -606,8 +591,8 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
                   diluentUses={diluentUseById}
                   panelDetectors={panelDetectors}
                   takenNameIds={takenNameIds}
+                  inUseIds={inUseIds}
                   fresh={fresh}
-                  removed={section.removed}
                   editing={editing}
                   actions={rowActions}
                   instanceTargets={instanceTargets}
@@ -648,7 +633,6 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
                     onClose: () => setFieldMenu(undefined),
                   }}
                   sectionActions={sectionActions}
-                  onUndo={removal.undo}
                 />
               </WorkbenchMaterialSection>
             );
@@ -676,12 +660,11 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
           />
         )}
         {plateOffers.length > 0 && <WorkbenchMaterialPlateNamesSection offers={plateOffers} />}
-        {(setAsideItems.length > 0 || removed?.isFromSetAside) && (
+        {setAsideItems.length > 0 && (
           <WorkbenchMaterialSetAsideSection
             items={setAsideItems}
             usage={usage}
             isOpen={card.isSetAsideOpen}
-            removed={removed?.isFromSetAside ? removed : undefined}
             onToggleOpen={() =>
               updateCard(draft => {
                 draft.isSetAsideOpen = !draft.isSetAsideOpen;
@@ -689,7 +672,6 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
             }
             onRestore={removal.restoreSetAside}
             onRemove={rowActions.remove}
-            onUndo={removal.undo}
           />
         )}
       </div>

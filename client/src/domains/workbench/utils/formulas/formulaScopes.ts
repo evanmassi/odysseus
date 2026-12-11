@@ -124,7 +124,8 @@ function splitNames(text: string, names: readonly string[]): FormulaTextPart[] {
 
 export function linkedReference(board: SolvedBoard, reference: NameReference): NameReference {
   const entry = findReferenced(board, reference);
-  return entry ? { name: entry.name, id: entry.id } : reference;
+  if (!entry) return reference;
+  return { name: entry.name.trim() ? entry.name : reference.name, id: entry.id };
 }
 
 export function linkNames(

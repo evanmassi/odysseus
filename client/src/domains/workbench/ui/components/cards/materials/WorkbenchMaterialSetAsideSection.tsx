@@ -14,20 +14,16 @@ import {
   HORIZONTAL_SCROLL,
 } from './materialTableStyles';
 import { WorkbenchMaterialSection } from './WorkbenchMaterialSection';
-import { WorkbenchMaterialUndoRow } from './WorkbenchMaterialUndoRow';
 
-import type { RemovedMaterial } from './useMaterialRemoval';
 import type { MaterialItem } from '@odysseus/shared-schemas';
 
 interface WorkbenchMaterialSetAsideSectionProps {
   items: readonly MaterialItem[];
   usage: ReadonlyMap<string, NameUsage>;
   isOpen: boolean;
-  removed: RemovedMaterial | undefined;
   onToggleOpen: () => void;
   onRestore: (item: MaterialItem) => void;
   onRemove: (item: MaterialItem) => void;
-  onUndo: () => void;
 }
 
 const lowerFirst = (text: string) => `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
@@ -36,11 +32,9 @@ export function WorkbenchMaterialSetAsideSection({
   items,
   usage,
   isOpen,
-  removed,
   onToggleOpen,
   onRestore,
   onRemove,
-  onUndo,
 }: WorkbenchMaterialSetAsideSectionProps) {
   const rows = items.map((item, index) => {
     const used = usageSummary(
@@ -71,13 +65,6 @@ export function WorkbenchMaterialSetAsideSection({
       </tr>
     );
   });
-  if (removed) {
-    rows.splice(
-      Math.min(removed.placeIndex, rows.length),
-      0,
-      <WorkbenchMaterialUndoRow key="undo" removed={removed} span={3} onUndo={onUndo} />
-    );
-  }
 
   return (
     <WorkbenchMaterialSection

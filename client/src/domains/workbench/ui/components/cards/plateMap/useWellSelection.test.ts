@@ -96,4 +96,20 @@ describe('selecting wells', () => {
     act(() => result.current.selectRow(3, shift));
     expect(result.current.keys.size).toBe(36);
   });
+
+  it('lets go of selected wells that are no longer on the plate after it shrinks', () => {
+    const smaller = { ...card, plates: [{ id: 'p', labware: '48', name: '' }] } as ShownPlateMap;
+    const { result, rerender } = renderHook(
+      ({ shown }) => useWellSelection(shown, 'p', () => undefined),
+      { initialProps: { shown: sheet } }
+    );
+    act(() => result.current.press(position('H10'), plain));
+    act(() => result.current.dragOver(position('H12')));
+    releasePointer();
+    act(() => result.current.press(position('A1'), ctrl));
+    releasePointer();
+    expect(result.current.keys).toEqual(sameKeys(['A1', 'H10', 'H11', 'H12']));
+    rerender({ shown: sheetOf(smaller, plateMapTabs(smaller)[0]) });
+    expect(result.current.keys).toEqual(sameKeys(['A1']));
+  });
 });

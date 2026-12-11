@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { withGreekLetters, normalizeMaterialKey } from '@odysseus/shared-schemas';
 import { Plus } from 'lucide-react';
@@ -40,11 +40,9 @@ import {
   removeValueRow,
   renameValue,
   renameValueRow,
-  restoreValues,
   valuesInRow,
   setValueAmount,
   setValueUnit,
-  type RemovedValues,
   type ValueRowTarget,
 } from '../../../../utils/values/valueEdits';
 import { columnUnit, fillBlanks, fillTargets, slotRoute } from '../../../../utils/values/valueFill';
@@ -106,7 +104,6 @@ interface ColumnFill {
   columnKey: string;
 }
 
-const UNDO_MS = 8000;
 const TITLE_INPUT =
   'type-name text-label-md font-semibold text-foreground placeholder:text-muted-foreground';
 
@@ -197,14 +194,7 @@ export function WorkbenchValuesPanel() {
   const [columnFill, setColumnFill] = useState<ColumnFill>();
   const [fillOfferCellId, setFillOfferCellId] = useState<string>();
   const [addingRowId, setAddingRowId] = useState<string>();
-  const [removed, setRemoved] = useState<RemovedValues>();
   const [removingPlateRow, setRemovingPlateRow] = useState<PlateValueRow>();
-
-  useEffect(() => {
-    if (!removed) return;
-    const timer = setTimeout(() => setRemoved(undefined), UNDO_MS);
-    return () => clearTimeout(timer);
-  }, [removed]);
 
   const materials = useMemo(() => materialsById(protocol), [protocol]);
   const plateOffers = useWorkbenchData(state => plateNameOffers(state.protocol));
@@ -380,21 +370,10 @@ export function WorkbenchValuesPanel() {
       draft.values.assaySetupTitle = title;
     });
 
-  const remove = (mutate: (draft: Protocol) => RemovedValues | undefined) => {
-    let entry: RemovedValues | undefined;
-    edit(draft => {
-      entry = mutate(draft);
-    });
+  const remove = (mutate: (draft: Protocol) => void) => {
+    edit(mutate);
     setGeneralEdit(undefined);
     setEditingCellId(undefined);
-    setRemoved(entry);
-  };
-
-  const undo = () => {
-    if (!removed) return;
-    const entry = removed;
-    edit(draft => restoreValues(draft, entry));
-    setRemoved(undefined);
   };
 
   const addToRow = (
@@ -687,14 +666,6 @@ export function WorkbenchValuesPanel() {
           </WorkbenchMaterialSection>
         )}
       </div>
-      {removed && (
-        <p className="mt-3 flex items-center gap-2 px-2 text-body-sm text-muted-foreground">
-          Removed {removed.label}
-          <Button variant="ghost" size="xs" onClick={undo}>
-            Undo
-          </Button>
-        </p>
-      )}
       {readings.length > 0 && (
         <div className="mt-5 max-w-xl">
           <WorkbenchValueReadingsSection

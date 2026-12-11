@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { Tooltip } from '@shared/ui';
 
 import { useFocusLeave } from '../../../../hooks/useFocusLeave';
+import { useTypedText } from '../../../../hooks/useTypedText';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { displayValue, isUnreadableAmount } from '../../../../utils/formulas/quantities';
 import { withPerLabwareKind } from '../../../../utils/terms/termLookup';
@@ -51,8 +52,14 @@ export function WorkbenchValueCell({
   onUnitChange,
   onRemove,
 }: WorkbenchValueCellProps) {
-  const leave = useFocusLeave(() => onEdit(false));
-  const isInvalid = view.isEditable && isUnreadableAmount(view.value, view.unit);
+  const draft = useTypedText(onValueChange);
+  const finish = () => {
+    draft.finish();
+    onEdit(false);
+  };
+  const leave = useFocusLeave(finish);
+  const value = draft.typed ?? view.value;
+  const isInvalid = view.isEditable && isUnreadableAmount(value, view.unit);
   const tone =
     view.isNameTaken || isInvalid
       ? ' text-danger-text'
@@ -67,9 +74,10 @@ export function WorkbenchValueCell({
   const handleKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === 'Enter' || event.key === 'Escape') {
       event.preventDefault();
-      onEdit(false);
+      finish();
     } else if (event.key === 'Tab' && (event.target as HTMLElement).tagName === 'INPUT') {
       event.preventDefault();
+      draft.finish();
       onMoveEdit(event.shiftKey ? -1 : 1);
     }
   };
@@ -85,13 +93,13 @@ export function WorkbenchValueCell({
         <span className="flex items-center justify-end gap-1">
           <WorkbenchAmountField
             size="inline"
-            value={view.value}
+            value={value}
             unit={view.unit}
             placeholder={view.workedValue || '0'}
             inputRef={focusOnMount}
             unitOptions={view.units && unitChoices(view.units)}
             isInvalid={isInvalid}
-            onValueChange={onValueChange}
+            onValueChange={draft.type}
             onUnitChange={onUnitChange}
           />
           {view.canRemove && (
@@ -101,7 +109,10 @@ export function WorkbenchValueCell({
                 aria-label="Remove this value"
                 className="text-muted-foreground hover:text-danger-text"
                 onMouseDown={event => event.preventDefault()}
-                onClick={onRemove}
+                onClick={() => {
+                  draft.discard();
+                  onRemove();
+                }}
               >
                 <X aria-hidden className="h-3.5 w-3.5" />
               </button>

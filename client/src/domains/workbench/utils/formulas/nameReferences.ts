@@ -16,13 +16,17 @@ const ID_ESCAPES: Readonly<Record<string, string>> = {
   '{': '%7B',
   '}': '%7D',
 };
+const ID_CHARACTERS: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(ID_ESCAPES).map(([character, escape]) => [escape, character])
+);
 
 const escapeId = (id: string) => id.replace(/[%|{}]/g, character => ID_ESCAPES[character]);
+const unescapeId = (id: string) => id.replace(/%25|%7C|%7B|%7D/g, escape => ID_CHARACTERS[escape]);
 
 export function readReferenceBody(body: string): NameReference {
   const at = body.lastIndexOf(ID_BREAK);
   if (at < 0) return { name: body.trim() };
-  return { name: body.slice(0, at).trim(), id: decodeURIComponent(body.slice(at + 1)) };
+  return { name: body.slice(0, at).trim(), id: unescapeId(body.slice(at + 1)) };
 }
 
 export const referenceBody = ({ name, id }: NameReference): string =>

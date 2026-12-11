@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { keysInRect, movedPoint, type GridPoint } from '../../../../utils/plateMap/wellSelection';
+import {
+  keysInRect,
+  keysOnSheet,
+  movedPoint,
+  type GridPoint,
+} from '../../../../utils/plateMap/wellSelection';
 
 import type { PlateMapSheet, PlateMapPosition } from '../../../../utils/plateMap/plateMapTabs';
 
@@ -40,6 +45,15 @@ export function useWellSelection(sheet: PlateMapSheet, tabId: string, onReselect
   };
 
   useEffect(() => setSelection(EMPTY), [tabId]);
+
+  useEffect(
+    () =>
+      setSelection(current => {
+        const keys = keysOnSheet(sheet, current.keys);
+        return keys === current.keys ? current : { keys };
+      }),
+    [sheet]
+  );
 
   useEffect(() => {
     const endDrag = () => {

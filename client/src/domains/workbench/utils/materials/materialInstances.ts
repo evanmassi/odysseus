@@ -225,9 +225,12 @@ export interface KnownInstanceMatch {
   instance: MaterialInstance;
 }
 
+export const namedInstancesOf = (material: MaterialItem): MaterialInstance[] =>
+  (material.instances?.rows ?? []).filter(instance => instance.name.trim());
+
 export function instancesIn(protocol: Pick<Protocol, 'materials'>): KnownInstanceMatch[] {
   return listedMaterials(protocol).flatMap(material =>
-    (material.instances?.rows ?? []).map(instance => ({ material, instance }))
+    namedInstancesOf(material).map(instance => ({ material, instance }))
   );
 }
 
@@ -268,10 +271,35 @@ export const instanceSummaries = (protocol: Pick<Protocol, 'materials'>): Instan
     instancesIn(protocol).map(match => [match.instance.id, instanceSummary(match)])
   );
 
+export function materialIdsInUse(protocol: Protocol): string[] {
+  const ids = [
+    ...protocol.materials.items.flatMap(item => [
+      item.recipe.length ? item.id : [],
+      item.kitId ?? [],
+      ...item.recipe.map(line => line.materialId),
+    ]),
+    ...protocol.values.rows.map(row => ('materialId' in row ? row.materialId : [])),
+    ...protocol.calculations.items.map(item => item.materialId ?? []),
+    ...Object.values(protocol.series).map(series =>
+      'materialId' in series ? (series.materialId ?? []) : []
+    ),
+    ...protocol.flowCytometryPanels.flatMap(panel => [
+      panel.buffer ?? [],
+      ...panel.markers.flatMap(marker => [marker.materialId, marker.secondary?.materialId ?? []]),
+      ...panel.stains.flatMap(stain => [
+        ...stain.plus.map(extra => extra.materialId),
+        ...Object.values(stain.buffers ?? {}),
+      ]),
+    ]),
+  ].flat();
+  return [...new Set(ids)].sort();
+}
+
 export function moveIntoInstances(draft: Protocol, itemId: string, targetId: string): void {
   const target = listedMaterials(draft).find(candidate => candidate.id === targetId);
   const item = draft.materials.items.find(candidate => candidate.id === itemId);
   if (!target || !hasInstances(target) || !item || itemId === targetId) return;
+  if (materialIdsInUse(draft).includes(itemId)) return;
   const instanceKeys = new Set(instanceFields(target).map(field => field.key));
   const carried = Object.entries(item.values).flatMap(([key, value]) => {
     const instanceKey = instanceKeys.has(key) ? key : INSTANCE_KEY_OF_MATERIAL_KEY[key];

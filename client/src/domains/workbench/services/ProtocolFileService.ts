@@ -137,9 +137,10 @@ export class ProtocolFileService {
 
   static saveRecoveryCopy(copy: RecoveryCopy): void {
     try {
+      localStorage.removeItem(RECOVERY_KEY);
       localStorage.setItem(RECOVERY_KEY, JSON.stringify(copy));
     } catch {
-      // PITFALL: a full or blocked localStorage must never interrupt editing; the copy is only a crash net.
+      // PITFALL: the old copy goes first, so a full or blocked localStorage leaves none to restore, never a stale one, and never interrupts editing.
     }
   }
 

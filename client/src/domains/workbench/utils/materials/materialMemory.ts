@@ -38,30 +38,33 @@ export const EMPTY_LAB_MEMORY: LabMemory = {
   kitParts: {},
 };
 
-type FieldsByKind = Record<string, FieldDefinition[]>;
+type ListsByKey<Entry> = Record<string, Entry[]>;
 
-function withFieldsLoaded(here: FieldsByKind, loaded: FieldsByKind): FieldsByKind {
-  const kinds = new Set([...Object.keys(here), ...Object.keys(loaded)]);
+function withListsLoaded<Entry>(
+  here: ListsByKey<Entry>,
+  loaded: ListsByKey<Entry>,
+  withEntry: (list: Entry[], entry: Entry) => Entry[]
+): ListsByKey<Entry> {
+  const keys = new Set([...Object.keys(here), ...Object.keys(loaded)]);
   return Object.fromEntries(
-    [...kinds].map(kind => {
-      const fromFile = loaded[kind] ?? [];
-      const keptHere = (here[kind] ?? []).filter(
-        field => !fromFile.some(({ key }) => key === field.key)
-      );
-      return [kind, [...keptHere, ...fromFile]];
-    })
+    [...keys].map(key => [key, (loaded[key] ?? []).reduce(withEntry, here[key] ?? [])])
   );
 }
+
+const withField = (fields: FieldDefinition[], field: FieldDefinition): FieldDefinition[] => [
+  ...fields.filter(({ key }) => key !== field.key),
+  field,
+];
 
 export function withLoadedMemory(memory: LabMemory, loaded: LabMemory): LabMemory {
   return {
     knownTypes: { ...memory.knownTypes, ...loaded.knownTypes },
     materials: { ...memory.materials, ...loaded.materials },
-    instances: { ...memory.instances, ...loaded.instances },
-    fields: { ...memory.fields, ...loaded.fields },
+    instances: withListsLoaded(memory.instances, loaded.instances, withRemembered),
+    fields: withListsLoaded(memory.fields, loaded.fields, withField),
     startingFields: { ...memory.startingFields, ...loaded.startingFields },
     fluors: { ...memory.fluors, ...loaded.fluors },
-    instanceFields: withFieldsLoaded(memory.instanceFields, loaded.instanceFields),
+    instanceFields: withListsLoaded(memory.instanceFields, loaded.instanceFields, withField),
     startingInstanceFields: { ...memory.startingInstanceFields, ...loaded.startingInstanceFields },
     names: { ...memory.names, ...loaded.names },
     kitParts: { ...memory.kitParts, ...loaded.kitParts },

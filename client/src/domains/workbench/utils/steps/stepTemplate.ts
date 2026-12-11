@@ -1,5 +1,5 @@
 import { describeName } from '../formulas/nameDisplay';
-import { readReferenceBody, type NameReference } from '../formulas/nameReferences';
+import { referenceParts, type ReferencePart } from '../formulas/nameReferences';
 import { findAmounts } from '../units/textAmounts';
 
 import { stepVerbBase } from './stepVerbs';
@@ -7,31 +7,24 @@ import { stepVerbBase } from './stepVerbs';
 import type { SolvedBoard } from '../formulas/boardCalculation';
 import type { UnitKind } from '@odysseus/shared-schemas';
 
-type TemplatePart =
-  | { kind: 'text'; text: string }
-  | ({ kind: 'reference' } & NameReference)
-  | { kind: 'blank'; label: string };
+type TemplatePart = ReferencePart | { kind: 'blank'; label: string };
 
 export type ProsePiece =
   | { kind: 'plain' | 'verb'; text: string }
   | { kind: 'quantity'; text: string; unitKind: UnitKind | undefined };
 
-const TEMPLATE_TOKEN = /(\{[^}]+\}|‹[^›]*›)/;
-const REFERENCE_TOKEN = /^\{([^}]+)\}$/;
-const BLANK_TOKEN = /^‹([^›]*)›$/;
+const BLANK_TOKEN = /‹([^›]*)›/;
 
 const SENTENCE_LEAD = /(^\s*|[.;]\s+)([A-Za-z]+)/g;
 
-export function parseStepTemplate(text: string): TemplatePart[] {
-  return text.split(TEMPLATE_TOKEN).flatMap((part): TemplatePart[] => {
-    if (!part) return [];
-    const reference = REFERENCE_TOKEN.exec(part);
-    if (reference) return [{ kind: 'reference', ...readReferenceBody(reference[1]) }];
-    const blank = BLANK_TOKEN.exec(part);
-    if (blank) return [{ kind: 'blank', label: blank[1] }];
-    return [{ kind: 'text', text: part }];
+const blankParts = (text: string): TemplatePart[] =>
+  text.split(BLANK_TOKEN).flatMap((piece, index): TemplatePart[] => {
+    if (index % 2) return [{ kind: 'blank', label: piece }];
+    return piece ? [{ kind: 'text', text: piece }] : [];
   });
-}
+
+export const parseStepTemplate = (text: string): TemplatePart[] =>
+  referenceParts(text).flatMap(part => (part.kind === 'text' ? blankParts(part.text) : [part]));
 
 function verbPieces(text: string, isStepStart: boolean): ProsePiece[] {
   const pieces: ProsePiece[] = [];

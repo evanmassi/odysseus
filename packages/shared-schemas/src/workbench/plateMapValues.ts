@@ -175,10 +175,13 @@ function mergeLineInto(plateMap: PlateMap, from: PlateLine, into: PlateLine): vo
 }
 
 export function pruneUnused(plateMap: PlateMap): void {
+  const linesById = new Map(plateMap.lines.map(line => [line.id, line]));
   for (const [key, lines] of Object.entries(plateMap.samples)) {
     for (const [lineId, cell] of Object.entries(lines)) {
+      const line = linesById.get(lineId);
+      if (line && cell.valueId && !lineValueOf(line, cell)) delete cell.valueId;
       const { unit } = cell;
-      if (!isFilledEntry(cell) && !unit) delete lines[lineId];
+      if (!line || (!isFilledEntry(cell) && !unit)) delete lines[lineId];
     }
     if (!Object.keys(lines).length) delete plateMap.samples[key];
   }

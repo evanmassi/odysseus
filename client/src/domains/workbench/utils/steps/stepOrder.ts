@@ -63,6 +63,13 @@ export function moveStepDown(steps: ProtocolStep[], id: string): ProtocolStep[] 
   return steps;
 }
 
+export function removeStep(steps: ProtocolStep[], id: string): ProtocolStep[] {
+  const index = steps.findIndex(step => step.id === id);
+  if (index < 0) return steps;
+  const end = steps[index].kind === 'section' ? index + 1 : subStepsEnd(steps, index);
+  return [...steps.slice(0, index), ...steps.slice(end)];
+}
+
 function insertBlankStep(
   steps: ProtocolStep[],
   at: number,

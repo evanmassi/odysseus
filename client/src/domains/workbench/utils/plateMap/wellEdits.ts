@@ -75,7 +75,7 @@ export function lineNamed(
     : undefined;
 }
 
-function valueOnLine(line: PlateLine, moved: LineValue) {
+export function valueOnLine(line: PlateLine, moved: LineValue) {
   const found = line.values.find(value => lineValueKey(value) === lineValueKey(moved));
   if (found) return found;
   const created = { id: createId(), text: moved.text, color: moved.color, links: moved.links };

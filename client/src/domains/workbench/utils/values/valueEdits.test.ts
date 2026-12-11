@@ -12,7 +12,6 @@ import {
   removeValue,
   removeValueRow,
   renameValue,
-  restoreValues,
   setValueAmount,
 } from './valueEdits';
 
@@ -94,40 +93,24 @@ describe('value edits', () => {
     ]);
   });
 
-  it('puts a removed value back where it was', () => {
+  it('removes one value and leaves the others in order', () => {
     const before = produce(protocolWithValues(), draft => {
       addValueLines(draft, ['A 1', 'B 2', 'C 3'], '');
     });
     const middle = before.values.items[1].id;
-    let removed: ReturnType<typeof removeValue>;
-    const without = produce(before, draft => {
-      removed = removeValue(draft, middle);
-    });
-    const restored = produce(without, draft => {
-      if (removed) restoreValues(draft, removed);
-    });
-    expect(restored.values.items.map(item => ('name' in item ? item.name : ''))).toEqual([
-      'A',
-      'B',
-      'C',
-    ]);
+    const without = produce(before, draft => removeValue(draft, middle));
+    expect(without.values.items.map(item => ('name' in item ? item.name : ''))).toEqual(['A', 'C']);
   });
 
-  it('removes and restores a whole row with its values', () => {
+  it('removes a whole row with its values', () => {
     let valueRowId = '';
     const withValueRow = produce(protocolWithValues(), draft => {
       valueRowId = addValueRow(draft, undefined);
       addValueLines(draft, ['Volume 5 mL'], valueRowId);
     });
-    let removed: ReturnType<typeof removeValueRow>;
-    const without = produce(withValueRow, draft => {
-      removed = removeValueRow(draft, valueRowId);
-    });
+    const without = produce(withValueRow, draft => removeValueRow(draft, valueRowId));
     expect(without.values.items).toEqual([]);
-    const restored = produce(without, draft => {
-      if (removed) restoreValues(draft, removed);
-    });
-    expect(restored.values).toEqual(withValueRow.values);
+    expect(without.values.rows.map(row => row.id)).not.toContain(valueRowId);
   });
 
   it('adds a name a calculation needs as a value under its material', () => {

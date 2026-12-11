@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, CornerDownRight, Heading, ListPlus, Trash2 } from '
 
 import { OverflowMenu, Tooltip, type OverflowMenuItem } from '@shared/ui';
 
-import { moveStepDown, moveStepUp } from '../../../../utils/steps/stepOrder';
+import { moveStepDown, moveStepUp, removeStep } from '../../../../utils/steps/stepOrder';
 
 import { useUpdateStepPage } from './useUpdateStepPage';
 
@@ -61,7 +61,7 @@ export function WorkbenchStepRowControls({
       danger: true,
       onClick: () =>
         updatePage(page => {
-          page.steps = page.steps.filter(step => step.id !== stepId);
+          page.steps = removeStep(page.steps, stepId);
         }),
     },
   ];

@@ -163,6 +163,21 @@ describe('lab memory saved in the browser', () => {
     expect(await reloadWith(savedVersion5, 5)).toEqual(savedLabMemory);
   });
 
+  it('keeps remembering, without throwing, when the browser storage is full', () => {
+    const before = useMaterialMemoryStore.getState().memory;
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+    });
+    try {
+      expect(() =>
+        useMaterialMemoryStore.getState().rememberKind('HeLa', 'bio', 'Cell line')
+      ).not.toThrow();
+    } finally {
+      setItem.mockRestore();
+    }
+    expect(useMaterialMemoryStore.getState().memory).not.toBe(before);
+  });
+
   it('still offers what it remembers in a new protocol', async () => {
     const memory = await reloadWith(savedLabMemory);
     const knowledge = materialKnowledge(memory, {

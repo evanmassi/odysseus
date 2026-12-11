@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 
 import { notifications } from '@shared/utils/notifications';
 
@@ -9,12 +9,15 @@ import {
   moveStainPositions,
   stainMoveTargets,
 } from '../../../../utils/plateMap/stainLayout';
+import { plateStains } from '../../../../utils/plateMap/stainSide';
 import {
   copyWells,
   isWellFilled,
+  keysOnSheet,
   pasteTargets,
+  pasteWells,
   shiftedTargets,
-  type CopiedWell,
+  type CopiedWells,
 } from '../../../../utils/plateMap/wellSelection';
 
 import { useUpdatePlateMap } from './useUpdatePlateMap';
@@ -42,6 +45,7 @@ interface ClipboardMarks {
 }
 
 const NO_KEYS: ReadonlySet<string> = new Set();
+const NOTHING_COPIED: CopiedWells = { wells: [], lines: [] };
 
 const blockedMove = (reason: 'edge' | 'cells', plural: string) =>
   reason === 'edge'
@@ -65,9 +69,20 @@ export function useWellKeyboard(
   isStainSide: boolean
 ) {
   const updatePlateMap = useUpdatePlateMap(card.id);
-  const clipboard = useRef<CopiedWell[]>([]);
+  const clipboard = useRef(NOTHING_COPIED);
   const [marks, setMarks] = useState<ClipboardMarks>();
   const side: PlateMapSide = isStainSide ? 'stain' : 'assay';
+
+  useEffect(
+    () =>
+      setMarks(current => {
+        if (current?.tabId !== tab.id) return current;
+        const keys = keysOnSheet(sheet, current.keys);
+        return keys === current.keys ? current : { ...current, keys };
+      }),
+    [sheet, tab.id]
+  );
+
   const marksHere = marks?.tabId === tab.id ? marks : undefined;
   const cutKeys = marksHere?.isCut && marksHere.side === side ? marksHere.keys : NO_KEYS;
   const copiedKeys = marksHere && !marksHere.isCut ? marksHere.keys : NO_KEYS;
@@ -108,7 +123,8 @@ export function useWellKeyboard(
   };
 
   const pasteCopied = () => {
-    const targets = pasteTargets(sheet, clipboard.current, selection.keys);
+    const copied = clipboard.current;
+    const targets = pasteTargets(sheet, copied.wells, selection.keys);
     if (!targets.length) return;
     const pasted = targets.map(target => target.key);
     const finishPaste = () => {
@@ -116,9 +132,10 @@ export function useWellKeyboard(
       selection.selectKeys(pasted);
     };
     if (isStainSide) {
-      updatePlateMap(draft => {
+      updatePlateMap((draft, protocol) => {
+        const stainIds = new Set(plateStains(protocol.flowCytometryPanels).map(({ id }) => id));
         for (const { key, stainId } of targets) {
-          if (stainId) draft.stain[key] = stainId;
+          if (stainId && stainIds.has(stainId)) draft.stain[key] = stainId;
           else delete draft.stain[key];
         }
       });
@@ -130,9 +147,7 @@ export function useWellKeyboard(
       confirmText: 'Replace',
       describe: filled => `Replace what's in ${filled}?`,
       apply: () => {
-        updatePlateMap(draft => {
-          for (const { key, lines } of targets) draft.samples[key] = structuredClone(lines);
-        });
+        updatePlateMap(draft => pasteWells(draft, copied.lines, targets));
         finishPaste();
       },
     });
@@ -149,7 +164,7 @@ export function useWellKeyboard(
   };
 
   const cutSelected = () => {
-    clipboard.current = [];
+    clipboard.current = NOTHING_COPIED;
     markSelected(true);
   };
 
@@ -191,10 +206,11 @@ export function useWellKeyboard(
   const onKeyDown = (event: KeyboardEvent) => {
     const step = ARROW_STEPS[event.key];
     const isCommand = event.ctrlKey || event.metaKey;
+    const isOnGrid = event.target === event.currentTarget;
     if (step && sheet.isPlate) {
       event.preventDefault();
       selection.move(step[0], step[1], event.shiftKey);
-    } else if (event.key === 'Enter' && selection.keys.size && !isStainSide) {
+    } else if (event.key === 'Enter' && isOnGrid && selection.keys.size && !isStainSide) {
       event.preventDefault();
       onOpenEditor();
     } else if (event.key === 'Escape') {
@@ -213,6 +229,7 @@ export function useWellKeyboard(
       event.preventDefault();
       clearSelected();
     } else if (
+      isOnGrid &&
       event.key.length === 1 &&
       !isCommand &&
       !event.altKey &&
@@ -232,7 +249,7 @@ export function useWellKeyboard(
     copySelected,
     cutSelected,
     paste,
-    canPaste: () => cutKeys.size > 0 || clipboard.current.length > 0,
+    canPaste: () => cutKeys.size > 0 || clipboard.current.wells.length > 0,
     cutKeys,
     copiedKeys,
   };

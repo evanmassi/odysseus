@@ -2,7 +2,7 @@ import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
 import { firstCardOrNew } from '../cards/createCard';
 import { nameKey, type SolvedBoard } from '../formulas/boardCalculation';
-import { readReferenceBody } from '../formulas/nameReferences';
+import { readReferenceBody, REFERENCE_TOKEN } from '../formulas/nameReferences';
 import { createId } from '../ids/createId';
 import { ensureMaterial, shortNameOf } from '../materials/materialLookup';
 import {
@@ -127,16 +127,17 @@ const SENTENCE_BREAK = /[.;]\s/;
 const WORD = /[A-Za-z]+/g;
 const MATERIAL_CUE =
   /(?:(?:^|[.;]\s+)\s*([A-Za-z]+)\s+|\b(?:with|in|into|using|from|of|on)\s+(?:the\s+)?)(?=[A-Z])/g;
-const LOCKED_SPANS = /\{[^}]+\}|‹[^›]*›/g;
+const LOCKED_SPANS = new RegExp(`${REFERENCE_TOKEN.source}|‹[^›]*›`, 'g');
+const REFERENCE_AT = new RegExp(REFERENCE_TOKEN.source, 'y');
 const STARTS_UPPERCASE = /^[A-Z]/;
 const STARTS_DIGIT = /^\d/;
 
 function phraseAt(text: string, start: number): Phrase | undefined {
-  if (text[start] === '{') {
-    const close = text.indexOf('}', start);
-    if (close < 0) return undefined;
-    const reference = readReferenceBody(text.slice(start + 1, close));
-    return { start, end: close + 1, ...reference, isReference: true };
+  REFERENCE_AT.lastIndex = start;
+  const reference = REFERENCE_AT.exec(text)?.[0];
+  if (reference) {
+    const end = start + reference.length;
+    return { start, end, ...readReferenceBody(reference.slice(1, -1)), isReference: true };
   }
   const word = /[A-Za-z0-9µ][\w+\-/µ]*/y;
   let end = start;

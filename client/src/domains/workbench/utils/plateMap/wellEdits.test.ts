@@ -98,6 +98,24 @@ describe('editing wells', () => {
     expect(card.lines).toEqual([]);
     expect(card.samples).toEqual({});
   });
+
+  it('forgets what wells hold on a line or value that no longer exists', () => {
+    const card = edit(
+      plateMap({
+        lines: [{ id: 'drug', name: '', role: 'auto', values: [{ id: 'x', text: 'Drug X' }] }],
+        samples: {
+          'p:A1': { drug: { valueId: 'x' } },
+          'p:B1': { gone: { valueId: 'x' } },
+          'p:C1': { drug: { valueId: 'gone', amount: '5' } },
+        },
+      }),
+      () => undefined
+    );
+    expect(card.samples).toEqual({
+      'p:A1': { drug: { valueId: 'x' } },
+      'p:C1': { drug: { amount: '5' } },
+    });
+  });
 });
 
 describe('values that differ only in case or spacing', () => {

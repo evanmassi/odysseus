@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 
+export const afterPendingLeaves = () => new Promise<void>(resolve => setTimeout(resolve));
+
 export function useFocusLeave(onLeave: () => void) {
   const timer = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(timer.current), []);

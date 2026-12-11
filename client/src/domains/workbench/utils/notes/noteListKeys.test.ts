@@ -51,6 +51,13 @@ describe('list keys in a note', () => {
     expect(levels(press(deepest, 'Four', moveListItemIn).body)).toEqual([1, 2, 3, 3]);
   });
 
+  it('Tab leaves an item where it is when its own sub-items would go past three levels', () => {
+    const nested = [bullet('A'), bullet('B'), bullet('C', 2), bullet('D', 3)];
+    expect(levels(press(nested, 'B', moveListItemIn).body)).toEqual([1, 1, 2, 3]);
+    const shallower = [bullet('A'), bullet('B'), bullet('C', 2)];
+    expect(levels(press(shallower, 'B', moveListItemIn).body)).toEqual([1, 2, 3]);
+  });
+
   it('Tab stays in the note even where it changes nothing', () => {
     const paragraph: NotePart = { kind: 'paragraph', runs: [{ kind: 'text', text: 'Plain' }] };
     expect(press([paragraph], 'Plain', moveListItemIn)).toMatchObject({

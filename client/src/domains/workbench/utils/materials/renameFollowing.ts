@@ -57,20 +57,34 @@ const isSameLinks = (a: readonly MaterialLink[], b: readonly MaterialLink[]) =>
 
 type Linked = { links?: MaterialLink[] };
 
+const linkNameKey = (link: MaterialLink) => normalizeMaterialKey(link.name);
+
 function keepingPinnedInstances(
   found: readonly MaterialLink[],
-  kept: readonly MaterialLink[]
+  kept: readonly MaterialLink[],
+  lost: readonly MaterialLink[]
 ): MaterialLink[] {
   const foundIds = new Set(found.map(link => link.instanceId));
   const isKept = (link: MaterialLink) =>
     !!link.instanceId && kept.some(held => held.instanceId === link.instanceId);
   const isGone = (held: MaterialLink) => !!held.instanceId && !foundIds.has(held.instanceId);
-  const pinnedNames = new Set(
-    [...found.filter(isKept), ...kept.filter(isGone)].map(link => normalizeMaterialKey(link.name))
+  const pinnedNames = new Set([...found.filter(isKept), ...kept.filter(isGone)].map(linkNameKey));
+  const namedMaterialIds = new Set(
+    found.flatMap(link => (link.instanceId ? [] : [link.materialId]))
   );
-  return found.filter(
-    link => !link.instanceId || isKept(link) || !pinnedNames.has(normalizeMaterialKey(link.name))
-  );
+  const isSharedName = (link: MaterialLink) =>
+    found.some(
+      other =>
+        other.instanceId &&
+        other.instanceId !== link.instanceId &&
+        linkNameKey(other) === linkNameKey(link)
+    );
+  const isLinked = (link: MaterialLink) =>
+    !link.instanceId ||
+    isKept(link) ||
+    (!pinnedNames.has(linkNameKey(link)) &&
+      (!isSharedName(link) || namedMaterialIds.has(link.materialId)));
+  return [...found.filter(isLinked), ...lost];
 }
 
 function keptLinked(
@@ -80,7 +94,8 @@ function keptLinked(
   text: string
 ): string {
   let shown = text;
-  for (const link of holder.links ?? []) {
+  const held = holder.links ?? [];
+  for (const link of held) {
     const target = linkedTo(draft, link);
     if (!target) continue;
     const name = linkTargetName(target);
@@ -89,8 +104,15 @@ function keptLinked(
     if (link.shortName && link.shortName !== shortName)
       shown = followedText(shown, link.shortName, shortName || displayNameOf(target.material));
   }
-  const links = keepingPinnedInstances(mentionsOf(shown), holder.links ?? []);
-  if (isSameLinks(holder.links ?? [], links)) return shown;
+  const lostPicks = held.filter(
+    link =>
+      link.instanceId &&
+      !linkedTo(draft, link) &&
+      link.name.trim() &&
+      mentionPattern(link.name).test(shown)
+  );
+  const links = keepingPinnedInstances(mentionsOf(shown), held, lostPicks);
+  if (isSameLinks(held, links)) return shown;
   if (links.length) holder.links = links;
   else delete holder.links;
   return shown;

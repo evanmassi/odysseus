@@ -126,6 +126,14 @@ describe('value readings', () => {
     ]);
   });
 
+  it('reads an amount after a stray brace, as the board reads the text', () => {
+    const pbmc = { ...material('PBMC', 'bio', 'Primary cells'), id: 'ab12' };
+    const { protocol } = protocolWith(['Add {x 50 µL of {PBMC|ab12} now.'], [pbmc]);
+    expect(readAll(protocol).values.map(({ name, value, unit }) => [name, value, unit])).toEqual([
+      ['PBMC vol.', '50', 'µL'],
+    ]);
+  });
+
   it('offers a condition once it repeats across steps, and skips conflicting amounts', () => {
     const once = protocolWith(['Incubate 30 min at 37 °C.']).protocol;
     expect(readAll(once).values).toEqual([]);

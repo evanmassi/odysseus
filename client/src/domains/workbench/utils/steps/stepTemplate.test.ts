@@ -35,6 +35,14 @@ describe('parseStepTemplate', () => {
   it('leaves unmatched braces as text', () => {
     expect(parseStepTemplate('Mix {gently')).toEqual([{ kind: 'text', text: 'Mix {gently' }]);
   });
+
+  it('reads a stray brace before a reference as text, as the board does', () => {
+    expect(parseStepTemplate('Add {x 50 µL of {PBMC|ab12} now')).toEqual([
+      { kind: 'text', text: 'Add {x 50 µL of ' },
+      { kind: 'reference', name: 'PBMC', id: 'ab12' },
+      { kind: 'text', text: ' now' },
+    ]);
+  });
 });
 
 describe('splitProse', () => {

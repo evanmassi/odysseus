@@ -4,13 +4,13 @@ import { baseKeymap, toggleMark } from 'prosemirror-commands';
 import { history, redo, undo } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
 import { splitListItem } from 'prosemirror-schema-list';
-import { EditorState, TextSelection } from 'prosemirror-state';
+import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import 'prosemirror-view/style/prosemirror.css';
 
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { findReferenced, type SolvedBoard } from '../../../../utils/formulas/boardCalculation';
-import { noteBodyOf, noteDocOf } from '../../../../utils/notes/noteDocument';
+import { noteBodyOf, noteDocOf, withNoteBody } from '../../../../utils/notes/noteDocument';
 import { formatCommand, type NoteFormat } from '../../../../utils/notes/noteFormatting';
 import {
   moveListItemIn,
@@ -194,13 +194,7 @@ export function WorkbenchNoteEditor({ body, emptyState, onChange }: WorkbenchNot
     const incoming = JSON.stringify(body);
     if (!view || incoming === emittedBody.current) return;
     emittedBody.current = incoming;
-    const doc = noteDocOf(body);
-    const at = Math.min(view.state.selection.from, doc.content.size);
-    const next = EditorState.create({
-      doc,
-      plugins: PLUGINS,
-      selection: TextSelection.near(doc.resolve(at)),
-    });
+    const next = withNoteBody(view.state, body);
     view.updateState(next);
     setEditorState(next);
   }, [body]);

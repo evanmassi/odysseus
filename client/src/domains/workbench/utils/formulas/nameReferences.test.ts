@@ -6,6 +6,19 @@ describe('saved references', () => {
     expect(readReference(referenceText(reference))).toEqual(reference);
   });
 
+  it('keeps a % it did not write itself as typed', () => {
+    expect(referenceParts('Wash in {PBS | 2% FBS}')).toEqual([
+      { kind: 'text', text: 'Wash in ' },
+      { kind: 'reference', name: 'PBS', id: ' 2% FBS' },
+    ]);
+    expect(readReference('{Top|%41 100%}')).toEqual({ name: 'Top', id: '%41 100%' });
+  });
+
+  it('keeps an id that reads like its own escapes', () => {
+    const reference = { name: 'Top', id: '%7C%25%7B%7D 2% |}{' };
+    expect(readReference(referenceText(reference))).toEqual(reference);
+  });
+
   it('reads plain text as a name still waiting', () => {
     expect(readReference(' 10 ')).toEqual({ name: '10' });
     expect(readReference('{Per well}')).toEqual({ name: 'Per well' });
