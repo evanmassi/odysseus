@@ -1,4 +1,9 @@
-import { normalizePlateMap, type Protocol, type PlateMap } from '@odysseus/shared-schemas';
+import {
+  normalizeMaterialKey,
+  normalizePlateMap,
+  type Protocol,
+  type PlateMap,
+} from '@odysseus/shared-schemas';
 
 import {
   plateAmounts,
@@ -79,9 +84,16 @@ export function removePlateRow(draft: Protocol, row: PlateValueRow): void {
   editPlate(draft, row.plateId, plateMap => {
     const { source } = row;
     if (source.kind === 'count') {
-      for (const lines of Object.values(plateMap.samples)) {
-        for (const entry of Object.values(lines)) {
-          if (entry.valueId === source.count.key) delete entry.valueId;
+      const textKey = normalizeMaterialKey(source.count.subject);
+      for (const line of plateMap.lines) {
+        const valueIds = new Set(
+          line.values
+            .filter(value => normalizeMaterialKey(value.text.trim()) === textKey)
+            .map(value => value.id)
+        );
+        for (const lines of Object.values(plateMap.samples)) {
+          const entry = lines[line.id];
+          if (entry?.valueId && valueIds.has(entry.valueId)) delete entry.valueId;
         }
       }
       return;

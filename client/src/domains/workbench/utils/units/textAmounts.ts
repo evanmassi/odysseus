@@ -1,5 +1,7 @@
 import { UNIT_REGISTRY, formatQuantity, type UnitKind } from '@odysseus/shared-schemas';
 
+import { readNumber } from '../formulas/quantities';
+
 export interface TextAmount {
   start: number;
   end: number;
@@ -53,6 +55,7 @@ const PHRASES: ReadonlyArray<[pattern: RegExp, kind: UnitKind]> = [
   [/\bRT\b/g, 'temperature'],
   [/\bon ice\b/gi, 'temperature'],
 ];
+const HOURS_INTO_MINUTES = /(?<![A-Za-z\d.-])(\d+\s?h)(\d{1,2}(?:\s?min)?)(?![A-Za-z\d])/g;
 
 const UNIT_BY_SPELLING = new Map(
   UNIT_SPELLINGS.flatMap(([unit, spellings]) =>
@@ -72,14 +75,12 @@ const SPELLING_ALTERNATION = [...UNIT_BY_SPELLING.keys(), GRAM_SPELLING]
   .map(escape)
   .join('|');
 
-const NUMBER = String.raw`\d[\d,]*(?:\.\d+)?`;
+const NUMBER = String.raw`(?:\d[\d,]*(?:\.\d+)?|\.\d+)(?:[eE][-+]?\d+)?`;
 const UNIT_AMOUNT = new RegExp(
   String.raw`(?<![A-Za-z\d.\-])(-?${NUMBER})(\s?[-–]\s?${NUMBER})?\s?(${SPELLING_ALTERNATION})(?![A-Za-zµμ/\d])`,
   'g'
 );
 const RATIO = /(?<![A-Za-z\d:])\d+:\d+(?![\d:])/g;
-
-const numberOf = (text: string) => Number(text.replace(/,/g, ''));
 
 const PHRASE_LABELS: ReadonlyArray<[pattern: RegExp, label: string]> = [
   [/^room temperature$/i, 'RT'],
@@ -116,10 +117,20 @@ export function readTypedAmount(text: string): { value: string; unit: string } |
   return { value: String(amount.value), unit: amount.unit };
 }
 
+const timeAmount = (start: number, text: string, unit: string): TextAmount => ({
+  start,
+  end: start + text.length,
+  text,
+  value: parseInt(text, 10),
+  isRange: false,
+  unit,
+  kind: KIND_BY_UNIT.get(unit),
+});
+
 export function findAmounts(text: string): TextAmount[] {
   const found: TextAmount[] = [];
   for (const match of text.matchAll(UNIT_AMOUNT)) {
-    const value = numberOf(match[1]);
+    const value = readNumber(match[1]);
     const unit = amountUnit(match[3], value);
     if (!unit) continue;
     const start = match.index ?? 0;
@@ -146,6 +157,13 @@ export function findAmounts(text: string): TextAmount[] {
         kind,
       });
     }
+  }
+  for (const match of text.matchAll(HOURS_INTO_MINUTES)) {
+    const start = match.index ?? 0;
+    found.push(
+      timeAmount(start, match[1], 'h'),
+      timeAmount(start + match[1].length, match[2], 'min')
+    );
   }
   for (const match of text.matchAll(RATIO)) {
     const start = match.index ?? 0;

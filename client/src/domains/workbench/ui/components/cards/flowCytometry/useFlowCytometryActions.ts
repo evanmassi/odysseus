@@ -15,7 +15,11 @@ import { createId } from '../../../../utils/ids/createId';
 import { materialFields } from '../../../../utils/materials/materialCatalog';
 import { guessMaterial } from '../../../../utils/materials/materialGuesser';
 import { materialFromGuess, writeMaterialField } from '../../../../utils/materials/materialItems';
-import { ensureMaterial } from '../../../../utils/materials/materialLookup';
+import {
+  displayNameOf,
+  ensureMaterial,
+  materialNamed,
+} from '../../../../utils/materials/materialLookup';
 import { materialKnowledge } from '../../../../utils/materials/materialMemory';
 import { unpaintStains } from '../../../../utils/plateMap/stainSide';
 
@@ -33,6 +37,7 @@ export interface FlowCytometryActions {
   pickCytometer: (name: string) => void;
   addMarker: (materialId: string, detectorId: string) => void;
   createMarker: (text: string, detectorId: string) => void;
+  markerOnPanel: (text: string) => string | undefined;
   changeRow: (rowId: string, change: Partial<Omit<PanelRow, 'id' | 'materialId'>>) => void;
   removeMarker: (rowId: string) => void;
   setSecondary: (
@@ -99,6 +104,17 @@ export function useFlowCytometryActions(panelId: string): FlowCytometryActions {
         materialFromGuess(guessMaterial(name, known), memory)
       );
     };
+    const markerFor = (protocol: Protocol, text: string) => {
+      const known = materialKnowledge(memory, protocol);
+      const created = newMarkerMaterial(text, known, memory);
+      const existing = materialNamed(protocol, created.name);
+      const panel = protocol.flowCytometryPanels.find(candidate => candidate.id === panelId);
+      const onPanel =
+        existing && panel?.markers.some(row => row.materialId === existing.id)
+          ? existing
+          : undefined;
+      return { known, created, onPanel };
+    };
     const updatePanel = (recipe: (panel: FlowCytometryPanel) => void) =>
       updateProtocol(draft => {
         const panel = draft.flowCytometryPanels.find(candidate => candidate.id === panelId);
@@ -129,14 +145,18 @@ export function useFlowCytometryActions(panelId: string): FlowCytometryActions {
             staining: '',
           });
         }),
+      markerOnPanel: text => {
+        const marker = markerFor(useWorkbenchStore.getState().protocol, text);
+        return marker.onPanel && displayNameOf(marker.onPanel);
+      },
       createMarker: (text, detectorId) =>
         updateProtocol(draft => {
-          const known = materialKnowledge(memory, draft);
-          const created = newMarkerMaterial(text, known, memory);
+          const { known, created, onPanel } = markerFor(draft, text);
+          const panel = draft.flowCytometryPanels.find(candidate => candidate.id === panelId);
+          if (!panel || onPanel) return;
           const material = ensureMaterial(draft, created.name, () => created);
           keepFluorsUsedBy(draft, [material], known.fluors);
-          const panel = draft.flowCytometryPanels.find(candidate => candidate.id === panelId);
-          panel?.markers.push({
+          panel.markers.push({
             id: createId(),
             materialId: material.id,
             detectorId,

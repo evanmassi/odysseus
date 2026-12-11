@@ -1,3 +1,5 @@
+import { normalizeMaterialKey } from '@odysseus/shared-schemas';
+
 import { nameKey } from '../formulas/boardCalculation';
 
 import {
@@ -15,7 +17,7 @@ import {
   shortNameOf,
 } from './materialLookup';
 
-import type { MaterialItem, MaterialLink, Protocol } from '@odysseus/shared-schemas';
+import type { MaterialItem, MaterialLink, PlateMap, Protocol } from '@odysseus/shared-schemas';
 
 interface LinkTarget {
   material: MaterialItem;
@@ -112,6 +114,22 @@ export function ownerNamed(protocol: Pick<Protocol, 'materials'>, text: string):
   const material = findMaterial(listedMaterials(protocol), text);
   const match = material ? undefined : findInstance(instancesIn(protocol), text);
   return material?.id ?? match?.instance.id ?? `name:${nameKey(text)}`;
+}
+
+export function plateMaterialOf(
+  plateMap: PlateMap,
+  plateMaps: readonly PlateMap[],
+  materials: readonly MaterialItem[]
+): MaterialItem | undefined {
+  const title = normalizeMaterialKey(plateMap.title);
+  const plates = materials.filter(
+    material => material.type === 'Plate' && normalizeMaterialKey(material.name)
+  );
+  const named = plates
+    .filter(material => title.includes(normalizeMaterialKey(material.name)))
+    .sort((a, b) => normalizeMaterialKey(b.name).length - normalizeMaterialKey(a.name).length)[0];
+  if (named) return named;
+  return plateMaps.length === 1 && plates.length === 1 ? plates[0] : undefined;
 }
 
 export function linkOwner(

@@ -50,4 +50,29 @@ describe('a New … box', () => {
     expect(screen.queryByRole('img', { name: 'Saved' })).not.toBeInTheDocument();
     expect(box).toHaveTextContent('D9999');
   });
+
+  it('says what is already there while it is typed, and Enter adds nothing', () => {
+    const onCreate = vi.fn();
+    render(
+      <WorkbenchMaterialPick
+        label="Add a marker"
+        newLabel="New marker…"
+        example="CD4 BV421 RPA-T4"
+        options={[]}
+        typedNote={text =>
+          text.trim() === 'CD3 BV421' ? 'CD3 BV421 is already in this panel' : undefined
+        }
+        onPick={vi.fn()}
+        onCreate={onCreate}
+      />
+    );
+    const typing = screen.getByRole('textbox', { name: 'Add a marker, new to Materials' });
+    fireEvent.change(typing, { target: { value: 'CD3 BV421' } });
+    expect(screen.getByRole('status')).toHaveTextContent('CD3 BV421 is already in this panel');
+    fireEvent.keyDown(typing, { key: 'Enter' });
+    expect(onCreate).not.toHaveBeenCalled();
+    expect(typing).toHaveValue('CD3 BV421');
+    fireEvent.change(typing, { target: { value: 'CD4 FITC' } });
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
 });

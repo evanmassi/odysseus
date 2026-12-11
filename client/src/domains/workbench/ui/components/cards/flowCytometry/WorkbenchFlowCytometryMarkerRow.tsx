@@ -107,7 +107,8 @@ export function WorkbenchFlowCytometryMarkerRow({
   secondaryPick,
   actions,
 }: WorkbenchFlowCytometryMarkerRowProps) {
-  const { row, material, secondary } = marker;
+  const { row, material, secondary, misplacement } = marker;
+  const bestDetectorId = misplacement?.detectorId;
   const [isPickingSecondary, setIsPickingSecondary] = useState(false);
   const name = [material?.name.trim()].find(Boolean) ?? 'this marker';
   const writeMaterial = (key: string) => (value: string) =>
@@ -184,22 +185,25 @@ export function WorkbenchFlowCytometryMarkerRow({
             </span>
           )}
         </span>
-        {marker.misplacement && (
+        {misplacement && (
           <span className="flex items-center gap-2 text-label-xs text-warning-text">
-            <Tooltip content={marker.misplacement.text}>
-              <span>Works best on {marker.misplacement.detectorId}</span>
-            </Tooltip>
-            <Button
-              size="xs"
-              variant="ghost"
-              aria-label={`Move ${name} to ${marker.misplacement.detectorId}`}
-              onClick={() =>
-                marker.misplacement &&
-                actions.changeRow(row.id, { detectorId: marker.misplacement.detectorId })
-              }
-            >
-              Move
-            </Button>
+            {bestDetectorId ? (
+              <>
+                <Tooltip content={misplacement.text}>
+                  <span>Works best on {bestDetectorId}</span>
+                </Tooltip>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  aria-label={`Move ${name} to ${bestDetectorId}`}
+                  onClick={() => actions.changeRow(row.id, { detectorId: bestDetectorId })}
+                >
+                  Move
+                </Button>
+              </>
+            ) : (
+              <span>{misplacement.text}</span>
+            )}
           </span>
         )}
         {marker.sharesDetectorWith.length > 0 && (

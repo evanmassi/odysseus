@@ -158,7 +158,11 @@ export function WorkbenchDilutionSeriesSection({
       ) : (
         <>
           {prep.stock.kind === 'ask' && (
-            <WorkbenchDilutionStockField ask={prep.stock} onSave={onStockSave} />
+            <WorkbenchDilutionStockField
+              key={prep.stock.need}
+              ask={prep.stock}
+              onSave={onStockSave}
+            />
           )}
           {prep.stock.kind === 'problem' && (
             <p className="text-body-sm text-warning-text">{prep.stock.issue}</p>

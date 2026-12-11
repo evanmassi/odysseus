@@ -1,3 +1,5 @@
+import { shortNumber } from '../formulas/quantities';
+
 export interface Pipette {
   name: string;
   min: number;
@@ -43,8 +45,6 @@ export const dialUp = (pipette: Pipette | undefined, volume: number) =>
   pipette ? Math.ceil(volume / pipette.step - EPSILON) * pipette.step : volume;
 
 const dialDigits = ({ step }: Pipette) => (step < 0.01 ? 3 : step < 0.1 ? 2 : step < 1 ? 1 : 0);
-
-export const shortNumber = (value: number) => String(Number(value.toPrecision(3)));
 
 export const dialNumber = (pipette: Pipette | undefined, volume: number) =>
   pipette ? String(Number(volume.toFixed(dialDigits(pipette)))) : shortNumber(volume);

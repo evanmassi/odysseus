@@ -8,7 +8,7 @@ import { Button, DatePicker, Select, Tooltip } from '@shared/ui';
 import { usePlateSwatches } from '../../../../hooks/usePlateSwatches';
 import { useTypedText } from '../../../../hooks/useTypedText';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
-import { formatNumber, readNumber } from '../../../../utils/formulas/quantities';
+import { formatNumberIn, readNumber } from '../../../../utils/formulas/quantities';
 import { workedCountsByKey, type WorkedCount } from '../../../../utils/materials/cellCounts';
 import {
   UNIT_PER_ITEM,
@@ -83,9 +83,9 @@ const NUMBER_FIELD = `${FIELD} w-24 text-right font-mono`;
 const rememberedLabel = (remembered: RememberedInstance) =>
   [remembered.name, instanceIdsOf(remembered.values)[0]].filter(Boolean).join(' · ');
 
-function normalizedNumber(text: string): string {
+function normalizedNumber(text: string, unit: string): string {
   const value = readNumber(text);
-  return value === undefined ? text : formatNumber(value);
+  return value === undefined ? text : formatNumberIn(value, unit);
 }
 
 interface InstanceNameFieldProps {
@@ -164,8 +164,9 @@ function InstanceCell({ instance, column, workedOut, onChange, onUnitChange }: I
       </span>
     );
   }
+  const unit = column.unit === UNIT_PER_ITEM ? fieldUnit(instance, column) : (column.unit ?? '');
   const normalize = (typed: string) => {
-    const normalized = normalizedNumber(typed);
+    const normalized = normalizedNumber(typed, unit);
     if (normalized !== typed) onChange(normalized);
   };
   const field =
@@ -174,7 +175,7 @@ function InstanceCell({ instance, column, workedOut, onChange, onUnitChange }: I
         <WorkbenchAmountField
           size="inline"
           value={value}
-          unit={fieldUnit(instance, column)}
+          unit={unit}
           unitOptions={unitOptions(column.units ?? [])}
           placeholder={workedOut?.text}
           label={label}

@@ -25,6 +25,16 @@ describe('findAmounts', () => {
     ]);
   });
 
+  it('reads hours run straight into minutes as an hours part and a minutes part', () => {
+    expect(read('Incubate 1h30 at 37 °C, then 2h05min.')).toEqual([
+      ['1h', 1, 'h', 'time'],
+      ['30', 30, 'min', 'time'],
+      ['37 °C', 37, '°C', 'temperature'],
+      ['2h', 2, 'h', 'time'],
+      ['05min', 5, 'min', 'time'],
+    ]);
+  });
+
   it('reads a bare g as g-force in a spin and grams on a balance', () => {
     expect(read('Spin at 400 g. Weigh 5 g.')).toEqual([
       ['400 g', 400, '× g', 'g-force'],
@@ -50,6 +60,12 @@ describe('readTypedAmount', () => {
     expect(readTypedAmount(' 10 ug/ml ')).toEqual({ value: '10', unit: 'µg/mL' });
     expect(readTypedAmount('25')).toBeUndefined();
     expect(readTypedAmount('Drug X top dose')).toBeUndefined();
+  });
+
+  it('reads an amount written as .5 or in e-notation', () => {
+    expect(readTypedAmount('1e5 cells')).toEqual({ value: '100000', unit: 'cells' });
+    expect(readTypedAmount('2.5E-3 mL')).toEqual({ value: '0.0025', unit: 'mL' });
+    expect(readTypedAmount('.5 mL')).toEqual({ value: '0.5', unit: 'mL' });
   });
 });
 

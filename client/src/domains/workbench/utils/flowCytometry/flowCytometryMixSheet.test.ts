@@ -79,10 +79,10 @@ function protocolWith(
   );
 }
 
-const sheetOf = (protocol: Protocol) =>
+const sheetOf = (protocol: Protocol, panel = protocol.flowCytometryPanels[0]) =>
   mixSheet({
     protocol,
-    panel: protocol.flowCytometryPanels[0],
+    panel,
     board: calculateBoard(collectBoardNames(protocol)),
     materials: new Map(protocol.materials.items.map(item => [item.id, item])),
     samples: stainedSampleCounts(protocol.plateMaps),
@@ -109,10 +109,64 @@ describe('mixSheet', () => {
     ]);
   });
 
+  it('shows a second panel its antibodies’ vol./well, and why its same-named mix has no numbers', () => {
+    const onePanel = protocolWith([cd3, cd4, stainBuffer]);
+    const [first] = onePanel.flowCytometryPanels;
+    const twoPanels = produce(onePanel, draft => {
+      draft.flowCytometryPanels.push({
+        ...first,
+        id: 'second',
+        markers: first.markers.map(row => ({ ...row, id: `${row.id}-second` })),
+        stains: first.stains.map(stain => ({
+          ...stain,
+          markerIds: stain.markerIds.map(id => `${id}-second`),
+        })),
+      });
+    });
+    const clash = {
+      problem:
+        'Another mix is also named Full stain Surface mix; rename a stain to tell them apart',
+    };
+    const [full] = sheetOf(twoPanels, twoPanels.flowCytometryPanels[1]);
+    expect(full.mixes[0]).toMatchObject({
+      kind: 'mix',
+      make: clash,
+      items: [
+        { perWell: { text: '0.5 µL' }, toPull: clash },
+        { perWell: { text: '0.25 µL' }, toPull: clash },
+      ],
+      buffer: { kind: 'add', perWell: clash, toPull: clash },
+    });
+  });
+
   it('says how far over the fixed amounts go when they don’t fit', () => {
     const plus = [{ id: 'bv', materialId: brilliant.id, staining: 'Surface' }];
     const [full] = sheetOf(protocolWith([cd3, cd4, stainBuffer, brilliant], plus));
     expect(full.mixes[0]).toMatchObject({ kind: 'mix', buffer: { kind: 'over', by: '0.75 µL' } });
+  });
+
+  it('shows a staining volume that is a calculation by its answer', () => {
+    const calculated = (plus: Protocol['flowCytometryPanels'][number]['stains'][number]['plus']) =>
+      produce(protocolWith([cd3, cd4, stainBuffer, brilliant], plus), draft => {
+        draft.values.items = [];
+        draft.calculations.items.push({
+          id: 'volume',
+          name: 'Staining vol./well',
+          formula: '25 µL × 2',
+          unit: 'µL',
+        });
+        keepRecognizedTerms(draft);
+      });
+    const [full] = sheetOf(calculated([]));
+    expect(full.mixes[0]).toMatchObject({
+      kind: 'mix',
+      perWell: '50 µL',
+      make: { text: '150 µL' },
+    });
+    const [over] = sheetOf(
+      calculated([{ id: 'bv', materialId: brilliant.id, staining: 'Surface' }])
+    );
+    expect(over.mixes[0]).toMatchObject({ perWell: '50 µL', buffer: { kind: 'over' } });
   });
 });
 

@@ -6,6 +6,9 @@ import { materialFromGuess } from '../materials/materialItems';
 import { EMPTY_LAB_MEMORY } from '../materials/materialMemory';
 import { keepRecognizedTerms } from '../terms/savedTerms';
 
+import { stainAmountId } from './flowCytometryNames';
+import { dosedRows, type DosedRow } from './flowCytometryPanel';
+
 import type {
   FlowCytometryPanel,
   PlateMap,
@@ -315,6 +318,36 @@ describe('mix totals', () => {
     expect(answer(board, 'Full stain Surface mix Fc block to pull')).toBe('11 µL');
     expect(answer(board, 'Full stain Surface mix buffer vol./well')).toBe('44.3 µL');
   });
+
+  it('gives a step holding only a reagent its own staining volume', () => {
+    const zombie = materialFromGuess(
+      { group: 'ab', type: 'Dye', name: 'Zombie NIR', values: {}, why: '', source: 'list' },
+      EMPTY_LAB_MEMORY
+    );
+    Object.assign(zombie.values, { amount: '1000' });
+    Object.assign(zombie.units, { amount: '1:N' });
+    zombie.shownFields.push('amount');
+    const volumes = {
+      values: {
+        items: [
+          { id: 'volume', name: 'Staining vol./well', value: '50', unit: 'µL' },
+          { id: 'viability', name: 'Viability Staining vol./well', value: '100', unit: 'µL' },
+        ],
+        rows: [],
+      },
+    };
+    const withViability = produce(protocol(volumes, [cd3, cd4, zombie]), draft => {
+      draft.flowCytometryPanels[0].stains[0].plus.push({
+        id: 'zombie',
+        materialId: zombie.id,
+        staining: 'Viability',
+      });
+      keepRecognizedTerms(draft);
+    });
+    const board = calculateBoard(collectBoardNames(withViability));
+    expect(answer(board, 'Full stain Viability mix to make')).toBe('200 µL');
+    expect(answer(board, 'Full stain Viability Zombie NIR vol./well')).toBe('0.1 µL');
+  });
 });
 
 describe('an added reagent’s own amount', () => {
@@ -417,5 +450,89 @@ describe('a secondary in flow cytometry', () => {
     expect(answer(board, 'SA-PE vol./well')).toBe('0.5 µL');
     expect(board.names.has(nameKey('Full stain Secondary mix wells'))).toBe(true);
     expect(board.names.has(nameKey('FMO CD3 Secondary mix wells'))).toBe(false);
+  });
+
+  it('puts a secondary shared by two primaries in their mix once', () => {
+    const cd19 = antibody('CD19-Fc-Biotin', { amount: '50' }, { amount: '1:N' });
+    const cd20 = antibody('CD20-Biotin', { amount: '50' }, { amount: '1:N' });
+    const saPe = antibody('SA-PE', { amount: '200' }, { amount: '1:N' });
+    const shared = produce(
+      protocol(
+        {
+          values: {
+            items: [
+              { id: 'surface', name: 'Surface mix vol./well', value: '50', unit: 'µL' },
+              { id: 'second', name: 'Secondary mix vol./well', value: '100', unit: 'µL' },
+            ],
+            rows: [],
+          },
+        },
+        [cd3, cd4, cd19, cd20, saPe]
+      ),
+      draft => {
+        const [flowCytometryPanel] = draft.flowCytometryPanels;
+        for (const [id, primary] of [
+          ['cd19', cd19],
+          ['cd20', cd20],
+        ] as const) {
+          flowCytometryPanel.markers.push({
+            id,
+            materialId: primary.id,
+            detectorId: 'YL1',
+            staining: 'Surface',
+            secondary: { materialId: saPe.id, staining: 'Secondary' },
+          });
+          flowCytometryPanel.stains[0].markerIds.push(id);
+        }
+        keepRecognizedTerms(draft);
+      }
+    );
+    const board = calculateBoard(collectBoardNames(shared));
+    expect(answer(board, 'Full stain Secondary mix SA-PE to pull')).toBe('1 µL');
+    expect(answer(board, 'Full stain Secondary mix buffer vol./well')).toBe('99.5 µL');
+    expect(answer(board, 'Full stain Secondary mix buffer to pull')).toBe('199 µL');
+  });
+});
+
+describe('an antibody on more than one panel', () => {
+  const volume = {
+    values: {
+      items: [{ id: 'volume', name: 'Staining vol./well', value: '50', unit: 'µL' }],
+      rows: [],
+    },
+  };
+  const amountOf = (board: ReturnType<typeof calculateBoard>, row: DosedRow) => {
+    const result = board.results.get(stainAmountId(row, 'well'));
+    return result?.status === 'ok' ? calculationAnswerText(result) : result?.status;
+  };
+  const withSecondPanel = (staining: string) =>
+    produce(protocol(volume), draft => {
+      draft.flowCytometryPanels.push({
+        id: 'second',
+        title: 'B cells',
+        markers: [{ id: 'cd3-b', materialId: cd3.id, detectorId: 'VL1', staining }],
+        stains: [{ id: 'all', name: 'All', markerIds: ['cd3-b'], plus: [] }],
+      });
+      keepRecognizedTerms(draft);
+    });
+  const firstRows = (protocolWithPanels: Protocol) =>
+    protocolWithPanels.flowCytometryPanels.map(each => dosedRows(each)[0]);
+
+  it('gives the same antibody at the same step one vol./well on every panel', () => {
+    const twoPanels = withSecondPanel('Surface');
+    const board = calculateBoard(collectBoardNames(twoPanels));
+    const [first, second] = firstRows(twoPanels);
+    expect(amountOf(board, first)).toBe('0.5 µL');
+    expect(amountOf(board, second)).toBe('0.5 µL');
+  });
+
+  it('names the step when the same antibody is stained at two steps', () => {
+    const twoSteps = withSecondPanel('Intracellular');
+    const board = calculateBoard(collectBoardNames(twoSteps));
+    expect(answer(board, 'Surface CD3 BV421 vol./well')).toBe('0.5 µL');
+    expect(answer(board, 'Intracellular CD3 BV421 vol./well')).toBe('0.5 µL');
+    const [first, second] = firstRows(twoSteps);
+    expect(amountOf(board, first)).toBe('0.5 µL');
+    expect(amountOf(board, second)).toBe('0.5 µL');
   });
 });

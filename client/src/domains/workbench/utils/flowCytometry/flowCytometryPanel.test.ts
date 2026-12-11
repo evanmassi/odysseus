@@ -88,6 +88,15 @@ describe('panelLayout', () => {
     expect(marker.isFluorEditable).toBe(false);
   });
 
+  it('warns on a fluor no laser excites without counting it as better on another detector', () => {
+    const buv = material('Antibody', 'CD4 BUV395', { target: 'CD4', conjugate: 'BUV395' });
+    const layout = panelLayout(panel([[buv, 'VL1']]), [buv], BUILT_IN_CATALOG);
+    expect(layout.lasers[0].slots[0].markers[0].misplacement?.text).toBe(
+      'No laser on the Sartorius iQue excites BUV395'
+    );
+    expect(layout.misplacedCount).toBe(0);
+  });
+
   it('keeps markers whose detector the cytometer lacks, to be placed again', () => {
     const layout = panelLayout(panel([[cd4, 'VL1']], A8), [cd4], BUILT_IN_CATALOG);
     expect(layout.unplaced.map(marker => marker.markerName)).toEqual(['CD4']);

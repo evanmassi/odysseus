@@ -27,8 +27,8 @@ export interface ValueColumnActions {
 }
 
 interface ColumnFillInfo {
-  count: number;
   unit: string;
+  countIn: (unit: string) => number;
 }
 
 interface WorkbenchValueHeaderRowProps {
@@ -151,12 +151,13 @@ export const WorkbenchValueHeaderRow = memo(function WorkbenchValueHeaderRow({
       </th>
       {columns.map(column => {
         const fill = columnFills[column.key];
-        const canFill = column.origin !== 'worked' && fill && fill.count > 0;
+        const count = fill ? fill.countIn(fill.unit) : 0;
+        const canFill = column.origin !== 'worked' && count > 0;
         if (canFill && fillingColumnKey === column.key) {
           return (
             <WorkbenchValueColumnFillCell
               key={column.key}
-              count={fill.count}
+              countIn={fill.countIn}
               unit={fill.unit}
               onFill={(value, unit) => actions.onFillBlanks(groupKey, column, value, unit)}
               onClose={() => actions.onStartFill(groupKey, undefined)}
@@ -169,7 +170,7 @@ export const WorkbenchValueHeaderRow = memo(function WorkbenchValueHeaderRow({
               {canFill && (
                 <ColumnFillButton
                   column={column}
-                  count={fill.count}
+                  count={count}
                   onStart={() => actions.onStartFill(groupKey, column)}
                 />
               )}

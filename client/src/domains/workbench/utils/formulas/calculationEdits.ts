@@ -1,7 +1,7 @@
 import { createId } from '../ids/createId';
-import { joinValueName } from '../values/valueNames';
+import { GENERAL, joinValueName } from '../values/valueNames';
 
-import { calculationMaterial, nameWithin } from './formulaScopes';
+import { nameWithin } from './formulaScopes';
 import { AUTO_UNIT } from './quantities';
 
 import type { MaterialItem, Protocol, ProtocolCalculations } from '@odysseus/shared-schemas';
@@ -22,24 +22,21 @@ export const calculationFullName = (
   materials: ReadonlyMap<string, MaterialItem>
 ): string => joinValueName(calculationOwner(item, materials), item.name);
 
-function savedName(draft: Protocol, fullName: string) {
-  const named = draft.materials.items.filter(item => item.name.trim());
-  const material = calculationMaterial(fullName, named);
-  return {
-    name: material ? nameWithin(fullName, material) : fullName,
-    materialId: material?.id,
-    materialName: material?.name.trim(),
-  };
-}
+const ownedName = (name: string, material: MaterialItem | undefined) => ({
+  name: nameWithin(name, material),
+  materialId: material?.id,
+  materialName: material?.name.trim(),
+});
 
 export function insertCalculation(
   draft: Protocol,
   calculation: Omit<CalculationFields, 'unit'>,
   sectionOf: (item: CalculationItem) => string | undefined,
-  section: string | undefined
+  material: MaterialItem | undefined
 ): string {
   const { items } = draft.calculations;
   const id = createId();
+  const section = material?.id ?? GENERAL;
   const last = items.reduce(
     (found, item, index) => (sectionOf(item) === section ? index : found),
     -1
@@ -47,7 +44,7 @@ export function insertCalculation(
   items.splice(last < 0 ? items.length : last + 1, 0, {
     id,
     ...calculation,
-    ...savedName(draft, calculation.name),
+    ...ownedName(calculation.name, material),
     unit: AUTO_UNIT,
   });
   return id;
@@ -56,12 +53,13 @@ export function insertCalculation(
 export function updateCalculation(
   draft: Protocol,
   itemId: string,
-  change: Partial<CalculationFields>
+  change: Partial<CalculationFields>,
+  material: MaterialItem | undefined
 ) {
   const item = draft.calculations.items.find(candidate => candidate.id === itemId);
   if (!item) return;
   const { name, ...rest } = change;
-  Object.assign(item, rest, name === undefined ? {} : savedName(draft, name));
+  Object.assign(item, rest, name === undefined ? {} : ownedName(name, material));
 }
 
 export function removeCalculation(draft: Protocol, itemId: string): void {

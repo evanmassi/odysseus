@@ -51,6 +51,18 @@ beforeEach(() => {
           name: 'Third well',
           formula: 'round up(Total well vol. / 3, 5 µL)',
           unit: 'µL',
+        },
+        {
+          id: 'batch',
+          name: 'Batch volume',
+          formula: 'round up(Total well vol. × 5, 0.1 mL)',
+          unit: 'mL',
+        },
+        {
+          id: 'dose',
+          name: 'Dose per well',
+          formula: 'round(Total well vol. / 2, 5 µL)',
+          unit: 'µL',
         }
       );
     }),
@@ -91,5 +103,75 @@ describe('a working', () => {
     expect(screen.getByText('26.7 µL')).toBeInTheDocument();
     expect(screen.getByText('30 µL')).toBeInTheDocument();
     expect(screen.getByText(/rounded up to the nearest/)).toBeInTheDocument();
+  });
+
+  it('shows no number before a rounding that changed nothing, in another unit', () => {
+    renderWorking('Batch volume');
+    expect(screen.getByText('0.4 mL')).toBeInTheDocument();
+    expect(screen.queryByText('→')).toBeNull();
+  });
+
+  it('shows no number before a rounding that changed nothing, per well', () => {
+    renderWorking('Dose per well');
+    expect(screen.getByText('40 µL/well')).toBeInTheDocument();
+    expect(screen.queryByText('→')).toBeNull();
+  });
+});
+
+describe('a working whose number shares its name with another', () => {
+  beforeEach(() => {
+    useWorkbenchStore.getState().openProtocol(
+      produce(blankProtocol(), draft => {
+        draft.materials.items.push({
+          id: 'm1',
+          group: 'chem',
+          type: 'Drug or inhibitor',
+          name: 'Drug',
+          shownFields: ['stock-concentration'],
+          values: { 'stock-concentration': '10' },
+          units: { 'stock-concentration': 'mM' },
+          customFields: [],
+          fieldLabels: {},
+          isSetAside: false,
+          recipe: [],
+        });
+        draft.values.items.push({ id: 'v1', name: 'Drug stock conc.', value: '5', unit: 'mM' });
+        draft.calculations.items.push({
+          id: 'double',
+          name: 'Double dose',
+          formula: '{Drug stock conc.|v1} × 2',
+          unit: 'auto',
+        });
+      }),
+      'test.json'
+    );
+  });
+
+  it('edits the number it shows, not the one that holds the name', () => {
+    renderWorking('Double dose');
+    fireEvent.click(screen.getByRole('button', { name: '5 mM' }));
+    fireEvent.change(screen.getByDisplayValue('5'), { target: { value: '6' } });
+    expect(savedValue()).toBe('6');
+  });
+});
+
+describe('a working that uses a calculation with no name yet', () => {
+  beforeEach(() => {
+    useWorkbenchStore.getState().openProtocol(
+      produce(blankProtocol(), draft => {
+        draft.values.items.push({ id: 'total', name: 'Total well vol.', value: '80', unit: 'µL' });
+        draft.calculations.items.push(
+          { id: 'fourth', name: '', formula: 'Total well vol. / 4', unit: 'µL' },
+          { id: 'eighth', name: 'Eighth well', formula: '{Fourth|fourth} / 2', unit: 'µL' }
+        );
+      }),
+      'test.json'
+    );
+  });
+
+  it('follows it to its own working', () => {
+    renderWorking('Eighth well');
+    fireEvent.click(screen.getByRole('button', { name: '20 µL' }));
+    expect(screen.getByRole('button', { name: '80 µL' })).toBeInTheDocument();
   });
 });

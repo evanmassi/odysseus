@@ -296,6 +296,24 @@ describe('cell math for cells diluted from a stock', () => {
     expect(board.results.has('cells:hkca:resuspend')).toBe(false);
     expect(board.results.has('cells:hkca:left-over')).toBe(false);
   });
+
+  it('stops the diluent when the stock is below the plating conc., and adds none when it matches', () => {
+    const withStock = (stock: string) =>
+      calculate(
+        produce(stockProtocol(), draft => {
+          draft.materials.items[0].values['stock-concentration'] = stock;
+        })
+      );
+    const weak = withStock('1e6');
+    expect(stockAnswer(weak, 'stock')).toBe('80 µL');
+    expect(stockAnswer(weak, 'diluent')).toMatchObject({
+      status: 'error',
+      message: 'The stock concentration is below the plating concentration',
+    });
+    const matching = withStock('2e6');
+    expect(stockAnswer(matching, 'stock')).toBe('40 µL');
+    expect(stockAnswer(matching, 'diluent')).toBe('0 µL');
+  });
 });
 
 describe('cell math from the counts', () => {

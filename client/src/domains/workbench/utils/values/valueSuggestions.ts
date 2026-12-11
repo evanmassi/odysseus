@@ -1,6 +1,7 @@
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
 import { fieldLabel, materialFields } from '../materials/materialCatalog';
+import { plateMaterialOf } from '../materials/plateLinks';
 import {
   CELLS_PER_WELL,
   FINAL_CONCENTRATION,
@@ -27,17 +28,13 @@ const USUAL_VALUES: Readonly<Record<string, readonly SuggestionRow[]>> = {
   other: [suggested(VOLUME_PER_WELL)],
 };
 
-function hasPlateMapFor(protocol: Pick<Protocol, 'plateMaps'>, material: MaterialItem) {
-  const { plateMaps } = protocol;
-  const key = normalizeMaterialKey(material.name);
-  return (
-    plateMaps.some(plateMap => normalizeMaterialKey(plateMap.title).includes(key)) ||
-    plateMaps.length === 1
-  );
-}
+const hasPlateMapFor = (
+  { plateMaps, materials }: Pick<Protocol, 'plateMaps' | 'materials'>,
+  material: MaterialItem
+) => plateMaps.some(plateMap => plateMaterialOf(plateMap, plateMaps, materials.items) === material);
 
 export function valueSuggestions(
-  protocol: Pick<Protocol, 'plateMaps' | 'values'>,
+  protocol: Pick<Protocol, 'plateMaps' | 'values' | 'materials'>,
   valueRow: ValueRow,
   material: MaterialItem | undefined
 ): ValueSuggestion[] {

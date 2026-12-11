@@ -4,6 +4,7 @@ import type { WorkingFraction, WorkingNode } from './workingTree';
 
 const ref = (name: string, text: string): WorkingNode => ({
   kind: 'ref',
+  id: name,
   name,
   text,
   source: 'value',

@@ -1,6 +1,6 @@
 import { calculateBoard } from '../formulas/boardCalculation';
 
-import { readsSeriesAlike, pointAmount } from './plateSeries';
+import { readsSeriesAlike, pointAmount, seriesTop } from './plateSeries';
 
 const empty = calculateBoard([]);
 const points = (series: Parameters<typeof pointAmount>[0], board = empty) =>
@@ -44,6 +44,54 @@ describe('series points', () => {
   it('keep the start when there is no usable fold', () => {
     expect(pointAmount({ top: '5', unit: 'nM', dilutionFactor: '' }, 2, empty)).toEqual({
       amount: '5',
+      unit: 'nM',
+    });
+  });
+});
+
+describe('reading the top as the board does', () => {
+  const amounts = (series: Parameters<typeof pointAmount>[0], board = empty) =>
+    points(series, board).map(point => point.amount);
+
+  it('reads thousands commas, k and ×10^ in a typed top', () => {
+    expect(amounts({ top: '1,000', unit: 'nM', dilutionFactor: '10' })).toEqual([
+      '1000',
+      '100',
+      '10',
+    ]);
+    expect(amounts({ top: '10,000', unit: 'cells', dilutionFactor: '2' })[2]).toBe('2500');
+    expect(amounts({ top: '1k', unit: 'nM', dilutionFactor: '10' })[1]).toBe('100');
+    expect(amounts({ top: '1.5x10^3', unit: 'nM', dilutionFactor: '10' })[1]).toBe('150');
+  });
+
+  it('reads a typed top spaced the way the board reads it', () => {
+    expect(amounts({ top: '10 000', unit: 'cells', dilutionFactor: '2' })[2]).toBe('2500');
+    expect(amounts({ top: '10 k', unit: 'cells', dilutionFactor: '2' })[2]).toBe('2500');
+    expect(seriesTop({ top: '5 M', unit: '', dilutionFactor: '2' }, empty)).toEqual({
+      value: 5,
+      unit: 'M',
+    });
+  });
+
+  it('reads a top named in Values with thousands commas', () => {
+    const board = calculateBoard([
+      { kind: 'value', id: 'top', name: 'Top dose', value: '1,000', unit: 'nM' },
+    ]);
+    const series = { top: 'Top dose', unit: 'nM', dilutionFactor: '10' };
+    expect(amounts(series, board)).toEqual(['1000 nM', '100 nM', '10 nM']);
+    expect(seriesTop(series, board)).toEqual({ value: 1000, unit: 'nM' });
+  });
+
+  it('gives the prep a top typed with thousands commas', () => {
+    expect(seriesTop({ top: '1,000', unit: 'nM', dilutionFactor: '3' }, empty)).toEqual({
+      value: 1000,
+      unit: 'nM',
+    });
+  });
+
+  it('gives the prep the whole top, not a rounded one', () => {
+    expect(seriesTop({ top: '1234', unit: 'nM', dilutionFactor: '3' }, empty)).toEqual({
+      value: 1234,
       unit: 'nM',
     });
   });

@@ -14,6 +14,7 @@ import {
   DILUTION_FACTOR_NOTATION,
   displayValue,
   FOLD_UNIT,
+  isSameDimension,
   quantityOf,
 } from '../formulas/quantities';
 import {
@@ -223,7 +224,9 @@ export function recipeWarnings(
     const typed = mixValue(mix, WORKING_CONCENTRATION, board.kinds);
     if (result?.status !== 'ok' || typed?.kind !== 'value') continue;
     const typedQuantity = quantityOf(typed.value, typed.unit);
-    if (!typedQuantity) continue;
+    if (!typedQuantity || !isSameDimension(typedQuantity.dimension, result.quantity.dimension)) {
+      continue;
+    }
     const made = result.quantity.magnitude;
     if (Math.abs(made - typedQuantity.magnitude) <= AGREEMENT * Math.abs(made)) continue;
     warnings.set(mixWorkingId(mix.id), [

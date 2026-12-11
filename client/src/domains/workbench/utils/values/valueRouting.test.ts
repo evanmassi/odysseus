@@ -140,4 +140,18 @@ describe('adding routed values', () => {
     expect(raji.shownFields).toContain('total-cell-conc');
     expect(protocol.values.items.filter(item => 'materialField' in item)).toHaveLength(1);
   });
+
+  it('writes a field with its own unit in that unit, worked out from the unit typed', () => {
+    const protocol = protocolWith();
+    const value = routeValueLine(protocol, 'Raji vol. 500 µL');
+    expect(value?.destination).toMatchObject({ kind: 'field', field: { key: 'volume' } });
+    if (value) addRoutedValue(protocol, value);
+    expect(protocol.materials.items[0].values['volume']).toBe('0.5');
+  });
+
+  it('keeps an amount a field cannot hold out of Materials', () => {
+    const value = routed('Raji vol. 500 ng');
+    expect(value?.destination.kind).toBe('row');
+    expect(value && routedValueGuess(value, new Set()).place).toBe('on the Raji row');
+  });
 });

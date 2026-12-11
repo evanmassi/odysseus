@@ -21,7 +21,6 @@ import {
 } from '../../../../utils/formulas/formulaScopes';
 import { autoUnit, AUTO_UNIT } from '../../../../utils/formulas/quantities';
 import { displayNameOf } from '../../../../utils/materials/materialLookup';
-import { joinValueName } from '../../../../utils/values/valueNames';
 import { CALCULATION_UNIT_OPTIONS } from '../../../../utils/values/valueUnits';
 import { META_LABEL } from '../../board/metaLabelClass';
 import { POPOUT_PANEL } from '../../board/popoutPanelClass';
@@ -183,7 +182,7 @@ export function WorkbenchCalculationEditor({
               className={`${LINE_INPUT} ${isNameTaken ? 'text-danger-text' : ''}`}
               onChange={event => {
                 setName(event.target.value);
-                write({ name: joinValueName(material?.name.trim() ?? '', event.target.value) });
+                write({ name: event.target.value });
               }}
               onKeyDown={event => {
                 if (event.key === 'Enter') onClose();
@@ -192,7 +191,7 @@ export function WorkbenchCalculationEditor({
                 const converted = withGreekLetters(name);
                 if (converted === name) return;
                 setName(converted);
-                write({ name: joinValueName(material?.name.trim() ?? '', converted) });
+                write({ name: converted });
               }}
             />
           </span>

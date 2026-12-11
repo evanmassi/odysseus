@@ -4,7 +4,10 @@ import { create } from 'zustand';
 import { calculateBoard, type SolvedBoard } from '../utils/formulas/boardCalculation';
 import { collectBoardNames } from '../utils/formulas/boardNames';
 import { linkReferences } from '../utils/formulas/referenceLinks';
-import { removeValuesTwinnedByPlate } from '../utils/plateMap/plateEditEffects';
+import {
+  forgetStainsOfEmptiedWells,
+  removeValuesTwinnedByPlate,
+} from '../utils/plateMap/plateEditEffects';
 import { blankProtocol } from '../utils/protocolFile/blankProtocol';
 
 import type { Protocol } from '@odysseus/shared-schemas';
@@ -126,6 +129,7 @@ export const useWorkbenchStore = create<WorkbenchState>(set => ({
         ? edited
         : produce(edited, draft => {
             removeValuesTwinnedByPlate(draft, state.knownNames);
+            forgetStainsOfEmptiedWells(draft, state.protocol);
           });
       const reconciled = reconcile(changed, state.knownNames);
       const now = Date.now();

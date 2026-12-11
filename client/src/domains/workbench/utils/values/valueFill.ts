@@ -2,6 +2,7 @@ import { addRoutedValue } from './valueEdits';
 import { joinValueName } from './valueNames';
 import { writeValueSource, writeValueSourceUnit } from './valueSources';
 import { cellSource } from './valueTable';
+import { amountFor, takesUnit } from './valueUnits';
 
 import type { RoutedValue } from './valueRouting';
 import type { ValueCell, ValueTableColumn, ValueTableGroup, ValueTableRow } from './valueTable';
@@ -34,7 +35,7 @@ export function slotRoute(
   };
 }
 
-export function fillTargets(group: ValueTableGroup, key: string): FillTarget[] {
+export function fillTargets(group: ValueTableGroup, key: string, unit: string): FillTarget[] {
   const column = group.columns.find(candidate => candidate.key === key);
   if (!column) return [];
   return group.rows.flatMap((row): FillTarget[] => {
@@ -44,7 +45,9 @@ export function fillTargets(group: ValueTableGroup, key: string): FillTarget[] {
         ? [{ kind: 'slot', routed: slotRoute(group, row, column) }]
         : [];
     }
-    if (!cell.isEditable || cell.value.trim() || cell.workedValue) return [];
+    if (!cell.isEditable || !takesUnit(cell, unit) || cell.value.trim() || cell.workedValue) {
+      return [];
+    }
     return cell.linkedTo.kind === 'need'
       ? [{ kind: 'slot', routed: cell.linkedTo.routed }]
       : [{ kind: 'cell', cell }];
@@ -65,12 +68,10 @@ export function fillBlanks(
       });
       continue;
     }
-    const { cell } = target;
-    const source = cellSource(cell);
-    if (!source) continue;
-    writeValueSource(draft, source, value);
-    if (cell.units === undefined || cell.units.includes(unit)) {
-      writeValueSourceUnit(draft, source, unit);
-    }
+    const source = cellSource(target.cell);
+    const amount = amountFor(target.cell, value, unit);
+    if (!source || !amount) continue;
+    writeValueSource(draft, source, amount.value);
+    if (amount.unit !== undefined) writeValueSourceUnit(draft, source, amount.unit);
   }
 }

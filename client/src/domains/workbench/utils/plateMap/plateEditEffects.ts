@@ -3,8 +3,21 @@ import { materialsById, valueRowName } from '../values/valueEdits';
 import { joinValueName } from '../values/valueNames';
 
 import { plateAmounts } from './plateMapNames';
+import { forgetStainOf } from './stainLayout';
+import { isWellFilled } from './wellSelection';
 
 import type { Protocol } from '@odysseus/shared-schemas';
+
+export function forgetStainsOfEmptiedWells(draft: Protocol, before: Protocol): void {
+  for (const plateMap of draft.plateMaps) {
+    const was = before.plateMaps.find(candidate => candidate.id === plateMap.id);
+    if (!was) continue;
+    const emptied = Object.keys(was.samples).filter(
+      key => isWellFilled(was, key) && !isWellFilled(plateMap, key)
+    );
+    if (emptied.length) forgetStainOf(plateMap, new Set(emptied), was);
+  }
+}
 
 export function removeValuesTwinnedByPlate(
   draft: Protocol,

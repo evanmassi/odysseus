@@ -20,7 +20,9 @@ function OpenEditor() {
       board={board}
       anchorOf={() => undefined}
       onChange={change =>
-        getState().updateProtocol(draft => updateCalculation(draft, calculation.id, change))
+        getState().updateProtocol(draft =>
+          updateCalculation(draft, calculation.id, change, undefined)
+        )
       }
       onAddMissing={() => undefined}
       onRemove={() => undefined}

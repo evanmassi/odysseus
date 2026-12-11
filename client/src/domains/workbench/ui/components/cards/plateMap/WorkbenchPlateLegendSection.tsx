@@ -4,7 +4,11 @@ import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { renamePlateValue } from '../../../../utils/materials/renameFollowing';
-import { seriesLegendWord, type PlateMapCount } from '../../../../utils/plateMap/plateMapNames';
+import {
+  lineValueCounts,
+  seriesLegendWord,
+  type PlateMapCount,
+} from '../../../../utils/plateMap/plateMapNames';
 import { recolorValue, renameLine } from '../../../../utils/plateMap/wellEdits';
 import { META_LABEL } from '../../board/metaLabelClass';
 import { PICK_NAME_ATTRIBUTE } from '../../tray/useTrayPickDrag';
@@ -70,11 +74,17 @@ export function WorkbenchPlateLegendSection({
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
   const seriesById = useWorkbenchStore(state => state.protocol.series);
   const [recoloringId, setRecoloringId] = useState<string>();
-  const countOf = new Map(counts.map(count => [count.key, count]));
+  const wellsOnLine = lineValueCounts(card);
+  const boardCountOf = new Map(
+    counts
+      .filter(count => count.kind === 'value')
+      .map(count => [normalizeMaterialKey(count.subject), count])
+  );
   const valueTexts = new Map(
     card.lines.flatMap(line => line.values.map(value => [value.id, value.text] as const))
   );
-  const treatmentsOf = (line: PlateLine) => line.values.filter(value => countOf.has(value.id));
+  const treatmentsOf = (line: PlateLine) =>
+    line.values.filter(value => value.text.trim() && wellsOnLine.get(value.id));
   const treatments = colorLines.flatMap(treatmentsOf);
   const used = counts.filter(count => count.kind === 'used');
   const legendWords = new Set(
@@ -134,8 +144,8 @@ export function WorkbenchPlateLegendSection({
         valueId: value.id,
         label: value.text,
         name: valueName(value.id, value.text),
-        count: countOf.get(value.id)?.count,
-        pickName: countOf.get(value.id)?.name,
+        count: wellsOnLine.get(value.id),
+        pickName: boardCountOf.get(normalizeMaterialKey(value.text.trim()))?.name,
       })
     ),
     ...section.indicators.map(

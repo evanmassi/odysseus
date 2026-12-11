@@ -1,16 +1,11 @@
 import { cardShowing, openCard } from '../cards/createCard';
 import { nameWithin } from '../formulas/formulaScopes';
 import { createId } from '../ids/createId';
-import {
-  fieldLabel,
-  fieldName,
-  fieldUnit,
-  materialFields,
-  UNIT_PER_ITEM,
-} from '../materials/materialCatalog';
+import { fieldLabel, fieldName, materialFields } from '../materials/materialCatalog';
 import { writeMaterialField } from '../materials/materialItems';
 
 import { parseValueLine, settledLine, type ParsedValueLine } from './valueLines';
+import { amountFor, fieldPlace } from './valueUnits';
 
 import type { RoutedValue } from './valueRouting';
 import type { ValueSuggestion } from './valueSuggestions';
@@ -52,10 +47,9 @@ export function linkedValueOf(
     material,
     field,
     value: material.values[field.key] ?? '',
-    unit: fieldUnit(material, field),
     label: fieldLabel(material, field),
     name: fieldName(material, field),
-    units: field.unit === UNIT_PER_ITEM ? (field.units ?? []) : [],
+    ...fieldPlace(material, field),
   };
 }
 
@@ -210,9 +204,12 @@ export function addRoutedValue(draft: Protocol, { line, destination }: RoutedVal
   const material = materialsById(draft).get(destination.materialId);
   if (!material) return undefined;
   const { field } = destination;
-  if (line.value) {
-    writeMaterialField(material, field, line.value);
-    if (line.unit && field.unit === UNIT_PER_ITEM) material.units[field.key] = line.unit;
+  const amount = line.value
+    ? amountFor(fieldPlace(material, field), line.value, line.unit)
+    : undefined;
+  if (amount) {
+    writeMaterialField(material, field, amount.value);
+    if (amount.unit) material.units[field.key] = amount.unit;
   }
   const linked = draft.values.items.find(
     item => 'materialField' in item && item.row === valueRowId && item.materialField === field.key

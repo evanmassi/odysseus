@@ -132,6 +132,15 @@ describe('the flow diagram model', () => {
     ]);
     expect(model.isOvernight).toBe(true);
   });
+
+  it('adds up every part of a time written in parts', () => {
+    const parts = flowDiagramModel(
+      [step('Rest the cells 1 h 30 min at 37 °C.'), step('Spin at 300 ×g for 5 min.')],
+      board
+    );
+    expect(parts.sections[0].minutes).toBe(95);
+    expect(parts.minutes).toBe(95);
+  });
 });
 
 describe('steps with more than one action', () => {

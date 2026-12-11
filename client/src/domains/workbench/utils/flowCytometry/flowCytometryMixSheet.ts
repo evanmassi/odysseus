@@ -1,13 +1,11 @@
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
-import { nameKey, type SolvedBoard } from '../formulas/boardCalculation';
+import { nameKey, quantityOfName, type SolvedBoard } from '../formulas/boardCalculation';
 import { displayValue, autoFormat } from '../formulas/quantities';
 import { listedMaterials } from '../materials/materialLookup';
-import { ownerNamed } from '../materials/plateLinks';
 import { stainedSampleCounts } from '../plateMap/stainSide';
-import { MIX_VOLUME_PER_WELL, perLabwareKind, WELLS, type SampleNoun } from '../terms/termList';
-import { findTerm, findTermOn } from '../terms/termLookup';
-import { GENERAL, lowerLead } from '../values/valueNames';
+import { perLabwareKind, WELLS, type SampleNoun } from '../terms/termList';
+import { lowerLead } from '../values/valueNames';
 
 import { panelMixes, type Mix } from './flowCytometryMixes';
 import {
@@ -16,6 +14,7 @@ import {
   mixMakeId,
   mixPullId,
   stainAmountId,
+  stainingVolume,
   stainSampleNouns,
 } from './flowCytometryNames';
 import { markerAmount, reagentUnit, type MarkerAmount } from './markerAmount';
@@ -90,13 +89,12 @@ function answerOf(board: SolvedBoard, id: string): SheetAnswer {
   return { problem: result?.status === 'error' ? result.message : 'Not worked out yet' };
 }
 
-function makeOf(board: SolvedBoard, panelId: string, mix: Mix): SheetAnswer {
+function nameClashOf(board: SolvedBoard, panelId: string, mix: Mix): SheetAnswer | undefined {
   const id = mixMakeId(panelId, mix.key);
   const owner = board.names.get(nameKey(`${mix.name} to make`));
-  if (!board.results.has(id) && owner && owner.id !== id) {
-    return { problem: `Another mix is also named ${mix.name}; rename a stain to tell them apart` };
-  }
-  return answerOf(board, id);
+  return !board.results.has(id) && owner && owner.id !== id
+    ? { problem: `Another mix is also named ${mix.name}; rename a stain to tell them apart` }
+    : undefined;
 }
 
 const joined = (answers: readonly SheetAnswer[]): SheetAnswer =>
@@ -124,22 +122,16 @@ export function mixSheet({
       mixes.flatMap(each => each.stains),
       samples
     );
-    const isSplit = nouns.length > 1;
-    const owners = [ownerNamed(protocol, staining), GENERAL];
     const count = (noun: SampleNoun) =>
       mix.stains.reduce((sum, stain) => sum + (samples.get(stain.id)?.get(noun) ?? 0), 0);
+    const clash = nameClashOf(board, panel.id, mix);
+    const mixAnswerOf = (id: string) => clash ?? answerOf(board, id);
     const volumes = nouns.map(noun => {
-      const entry = (isSplit ? findTermOn : findTerm)(
-        board.kinds,
-        MIX_VOLUME_PER_WELL,
-        owners,
-        noun
-      );
-      return entry?.kind === 'value' && entry.value.trim()
-        ? displayValue(entry.value, entry.unit)
-        : '';
+      const entry = stainingVolume(protocol, board.kinds, staining, nouns, noun);
+      const quantity = entry && quantityOfName(board, entry);
+      return quantity ? autoFormat(quantity) : '';
     });
-    const itemOf = (item: { id: string; materialId: string }): MixSheetItem => {
+    const itemOf = (item: Mix['rows'][number] | Mix['plus'][number]): MixSheetItem => {
       const material = materials.get(item.materialId);
       const look = looks.get(item.id);
       return {
@@ -149,8 +141,8 @@ export function mixSheet({
         material,
         amount: undefined,
         amountText: '',
-        perWell: joined(nouns.map(noun => answerOf(board, stainAmountId(item.id, noun)))),
-        toPull: answerOf(board, mixPullId(panel.id, mix.key, item.id)),
+        perWell: joined(nouns.map(noun => answerOf(board, stainAmountId(item, noun)))),
+        toPull: mixAnswerOf(mixPullId(panel.id, mix.key, item.id)),
       };
     };
     const items = [
@@ -183,7 +175,7 @@ export function mixSheet({
       bufferId: mixBufferOf(panel, mix, staining),
       wells: nouns.map(noun => `${count(noun)} ${pluralOf(noun)}`).join(' · '),
       perWell: volumes.every(Boolean) ? volumes.join(' · ') : '',
-      make: makeOf(board, panel.id, mix),
+      make: mixAnswerOf(mixMakeId(panel.id, mix.key)),
       items,
       buffer:
         over?.status === 'ok'
@@ -193,10 +185,8 @@ export function mixSheet({
             }
           : {
               kind: 'add',
-              perWell: joined(
-                nouns.map(noun => answerOf(board, mixBufferId(panel.id, mix.key, noun)))
-              ),
-              toPull: answerOf(board, mixBufferPullId(panel.id, mix.key)),
+              perWell: joined(nouns.map(noun => mixAnswerOf(mixBufferId(panel.id, mix.key, noun)))),
+              toPull: mixAnswerOf(mixBufferPullId(panel.id, mix.key)),
             },
     };
   };

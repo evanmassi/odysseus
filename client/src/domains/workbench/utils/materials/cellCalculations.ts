@@ -12,7 +12,7 @@ import {
   type CalculationResult,
   type WorkedOutGroup,
 } from '../formulas/boardCalculation';
-import { formatNumber } from '../formulas/quantities';
+import { formatCount } from '../formulas/quantities';
 import {
   CELLS_PER_VIAL,
   CELLS_PER_WELL,
@@ -47,6 +47,7 @@ const CELLS = 'cells';
 const CELLS_PER_ML = 'cells/mL';
 const PER_VIAL_FIELD = 'cells-per-vial';
 const VOLUME_TO_TAKE = 'Vol. to take';
+const CELL_STOCK_TOO_WEAK = 'The stock concentration is below the plating concentration';
 
 const isFilled = (entry: BoardName | undefined): entry is BoardName =>
   !!entry && (entry.kind !== 'value' || !!entry.value.trim());
@@ -109,7 +110,7 @@ function subjectNames(
     name: string,
     expr: string,
     unit: string,
-    gap?: CalculationGap,
+    gap?: CalculationGap | Pick<CalculationName, 'problemIfNegative'>,
     kindOf?: BoardKind
   ) =>
     calculations.push({
@@ -271,7 +272,7 @@ function subjectNames(
         `${subject} diluent to add${prep.forThem}`,
         stock && !prep.platingProblem ? `${suspension} − ${stockToTake}` : '',
         '',
-        missingStock ?? prep.platingProblem
+        missingStock ?? prep.platingProblem ?? { problemIfNegative: CELL_STOCK_TOO_WEAK }
       );
     }
   } else {
@@ -348,7 +349,7 @@ export function cellCalculationNames(
 function shortfallOf(result: CalculationResult | undefined): string | undefined {
   if (result?.status !== 'ok') return undefined;
   const short = -result.quantity.magnitude;
-  return short > 0 ? `Short by ${formatNumber(short)} cells` : undefined;
+  return short > 0 ? `Short by ${formatCount(short)} cells` : undefined;
 }
 
 export function cellWarnings(board: SolvedBoard): Map<string, string[]> {

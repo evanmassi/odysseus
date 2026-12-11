@@ -65,14 +65,34 @@ const JOINED_WAIT =
 
 const verbOf = (text: string): string => leadVerb(text).base;
 
+const minutesOf = (time: TextAmount) =>
+  ((time.value ?? 0) * (unitScale(time.unit ?? '')?.factor ?? SECONDS_PER_MINUTE)) /
+  SECONDS_PER_MINUTE;
+
+const isTimePart = (amount: TextAmount | undefined): amount is TextAmount =>
+  amount?.kind === 'time' && amount.value !== undefined && !amount.isRange;
+
+function timeParts(text: string, amounts: readonly TextAmount[], first: number): TextAmount[] {
+  const parts = [amounts[first]];
+  for (const next of amounts.slice(first + 1)) {
+    const last = parts[parts.length - 1];
+    if (!isTimePart(last) || !isTimePart(next) || text.slice(last.end, next.start).trim()) break;
+    parts.push(next);
+  }
+  return parts;
+}
+
 export function stepTime(text: string): StepTime | undefined {
-  const time = findAmounts(text).find(amount => amount.kind === 'time');
-  if (!time) return undefined;
-  if (OVERNIGHT.test(time.text)) return { label: 'overnight', minutes: 0, isOvernight: true };
-  const seconds = unitScale(time.unit ?? '')?.factor ?? SECONDS_PER_MINUTE;
+  const amounts = findAmounts(text);
+  const first = amounts.findIndex(amount => amount.kind === 'time');
+  if (first < 0) return undefined;
+  if (OVERNIGHT.test(amounts[first].text)) {
+    return { label: 'overnight', minutes: 0, isOvernight: true };
+  }
+  const parts = timeParts(text, amounts, first);
   return {
-    label: amountLabel(time),
-    minutes: ((time.value ?? 0) * seconds) / SECONDS_PER_MINUTE,
+    label: parts.map(amountLabel).join(' '),
+    minutes: parts.reduce((sum, part) => sum + minutesOf(part), 0),
     isOvernight: false,
   };
 }

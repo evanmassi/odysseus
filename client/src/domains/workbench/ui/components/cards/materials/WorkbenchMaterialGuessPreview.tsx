@@ -3,6 +3,7 @@ import { FIELD_LABEL_COMPACT } from '@shared/ui/components/inputs/fieldLabelClas
 
 import { materialFields } from '../../../../utils/materials/materialCatalog';
 import { materialText } from '../../../../utils/materials/materialItems';
+import { ALREADY_LISTED } from '../../board/alreadyListedClass';
 
 import { WorkbenchMaterialTypeSelector } from './WorkbenchMaterialTypeSelector';
 
@@ -28,7 +29,6 @@ type GuessCardProps = Omit<
 const CARD = 'border-l-2 bg-foreground/[0.025] px-3 py-2.5 text-body-sm';
 const CARD_EDGE = 'border-primary/60';
 const CARD_EDGE_ALREADY_LISTED = 'border-warning-bg/70';
-const ALREADY_LISTED = 'font-semibold text-warning-text';
 const SECONDARY_TEXT = 'text-muted-foreground';
 
 function AlreadyListedChoice({

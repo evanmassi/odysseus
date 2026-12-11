@@ -2,7 +2,6 @@ import {
   type MaterialItem,
   type Protocol,
   type ValueRow,
-  type PlateMap,
   normalizeMaterialKey,
 } from '@odysseus/shared-schemas';
 
@@ -37,9 +36,7 @@ import {
   MATERIAL_GROUPS,
   type CellCount,
   fieldLabel,
-  fieldUnit,
   materialGroup,
-  UNIT_PER_ITEM,
 } from '../materials/materialCatalog';
 import { findInstance, instancesIn } from '../materials/materialInstances';
 import { UNSORTED_GROUP } from '../materials/materialItems';
@@ -53,7 +50,7 @@ import {
   recipePlacements,
   type RecipePlacement,
 } from '../materials/materialRecipeCalculations';
-import { namedTarget } from '../materials/plateLinks';
+import { namedTarget, plateMaterialOf } from '../materials/plateLinks';
 import { isOneOfSeveralPlates, PLATE_TOTAL_LEAD, plateCountName } from '../plateMap/plateMapNames';
 import { labwareTitle } from '../plateMap/plateMapTabs';
 import { plateSwatches, type PlateSwatch } from '../plateMap/plateSwatches';
@@ -79,6 +76,7 @@ import { canRemovePlateRow, plateValueRows, type PlateValueRow } from './plateVa
 import { linkedValueOf, valueRowName } from './valueEdits';
 import { assaySetupTitleOf, columnKey, joinValueName, lowerLead } from './valueNames';
 import { countSource, isCellCountSource, type ValueSource } from './valueSources';
+import { fieldPlace } from './valueUnits';
 
 import type { ValueNeed } from './valueNeeds';
 import type { RoutedValue } from './valueRouting';
@@ -306,21 +304,6 @@ function countCells(subject: CountSubject, board: SolvedBoard): ValueCell[] {
   });
 }
 
-function plateMaterialFor(
-  plateMap: PlateMap,
-  plates: readonly PlateMap[],
-  materials: readonly MaterialItem[]
-): MaterialItem | undefined {
-  return materials.find(material => {
-    if (material.type !== 'Plate') return false;
-    const key = normalizeMaterialKey(material.name);
-    const matched =
-      plates.find(candidate => key && normalizeMaterialKey(candidate.title).includes(key)) ??
-      (plates.length === 1 ? plates[0] : undefined);
-    return matched === plateMap;
-  });
-}
-
 function plateSubject(row: PlateValueRow): { subject: string; variant: string; label: string } {
   const { source } = row;
   return source.kind === 'count'
@@ -404,10 +387,9 @@ function orderColumns(rows: readonly ValueTableRow[]): ValueTableColumn[] {
   }
   return [...columns]
     .map(([key, { label, origins, isCount, at }]) => {
-      const rank = isCount
-        ? COUNT_RANK
-        : Math.min(...[...origins].map(origin => ORIGIN_RANK[origin]));
-      const origin: ValueOrigin = origins.size === 1 ? [...origins][0] : 'typed';
+      const [leading] = [...origins].sort((a, b) => ORIGIN_RANK[a] - ORIGIN_RANK[b]);
+      const origin = leading === 'typed' || origins.size === 1 ? leading : 'worked';
+      const rank = isCount ? COUNT_RANK : ORIGIN_RANK[leading];
       return { key, label, origin, rank, at };
     })
     .sort((a, b) => a.rank - b.rank || a.at - b.at)
@@ -633,7 +615,7 @@ export function buildValueTable(
   }
 
   for (const { plateMap, plateRows } of plateRowsByPlate) {
-    const plateMaterial = platesRow ? undefined : plateMaterialFor(plateMap, plates, allMaterials);
+    const plateMaterial = platesRow ? undefined : plateMaterialOf(plateMap, plates, allMaterials);
     const plateRow =
       platesRow ??
       (plateMaterial
@@ -845,6 +827,7 @@ export function buildValueTable(
           : '';
     const key = columnKey(label);
     if (!key || row.cells.some(cell => cell.columnKey === key)) continue;
+    const place = field && material ? fieldPlace(material, field) : undefined;
     row.cells.push({
       id: `need:${row.id}:${key}`,
       nameId: `need:${row.id}:${key}`,
@@ -852,8 +835,8 @@ export function buildValueTable(
       label,
       fullName,
       value: '',
-      unit: field && material ? fieldUnit(material, field) : '',
-      units: field?.unit === UNIT_PER_ITEM ? (field.units ?? []) : undefined,
+      unit: place?.unit ?? '',
+      units: place?.units,
       isEditable: true,
       canRemove: false,
       note: '',

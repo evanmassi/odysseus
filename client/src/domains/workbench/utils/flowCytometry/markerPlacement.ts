@@ -15,8 +15,8 @@ export interface DetectorChoice {
 
 export interface Misplacement {
   text: string;
-  detectorId: string;
-  filter: string;
+  detectorId: string | undefined;
+  filter: string | undefined;
 }
 
 export interface MarkerCandidate {
@@ -61,12 +61,20 @@ export function misplacementText(
   detectorId: string
 ): Misplacement | undefined {
   const fluor = catalog.find(fluorName);
-  const best = fluor && bestDetector(cytometer, fluor);
   const laser = cytometer.lasers.find(candidate =>
     candidate.detectors.some(detector => detector.id === detectorId)
   );
   const detector = laser?.detectors.find(candidate => candidate.id === detectorId);
-  if (!fluor || !best || !laser || !detector || best.detector.id === detectorId) return undefined;
+  if (!fluor || !laser || !detector) return undefined;
+  const best = bestDetector(cytometer, fluor);
+  if (!best) {
+    return {
+      text: `No laser on the ${cytometer.name} excites ${fluor.name}`,
+      detectorId: undefined,
+      filter: undefined,
+    };
+  }
+  if (best.detector.id === detectorId) return undefined;
   const isExcited = laserRank(laser, fluor) >= 0;
   if (isExcited && bandGap(fluor.peak, detector.filter) <= best.gap) return undefined;
   const why = isExcited

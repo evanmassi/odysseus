@@ -16,6 +16,30 @@ describe('step times', () => {
     expect(stepTime('Do 3 spins.')).toBeUndefined();
   });
 
+  it('adds up a time written in parts', () => {
+    expect(stepTime('Incubate 1 h 30 min at 37 °C.')).toEqual({
+      label: '1 h 30 min',
+      minutes: 90,
+      isOvernight: false,
+    });
+    expect(stepTime('Incubate 2 h 15 min.')).toEqual({
+      label: '2 h 15 min',
+      minutes: 135,
+      isOvernight: false,
+    });
+    expect(stepTime('Incubate 1h30 at 37 °C.')).toEqual({
+      label: '1 h 30 min',
+      minutes: 90,
+      isOvernight: false,
+    });
+    expect(stepTime('Culture 2 d 4 h 30 min.')?.minutes).toBe(3150);
+  });
+
+  it('keeps times apart when other words sit between them', () => {
+    expect(stepTime('Spin 5 min, then rest 10 min.')?.minutes).toBe(5);
+    expect(stepTime('Rest 1 h or 30 min.')?.minutes).toBe(60);
+  });
+
   it('writes totals the way a person would', () => {
     expect(durationText(67)).toBe('1 h 7 min');
     expect(durationText(45)).toBe('45 min');
@@ -38,6 +62,12 @@ describe('waits in a step', () => {
     expect(split.action).toBe('Add 50 µL surface cocktail.');
     expect(split.wait?.time.label).toBe('30 min');
     expect(split.wait?.conditions).toEqual(['4 °C', 'dark']);
+  });
+
+  it('takes a time written in parts out of a reagent step whole', () => {
+    const split = splitStepWait('Stain with 50 µL cocktail for 1 h 30 min at 4 °C.');
+    expect(split.action).toBe('Stain with 50 µL cocktail.');
+    expect(split.wait?.time).toEqual({ label: '1 h 30 min', minutes: 90, isOvernight: false });
   });
 
   it('takes the time and conditions out of a reagent step', () => {

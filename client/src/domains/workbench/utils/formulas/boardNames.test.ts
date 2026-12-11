@@ -4,6 +4,7 @@ import cytotoxAnswers from '../protocolFile/fixtures/cytotox.answers.json';
 import cytotoxSample from '../protocolFile/fixtures/cytotox.json';
 import elisaAnswers from '../protocolFile/fixtures/elisa.answers.json';
 import elisaSample from '../protocolFile/fixtures/elisa.json';
+import everyCardSample from '../protocolFile/fixtures/everyCard.json';
 import { readProtocolFile } from '../protocolFile/protocolFile';
 
 import { calculateBoard, calculationAnswerText, type CalculationResult } from './boardCalculation';
@@ -28,5 +29,22 @@ describe.each(Object.entries(EXAMPLES))('formulas in the %s example', (_, [file,
       Object.keys(answers).map(id => [id, answerText(results.get(id))])
     );
     expect(port).toEqual(answers);
+  });
+});
+
+describe('formulas built from material names', () => {
+  const answersOf = (text: string) => {
+    const { results } = calculateBoard(collectBoardNames(readProtocolFile(text)));
+    return [...results.values()].map(answerText);
+  };
+  const original = JSON.stringify(everyCardSample);
+
+  it.each(['7-', '10× '])('work out the same when every material starts with "%s"', prefix => {
+    const renamed = everyCardSample.protocol.materials.items.reduce(
+      (text, { name }) => text.split(name).join(`${prefix}${name}`),
+      original
+    );
+    const answers = answersOf(renamed).map(answer => answer.split(prefix).join(''));
+    expect(answers).toEqual(answersOf(original));
   });
 });

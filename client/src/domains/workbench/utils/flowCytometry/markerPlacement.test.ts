@@ -50,6 +50,17 @@ describe('misplacementText', () => {
     expect(misplacementText(IQUE, BUILT_IN_CATALOG, 'Mystery Fluor 9', 'VL1')).toBeUndefined();
   });
 
+  it('says when no laser on the cytometer excites the fluor', () => {
+    expect(misplacementText(IQUE, BUILT_IN_CATALOG, 'BUV395', 'VL1')).toEqual({
+      text: 'No laser on the Sartorius iQue excites BUV395',
+      detectorId: undefined,
+      filter: undefined,
+    });
+    expect(misplacementText(IQUE, BUILT_IN_CATALOG, 'IRDye 800CW', 'RL2')?.text).toBe(
+      'No laser on the Sartorius iQue excites IRDye 800CW'
+    );
+  });
+
   it('checks a fluor the file added the same way', () => {
     const catalog = fluorCatalog([{ name: 'Qx Fluor 512', lasers: [488], peak: 512 }]);
     expect(misplacementText(IQUE, catalog, 'Qx Fluor 512', 'RL1')?.detectorId).toBe('BL1');

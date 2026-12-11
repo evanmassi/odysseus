@@ -1,7 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 
-import { withGreekLetters } from '@odysseus/shared-schemas';
-
 import { AlertBanner, PanelEmptyState } from '@shared/ui';
 
 import { usePlateSwatches } from '../../../../hooks/usePlateSwatches';
@@ -20,6 +18,7 @@ import {
 import {
   checkCalculationDraft,
   readCalculationDraft,
+  type CalculationDraft,
 } from '../../../../utils/formulas/calculationDraft';
 import {
   insertCalculation,
@@ -34,10 +33,9 @@ import {
   type CalculationSection,
 } from '../../../../utils/formulas/calculationSections';
 import {
+  calculationMaterial,
   calculationSuggestions,
-  namesInFull,
   namesWithin,
-  uniqueName,
   type CalculationSuggestion,
 } from '../../../../utils/formulas/formulaScopes';
 import { cellWarnings } from '../../../../utils/materials/cellCalculations';
@@ -45,7 +43,7 @@ import { displayNameOf } from '../../../../utils/materials/materialLookup';
 import { recipeWarnings } from '../../../../utils/materials/materialRecipeCalculations';
 import { TOTAL_WELL_VOLUME, WELLS_USED } from '../../../../utils/terms/termList';
 import { addNamedValue } from '../../../../utils/values/valueEdits';
-import { assaySetupTitleOf, joinValueName, GENERAL } from '../../../../utils/values/valueNames';
+import { assaySetupTitleOf, GENERAL } from '../../../../utils/values/valueNames';
 import { CARD_ICONS } from '../../board/cardIcons';
 import { WorkbenchAddBar } from '../../board/WorkbenchAddBar';
 
@@ -213,22 +211,21 @@ export function WorkbenchCalculationsPanel() {
     materials.some(material => material.id === materialId) ? materialId : GENERAL;
   const edit = (mutate: (draft: Protocol) => void) => updateProtocol(mutate);
 
-  const addCalculation = (material: MaterialItem | undefined, text: string) => {
-    const [label, ...rest] = text.split('=');
-    const name = uniqueName(
-      board,
-      joinValueName(material?.name.trim() ?? '', withGreekLetters(label.trim()))
-    );
-    const expr = namesInFull(withGreekLetters(rest.join('=').trim()), board, material);
+  const insertDraft = ({ savedName, formula, material }: CalculationDraft) => {
     let added: string | undefined;
     edit(draft => {
-      added = insertCalculation(draft, { name, formula: expr }, sectionOf, material?.id ?? GENERAL);
+      added = insertCalculation(draft, { name: savedName, formula }, sectionOf, material);
     });
-    setOpenId(added);
+    return added;
+  };
+
+  const addCalculation = (material: MaterialItem, text: string) => {
+    const typedInSection = readCalculationDraft(text, board, () => material);
+    if (typedInSection) setOpenId(insertDraft(typedInSection));
   };
 
   const typedDraft = useMemo(
-    () => readCalculationDraft(typed, board, materials),
+    () => readCalculationDraft(typed, board, name => calculationMaterial(name, materials)),
     [typed, board, materials]
   );
   const typedCheck = useMemo(
@@ -244,17 +241,8 @@ export function WorkbenchCalculationsPanel() {
 
   const addTyped = () => {
     if (!typedDraft) return;
-    const { savedName, formula: expr, material } = typedDraft;
-    let added: string | undefined;
-    edit(draft => {
-      added = insertCalculation(
-        draft,
-        { name: savedName, formula: expr },
-        sectionOf,
-        material?.id ?? GENERAL
-      );
-    });
-    if (!expr || typedCheck?.problem) setOpenId(added);
+    const added = insertDraft(typedDraft);
+    if (!typedDraft.formula || typedCheck?.problem) setOpenId(added);
     setTyped('');
   };
 
@@ -264,7 +252,7 @@ export function WorkbenchCalculationsPanel() {
         draft,
         { name: suggestion.name, formula: suggestion.formula },
         sectionOf,
-        material?.id ?? GENERAL
+        material
       );
     });
 
@@ -431,7 +419,9 @@ export function WorkbenchCalculationsPanel() {
           material={open.material}
           board={board}
           anchorOf={openRowBox}
-          onChange={change => edit(draft => updateCalculation(draft, open.calculation.id, change))}
+          onChange={change =>
+            edit(draft => updateCalculation(draft, open.calculation.id, change, open.material))
+          }
           onAddMissing={name =>
             edit(draft =>
               addNamedValue(draft, { name, value: '', unit: '' }, open.material, activePageId)

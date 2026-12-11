@@ -1,6 +1,6 @@
 import { lineValueOf, type PlateMap, type Protocol } from '@odysseus/shared-schemas';
 
-import { MOI_NOTATION, formatNumber } from '../formulas/quantities';
+import { MOI_NOTATION, formatCount } from '../formulas/quantities';
 
 import { cellCount, isRatioAt, partnerName, ratioPartner } from './cellRatios';
 import { indicatorKindOf, shownColorOf } from './plateLayers';
@@ -73,7 +73,7 @@ export function wellTooltipRows(
         kind: 'line',
         indicator,
         name: shown.label,
-        amount: count === undefined ? '' : formatNumber(count),
+        amount: count === undefined ? '' : formatCount(count),
         unit: count === undefined ? '' : CELLS,
       });
       ratios.push({

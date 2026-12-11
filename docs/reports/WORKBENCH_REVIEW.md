@@ -85,6 +85,24 @@ while the well editor is open can still rename (close the editor when the menu o
 
 ## B. Wrong numbers
 
+**Status (2026-12-11):** all 27 fixed, uncommitted. Verified the same way as A, then combined in one copy and gated
+(118 files / 987 tests). Evan's wording: "The dilution factor has to be greater than 1.", "The stock concentration is
+lower than the top dilution." (the card's longer warning matches, keeping the concentrations), "The stock concentration
+is below the plating concentration", "Makes enough for 2 replicates, but the plate has 3 per point.", "The ratio needs
+to be greater than 0", "No laser on the Sartorius iQue excites BUV395". B9 (option 1): an antibody's vol./well is
+keyed by antibody + step, so every panel shares it; an antibody stained at two steps gets the step in its name
+("Intracellular CD3 BV421 vol./well"); a clashing mix shows "Another mix is also named …" on make, pull and buffer.
+B11: typing an antibody already on the panel adds nothing and says "CD3 BV421 is already in this panel" beside the box
+while it's typed (shared amber style with Materials' "is already listed"). Dilution and Flow cytometry volume lines
+show µL under 1 mL and mL from 1 mL up, never scientific notation; a line that isn't a volume is flagged ("…, not a
+volume"). The plate legend lists every line's names with that line's own count (the board keeps the total). A Values
+column whose numbers come from several places (none typed) gets the plain heading with no icon. New code names
+approved. Scientific notation (Evan: only where it makes sense) is now used only for counts of cells and particles
+(cells, cells/mL, TU/mL, IU/mL, PFU/mL, beads/mL, particles/mL) from 10,000 up or under 0.001; every other number is
+written plainly (volumes, masses, concentrations, ×g, rpm, %, fold, dilution factors, unit-less numbers), and tiny
+numbers no longer slip into JavaScript's "1e-7" form. The three copies of the 3-figure number writer are one
+(`shortNumber` in quantities.ts). Group B uncommitted.
+
 - **B1** Material names starting with a digit, or holding × · ÷ −, break the workbench's own formulas (dilutions,
   recipes, cell math, MOI, flow mixes). `utils/formulas/formulaParser.ts:56-61,86-117` reads numbers before names and
   rewrites × inside names. 7-AAD, 2-ME, 5-FU, 4-1BB, 10× PBS: 17 of 18 sample answers fail. _Checked, reproduced._

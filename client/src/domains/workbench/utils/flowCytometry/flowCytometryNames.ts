@@ -1,3 +1,5 @@
+import { normalizeMaterialKey } from '@odysseus/shared-schemas';
+
 import {
   kindIndex,
   nameKey,
@@ -22,7 +24,7 @@ import { findTerm, findTermOn } from '../terms/termLookup';
 import { GENERAL, joinValueName, lowerLead } from '../values/valueNames';
 
 import { panelMixes, STAINING_MIXES_TITLE } from './flowCytometryMixes';
-import { dosedRows } from './flowCytometryPanel';
+import { dosedRows, type DosedRow } from './flowCytometryPanel';
 import {
   isUnitWithoutAmount,
   markerDose,
@@ -33,16 +35,16 @@ import {
 
 import type { FlowCytometryPanel, MaterialItem, Protocol, Stain } from '@odysseus/shared-schemas';
 
-const PIPETTED_UNIT = 'µL';
-
 type SampleCounts = ReadonlyMap<string, ReadonlyMap<SampleNoun, number>>;
 
 const nounEnd = (noun: SampleNoun) => (noun === 'well' ? '' : `:${noun}`);
 
 const pluralOf = (noun: SampleNoun) => lowerLead(perLabwareKind(WELLS, noun).word);
 
-export const stainAmountId = (rowId: string, noun: SampleNoun): string =>
-  `${rowId}:amount${nounEnd(noun)}`;
+export const stainAmountId = (item: DosedRow | { id: string }, noun: SampleNoun): string =>
+  'stainedWith' in item
+    ? `amount:${item.materialId}:${normalizeMaterialKey(item.staining)}${nounEnd(noun)}`
+    : `${item.id}:amount${nounEnd(noun)}`;
 
 export const mixWellsId = (panelId: string, mixKey: string, noun: SampleNoun): string =>
   `${panelId}:${mixKey}:wells${nounEnd(noun)}`;
@@ -67,6 +69,17 @@ export function stainSampleNouns(stains: readonly Stain[], samples: SampleCounts
   return found.length ? found : ['well'];
 }
 
+export function stainingVolume(
+  protocol: Pick<Protocol, 'materials'>,
+  kinds: KindIndex,
+  staining: string,
+  nouns: readonly SampleNoun[],
+  noun: SampleNoun
+): BoardName | undefined {
+  const find = nouns.length > 1 ? findTermOn : findTerm;
+  return find(kinds, MIX_VOLUME_PER_WELL, [ownerNamed(protocol, staining), GENERAL], noun);
+}
+
 function panelNames(
   protocol: Protocol,
   panel: FlowCytometryPanel,
@@ -74,7 +87,8 @@ function panelNames(
   samples: SampleCounts,
   taken: Set<string>,
   ownNames: ReadonlyMap<string, BoardName>,
-  kinds: KindIndex
+  kinds: KindIndex,
+  isDosedAtSeveralSteps: (materialId: string) => boolean
 ): BoardName[] {
   const origin = { type: 'flowCytometryPanel', shows: panel.id } as const;
   const claim = (name: string) => {
@@ -94,15 +108,8 @@ function panelNames(
   );
   const nounsFor = (staining: string): SampleNoun[] =>
     nounsByStaining.get(nameKey(staining)) ?? ['well'];
-  const volumeFor = (staining: string, noun: SampleNoun) => {
-    const find = nounsFor(staining).length > 1 ? findTermOn : findTerm;
-    return find(
-      kinds,
-      MIX_VOLUME_PER_WELL,
-      [ownerNamed(protocol, staining), GENERAL],
-      noun
-    )?.name.trim();
-  };
+  const volumeFor = (staining: string, noun: SampleNoun) =>
+    stainingVolume(protocol, kinds, staining, nounsFor(staining), noun)?.name.trim();
   const missingVolume = (noun: SampleNoun) =>
     `Needs a ${perLabwareKind(MIX_VOLUME_PER_WELL, noun).word}`;
   const plusUses = panel.stains.flatMap(stain =>
@@ -212,7 +219,8 @@ function panelNames(
           id,
           name,
           formula: problem ? '' : formula,
-          unit: PIPETTED_UNIT,
+          unit: '',
+          isVolume: true,
           workedOut: group,
           origin,
           ...(problem && { problem }),
@@ -276,10 +284,13 @@ function panelNames(
     const staining = row.staining.trim();
     return [...byNoun].flatMap(([noun, dose]): BoardName[] => {
       const { word } = perLabwareKind(VOLUME_PER_WELL, noun);
-      const name = joinValueName(
-        'owner' in row ? `${row.owner} ${materialName}` : materialName,
-        word
-      );
+      const owner =
+        'owner' in row
+          ? `${row.owner} ${materialName}`
+          : isDosedAtSeveralSteps(row.materialId)
+            ? `${staining} ${materialName}`.trim()
+            : materialName;
+      const name = joinValueName(owner, word);
       if (!claim(name)) return [];
       const problem = !staining
         ? 'Needs a staining step'
@@ -287,10 +298,11 @@ function panelNames(
       return [
         {
           kind: 'calculation',
-          id: stainAmountId(row.id, noun),
+          id: stainAmountId(row, noun),
           name,
           formula: problem ? '' : (dose.perWell ?? ''),
-          unit: PIPETTED_UNIT,
+          unit: '',
+          isVolume: true,
           kindOf: { term: VOLUME_PER_WELL.key, noun, owner: material.id },
           workedOut: {
             key: `amount:${row.id}${nounEnd(noun)}`,
@@ -315,7 +327,24 @@ export function flowCytometryCalculationNames(
   const samples = stainedSampleCounts(protocol.plateMaps);
   const takenKeys = new Set(taken.map(entry => nameKey(entry.name)));
   const ownNames = new Map(taken.map(entry => [nameKey(entry.name), entry]));
+  const stepsByMaterial = new Map<string, Set<string>>();
+  for (const row of protocol.flowCytometryPanels.flatMap(dosedRows)) {
+    const steps = stepsByMaterial.get(row.materialId) ?? new Set<string>();
+    steps.add(normalizeMaterialKey(row.staining));
+    stepsByMaterial.set(row.materialId, steps);
+  }
+  const isDosedAtSeveralSteps = (materialId: string) =>
+    (stepsByMaterial.get(materialId)?.size ?? 0) > 1;
   return protocol.flowCytometryPanels.flatMap(panel =>
-    panelNames(protocol, panel, materials, samples, takenKeys, ownNames, kindIndex(taken, false))
+    panelNames(
+      protocol,
+      panel,
+      materials,
+      samples,
+      takenKeys,
+      ownNames,
+      kindIndex(taken, false),
+      isDosedAtSeveralSteps
+    )
   );
 }

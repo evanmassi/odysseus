@@ -31,7 +31,7 @@ export interface PanelMixes {
   rowsWithoutStaining: PanelRow[];
 }
 
-function usedStainings(panel: FlowCytometryPanel): string[] {
+export function usedStainings(panel: FlowCytometryPanel): string[] {
   const byKey = new Map<string, string>();
   const stainings = [
     ...dosedRows(panel).map(row => row.staining),
@@ -72,7 +72,9 @@ function stainingMixes(panel: FlowCytometryPanel, staining: string): StainingMix
       key,
       name: base && `${base} ${lowerLead(MIX)}`,
       stains: [],
-      rows,
+      rows: rows.filter(
+        (row, at) => rows.findIndex(other => other.materialId === row.materialId) === at
+      ),
       plus,
     };
     mix.stains.push(stain);

@@ -1,5 +1,6 @@
 import { calculateBoard, type BoardName } from './boardCalculation';
 import { checkCalculationDraft, readCalculationDraft } from './calculationDraft';
+import { calculationMaterial } from './formulaScopes';
 
 import type { MaterialItem } from '@odysseus/shared-schemas';
 
@@ -25,7 +26,8 @@ const board = calculateBoard([
   },
 ]);
 
-const draft = (text: string) => readCalculationDraft(text, board, [raji]);
+const draft = (text: string) =>
+  readCalculationDraft(text, board, name => calculationMaterial(name, [raji]));
 
 describe('a typed calculation', () => {
   it('files a name that starts with a material under it and reads its short names within it', () => {
@@ -37,6 +39,17 @@ describe('a typed calculation', () => {
     });
     expect(draft('Plate count')?.material).toBeUndefined();
     expect(draft('  =  ')).toBeUndefined();
+  });
+
+  it("names one typed in a material's section once, whether or not it starts with the material", () => {
+    const inRaji = (text: string) => readCalculationDraft(text, board, () => raji);
+    expect(inRaji('cells  needed = per well × Wells used')).toMatchObject({
+      name: 'Raji cells needed',
+      formula: '{Raji per well|Raji per well} × {Wells used|Wells used}',
+      material: raji,
+    });
+    expect(inRaji('Raji cells needed')?.name).toBe('Raji cells needed');
+    expect(inRaji('= 2')).toBeUndefined();
   });
 
   it('numbers a name that is already used', () => {

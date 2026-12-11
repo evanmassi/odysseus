@@ -56,7 +56,10 @@ export function WorkbenchValueGroupTable({
       Object.fromEntries(
         group.columns.map(column => [
           column.key,
-          { count: fillTargets(group, column.key).length, unit: columnUnit(group, column.key) },
+          {
+            unit: columnUnit(group, column.key),
+            countIn: (unit: string) => fillTargets(group, column.key, unit).length,
+          },
         ])
       ),
     [group]

@@ -1,10 +1,68 @@
-import { UNIT_REGISTRY, unitScale, type UnitKind } from '@odysseus/shared-schemas';
+import {
+  UNIT_REGISTRY,
+  unitScale,
+  type FieldDefinition,
+  type MaterialItem,
+  type UnitKind,
+} from '@odysseus/shared-schemas';
 
 import { unitKindLabel } from '@shared/utils/unitOptions';
 
-import { AUTO_UNIT, MOI_NOTATION, PAIR_NOTATION, RATIO_NOTATION } from '../formulas/quantities';
+import {
+  AUTO_UNIT,
+  FLOAT_NOISE_DIGITS,
+  isSameDimension,
+  MOI_NOTATION,
+  PAIR_NOTATION,
+  RATIO_NOTATION,
+  readNumber,
+} from '../formulas/quantities';
+import { fieldUnit, UNIT_PER_ITEM } from '../materials/materialCatalog';
 
 import type { SelectOption } from '@shared/ui';
+
+interface UnitPlace {
+  unit: string;
+  units: readonly string[] | undefined;
+}
+
+export const fieldPlace = (
+  material: Pick<MaterialItem, 'units'>,
+  field: FieldDefinition
+): { unit: string; units: readonly string[] } => ({
+  unit: fieldUnit(material, field),
+  units: field.unit === UNIT_PER_ITEM ? (field.units ?? []) : [],
+});
+
+const canPickUnit = (place: UnitPlace, unit: string) =>
+  place.units === undefined || place.units.includes(unit);
+
+function scaleBetween(unit: string, target: string): number | undefined {
+  const from = unitScale(unit);
+  const to = unitScale(target);
+  return from && to && isSameDimension(from.dimension, to.dimension)
+    ? from.factor / to.factor
+    : undefined;
+}
+
+export const takesUnit = (place: UnitPlace, unit: string): boolean =>
+  canPickUnit(place, unit) ||
+  !unit ||
+  unit === place.unit ||
+  scaleBetween(unit, place.unit) !== undefined;
+
+export function amountFor(
+  place: UnitPlace,
+  value: string,
+  unit: string
+): { value: string; unit?: string } | undefined {
+  if (canPickUnit(place, unit)) return { value, unit };
+  if (!unit || unit === place.unit) return { value };
+  const scale = scaleBetween(unit, place.unit);
+  const number = readNumber(value);
+  if (scale === undefined || number === undefined) return undefined;
+  return { value: String(Number((number * scale).toPrecision(FLOAT_NOISE_DIGITS))) };
+}
 
 const NOTATION_GROUP = 'Number & ratio';
 

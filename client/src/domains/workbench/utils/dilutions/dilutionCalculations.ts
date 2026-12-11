@@ -114,6 +114,20 @@ export const PREP_LINES = {
 
 export type PrepLine = keyof typeof PREP_LINES;
 
+export const DILUTION_FACTOR_TOO_SMALL = 'The dilution factor has to be greater than 1.';
+
+export const STOCK_TOO_WEAK = 'The stock concentration is lower than the top dilution.';
+
+const VOLUME_LINES: ReadonlySet<PrepLine> = new Set([
+  'needed',
+  'transfer',
+  'diluent',
+  'topVolume',
+  'stock',
+  'topDiluent',
+  'diluentTotal',
+]);
+
 const INTERMEDIATE_LINES: ReadonlySet<PrepLine> = new Set([
   'strength',
   'needed',
@@ -156,7 +170,7 @@ function stockSource(
       problem: `${reading.material}'s ${lowerLead(STOCK_CONCENTRATION.word)} isn't shown in Materials.`,
     };
   }
-  const stockKind = dimensionOf(material.units[STOCK_FIELD] ?? '');
+  const stockKind = dimensionOf(reading.unit);
   const seriesKind = dimensionOf(seriesUnit);
   if (stockKind === seriesKind)
     return { formula: (volume, working) => `${volume} × ${working} ÷ ${stock}` };
@@ -220,13 +234,15 @@ function runNames(
     topWorking: `${top} × ${line('strength')}`,
     stock: hasStock ? stock.formula(line('topVolume'), line('topWorking')) : '',
     topDiluent: `${line('topVolume')} − ${line('stock')}`,
-    diluentTotal: hasStock
-      ? `${line('topDiluent')} + ${line('diluent')} × (${points} − 1)`
-      : `${line('diluent')} × ${points}`,
+    diluentTotal: `${line(hasStock ? 'topDiluent' : 'topVolume')} + ${line('diluent')} × (${points} − 1)`,
   };
   const units: Partial<Record<PrepLine, string>> = {
     strength: FOLD_UNIT,
     ...(run.series.unit === RATIO_NOTATION && { topWorking: RATIO_NOTATION }),
+  };
+  const negativeProblems: Partial<Record<PrepLine, string>> = {
+    transfer: DILUTION_FACTOR_TOO_SMALL,
+    topDiluent: STOCK_TOO_WEAK,
   };
   const group: WorkedOutGroup = {
     key: run.key,
@@ -277,6 +293,7 @@ function runNames(
         },
       ];
   const takenName = [
+    ...numbers.map(number => number.name),
     ...inputs.map(entry => entry.name),
     ...Object.keys(formulas).map(key => line(key as PrepLine)),
   ].find(name => names.has(nameKey(name)));
@@ -293,7 +310,9 @@ function runNames(
         formula: gap ? '' : formulas[key],
         unit: units[key] ?? '',
         workedOut: group,
+        ...(VOLUME_LINES.has(key) && { isVolume: true }),
         ...(INTERMEDIATE_LINES.has(key) && { isIntermediate: true }),
+        ...(negativeProblems[key] && { problemIfNegative: negativeProblems[key] }),
         ...(gap ?? (key === 'stock' && !hasStock && { problem: stock.problem })),
       })
     );

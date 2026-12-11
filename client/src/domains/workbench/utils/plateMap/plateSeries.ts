@@ -3,9 +3,12 @@ import { readReference } from '../formulas/nameReferences';
 import {
   displayValue,
   formatRatio,
+  numbersInText,
   PAIR_NOTATION,
   RATIO_NOTATION,
+  readNumber,
   readPair,
+  shortNumber,
 } from '../formulas/quantities';
 import { amountUnit, readTypedAmount } from '../units/textAmounts';
 
@@ -19,15 +22,12 @@ export interface PointAmount {
   unit: string;
 }
 
-const NUMBER_IN_TEXT = /[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/;
-const NUMBERS_IN_TEXT = new RegExp(NUMBER_IN_TEXT, 'g');
-const RATIO_IN_TEXT = /1\s*:\s*(\d+(?:\.\d+)?)/;
+const RATIO_LEAD = /1\s*:\s*(?=\d)/;
 
 export function dilutionFactorOf(text: string): number {
-  const ratio = RATIO_IN_TEXT.exec(text);
-  if (ratio) return parseFloat(ratio[1]);
-  const number = NUMBER_IN_TEXT.exec(text);
-  return number ? parseFloat(number[0]) : NaN;
+  const lead = RATIO_LEAD.exec(text);
+  const [number] = numbersInText(lead ? text.slice(lead.index + lead[0].length) : text);
+  return number?.value ?? NaN;
 }
 
 function readPart(board: SolvedBoard, text: string) {
@@ -62,7 +62,19 @@ const DIRECTION_ARROWS: Readonly<Record<SeriesDirection, string>> = {
   up: '↑',
 };
 
-const shortNumber = (value: number) => String(Number(value.toPrecision(3)));
+function readTop(series: StepSeries, board: SolvedBoard) {
+  const { text, isName } = readPart(board, series.top);
+  const isRatio = series.unit === RATIO_NOTATION;
+  const typedWhole = isName || readTypedAmount(text) ? undefined : readNumber(text);
+  const numbers =
+    typedWhole === undefined ? numbersInText(text) : [{ index: 0, text, value: typedWhole }];
+  return {
+    text,
+    isRatio,
+    unit: isName && !isRatio ? '' : series.unit,
+    number: isRatio ? numbers.at(-1) : numbers[0],
+  };
+}
 
 export function pointAmount(
   series: ProtocolSeries,
@@ -70,25 +82,20 @@ export function pointAmount(
   board: SolvedBoard
 ): PointAmount {
   if ('typedValues' in series) return { amount: series.typedValues[point] ?? '', unit: '' };
-  const top = readPart(board, series.top);
+  const { text, isRatio, unit, number } = readTop(series, board);
   const dilutionFactor = dilutionFactorOf(readPart(board, series.dilutionFactor).text);
   if (series.unit === PAIR_NOTATION) {
-    const ratio = readPair(top.text);
+    const ratio = readPair(text);
     return ratio && dilutionFactor > 0
       ? { amount: formatRatio(ratio / dilutionFactor ** point), unit: series.unit }
-      : { amount: top.text, unit: series.unit };
+      : { amount: text, unit: series.unit };
   }
-  const isRatio = series.unit === RATIO_NOTATION;
-  const unit = top.isName && !isRatio ? '' : series.unit;
-  const numbers = [...top.text.matchAll(NUMBERS_IN_TEXT)];
-  const match = isRatio ? numbers.at(-1) : numbers[0];
-  if (match?.index === undefined || !(dilutionFactor > 0)) return { amount: top.text, unit };
-  const first = parseFloat(match[0]);
-  if (isRatio) return { amount: shortNumber(first * dilutionFactor ** point), unit };
+  if (!number || !(dilutionFactor > 0)) return { amount: text, unit };
+  if (isRatio) return { amount: shortNumber(number.value * dilutionFactor ** point), unit };
   const amount =
-    top.text.slice(0, match.index) +
-    shortNumber(first / dilutionFactor ** point) +
-    top.text.slice(match.index + match[0].length);
+    text.slice(0, number.index) +
+    shortNumber(number.value / dilutionFactor ** point) +
+    text.slice(number.index + number.text.length);
   return { amount, unit };
 }
 
@@ -138,8 +145,6 @@ export function seriesSummary(
 export const seriesDilutionFactor = (series: StepSeries, board: SolvedBoard) =>
   dilutionFactorOf(readPart(board, series.dilutionFactor).text);
 
-const AMOUNT_WITH_UNIT = /^\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*(.*)$/;
-
 export const stepSeriesUnit = (series: StepSeries): string =>
   series.unit || (readTypedAmount(series.top)?.unit ?? '');
 
@@ -147,11 +152,12 @@ export function seriesTop(
   series: StepSeries,
   board: SolvedBoard
 ): { value: number; unit: string } | undefined {
-  const { amount, unit } = pointAmount(series, 0, board);
-  const match = AMOUNT_WITH_UNIT.exec(amount);
-  if (!match) return undefined;
-  const value = parseFloat(match[1]);
-  if (Number.isNaN(value)) return undefined;
-  const typedUnit = match[2].trim();
-  return { value, unit: unit || (amountUnit(typedUnit, value) ?? typedUnit) };
+  const { text, isRatio, unit, number } = readTop(series, board);
+  if (series.unit === PAIR_NOTATION) {
+    const ratio = readPair(text);
+    return ratio === undefined ? undefined : { value: ratio, unit: series.unit };
+  }
+  if (!number || (!isRatio && text.slice(0, number.index).trim())) return undefined;
+  const typedUnit = text.slice(number.index + number.text.length).trim();
+  return { value: number.value, unit: unit || (amountUnit(typedUnit, number.value) ?? typedUnit) };
 }

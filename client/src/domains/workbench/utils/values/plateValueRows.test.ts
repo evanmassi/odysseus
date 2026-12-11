@@ -1,3 +1,5 @@
+import { produce } from 'immer';
+
 import { plateValueRows, removePlateRow, setPlateRowValue } from './plateValueRows';
 
 import type { PlateMap, Protocol } from '@odysseus/shared-schemas';
@@ -75,5 +77,24 @@ describe('plate rows', () => {
       drug: { valueId: 'x', seriesId: 's', seriesPoint: 0 },
       stim: { valueId: 'cd3' },
     });
+  });
+
+  it('remove a name from every line it sits on', () => {
+    const protocol = produce(protocolWithPlate(), draft => {
+      const plateMap = plateIn(draft);
+      plateMap.lines.push({
+        id: 'stimulator',
+        name: 'Stimulator',
+        role: 'auto',
+        values: [{ id: 'x2', text: 'Drug X' }],
+      });
+      plateMap.samples['p:A3']['stimulator'] = { valueId: 'x2' };
+    });
+    const row = rowNamed(protocol, 'Drug X wells');
+    expect(row.source.kind === 'count' && row.source.count.count).toBe(3);
+    const removed = produce(protocol, draft => removePlateRow(draft, row));
+    expect(plateValueRows(plateIn(removed)).map(candidate => candidate.name)).not.toContain(
+      'Drug X wells'
+    );
   });
 });

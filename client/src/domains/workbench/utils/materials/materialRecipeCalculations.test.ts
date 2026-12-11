@@ -142,4 +142,13 @@ describe('recipe finals in the well', () => {
       ['Working conc. says 4×, but the working dil. makes 8×.'],
     ]);
   });
+
+  it('does not compare a working concentration in another kind of unit', () => {
+    const protocol = protocolWith([
+      ['Working dilution', '4000', '1:N'],
+      ['Working concentration', '10', 'ng/mL'],
+    ]);
+    expect(answer(calculate(protocol), 'mix:recipe:working')).toBe('2×');
+    expect([...recipeWarnings(protocol, calculate(protocol)).values()]).toEqual([]);
+  });
 });

@@ -202,9 +202,13 @@ export function moveStainPositions(
   });
 }
 
-export function forgetStainOf(card: PlateMap, keys: ReadonlySet<string>): void {
+export function forgetStainOf(
+  card: PlateMap,
+  keys: ReadonlySet<string>,
+  before: PlateMap = card
+): void {
   for (const key of keys) {
-    const position = stainPositionOf(card, key);
+    const position = stainPositionOf(before, key);
     const isStillUsed = Object.keys(card.samples).some(
       other =>
         !keys.has(other) && isWellFilled(card, other) && stainPositionOf(card, other) === position

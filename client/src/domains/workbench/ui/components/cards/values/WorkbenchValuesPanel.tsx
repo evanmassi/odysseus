@@ -355,7 +355,7 @@ export function WorkbenchValuesPanel() {
     for (const group of groups) {
       const cell = cellsOf(group).find(candidate => candidate.id === fillOfferCellId);
       if (!cell) continue;
-      const targets = cell.value.trim() ? fillTargets(group, cell.columnKey) : [];
+      const targets = cell.value.trim() ? fillTargets(group, cell.columnKey, cell.unit) : [];
       return targets.length ? { cell, targets } : undefined;
     }
     return undefined;
@@ -486,7 +486,7 @@ export function WorkbenchValuesPanel() {
       const group = groups.find(candidate => candidate.key === groupKey);
       setColumnFill(undefined);
       if (!group) return;
-      edit(draft => fillBlanks(draft, fillTargets(group, column.key), value, unit));
+      edit(draft => fillBlanks(draft, fillTargets(group, column.key, unit), value, unit));
     },
   });
 

@@ -72,20 +72,37 @@ const perWell = (current: Protocol) =>
 
 describe('filling blanks in a column', () => {
   it('reaches blank values and rows missing the value, never filled ones', () => {
-    const targets = fillTargets(bioGroup(protocol), 'per well');
+    const targets = fillTargets(bioGroup(protocol), 'per well', 'cells');
     expect(targets.map(target => target.kind)).toEqual(['cell', 'slot']);
   });
 
   it('fills every blank with one value and unit in a single change, leaving filled ones alone', () => {
     const group = bioGroup(protocol);
     const filled = produce(protocol, draft =>
-      fillBlanks(draft, fillTargets(group, 'per well'), '2e4', 'cells')
+      fillBlanks(draft, fillTargets(group, 'per well', 'cells'), '2e4', 'cells')
     );
     expect(perWell(filled)).toEqual([
       ['sec-raji', '1e4', 'cells'],
       ['sec-jurkat', '2e4', 'cells'],
       ['sec-k562', '2e4', 'cells'],
     ]);
-    expect(fillTargets(bioGroup(filled), 'per well')).toEqual([]);
+    expect(fillTargets(bioGroup(filled), 'per well', 'cells')).toEqual([]);
+  });
+
+  it('writes a fixed-unit field in its own unit, worked out from the unit typed', () => {
+    const group = bioGroup(protocol);
+    const filled = produce(protocol, draft =>
+      fillBlanks(draft, fillTargets(group, 'vol.', 'µL'), '500', 'µL')
+    );
+    expect(filled.materials.items.map(item => item.values['volume'])).toEqual([
+      '0.5',
+      '0.5',
+      '0.5',
+    ]);
+  });
+
+  it('leaves out fixed-unit fields that cannot hold the unit typed', () => {
+    expect(fillTargets(bioGroup(protocol), 'vol.', 'mL')).toHaveLength(3);
+    expect(fillTargets(bioGroup(protocol), 'vol.', 'cells')).toEqual([]);
   });
 });

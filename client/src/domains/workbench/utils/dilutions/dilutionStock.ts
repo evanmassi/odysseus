@@ -1,6 +1,7 @@
 import { unitScale, type MaterialItem, type Protocol } from '@odysseus/shared-schemas';
 
 import { dimensionKey, readableAmount, readNumber } from '../formulas/quantities';
+import { fieldUnit, materialFields } from '../materials/materialCatalog';
 import { isTherapeuticAntibodyName } from '../materials/materialGuesser';
 import { displayNameOf } from '../materials/materialLookup';
 import { namedTarget } from '../materials/plateLinks';
@@ -14,17 +15,20 @@ export const WEIGHT_FIELD = 'molecular-weight';
 
 export type StockReading =
   | { kind: 'undiluted' }
-  | { kind: 'ready'; inSeriesUnit: number; shown: string; material: string }
+  | { kind: 'ready'; inSeriesUnit: number; unit: string; shown: string; material: string }
   | { kind: 'ask'; need: 'stock' | 'weight'; unit: string; issue: string }
   | { kind: 'problem'; issue: string };
 
 const MOLAR = dimensionKey({ amount: 1, volume: -1 });
 const MASS_CONCENTRATION = dimensionKey({ mass: 1, volume: -1 });
+const MOLAR_MASS = dimensionKey({ mass: 1, amount: -1 });
 const LARGE_MOLECULE_TYPE = /protein|antibod|isotype/i;
 
 function materialNumber(item: MaterialItem, key: string) {
   const value = readNumber(item.values[key] ?? '');
-  return value === undefined ? undefined : { value, unit: item.units[key] ?? '' };
+  if (value === undefined) return undefined;
+  const definition = materialFields(item).find(candidate => candidate.key === key);
+  return { value, unit: definition ? fieldUnit(item, definition) : (item.units[key] ?? '') };
 }
 
 type Conversion = { value: number } | { needsWeight: true } | { error: string };
@@ -35,6 +39,7 @@ function convertConcentration(
   to: string,
   gramsPerMol: number
 ): Conversion {
+  if (from === to) return { value };
   const source = unitScale(from);
   const target = unitScale(to);
   if (!source || !target) {
@@ -99,7 +104,11 @@ export function stockFor(
     };
   }
   const weight = materialNumber(material, WEIGHT_FIELD);
-  const gramsPerMol = weight ? weight.value * (unitScale(weight.unit)?.factor ?? 1) : 0;
+  const weightScale = weight && unitScale(weight.unit);
+  const gramsPerMol =
+    weight && weightScale && dimensionKey(weightScale.dimension) === MOLAR_MASS
+      ? weight.value * weightScale.factor
+      : 0;
   const conversion = convertConcentration(stock.value, stock.unit, seriesUnit, gramsPerMol);
   if ('needsWeight' in conversion) {
     const isLarge = isLargeMolecule(material);
@@ -119,6 +128,7 @@ export function stockFor(
   return {
     kind: 'ready',
     inSeriesUnit: conversion.value,
+    unit: stock.unit,
     shown,
     material: displayNameOf(material),
   };

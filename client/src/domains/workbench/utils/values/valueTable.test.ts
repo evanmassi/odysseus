@@ -9,6 +9,7 @@ import { linkPlateNames } from '../materials/renameFollowing';
 import { keepRecognizedTerms } from '../terms/savedTerms';
 
 import { materialsById } from './valueEdits';
+import { fillTargets } from './valueFill';
 import { valueNeeds } from './valueNeeds';
 import { isCellCountSource, writeValueSource } from './valueSources';
 import { buildValueTable, cellSource, type ValueCell, type ValueTableGroup } from './valueTable';
@@ -239,6 +240,22 @@ describe('the values table', () => {
     expect(supplies.rows[1].swatch).toMatchObject({ kind: 'fill' });
   });
 
+  it('puts the plate counts on the Plate material named like the map', () => {
+    const plates = [
+      material('m-plate', 'Plate', 'supplies', 'Plate'),
+      material('m-96', '96-well U-bottom plate', 'supplies', 'Plate'),
+      material('m-384', '384-well plate', 'supplies', 'Plate'),
+    ];
+    const supplies = groupNamed(
+      tableFor([{ ...killingPlate, title: '384-well plate' }], valuesWith({}), plates),
+      'Supplies'
+    );
+    const countedOn = supplies.rows
+      .filter(row => row.cells.some(cell => cell.label === 'Wells used'))
+      .map(row => [row.name, cellsByLabel(supplies, row.name)['Wells used']]);
+    expect(countedOn).toEqual([['384-well plate', '4']]);
+  });
+
   it('links plate names to materials named with a note, and to mixes', () => {
     const banded = plateMap('map', 'Assay plate map', {
       lines: [line('drug', ['Drug X', 'DMSO']), line('stim', ['STX', 'Th17 cocktail'])],
@@ -350,6 +367,36 @@ describe('the values table', () => {
       ['Mix conc.', 'materials'],
       ['Final conc.', 'worked'],
     ]);
+  });
+
+  it('gives a column whose numbers come from several places the plain heading', () => {
+    const cocktail = {
+      ...material('m-th17', 'Th17 cocktail', 'chem', 'Stimulant', { 'stock-concentration': '4' }),
+      units: { 'stock-concentration': 'X' },
+      recipe: [{ id: 'r1', materialId: 'm-il6', amount: '20', unit: 'µg/mL' }],
+    };
+    const stimPlate = plateMap('map', 'Assay plate map', {
+      lines: [line('stim', ['Drug X'])],
+      samples: { 'p:A1': { stim: { valueId: 'Drug X', amount: '1', unit: 'µM' } } },
+    });
+    const values = valuesWith({
+      rows: [{ id: 'sec-th17', materialId: 'm-th17' }],
+      items: [
+        { id: 'well', name: 'Well volume', value: '80', unit: 'µL' },
+        { id: 'th17-vol', row: 'sec-th17', name: 'Volume per well', value: '20', unit: 'µL' },
+      ],
+    });
+    const materials = [...MATERIALS, cocktail, material('m-il6', 'IL-6', 'chem', 'Cytokine')];
+    const chem = groupNamed(
+      tableOf(protocolOf([stimPlate], values, materials)),
+      'Chemicals & proteins'
+    );
+    const finals = chem.rows.flatMap(row =>
+      row.cells.filter(cell => cell.label === 'Final conc.').map(cell => cell.origin)
+    );
+    expect(new Set(finals)).toEqual(new Set(['plate', 'worked']));
+    expect(chem.columns.find(column => column.label === 'Final conc.')?.origin).toBe('worked');
+    expect(fillTargets(chem, 'final conc.', 'µM')).toEqual([]);
   });
 
   it('puts a plate that is not in Materials under Supplies too', () => {

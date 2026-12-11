@@ -4,7 +4,7 @@ import {
   type SolvedBoard,
   type WorkedOutGroup,
 } from '../formulas/boardCalculation';
-import { displayValue, formatNumber, readNumber } from '../formulas/quantities';
+import { displayValue, formatNumberIn, readNumber } from '../formulas/quantities';
 import { boardKind } from '../terms/savedTerms';
 import { termOfName } from '../terms/termLookup';
 import { joinValueName } from '../values/valueNames';
@@ -74,7 +74,7 @@ const labelOf = (count: CellCount) => CELL_COUNT_FIELDS[count].label;
 const apply = (operation: Operation, a: number, b: number) => (operation === '×' ? a * b : a / b);
 
 export const countNumberText = (count: CellCount, value: number): string =>
-  formatNumber(value * scaleOf(count));
+  formatNumberIn(value * scaleOf(count), CELL_COUNT_FIELDS[count].unit);
 
 export const countText = (count: CellCount, value: number): string =>
   displayValue(countNumberText(count, value), CELL_COUNT_FIELDS[count].unit);

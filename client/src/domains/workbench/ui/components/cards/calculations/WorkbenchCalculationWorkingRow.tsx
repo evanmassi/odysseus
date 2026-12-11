@@ -357,7 +357,7 @@ export function WorkbenchCalculationWorkingRow({
   const answer = withPerLabwareKind(calculationAnswerText(result), name);
   const rounding = working?.kind === 'call' ? working : undefined;
   const formula = rounding ? rounding.args[0] : working;
-  const isRounded = !!rounding && rounding.before !== answer;
+  const isRounded = !!rounding && rounding.isChanged;
 
   const ending = outputError ? (
     <span className="text-label-xs text-danger-text">{outputError}</span>

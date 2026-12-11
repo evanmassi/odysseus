@@ -3,7 +3,7 @@ import { unitScale, type Protocol } from '@odysseus/shared-schemas';
 import { quantityOfName, type BoardName, type SolvedBoard } from '../formulas/boardCalculation';
 import { describeName } from '../formulas/nameDisplay';
 import { readReference } from '../formulas/nameReferences';
-import { formatNumber, RATIO_NOTATION, readableAmount } from '../formulas/quantities';
+import { formatNumber, RATIO_NOTATION, readableAmount, shortNumber } from '../formulas/quantities';
 import { displayNameOf } from '../materials/materialLookup';
 import { linkOwner } from '../materials/plateLinks';
 import { seriesDilutionFactor, seriesTop } from '../plateMap/plateSeries';
@@ -25,18 +25,20 @@ import { GENERAL, lowerLead } from '../values/valueNames';
 import { settingOf, type Setting } from '../values/valueSettings';
 
 import {
+  DILUTION_FACTOR_TOO_SMALL,
   ownPrepValueName,
   prepLineId,
   roundToOf,
   roundToShown,
   SHARED_PREP_VALUES,
   sharedPrepSource,
+  STOCK_TOO_WEAK,
   type PrepLine,
   type SharedPrepKey,
 } from './dilutionCalculations';
 import { diluentChoice } from './dilutionDiluents';
 import { runMaterial, stockFor, type StockReading } from './dilutionStock';
-import { dialNumber, pipetteFor, shortNumber, type PipetteUse } from './pipettes';
+import { dialNumber, pipetteFor, type PipetteUse } from './pipettes';
 import { plateCounts, runCounts } from './seriesNumbers';
 
 import type { DilutionRun } from './dilutionRuns';
@@ -105,10 +107,14 @@ type LineAnswer = { magnitude: number } | { problem: string };
 
 function answerOf(board: SolvedBoard, id: string): LineAnswer {
   const result = board.results.get(id);
-  if (result?.status === 'ok') return { magnitude: result.quantity.magnitude };
-  return {
-    problem: result?.message ?? 'Name this treatment in its wells to work out its prep.',
-  };
+  if (result?.status !== 'ok') {
+    return {
+      problem: result?.message ?? 'Name this treatment in its wells to work out its prep.',
+    };
+  }
+  return 'error' in result.output
+    ? { problem: result.output.error }
+    : { magnitude: result.quantity.magnitude };
 }
 
 const lineAnswer = (board: SolvedBoard, run: DilutionRun, line: PrepLine) =>
@@ -192,7 +198,9 @@ export function dilutionPrep(
   const roundToSetting = roundToOf(board.kinds, run);
   const dilutionFactor = seriesDilutionFactor(run.series, board);
   const top = seriesTop(run.series, board);
-  const pointCount = runCounts(run).points;
+  const counts = runCounts(run);
+  const plate = plateCounts(run);
+  const pointCount = counts.points;
   const isRatio = run.series.unit === RATIO_NOTATION;
   const unit = top?.unit ?? '';
   const show = (value: number) =>
@@ -214,14 +222,16 @@ export function dilutionPrep(
     ) as Record<SeriesPrepKey, SharedPrepField>,
     summary,
   };
-  if (!top || !(dilutionFactor > 1)) {
+  if (!top || Number.isNaN(dilutionFactor)) {
     return {
       ...base,
       kind: 'problem',
       problem: `Give this series a ${lowerLead(TOP_AMOUNT.word)} with a unit, and a ${lowerLead(DILUTION_FACTOR.word)}.`,
     };
   }
-  if (pointCount === undefined || runCounts(run).replicates === undefined) {
+  if (dilutionFactor <= 1) return { ...base, kind: 'problem', problem: DILUTION_FACTOR_TOO_SMALL };
+  const replicateCount = counts.replicates;
+  if (pointCount === undefined || replicateCount === undefined) {
     return {
       ...base,
       kind: 'problem',
@@ -263,15 +273,24 @@ export function dilutionPrep(
       `At ${shortNumber(strength)}× the top would need stock stronger than undiluted.`
     );
   }
+  if (plate.replicates !== undefined && replicateCount < plate.replicates) {
+    warn(
+      'needed',
+      `Makes enough for ${replicateCount} ${replicateCount === 1 ? 'replicate' : 'replicates'}, but the plate has ${plate.replicates} per point.`
+    );
+  }
   const stockAnswer = lineAnswer(board, run, 'stock');
   if (stock.kind === 'ready' && 'problem' in stockAnswer) warn('stock', stockAnswer.problem);
+  const topDiluentAnswer = lineAnswer(board, run, 'topDiluent');
+  const isStockTooWeak =
+    'problem' in topDiluentAnswer && topDiluentAnswer.problem === STOCK_TOO_WEAK;
   let rawStock = inMicroliters(stockAnswer);
-  if (rawStock !== undefined && rawStock > total) {
+  if (rawStock !== undefined && isStockTooWeak) {
     const stockName =
       stock.kind === 'ready' ? `${stock.shown} ${stock.material}` : 'undiluted stock';
     warn(
       'stock',
-      `The stock (${stockName}) is weaker than the top needs (${show(workingConcAt(0))}).`
+      `The stock concentration (${stockName}) is lower than the top dilution (${show(workingConcAt(0))}).`
     );
     rawStock = undefined;
   }
@@ -284,7 +303,7 @@ export function dilutionPrep(
     final: show(inWell(point)),
     workingConc: show(workingConcAt(point)),
   }));
-  const topDiluent = inMicroliters(lineAnswer(board, run, 'topDiluent'));
+  const topDiluent = inMicroliters(topDiluentAnswer);
   const diluentTotal = inMicroliters(lineAnswer(board, run, 'diluentTotal'));
   const { material: diluentMaterial, name: typedDiluent } = diluentChoice(protocol, chosenDiluent);
   const diluentLabel = diluentMaterial ? displayNameOf(diluentMaterial) : typedDiluent;
@@ -307,14 +326,14 @@ export function dilutionPrep(
   if (rawStock !== undefined && diluentTotal !== undefined) {
     notes.push([totalLabel, microliters(diluentTotal)]);
   } else {
-    notes.push([totalLabel, `about ${microliters(diluent * pointCount)}`]);
+    notes.push([totalLabel, `about ${microliters(total + diluent * (pointCount - 1))}`]);
   }
   return {
     ...base,
     kind: 'ready',
     strength: `${shortNumber(strength)}×`,
     points,
-    platePoints: plateCounts(run).points,
+    platePoints: plate.points,
     isUneven: new Set(run.replicatesByPoint.values()).size > 1,
     transferText: dialed('series', transfer),
     stockText: rawStock === undefined ? undefined : dialed('stock', rawStock),

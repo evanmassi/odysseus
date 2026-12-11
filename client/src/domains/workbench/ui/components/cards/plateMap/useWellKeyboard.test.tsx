@@ -50,7 +50,7 @@ function useKeyboardOn(card: ShownPlateMap, selection: WellSelection, isStainSid
     tab,
     sheetOf(card, tab),
     selection,
-    () => undefined,
+    request => request.onConfirm(),
     () => undefined,
     isStainSide
   );
@@ -156,6 +156,67 @@ describe('pasting wells', () => {
       'stain'
     );
     expect(storedPlate().stain).toEqual({});
+  });
+
+  it('replaces a filled well’s stain and Stain-side spot along with its contents', () => {
+    openPlate({
+      lines: [
+        {
+          id: 'drug',
+          name: '',
+          role: 'auto',
+          values: [
+            { id: 'x', text: 'Drug X' },
+            { id: 'y', text: 'Drug Y' },
+          ],
+        },
+      ],
+      samples: { 'p:A1': { drug: { valueId: 'x' } }, 'p:B1': { drug: { valueId: 'y' } } },
+      stain: { 'p:A1': 'fmo', 'p:C1': 'full' },
+      stainedIn: { 'p:B1': 'p:C1' },
+    });
+    copyThenPaste('A1', 'B1', () => undefined);
+    expect(wellRows(storedPlate(), ['p:B1'])).toMatchObject([{ text: 'Drug X' }]);
+    expect(storedPlate().stain).toEqual({ 'p:A1': 'fmo' });
+    expect(storedPlate().stainedIn).toEqual({});
+  });
+});
+
+describe('clearing wells', () => {
+  it('takes each cleared well’s stain, wherever it was stained', () => {
+    openPlate({
+      lines: [{ id: 'drug', name: '', role: 'auto', values: [{ id: 'x', text: 'Drug X' }] }],
+      samples: { 'p:A1': { drug: { valueId: 'x' } }, 'p:B1': { drug: { valueId: 'x' } } },
+      stain: { 'p:A1': 'fmo', 'p:C1': 'full' },
+      stainedIn: { 'p:B1': 'p:C1' },
+    });
+    const { result } = renderHook(() =>
+      useKeyboardOn(shownOf(storedPlate()), selectionOf('A1', 'B1'))
+    );
+    act(() => result.current.clearSelected());
+    expect(storedPlate().samples).toEqual({});
+    expect(storedPlate().stain).toEqual({});
+    expect(storedPlate().stainedIn).toEqual({});
+  });
+
+  it('keeps the stain of a pooled well that is cut and pasted elsewhere', () => {
+    openPlate({
+      lines: [{ id: 'drug', name: '', role: 'auto', values: [{ id: 'x', text: 'Drug X' }] }],
+      samples: { 'p:A1': { drug: { valueId: 'x' } }, 'p:A2': { drug: { valueId: 'x' } } },
+      stain: { 'p:A1': 'full' },
+      stainedIn: { 'p:A2': 'p:A1' },
+    });
+    const { result, rerender } = renderHook(
+      ({ selection }) => useKeyboardOn(shownOf(storedPlate()), selection),
+      { initialProps: { selection: selectionOf('A2') } }
+    );
+    act(() => result.current.cutSelected());
+    rerender({ selection: selectionOf('C5') });
+    act(() => {
+      result.current.paste();
+    });
+    expect(storedPlate().stain).toEqual({ 'p:A1': 'full' });
+    expect(storedPlate().stainedIn).toEqual({ 'p:C5': 'p:A1' });
   });
 });
 

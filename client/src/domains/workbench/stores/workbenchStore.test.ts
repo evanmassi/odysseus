@@ -1,3 +1,4 @@
+import { normalizePlateMap } from '@odysseus/shared-schemas';
 import { produce } from 'immer';
 
 import { showPlateMap } from '../utils/cards/createCard';
@@ -5,9 +6,11 @@ import { referenceParts } from '../utils/formulas/nameReferences';
 import { linkReferences } from '../utils/formulas/referenceLinks';
 import { startInstances } from '../utils/materials/materialInstances';
 import { newPlateMap } from '../utils/plateMap/plateMapEdits';
+import { removeSeriesEverywhere } from '../utils/plateMap/seriesEdits';
 import { setWellsInstance, setWellsText } from '../utils/plateMap/wellEdits';
 import { blankProtocol } from '../utils/protocolFile/blankProtocol';
 import { readProtocolFile, writeProtocolFile } from '../utils/protocolFile/protocolFile';
+import { plateValueRows, removePlateRow } from '../utils/values/plateValueRows';
 import { moveValueToRow } from '../utils/values/valueEdits';
 
 import { selectIsDirty, useWorkbenchStore } from './workbenchStore';
@@ -549,5 +552,62 @@ describe('a plate name linked to a donor or a prep', () => {
     expect(plateValues()).toEqual([['D2044', ['d1']]]);
     renameDonor('D2045');
     expect(plateValues()).toEqual([['D2045', ['d1']]]);
+  });
+});
+
+describe('a well emptied by any edit', () => {
+  beforeEach(() =>
+    getState().openProtocol(
+      produce(blankProtocol(), draft => {
+        draft.series['s'] = { top: '10', unit: 'µM', dilutionFactor: '3', materialId: 'm' };
+        draft.plateMaps.push({
+          ...newPlateMap(),
+          id: 'map',
+          plates: [{ id: 'p', labware: '96', name: '' }],
+          lines: [
+            {
+              id: 'drug',
+              name: '',
+              role: 'auto',
+              values: [
+                { id: 'x', text: 'Drug X' },
+                { id: 'y', text: 'Drug Y' },
+              ],
+            },
+          ],
+          samples: {
+            'p:A1': { drug: { valueId: 'x' } },
+            'p:A2': { drug: { valueId: 'y', seriesId: 's', seriesPoint: 0 } },
+            'p:B1': { drug: { valueId: 'x' } },
+            'p:B2': { drug: { valueId: 'y' } },
+          },
+          stain: { 'p:A1': 'full', 'p:A2': 'fmo', 'p:C1': 'full' },
+          stainedIn: { 'p:B1': 'p:C1' },
+        });
+      }),
+      'stained.json'
+    )
+  );
+
+  const plate = () => getState().protocol.plateMaps[0];
+
+  it('loses its stain when its last line is cleared in the well editor', () => {
+    getState().updateProtocol(draft => {
+      setWellsText(draft.plateMaps[0], ['p:A1'], 'drug', '');
+      normalizePlateMap(draft.plateMaps[0]);
+    });
+    expect(plate().stain).toEqual({ 'p:A2': 'fmo', 'p:C1': 'full' });
+  });
+
+  it('loses its stain when Dilutions removes its series', () => {
+    getState().updateProtocol(draft => removeSeriesEverywhere(draft, ['s']));
+    expect(plate().stain).toEqual({ 'p:A1': 'full', 'p:C1': 'full' });
+  });
+
+  it('loses the stain it was moved into when Values removes its name', () => {
+    const row = plateValueRows(plate()).find(candidate => candidate.name === 'Drug X wells')!;
+    getState().updateProtocol(draft => removePlateRow(draft, row));
+    expect(plate().stain).toEqual({ 'p:A2': 'fmo' });
+    expect(plate().stainedIn).toEqual({});
   });
 });

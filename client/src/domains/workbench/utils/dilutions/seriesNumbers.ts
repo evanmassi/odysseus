@@ -1,5 +1,6 @@
 import { readReference } from '../formulas/nameReferences';
 import { DILUTION_FACTOR_NOTATION, readNumber } from '../formulas/quantities';
+import { LARGEST_PLATE_WELLS } from '../plateMap/labwareCatalog';
 import { seriesTopTerm } from '../plateMap/plateMapNames';
 import { dilutionFactorOf, stepSeriesUnit } from '../plateMap/plateSeries';
 import {
@@ -41,9 +42,11 @@ export function plateCounts(run: DilutionRun): Record<CountField, number | undef
   };
 }
 
-const typedCount = (text: string | undefined): number | undefined => {
+export const typedCount = (text: string | undefined): number | undefined => {
   const count = text === undefined ? undefined : readNumber(text);
-  return count !== undefined && count > 0 ? count : undefined;
+  return count !== undefined && Number.isInteger(count) && count > 0 && count <= LARGEST_PLATE_WELLS
+    ? count
+    : undefined;
 };
 
 export function runCounts(run: DilutionRun): Record<CountField, number | undefined> {

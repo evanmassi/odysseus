@@ -1,3 +1,4 @@
+import { usedStainings } from '../flowCytometry/flowCytometryMixes';
 import { nameKey } from '../formulas/boardCalculation';
 import { instancesIn } from '../materials/materialInstances';
 import { listedMaterials, nameWithoutNotes, shortNameOf } from '../materials/materialLookup';
@@ -35,9 +36,7 @@ function ownerKeysOf(protocol: Protocol): ReadonlySet<string> {
     [
       ...materials.flatMap(item => [item.name, nameWithoutNotes(item.name), shortNameOf(item)]),
       ...instancesIn(protocol).map(({ instance }) => instance.name),
-      ...protocol.flowCytometryPanels.flatMap(panel =>
-        panel.markers.flatMap(row => [row.staining, row.secondary?.staining ?? ''])
-      ),
+      ...protocol.flowCytometryPanels.flatMap(usedStainings),
       ...protocol.plateMaps.flatMap(plateMap =>
         plateMap.lines.flatMap(line => line.values.map(value => value.text))
       ),

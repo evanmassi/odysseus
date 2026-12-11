@@ -97,6 +97,38 @@ describe('counts on one plate map', () => {
     expect(board.names.get('wells used')).toMatchObject({ id: 'P1:used', count: 4 });
     expect(board.names.has('drug x wells on p1')).toBe(false);
   });
+
+  it('count every well holding a name that sits on two lines', () => {
+    const twoLines = {
+      ...plateMap('P1', []),
+      lines: ['responder', 'stimulator'].map(id => ({
+        id,
+        name: id,
+        role: 'auto',
+        values: [
+          { id: `${id}-x`, text: 'Drug X' },
+          { id: `${id}-y`, text: 'Drug Y' },
+        ],
+      })),
+      samples: {
+        'P1p:A1': {
+          responder: { valueId: 'responder-x' },
+          stimulator: { valueId: 'stimulator-y' },
+        },
+        'P1p:A2': {
+          responder: { valueId: 'responder-y' },
+          stimulator: { valueId: 'stimulator-x' },
+        },
+        'P1p:A3': {
+          responder: { valueId: 'responder-x' },
+          stimulator: { valueId: 'stimulator-y' },
+        },
+      },
+    } as unknown as PlateMap;
+    const board = boardOf([twoLines]);
+    expect(board.names.get('drug x wells')).toMatchObject({ count: 3 });
+    expect(board.names.get('drug y wells')).toMatchObject({ count: 3 });
+  });
 });
 
 describe('counts on several plate maps whatever a line shows as', () => {

@@ -1,5 +1,6 @@
 import { normalizePlateMap } from '@odysseus/shared-schemas';
 
+import { typedCount } from '../dilutions/seriesNumbers';
 import { readReference } from '../formulas/nameReferences';
 import { displayValue, readNumber } from '../formulas/quantities';
 import { createId } from '../ids/createId';
@@ -166,10 +167,8 @@ function seriesShape(form: SeriesForm): ProtocolSeries {
   };
 }
 
-const plannedPoints = (series: ProtocolSeries | undefined): number | undefined => {
-  const points = series && 'top' in series ? readNumber(series.points ?? '') : undefined;
-  return points !== undefined && points > 0 ? points : undefined;
-};
+const plannedPoints = (series: ProtocolSeries | undefined): number | undefined =>
+  series && 'top' in series ? typedCount(series.points) : undefined;
 
 export interface SeriesFit {
   planned: number;

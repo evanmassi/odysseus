@@ -2,13 +2,14 @@ import { boardKind } from '../terms/savedTerms';
 import { termOfName } from '../terms/termLookup';
 import { GENERAL } from '../values/valueNames';
 
-import { calculateBoard, type BoardName } from './boardCalculation';
+import { calculateBoard, calculationAnswerText, type BoardName } from './boardCalculation';
 import {
   calculationSuggestions,
   formulaCompletions,
   calculationMaterial,
   formulaTextParts,
   formulaWordAt,
+  linkNames,
   namesInFull,
   namesWithin,
   nameWithin,
@@ -173,6 +174,37 @@ describe('formula scopes', () => {
     expect(formulaCompletions(board, undefined, 'round u', '').map(option => option.label)).toEqual(
       ['round up']
     );
+  });
+});
+
+describe('linking names', () => {
+  it('leaves a unit word inside a number alone, even when a material has that name', () => {
+    const cells: BoardName = {
+      kind: 'item',
+      id: 'm1',
+      name: 'Cells',
+      groupTitle: 'Materials',
+      hint: '',
+      label: '',
+    };
+    const typed = '1e6 cells × Wells';
+    const linked = linkNames(typed, calculateBoard([cells, value('Wells', '10')]));
+    expect(linked).toBe('1e6 cells × {Wells|Wells}');
+    const total: BoardName = {
+      kind: 'calculation',
+      id: 't',
+      name: 'Total',
+      formula: linked,
+      unit: '',
+    };
+    const result = calculateBoard([cells, value('Wells', '10'), total]).results.get('t');
+    expect(result?.status === 'ok' && calculationAnswerText(result)).toBe('1.00E+7 cells');
+    expect(
+      formulaTextParts(typed, calculateBoard([cells, value('Wells', '10')]), undefined)
+    ).toEqual([
+      { text: '1e6 cells × ', isName: false },
+      { text: 'Wells', isName: true },
+    ]);
   });
 });
 

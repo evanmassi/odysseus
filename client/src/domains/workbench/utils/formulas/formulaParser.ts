@@ -15,12 +15,15 @@ export type FormulaNode =
   | { kind: 'call'; name: FormulaFunction; args: FormulaNode[] }
   | { kind: 'binary'; operator: Operator; left: FormulaNode; right: FormulaNode };
 
-type Token =
+type TokenKind =
   | { kind: 'op'; text: string }
   | { kind: 'number'; value: number; unit: string }
   | { kind: 'function'; name: FormulaFunction }
   | ({ kind: 'name' } & NameReference)
+  | ({ kind: 'reference' } & NameReference)
   | { kind: 'unknown'; text: string };
+
+type Token = TokenKind & { start: number; end: number };
 
 export class FormulaError extends Error {
   constructor(
@@ -49,75 +52,83 @@ const FUNCTION_PATTERN = new RegExp(
 );
 const NUMBER_PATTERN = /^(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?/;
 const OPERATOR_CHARACTERS = '+-*/(),';
+const TYPED_OPERATORS: Readonly<Record<string, string>> = {
+  '−': '-',
+  '×': '*',
+  '·': '*',
+  '÷': '/',
+};
+const UNKNOWN_RUN = /^[^+\-*/(),{−×·÷]+/;
+const MICRO_TYPED_AS_U = /^u(?=[LgM])/;
 const REFERENCE_AT_START = /^\{([^{}]+)\}/;
 
 const isWordCharacter = (character: string | undefined) => /[A-Za-z0-9_µ°]/.test(character ?? '');
 
-const normalizeSource = (source: string) =>
-  source
-    .replace(/−/g, '-')
-    .replace(/[×·]/g, '*')
-    .replace(/÷/g, '/')
-    .replace(/(\d\s*)u(L|g|M)\b/g, '$1µ$2');
+const operatorOf = (character: string): string | undefined =>
+  TYPED_OPERATORS[character] ?? (OPERATOR_CHARACTERS.includes(character) ? character : undefined);
+
+function numberAtStart(rest: string) {
+  const number = NUMBER_PATTERN.exec(rest);
+  if (!number) return undefined;
+  const unitStart = number[0].length + (/^ */.exec(rest.slice(number[0].length))?.[0].length ?? 0);
+  const after = rest.slice(unitStart).replace(MICRO_TYPED_AS_U, 'µ');
+  const unit =
+    FORMULA_LITERAL_UNITS.find(id => after.startsWith(id) && !isWordCharacter(after[id.length])) ??
+    '';
+  return {
+    value: parseFloat(number[0]),
+    unit,
+    length: unit ? unitStart + unit.length : number[0].length,
+  };
+}
 
 function tokenize(source: string, names: readonly string[]): Token[] {
-  const text = normalizeSource(source);
   const longestFirst = [...names].sort((a, b) => b.length - a.length);
   const tokens: Token[] = [];
   let index = 0;
-  while (index < text.length) {
-    const character = text[index];
+  const take = (token: TokenKind, length: number) => {
+    tokens.push({ ...token, start: index, end: index + length });
+    index += length;
+  };
+  while (index < source.length) {
+    const character = source[index];
     if (/\s/.test(character)) {
       index++;
       continue;
     }
-    if (OPERATOR_CHARACTERS.includes(character)) {
-      tokens.push({ kind: 'op', text: character });
-      index++;
+    const operator = operatorOf(character);
+    if (operator) {
+      take({ kind: 'op', text: operator }, 1);
       continue;
     }
-    const rest = text.slice(index);
+    const rest = source.slice(index);
     const reference = REFERENCE_AT_START.exec(rest);
     if (reference) {
-      tokens.push({ kind: 'name', ...readReferenceBody(reference[1]) });
-      index += reference[0].length;
-      continue;
-    }
-    const number = NUMBER_PATTERN.exec(rest);
-    if (number) {
-      index += number[0].length;
-      let unitStart = index;
-      while (text[unitStart] === ' ') unitStart++;
-      const unit =
-        FORMULA_LITERAL_UNITS.find(
-          id => text.startsWith(id, unitStart) && !isWordCharacter(text[unitStart + id.length])
-        ) ?? '';
-      if (unit) index = unitStart + unit.length;
-      tokens.push({ kind: 'number', value: parseFloat(number[0]), unit });
+      take({ kind: 'reference', ...readReferenceBody(reference[1]) }, reference[0].length);
       continue;
     }
     const call = FUNCTION_PATTERN.exec(rest);
     if (call) {
-      tokens.push({
-        kind: 'function',
-        name: call[1].toLowerCase().replace(/\s+/g, ' ') as FormulaFunction,
-      });
-      index += call[0].length;
+      const name = call[1].toLowerCase().replace(/\s+/g, ' ') as FormulaFunction;
+      take({ kind: 'function', name }, call[0].length);
       continue;
     }
+    const number = numberAtStart(rest);
     const name = longestFirst.find(
       candidate =>
         rest.slice(0, candidate.length).toLowerCase() === candidate.toLowerCase() &&
         !isWordCharacter(rest[candidate.length])
     );
-    if (name) {
-      tokens.push({ kind: 'name', name });
-      index += name.length;
+    if (name && name.length > (number?.length ?? 0)) {
+      take({ kind: 'name', name }, name.length);
       continue;
     }
-    const unknown = /^[^+\-*/(),{]+/.exec(rest)?.[0] ?? character;
-    tokens.push({ kind: 'unknown', text: unknown.trim() });
-    index += unknown.length;
+    if (number) {
+      take({ kind: 'number', value: number.value, unit: number.unit }, number.length);
+      continue;
+    }
+    const unknown = UNKNOWN_RUN.exec(rest)?.[0] ?? character;
+    take({ kind: 'unknown', text: unknown.trim() }, unknown.length);
   }
   return tokens;
 }
@@ -167,7 +178,8 @@ function parseTokens(tokens: Token[]): FormulaNode {
     const token = tokens[index++];
     if (!token) throw new FormulaError('The formula stops too early');
     if (token.kind === 'number') return { kind: 'number', value: token.value, unit: token.unit };
-    if (token.kind === 'name') return { kind: 'ref', name: token.name, id: token.id };
+    if (token.kind === 'name' || token.kind === 'reference')
+      return { kind: 'ref', name: token.name, id: token.id };
     if (token.kind === 'unknown') {
       throw new FormulaError(`'${token.text}' isn't a value or calculation on this board`, {
         missingName: token.text,
@@ -210,5 +222,10 @@ export const parseFormula = (source: string, names: readonly string[]): FormulaN
 
 export const formulaNameReferences = (source: string, names: readonly string[]): NameReference[] =>
   tokenize(source, names).flatMap(token =>
-    token.kind === 'name' ? [{ name: token.name, id: token.id }] : []
+    token.kind === 'name' || token.kind === 'reference' ? [{ name: token.name, id: token.id }] : []
+  );
+
+export const formulaNameSpans = (source: string, names: readonly string[]) =>
+  tokenize(source, names).flatMap(({ kind, start, end }) =>
+    kind === 'name' ? [{ start, end }] : []
   );

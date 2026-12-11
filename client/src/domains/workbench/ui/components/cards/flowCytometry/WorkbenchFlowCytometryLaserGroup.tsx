@@ -123,6 +123,10 @@ export function WorkbenchFlowCytometryLaserGroup({
         options={options}
         onPick={materialId => actions.addMarker(materialId, placeOf(materialId) ?? detectorId)}
         onCreate={text => actions.createMarker(text, detectorId)}
+        typedNote={text => {
+          const name = actions.markerOnPanel(text);
+          return name && `${name} is already in this panel`;
+        }}
       />
     );
   const workingBestHere = (detectorId: string) => {

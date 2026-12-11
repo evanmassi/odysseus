@@ -37,6 +37,10 @@ const PLATE_LABWARE: Readonly<Record<PlateMap['plates'][number]['labware'], Plat
   '384': plate('384', 16, 24),
 };
 
+export const LARGEST_PLATE_WELLS = Math.max(
+  ...Object.values(PLATE_LABWARE).map(({ rows, cols }) => rows * cols)
+);
+
 const FLASK = { group: 'Flasks and dishes', kind: 'flask', prefix: 'F' } as const;
 const TUBE = { group: 'Tubes', kind: 'tube', prefix: 'T' } as const;
 

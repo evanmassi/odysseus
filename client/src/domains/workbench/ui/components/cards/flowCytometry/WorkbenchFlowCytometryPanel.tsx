@@ -78,7 +78,7 @@ export function WorkbenchFlowCytometryPanel({ panel, pageId }: WorkbenchFlowCyto
     dosedRows(panel).map((row): [string, StainAmount[]] => [
       row.id,
       amountNouns.map((noun): StainAmount => {
-        const result = state.board.results.get(stainAmountId(row.id, noun));
+        const result = state.board.results.get(stainAmountId(row, noun));
         if (result?.status === 'ok') return { text: calculationAnswerText(result) };
         if (result?.status === 'error') return { problem: result.message };
         return { problem: `Not stained in ${lowerLead(perLabwareKind(WELLS, noun).word)}` };

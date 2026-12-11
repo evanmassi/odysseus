@@ -69,13 +69,21 @@ const SCIENTIFIC_FROM = 1e4;
 const SCIENTIFIC_BELOW = 1e-3;
 const PLAIN_NUMBER = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/;
 
-const plainNumber = (value: number) => String(Number(value.toPrecision(3)));
+const SMALLEST_PLAIN_STRING = 1e-6;
 
-const FLOAT_NOISE_DIGITS = 12;
+export function shortNumber(value: number): string {
+  const rounded = Number(value.toPrecision(3));
+  const size = Math.abs(rounded);
+  if (size === 0 || size >= SMALLEST_PLAIN_STRING) return String(rounded);
+  // PITFALL: String() switches to "1e-7" below 1e-6, so tiny numbers are written out with toFixed.
+  return rounded.toFixed(2 - Math.floor(Math.log10(size))).replace(/\.?0+$/, '');
+}
+
+export const FLOAT_NOISE_DIGITS = 12;
 
 function ratioPart(value: number): string {
   const settled = Number(value.toPrecision(FLOAT_NOISE_DIGITS));
-  return Number.isInteger(settled) ? String(settled) : plainNumber(value);
+  return Number.isInteger(settled) ? String(settled) : shortNumber(value);
 }
 
 export const formatRatio = (value: number): string =>
@@ -83,25 +91,49 @@ export const formatRatio = (value: number): string =>
 
 const isScientificSize = (size: number) => size >= SCIENTIFIC_FROM || size < SCIENTIFIC_BELOW;
 
-function readableNumberText(text: string): string {
-  if (!PLAIN_NUMBER.test(text)) return text;
+const isCount = (dimension: UnitDimension) => dimension.count === 1;
+
+const isCountUnit = (unit: string) => {
+  const scale = unitScale(unit);
+  return !!scale && isCount(scale.dimension);
+};
+
+function readableNumberText(text: string, unit: string): string {
+  if (!PLAIN_NUMBER.test(text) || !isCountUnit(unit)) return text;
   const value = Number(text);
   return value !== 0 && isScientificSize(Math.abs(value)) ? formatScientific(value) : text;
 }
 
 export function formatNumber(value: number): string {
   if (!Number.isFinite(value)) return '?';
-  const size = Math.abs(value);
-  if (size === 0) return '0';
-  if (isScientificSize(size)) return formatScientific(value);
+  if (value === 0) return '0';
   if (Number.isInteger(value)) return String(value);
-  return String(parseFloat(value.toPrecision(3)));
+  return shortNumber(value);
 }
+
+export function formatCount(value: number): string {
+  const size = Math.abs(value);
+  return Number.isFinite(value) && size !== 0 && isScientificSize(size)
+    ? formatScientific(value)
+    : formatNumber(value);
+}
+
+export const formatNumberIn = (value: number, unit: string): string =>
+  isCountUnit(unit) ? formatCount(value) : formatNumber(value);
 
 export function readNumber(text: string): number | undefined {
   const parsed = parseNumberInput(text);
   return parsed.success ? parsed.value : undefined;
 }
+
+const NUMBER_IN_TEXT =
+  /[-+]?(?:\d(?:[\d,]*\d)?(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+|\s*[xX×*]\s*10\^[-+]?\d+|[kKmMbBtT](?![A-Za-z]))?/g;
+
+export const numbersInText = (text: string) =>
+  [...text.matchAll(NUMBER_IN_TEXT)].flatMap(match => {
+    const value = readNumber(match[0]);
+    return value === undefined ? [] : [{ index: match.index ?? 0, text: match[0], value }];
+  });
 
 export function readPair(text: string): number | undefined {
   const [first, second] = text.split(':').map(readNumber);
@@ -131,9 +163,7 @@ export const showsOneToPrefix = (unit: string) =>
   unit === RATIO_NOTATION || unit === DILUTION_FACTOR_NOTATION;
 
 export function workingValue(value: string, unit: string): string {
-  return unit === DILUTION_FACTOR_NOTATION
-    ? readableNumberText(value.trim())
-    : displayValue(value, unit);
+  return unit === DILUTION_FACTOR_NOTATION ? value.trim() : displayValue(value, unit);
 }
 
 const ATTACHED_UNITS: Readonly<Record<string, string>> = { '%': '%', '°C': '°C', '× g': '×g' };
@@ -149,7 +179,7 @@ export function displayValue(value: string, unit: string): string {
   const text = value.trim();
   if (showsOneToPrefix(unit)) return `1:${text}`;
   if (unit === PAIR_NOTATION) return text.replace(/\s*:\s*/, ':');
-  const readable = readableNumberText(text);
+  const readable = readableNumberText(text, unit);
   if (unit === MOI_NOTATION) return `${MOI_NOTATION} ${readable}`;
   if (unit === FOLD_UNIT) return `${readable}×`;
   return withUnit(readable, unit);
@@ -175,8 +205,10 @@ export function autoUnit(quantity: Quantity): string | undefined {
 
 export function autoFormat(quantity: Quantity): string {
   const unit = autoUnit(quantity);
-  if (unit) return withUnit(formatNumber(quantity.magnitude / scaleOf(unit).factor), unit);
-  const number = formatNumber(quantity.magnitude);
+  if (unit) return withUnit(formatNumberIn(quantity.magnitude / scaleOf(unit).factor, unit), unit);
+  const number = isCount(quantity.dimension)
+    ? formatCount(quantity.magnitude)
+    : formatNumber(quantity.magnitude);
   const key = dimensionKey(quantity.dimension);
   return key ? `${number} (${describeDimension(quantity.dimension)})` : number;
 }
@@ -193,14 +225,17 @@ export function formatQuantityIn(quantity: Quantity, unit: string): FormattedQua
     };
   }
   const { magnitude } = quantity;
-  if (unit === RATIO_NOTATION) return { text: `1:${plainNumber(1 / magnitude)}` };
+  if (isNotation(unit) && !(magnitude > 0)) {
+    return { error: 'The ratio needs to be greater than 0' };
+  }
+  if (unit === RATIO_NOTATION) return { text: `1:${shortNumber(1 / magnitude)}` };
   if (unit === PAIR_NOTATION) {
     return {
-      text: magnitude >= 1 ? `${plainNumber(magnitude)}:1` : `1:${plainNumber(1 / magnitude)}`,
+      text: magnitude >= 1 ? `${shortNumber(magnitude)}:1` : `1:${shortNumber(1 / magnitude)}`,
     };
   }
   if (unit === FOLD_UNIT) return { text: `${formatNumber(magnitude)}×` };
-  return { text: withUnit(formatNumber(magnitude / scaleOf(unit).factor), unit) };
+  return { text: withUnit(formatNumberIn(magnitude / scaleOf(unit).factor, unit), unit) };
 }
 
 export const FORMULA_LITERAL_UNITS = UNIT_REGISTRY.filter(

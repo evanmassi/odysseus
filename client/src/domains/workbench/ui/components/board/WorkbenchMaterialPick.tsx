@@ -7,6 +7,7 @@ import { Button, buttonFace, Input, Select, type SelectOption } from '@shared/ui
 import { focusOnMount } from '../../../utils/dom/focusOnMount';
 
 import { ADD_ICON } from './addIconClass';
+import { ALREADY_LISTED } from './alreadyListedClass';
 
 interface WorkbenchMaterialPickProps {
   label: string;
@@ -16,6 +17,7 @@ interface WorkbenchMaterialPickProps {
   options: SelectOption[];
   onPick: (materialId: string) => void;
   onCreate: (text: string) => void;
+  typedNote?: (text: string) => string | undefined;
   clear?: { label: string; onClear: () => void };
   value?: string;
   isQuiet?: boolean;
@@ -40,6 +42,7 @@ export function WorkbenchMaterialPick({
   options,
   onPick,
   onCreate,
+  typedNote,
   clear,
   value,
   isQuiet = true,
@@ -53,12 +56,15 @@ export function WorkbenchMaterialPick({
   const [savedPhase, setSavedPhase] = useState<SavedPhase>();
   const typedRef = useRef('');
   const onCreateRef = useRef(onCreate);
+  const typedNoteRef = useRef(typedNote);
   useEffect(() => {
     onCreateRef.current = onCreate;
+    typedNoteRef.current = typedNote;
   });
   useEffect(
     () => () => {
-      if (typedRef.current.trim()) onCreateRef.current(typedRef.current);
+      const typed = typedRef.current;
+      if (typed.trim() && !typedNoteRef.current?.(typed)) onCreateRef.current(typed);
     },
     []
   );
@@ -86,39 +92,47 @@ export function WorkbenchMaterialPick({
   }
 
   if (isTyping || (shouldTypeWhenEmpty && !options.length)) {
+    const note = text.trim() ? typedNote?.(text) : undefined;
     const finish = () => {
       type('');
       setIsTyping(false);
     };
     const create = () => {
       const typed = typedRef.current;
-      if (typed.trim()) {
+      if (typed.trim() && !note) {
         onCreate(typed);
         setSavedPhase('shown');
       }
       finish();
     };
     return (
-      <span className="inline-flex w-48">
-        <Input
-          size="sm"
-          fullWidth
-          value={text}
-          ref={isTyping ? focusOnMount : undefined}
-          placeholder={`e.g. ${example}`}
-          aria-label={`${label}, new to Materials`}
-          spellCheck={false}
-          autoComplete="off"
-          inputClassName="placeholder:italic"
-          onValueChange={type}
-          onKeyDown={event => {
-            if (event.key === 'Escape') finish();
-            if (event.key !== 'Enter') return;
-            event.preventDefault();
-            create();
-          }}
-          onBlur={create}
-        />
+      <span className="inline-flex items-center gap-2">
+        <span className="inline-flex w-48">
+          <Input
+            size="sm"
+            fullWidth
+            value={text}
+            ref={isTyping ? focusOnMount : undefined}
+            placeholder={`e.g. ${example}`}
+            aria-label={`${label}, new to Materials`}
+            spellCheck={false}
+            autoComplete="off"
+            inputClassName="placeholder:italic"
+            onValueChange={type}
+            onKeyDown={event => {
+              if (event.key === 'Escape') finish();
+              if (event.key !== 'Enter') return;
+              event.preventDefault();
+              if (!note) create();
+            }}
+            onBlur={create}
+          />
+        </span>
+        {note && (
+          <span role="status" className={ALREADY_LISTED}>
+            {note}
+          </span>
+        )}
       </span>
     );
   }

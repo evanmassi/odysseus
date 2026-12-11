@@ -3,10 +3,10 @@ import { linkPlateNames } from '../materials/renameFollowing';
 import { keepRecognizedTerms } from '../terms/savedTerms';
 
 import { findReferenced, type BoardName, type SolvedBoard } from './boardCalculation';
-import { linkedReference, linkNames } from './formulaScopes';
+import { linkedReference, namesInFull } from './formulaScopes';
 import { readReference, referenceParts, referenceText } from './nameReferences';
 
-import type { Protocol } from '@odysseus/shared-schemas';
+import type { MaterialItem, Protocol } from '@odysseus/shared-schemas';
 
 type NameKind = BoardName['kind'];
 
@@ -25,6 +25,19 @@ const linkedStep = (text: string, board: SolvedBoard): string =>
     .map(part => (part.kind === 'text' ? part.text : referenceText(linkedReference(board, part))))
     .join('');
 
+const linkedFormula = (
+  formula: string,
+  board: SolvedBoard,
+  material: MaterialItem | undefined
+): string =>
+  referenceParts(formula)
+    .map(part =>
+      part.kind === 'text'
+        ? namesInFull(part.text, board, material)
+        : referenceText(linkedReference(board, part))
+    )
+    .join('');
+
 function keepMaterialName(draft: Protocol, owner: { materialId?: string; materialName?: string }) {
   const material = draft.materials.items.find(item => item.id === owner.materialId);
   if (material) owner.materialName = material.name.trim();
@@ -34,7 +47,8 @@ export function linkReferences(draft: Protocol, board: SolvedBoard): void {
   linkPlateNames(draft);
   keepRecognizedTerms(draft);
   for (const item of draft.calculations.items) {
-    item.formula = linkNames(item.formula, board);
+    const material = draft.materials.items.find(candidate => candidate.id === item.materialId);
+    item.formula = linkedFormula(item.formula, board, material);
     keepMaterialName(draft, item);
   }
   for (const valueRow of draft.values.rows) {

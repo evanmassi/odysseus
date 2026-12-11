@@ -192,7 +192,7 @@ export function panelLayout(
     lasers,
     unplaced: markers.filter(marker => !placed.has(marker)),
     detectorConflictCount,
-    misplacedCount: markers.filter(marker => marker.misplacement).length,
+    misplacedCount: markers.filter(marker => marker.misplacement?.detectorId).length,
   };
 }
 

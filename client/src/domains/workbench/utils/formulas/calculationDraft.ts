@@ -1,12 +1,14 @@
 import { withGreekLetters } from '@odysseus/shared-schemas';
 
+import { joinValueName } from '../values/valueNames';
+
 import {
   calculateBoard,
   calculationAnswerText,
   nameKey,
   type SolvedBoard,
 } from './boardCalculation';
-import { calculationMaterial, namesInFull, uniqueName } from './formulaScopes';
+import { namesInFull, nameWithin, uniqueName } from './formulaScopes';
 
 import type { MaterialItem } from '@odysseus/shared-schemas';
 
@@ -27,12 +29,13 @@ const PREVIEW_ID = 'formula-draft-preview';
 export function readCalculationDraft(
   text: string,
   board: SolvedBoard,
-  materials: readonly MaterialItem[]
+  ownerOf: (name: string) => MaterialItem | undefined
 ): CalculationDraft | undefined {
   const [label, ...rest] = text.split('=');
-  const name = withGreekLetters(label.replace(/\s+/g, ' ').trim());
-  if (!name) return undefined;
-  const material = calculationMaterial(name, materials);
+  const typed = withGreekLetters(label.replace(/\s+/g, ' ').trim());
+  if (!typed) return undefined;
+  const material = ownerOf(typed);
+  const name = joinValueName(material?.name.trim() ?? '', nameWithin(typed, material));
   return {
     name,
     savedName: uniqueName(board, name),

@@ -1,4 +1,9 @@
-import { calculateBoard, type BoardName, type CalculationResult } from './boardCalculation';
+import {
+  calculateBoard,
+  type BoardName,
+  type CalculationName,
+  type CalculationResult,
+} from './boardCalculation';
 
 const value = (name: string, amount: string, unit = ''): BoardName => ({
   kind: 'value',
@@ -8,7 +13,7 @@ const value = (name: string, amount: string, unit = ''): BoardName => ({
   unit,
 });
 
-const calculation = (name: string, expr: string, unit = 'auto'): BoardName => ({
+const calculation = (name: string, expr: string, unit = 'auto'): CalculationName => ({
   kind: 'calculation',
   id: `f-${name}`,
   name,
@@ -113,7 +118,7 @@ describe('calculateBoard', () => {
       value('Cells per well', '5000'),
       calculation('Total', 'cells per WELL * Cells'),
     ];
-    expect(answerOf(names, 'Total')).toBe('1.00E+4');
+    expect(answerOf(names, 'Total')).toBe('10000');
   });
 
   it('rounds up to a step of the same kind', () => {
@@ -124,6 +129,17 @@ describe('calculateBoard', () => {
   it('leaves an exact multiple of the step where it is', () => {
     const names = [value('Need', '36', 'µL'), calculation('Make', 'round up(Need, 1.2 µL)')];
     expect(answerOf(names, 'Make')).toBe('36 µL');
+  });
+
+  it('rounds a halfway amount up, even when floating point lands just below it', () => {
+    const names = [
+      value('Low', '0.35'),
+      value('High', '1.005'),
+      calculation('Low rounded', 'round(Low, 0.1)'),
+      calculation('High rounded', 'round(High, 0.01)'),
+    ];
+    expect(answerOf(names, 'Low rounded')).toBe('0.4');
+    expect(answerOf(names, 'High rounded')).toBe('1.01');
   });
 
   it('keeps at least a minimum', () => {
@@ -196,6 +212,33 @@ describe('calculateBoard', () => {
     expect(resultOf([calculation('Blank', '  ')], 'Blank')).toMatchObject({ status: 'empty' });
   });
 
+  it('shows a volume line in mL from 1 mL up, never in scientific notation', () => {
+    const volume = (name: string, expr: string): BoardName => ({
+      ...calculation(name, expr),
+      isVolume: true,
+    });
+    const entries = [
+      value('Per well', '50', 'µL'),
+      volume('Small', 'Per well / 100'),
+      volume('Mix', 'Per well * 24'),
+      volume('Big', 'Per well * 240'),
+    ];
+    expect(answerOf(entries, 'Small')).toBe('0.5 µL');
+    expect(answerOf(entries, 'Mix')).toBe('1.2 mL');
+    expect(answerOf(entries, 'Big')).toBe('12 mL');
+  });
+
+  it('says a volume line that works out to something else is not a volume', () => {
+    const entries: BoardName[] = [
+      value('Stock', '10', 'mg/mL'),
+      { ...calculation('Stock to take', 'Stock * 2'), isVolume: true },
+    ];
+    expect(resultOf(entries, 'Stock to take')).toMatchObject({
+      status: 'error',
+      message: 'Works out to a mass concentration (20 mg/mL), not a volume',
+    });
+  });
+
   it('explains a result that does not fit the chosen unit', () => {
     const names = [value('Volume', '2', 'mL'), calculation('Wrong', 'Volume', 'mg')];
     const result = resultOf(names, 'Wrong');
@@ -211,6 +254,6 @@ describe('calculateBoard', () => {
       value('More', '2M'),
       calculation('Sum', 'Cells + More'),
     ];
-    expect(answerOf(names, 'Sum')).toBe('3.00E+6');
+    expect(answerOf(names, 'Sum')).toBe('3000000');
   });
 });

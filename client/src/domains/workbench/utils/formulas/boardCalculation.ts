@@ -12,7 +12,7 @@ import {
   combineDimensions,
   describeDimension,
   dimensionKey,
-  formatNumber,
+  formatNumberIn,
   formatQuantityIn,
   isSameDimension,
   quantityOf,
@@ -68,6 +68,8 @@ export type BoardName = NameOrigin &
         problem?: string;
         need?: string;
         isIntermediate?: boolean;
+        problemIfNegative?: string;
+        isVolume?: boolean;
       }
   );
 
@@ -147,14 +149,19 @@ interface Evaluated {
 
 const FLOAT_TOLERANCE = 1e-9;
 
-// PITFALL: 35 µL ÷ 5 µL can come out as 7.0000000001 in floating point, which a plain ceil turns into 8.
+// PITFALL: floating point lands just off a step (35 µL ÷ 5 µL = 7.0000000001, 0.35 ÷ 0.1 = 3.4999999999999996), which a plain ceil or round tips the wrong way.
 const ROUNDING: Record<Exclude<FormulaFunction, 'at least'>, (value: number) => number> = {
   'round up': value => Math.ceil(value - FLOAT_TOLERANCE),
   'round down': value => Math.floor(value + FLOAT_TOLERANCE),
-  round: Math.round,
+  round: value => Math.round(value + FLOAT_TOLERANCE),
 };
 
 const ROUNDABLE_WITHOUT_STEP = new Set(['', 'count:1']);
+
+const VOLUME = unitScale('mL')?.dimension ?? {};
+
+const isSameMagnitude = (a: number, b: number) =>
+  Math.abs(a - b) <= FLOAT_TOLERANCE * Math.max(Math.abs(a), Math.abs(b));
 
 export const nameKey = (name: string): string => name.trim().toLowerCase();
 
@@ -213,6 +220,7 @@ export function calculateBoard(entries: readonly BoardName[]): SolvedBoard {
         quantity,
         working: {
           kind: 'ref',
+          id: entry.id,
           name: entry.name,
           text,
           source: 'value',
@@ -225,6 +233,7 @@ export function calculateBoard(entries: readonly BoardName[]): SolvedBoard {
         quantity: { magnitude: entry.count, dimension: {} },
         working: {
           kind: 'ref',
+          id: entry.id,
           name: entry.name,
           text: String(entry.count),
           source: 'count',
@@ -248,6 +257,7 @@ export function calculateBoard(entries: readonly BoardName[]): SolvedBoard {
       quantity: result.quantity,
       working: {
         kind: 'ref',
+        id: entry.id,
         name: entry.name,
         text: calculationAnswerText(result),
         source: 'calculation',
@@ -260,7 +270,7 @@ export function calculateBoard(entries: readonly BoardName[]): SolvedBoard {
     switch (node.kind) {
       case 'number': {
         const scale = unitScale(node.unit) ?? { factor: 1, dimension: {} };
-        const text = formatNumber(node.value) + (node.unit ? ` ${node.unit}` : '');
+        const text = formatNumberIn(node.value, node.unit) + (node.unit ? ` ${node.unit}` : '');
         return {
           quantity: { magnitude: node.value * scale.factor, dimension: scale.dimension },
           working: { kind: 'literal', text },
@@ -290,13 +300,17 @@ export function calculateBoard(entries: readonly BoardName[]): SolvedBoard {
   };
 
   const runCall = (name: FormulaFunction, [value, step]: Evaluated[]): Evaluated => {
-    const working: WorkingNode = {
-      kind: 'call',
-      name,
-      args: step ? [value.working, step.working] : [value.working],
-      before: autoFormat(value.quantity),
-    };
     const { dimension } = value.quantity;
+    const called = (magnitude: number): Evaluated => ({
+      quantity: { magnitude, dimension },
+      working: {
+        kind: 'call',
+        name,
+        args: step ? [value.working, step.working] : [value.working],
+        before: autoFormat(value.quantity),
+        isChanged: !isSameMagnitude(magnitude, value.quantity.magnitude),
+      },
+    });
     if (step && !isSameDimension(dimension, step.quantity.dimension)) {
       throw new FormulaError(
         name === 'at least'
@@ -305,13 +319,7 @@ export function calculateBoard(entries: readonly BoardName[]): SolvedBoard {
       );
     }
     if (name === 'at least') {
-      return {
-        quantity: {
-          magnitude: Math.max(value.quantity.magnitude, step.quantity.magnitude),
-          dimension,
-        },
-        working,
-      };
+      return called(Math.max(value.quantity.magnitude, step.quantity.magnitude));
     }
     if (!step && !ROUNDABLE_WITHOUT_STEP.has(dimensionKey(dimension))) {
       throw new FormulaError(
@@ -322,10 +330,11 @@ export function calculateBoard(entries: readonly BoardName[]): SolvedBoard {
       throw new FormulaError(`What ${name} rounds to has to be more than zero`);
     }
     const round = ROUNDING[name];
-    const magnitude = step
-      ? round(value.quantity.magnitude / step.quantity.magnitude) * step.quantity.magnitude
-      : round(value.quantity.magnitude);
-    return { quantity: { magnitude, dimension }, working };
+    return called(
+      step
+        ? round(value.quantity.magnitude / step.quantity.magnitude) * step.quantity.magnitude
+        : round(value.quantity.magnitude)
+    );
   };
 
   const runBinary = (operator: Operator, left: Evaluated, right: Evaluated): Evaluated => {
@@ -346,7 +355,15 @@ export function calculateBoard(entries: readonly BoardName[]): SolvedBoard {
         );
       }
       const magnitude = operator === '+' ? a.magnitude + b.magnitude : a.magnitude - b.magnitude;
-      return { quantity: { magnitude, dimension: a.dimension }, working };
+      // PITFALL: 120 µL − 120 µL reached along two routes can come out as −1e-20, which reads as a stock too weak to use.
+      const isCancelled = isSameMagnitude(
+        a.magnitude,
+        operator === '+' ? -b.magnitude : b.magnitude
+      );
+      return {
+        quantity: { magnitude: isCancelled ? 0 : magnitude, dimension: a.dimension },
+        working,
+      };
     }
     if (operator === '/' && b.magnitude === 0) throw new FormulaError('Divides by zero');
     return {
@@ -389,6 +406,14 @@ export function calculateBoard(entries: readonly BoardName[]): SolvedBoard {
       } else {
         const tree = parseFormula(calculation.formula, knownNames);
         const { quantity, working } = run(tree);
+        if (calculation.problemIfNegative && quantity.magnitude < 0) {
+          throw new FormulaError(calculation.problemIfNegative);
+        }
+        if (calculation.isVolume && !isSameDimension(quantity.dimension, VOLUME)) {
+          throw new FormulaError(
+            `Works out to a ${describeDimension(quantity.dimension)} (${autoFormat(quantity)}), not a volume`
+          );
+        }
         result = {
           status: 'ok',
           quantity,

@@ -15,7 +15,7 @@ import {
   type SolvedBoard,
   type WorkedOutGroup,
 } from '../formulas/boardCalculation';
-import { formatNumber, MOI_NOTATION, readNumber } from '../formulas/quantities';
+import { formatCount, formatNumber, MOI_NOTATION, readNumber } from '../formulas/quantities';
 import { cellCount, countedLinesAt, ratioPartner } from '../plateMap/cellRatios';
 import { labwareOf, labwareTypeAt } from '../plateMap/labwareCatalog';
 import { wellAmount } from '../plateMap/plateSeries';
@@ -110,7 +110,7 @@ function groupName(subject: string, group: MoiGroup, groups: readonly MoiGroup[]
   const sameNoun = groups.filter(other => other.noun === group.noun);
   if (sameNoun.length === 1) return base;
   const sameMoi = sameNoun.filter(other => other.moi === group.moi);
-  const cells = group.cells === undefined ? 'no cells' : `${formatNumber(group.cells)} ${CELLS}`;
+  const cells = group.cells === undefined ? 'no cells' : `${formatCount(group.cells)} ${CELLS}`;
   return `${base} at ${MOI.word} ${formatNumber(group.moi)}${sameMoi.length > 1 ? `, ${cells}` : ''}`;
 }
 

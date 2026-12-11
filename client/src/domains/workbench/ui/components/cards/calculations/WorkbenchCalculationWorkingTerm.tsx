@@ -6,7 +6,6 @@ import { useFocusLeave } from '../../../../hooks/useFocusLeave';
 import { useShowTarget } from '../../../../hooks/useShowTarget';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
-import { nameKey } from '../../../../utils/formulas/boardCalculation';
 import { isUnreadableAmount } from '../../../../utils/formulas/quantities';
 import { withPerLabwareKind } from '../../../../utils/terms/termLookup';
 import {
@@ -49,7 +48,7 @@ export function WorkbenchCalculationWorkingTerm({
   onHover,
   onFollow,
 }: WorkbenchCalculationWorkingTermProps) {
-  const entry = useWorkbenchStore(state => state.board.names.get(nameKey(node.name)));
+  const entry = useWorkbenchStore(state => state.board.ids.get(node.id));
   const protocol = useWorkbenchStore(state => state.protocol);
   const source = useMemo(
     () => (entry?.kind === 'value' ? valueSourceOf(protocol, entry.id) : undefined),

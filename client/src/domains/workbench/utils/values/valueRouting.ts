@@ -20,7 +20,7 @@ import { isSpellingOf, settledValue } from '../terms/termLookup';
 
 import { parseValueLine, settledLine, type ParsedValueLine } from './valueLines';
 import { joinValueName, upperLead } from './valueNames';
-import { valueUnitLabel } from './valueUnits';
+import { fieldPlace, takesUnit, valueUnitLabel } from './valueUnits';
 
 import type { FieldDefinition, MaterialItem, Protocol } from '@odysseus/shared-schemas';
 
@@ -133,7 +133,7 @@ export function routeParsedLine(
   const { owner } = best;
   const rest = typed.slice(best.name.length).trim();
   const field = owner.material && ownField(owner.material, rest);
-  if (owner.material && field) {
+  if (owner.material && field && takesUnit(fieldPlace(owner.material, field), line.unit)) {
     const isShown = owner.material.shownFields.includes(field.key);
     return {
       line,

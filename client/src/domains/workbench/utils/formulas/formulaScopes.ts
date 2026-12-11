@@ -14,7 +14,7 @@ import { findTerm, findTermOn, sampleNounsOf } from '../terms/termLookup';
 import { GENERAL, joinValueName, upperLead } from '../values/valueNames';
 
 import { findReferenced, nameKey, type SolvedBoard } from './boardCalculation';
-import { FORMULA_FUNCTIONS, type FormulaFunction } from './formulaParser';
+import { FORMULA_FUNCTIONS, formulaNameSpans, type FormulaFunction } from './formulaParser';
 import { matchesWordStarts } from './nameMatching';
 import {
   referenceParts,
@@ -47,7 +47,6 @@ export const FORMULA_FUNCTION_HINTS: Readonly<Record<FormulaFunction, string>> =
 
 const COMPLETION_LIMIT = 8;
 const FORMULA_WORD = /[^+\-*/×÷−()=,]*$/;
-const isWordCharacter = (character: string | undefined) => /[A-Za-z0-9_µ°]/.test(character ?? '');
 
 const ownerPrefix = (material: MaterialItem | undefined) =>
   material ? `${nameKey(material.name)} ` : '';
@@ -96,29 +95,14 @@ export interface FormulaTextPart {
 }
 
 function splitNames(text: string, names: readonly string[]): FormulaTextPart[] {
-  const longestFirst = [...names].sort((a, b) => b.length - a.length);
   const parts: FormulaTextPart[] = [];
-  const push = (part: string, isName: boolean) => {
-    const last = parts[parts.length - 1];
-    if (last && !isName && !last.isName) last.text += part;
-    else parts.push({ text: part, isName });
-  };
-  let index = 0;
-  while (index < text.length) {
-    const hit = isWordCharacter(text[index - 1])
-      ? undefined
-      : longestFirst.find(
-          name =>
-            text.slice(index, index + name.length).toLowerCase() === name &&
-            !isWordCharacter(text[index + name.length])
-        );
-    if (!hit) {
-      push(text[index++], false);
-      continue;
-    }
-    push(text.slice(index, index + hit.length), true);
-    index += hit.length;
+  let consumed = 0;
+  for (const { start, end } of formulaNameSpans(text, names)) {
+    if (start > consumed) parts.push({ text: text.slice(consumed, start), isName: false });
+    parts.push({ text: text.slice(start, end), isName: true });
+    consumed = end;
   }
+  if (consumed < text.length) parts.push({ text: text.slice(consumed), isName: false });
   return parts;
 }
 

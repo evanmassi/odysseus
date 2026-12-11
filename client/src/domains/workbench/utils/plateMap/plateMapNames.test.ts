@@ -2,7 +2,7 @@ import { produce } from 'immer';
 
 import { linkPlateNames } from '../materials/renameFollowing';
 
-import { materialWellCounts, plateAmounts, plateMapCounts } from './plateMapNames';
+import { lineValueCounts, materialWellCounts, plateAmounts, plateMapCounts } from './plateMapNames';
 
 import type { MaterialItem, PlateLine, PlateMap, Protocol } from '@odysseus/shared-schemas';
 
@@ -47,6 +47,41 @@ describe('plate map counts', () => {
       ['96-well plates', 1],
       ['T75 flasks', 2],
     ]);
+  });
+
+  const donorLine = (id: string): PlateLine => ({
+    id,
+    name: id,
+    role: 'auto',
+    values: [
+      { id: `${id}-a`, text: 'Donor A' },
+      { id: `${id}-b`, text: 'Donor B' },
+    ],
+  });
+  const mixedDonors = plateMap({
+    lines: [donorLine('responder'), donorLine('stimulator')],
+    samples: {
+      'p1:A1': { responder: { valueId: 'responder-a' }, stimulator: { valueId: 'stimulator-b' } },
+      'p1:A2': { responder: { valueId: 'responder-b' }, stimulator: { valueId: 'stimulator-a' } },
+      'p1:A3': { responder: { valueId: 'responder-a' }, stimulator: { valueId: 'stimulator-b' } },
+    },
+  });
+
+  it('counts every well holding a name, across every line it sits on', () => {
+    const counts = plateMapCounts(mixedDonors).filter(count => count.kind === 'value');
+    expect(counts.map(({ name, count }) => [name, count])).toEqual([
+      ['Donor A wells', 3],
+      ['Donor B wells', 3],
+    ]);
+  });
+
+  it('counts each line’s own wells for each of its names, for the legend', () => {
+    expect(Object.fromEntries(lineValueCounts(mixedDonors))).toEqual({
+      'responder-a': 2,
+      'responder-b': 1,
+      'stimulator-a': 1,
+      'stimulator-b': 2,
+    });
   });
 });
 

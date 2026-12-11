@@ -116,6 +116,13 @@ export const seriesLegendWord = (series: ProtocolSeries): string =>
 const keysHolding = (card: PlateMap, line: PlateLine, value: LineValue) =>
   Object.keys(card.samples).filter(key => card.samples[key][line.id]?.valueId === value.id);
 
+export const lineValueCounts = (card: PlateMap): ReadonlyMap<string, number> =>
+  new Map(
+    card.lines.flatMap(line =>
+      line.values.map(value => [value.id, keysHolding(card, line, value).length] as const)
+    )
+  );
+
 const allLabwareTypes = (card: PlateMap): LabwareType[] => [
   ...card.plates.map(candidate => candidate.labware),
   ...card.otherLabware.map(set => set.labware),
@@ -124,29 +131,31 @@ const allLabwareTypes = (card: PlateMap): LabwareType[] => [
 function valueCounts(card: PlateMap): PlateMapCount[] {
   const colorLines = colorLinesOf(card);
   const lines = [...colorLines, ...card.lines.filter(line => !colorLines.includes(line))];
-  const counted = new Set<string>();
-  return lines.flatMap(line =>
-    line.values.flatMap(value => {
+  const byText = new Map<string, { value: LineValue; keys: Set<string> }>();
+  for (const line of lines) {
+    for (const value of line.values) {
       const keys = keysHolding(card, line, value);
-      const text = value.text.trim();
-      const textKey = normalizeMaterialKey(text);
-      if (!keys.length || !text || counted.has(textKey)) return [];
-      counted.add(textKey);
-      const { noun, plural } = wordsForTypes(keys.map(key => labwareTypeAt(card, key)));
-      return [
-        {
-          name: `${text} ${plural}`,
-          label: upperLead(plural),
-          subject: text,
-          count: keys.length,
-          key: value.id,
-          kind: 'value' as const,
-          term: { key: WELLS.key, noun },
-          painted: value,
-        },
-      ];
-    })
-  );
+      const textKey = normalizeMaterialKey(value.text.trim());
+      if (!keys.length || !value.text.trim()) continue;
+      const counted = byText.get(textKey) ?? { value, keys: new Set<string>() };
+      byText.set(textKey, counted);
+      for (const key of keys) counted.keys.add(key);
+    }
+  }
+  return [...byText.values()].map(({ value, keys }) => {
+    const text = value.text.trim();
+    const { noun, plural } = wordsForTypes([...keys].map(key => labwareTypeAt(card, key)));
+    return {
+      name: `${text} ${plural}`,
+      label: upperLead(plural),
+      subject: text,
+      count: keys.size,
+      key: value.id,
+      kind: 'value' as const,
+      term: { key: WELLS.key, noun },
+      painted: value,
+    };
+  });
 }
 
 function countLabware(card: PlateMap): PlateMapCount[] {

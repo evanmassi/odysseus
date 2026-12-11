@@ -7,7 +7,7 @@ import {
 } from '@odysseus/shared-schemas';
 
 import {
-  formatNumber,
+  formatCount,
   MOI_NOTATION,
   PAIR_NOTATION,
   readNumber,
@@ -144,7 +144,7 @@ export function ratioRow(
   const known = [...new Set(counts.filter(count => count !== undefined))];
   const workedOut =
     known.length === 1 && counts.every(count => count !== undefined)
-      ? `= ${formatNumber(known[0])} cells`
+      ? `= ${formatCount(known[0])} cells`
       : known.length
         ? 'cells differ by well'
         : '';

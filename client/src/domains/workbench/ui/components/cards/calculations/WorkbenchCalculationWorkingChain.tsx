@@ -4,7 +4,7 @@ import { WorkbenchTreeRail, type TreeRailPlace } from '../../board/WorkbenchTree
 
 import { WorkbenchCalculationWorkingRow } from './WorkbenchCalculationWorkingRow';
 
-import type { WorkingNode } from '../../../../utils/formulas/workingTree';
+import type { WorkingNode, WorkingRef } from '../../../../utils/formulas/workingTree';
 
 interface WorkbenchCalculationWorkingChainProps {
   name: string;
@@ -25,29 +25,29 @@ const RAIL_OFFSET = 4;
 
 const railLeft = (depth: number) => (depth - 1) * LEVEL_INDENT + RAIL_OFFSET;
 
-function workedOutNames(node: WorkingNode): string[] {
+function workedOutRefs(node: WorkingNode): WorkingRef[] {
   switch (node.kind) {
     case 'ref':
-      return node.source === 'calculation' ? [node.name] : [];
+      return node.source === 'calculation' ? [node] : [];
     case 'literal':
       return [];
     case 'group':
-      return workedOutNames(node.inner);
+      return workedOutRefs(node.inner);
     case 'negate':
-      return workedOutNames(node.operand);
+      return workedOutRefs(node.operand);
     case 'call':
-      return node.args.flatMap(workedOutNames);
+      return node.args.flatMap(workedOutRefs);
     case 'binary':
-      return [...workedOutNames(node.left), ...workedOutNames(node.right)];
+      return [...workedOutRefs(node.left), ...workedOutRefs(node.right)];
   }
 }
 
-function FollowedLevel({ name, ...rest }: Omit<ChainLevelProps, 'result'>) {
-  const result = useWorkbenchStore(state => {
-    const entry = state.board.names.get(nameKey(name));
-    return entry && state.board.results.get(entry.id);
-  });
-  return <ChainLevel {...rest} name={name} result={result} />;
+function FollowedLevel({
+  calculationId,
+  ...rest
+}: Omit<ChainLevelProps, 'result'> & { calculationId: string }) {
+  const result = useWorkbenchStore(state => state.board.results.get(calculationId));
+  return <ChainLevel {...rest} result={result} />;
 }
 
 function ChainLevel({ depth, rail, ...props }: ChainLevelProps) {
@@ -55,7 +55,9 @@ function ChainLevel({ depth, rail, ...props }: ChainLevelProps) {
   const shared = { shortName, followed, onFollow, onAddMissing };
   const working = result?.status === 'ok' && result.showsWorking ? result.working : undefined;
   const opened = working
-    ? [...new Set(workedOutNames(working))].filter(name => followed.has(nameKey(name)))
+    ? [...new Map(workedOutRefs(working).map(ref => [ref.id, ref])).values()].filter(ref =>
+        followed.has(nameKey(ref.name))
+      )
     : [];
   return (
     <>
@@ -68,11 +70,12 @@ function ChainLevel({ depth, rail, ...props }: ChainLevelProps) {
           {rail === 'middle' && (
             <WorkbenchTreeRail place="passing" color={undefined} left={railLeft(depth)} />
           )}
-          {opened.map((name, index) => (
+          {opened.map((ref, index) => (
             <FollowedLevel
-              key={name}
+              key={ref.id}
               {...shared}
-              name={name}
+              name={ref.name}
+              calculationId={ref.id}
               depth={depth + 1}
               rail={index === opened.length - 1 ? 'end' : 'middle'}
             />

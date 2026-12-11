@@ -147,7 +147,10 @@ export function useWellKeyboard(
       confirmText: 'Replace',
       describe: filled => `Replace what's in ${filled}?`,
       apply: () => {
-        updatePlateMap(draft => pasteWells(draft, copied.lines, targets));
+        updatePlateMap(draft => {
+          forgetStainOf(draft, new Set(pasted.filter(key => isWellFilled(draft, key))));
+          pasteWells(draft, copied.lines, targets);
+        });
         finishPaste();
       },
     });
@@ -170,7 +173,6 @@ export function useWellKeyboard(
 
   const clearWells = (keys: ReadonlySet<string>) =>
     updatePlateMap(draft => {
-      if (!isStainSide) forgetStainOf(draft, keys);
       for (const key of keys) {
         if (isStainSide) delete draft.stain[key];
         else delete draft.samples[key];

@@ -98,7 +98,7 @@ describe('series edits', () => {
       kind: 'points',
       count: 12,
       head: ['10', '3.33', '1.11', '0.37'],
-      tail: '5.65E-5',
+      tail: '0.0000565',
       unit: 'µM',
       blanks: 0,
     });
@@ -168,6 +168,7 @@ describe('series edits', () => {
       planned: 5,
       fits: 3,
     });
+    expect(seriesFit(sheet, rowB, 'right', { ...series, points: '4.5' })).toBeUndefined();
   });
 
   it('paint a series already on the plate onto a second block without renumbering the first', () => {

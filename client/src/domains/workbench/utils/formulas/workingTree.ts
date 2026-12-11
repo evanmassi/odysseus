@@ -2,6 +2,7 @@ import { OPERATOR_SYMBOLS, type FormulaFunction, type Operator } from './formula
 
 export interface WorkingRef {
   kind: 'ref';
+  id: string;
   name: string;
   text: string;
   source: 'value' | 'count' | 'calculation';
@@ -13,7 +14,7 @@ export type WorkingNode =
   | { kind: 'literal'; text: string }
   | { kind: 'group'; inner: WorkingNode }
   | { kind: 'negate'; operand: WorkingNode }
-  | { kind: 'call'; name: FormulaFunction; args: WorkingNode[]; before: string }
+  | { kind: 'call'; name: FormulaFunction; args: WorkingNode[]; before: string; isChanged: boolean }
   | { kind: 'binary'; operator: Operator; left: WorkingNode; right: WorkingNode };
 
 export interface WorkingFraction {

@@ -8,14 +8,14 @@ import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 import { VALUE_HEAD_CELL } from './valueTableStyles';
 
 interface WorkbenchValueColumnFillCellProps {
-  count: number;
+  countIn: (unit: string) => number;
   unit: string;
   onFill: (value: string, unit: string) => void;
   onClose: () => void;
 }
 
 export function WorkbenchValueColumnFillCell({
-  count,
+  countIn,
   unit: startingUnit,
   onFill,
   onClose,
@@ -45,7 +45,7 @@ export function WorkbenchValueColumnFillCell({
     >
       <span className="inline-flex items-center gap-2 normal-case tracking-normal">
         <span className="font-sans text-label-xs font-normal text-muted-foreground">
-          Fill {count} empty
+          Fill {countIn(unit)} empty
         </span>
         <WorkbenchAmountField
           size="inline"
