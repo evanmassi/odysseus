@@ -1,7 +1,7 @@
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
 import { findNamed, listedMaterials, nameWithoutNotes } from './materialLookup';
-import { namedTarget } from './plateLinks';
+import { mentionPattern, namedTarget } from './plateLinks';
 
 import type { Protocol } from '@odysseus/shared-schemas';
 
@@ -23,11 +23,10 @@ const mixNames = (protocol: Pick<Protocol, 'values'>): string[] =>
 export function plateNameOffers(
   protocol: Pick<Protocol, 'ignoredSuggestions' | 'materials' | 'plateMaps' | 'values'>
 ): PlateNameOffer[] {
-  const materials = listedMaterials(protocol);
   const mixes = mixNames(protocol);
-  const materialKeys = materials
-    .map(material => normalizeMaterialKey(material.name))
-    .filter(key => key.length >= SHORTEST_MENTION);
+  const materialMentions = listedMaterials(protocol)
+    .filter(material => normalizeMaterialKey(material.name).length >= SHORTEST_MENTION)
+    .map(material => mentionPattern(material.name));
   const ignored = new Set(protocol.ignoredSuggestions);
   const offers = new Map<string, PlateNameOffer>();
   for (const plateMap of protocol.plateMaps) {
@@ -38,15 +37,14 @@ export function plateNameOffers(
         const wellCount = Object.values(plateMap.samples).filter(
           lines => lines[line.id]?.valueId === value.id
         ).length;
-        const nameKey = normalizeMaterialKey(name);
         const isSkipped =
-          !nameKey ||
+          !normalizeMaterialKey(name) ||
           !wellCount ||
           ignored.has(key) ||
           CONDITION_WORDS.test(name) ||
           namedTarget(protocol, value, name) !== undefined ||
           findNamed(mixes, name, mix => mix) !== undefined ||
-          materialKeys.some(materialKey => nameKey.includes(materialKey));
+          materialMentions.some(mention => mention.test(name));
         if (isSkipped) continue;
         const existing = offers.get(key);
         offers.set(key, {

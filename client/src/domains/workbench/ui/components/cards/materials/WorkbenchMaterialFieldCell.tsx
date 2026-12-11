@@ -5,8 +5,13 @@ import { fluorEmissionColor } from '../../../../utils/fluors/fluorCatalog';
 import { displayValue } from '../../../../utils/formulas/quantities';
 import { workedCountsByKey } from '../../../../utils/materials/cellCounts';
 import { CONJUGATE_FIELD } from '../../../../utils/materials/conjugateConflicts';
-import { LOT_FIELD, fieldUnit, isExpiredValue } from '../../../../utils/materials/materialCatalog';
-import { RECIPE_FIELD, materialText } from '../../../../utils/materials/materialItems';
+import {
+  LOT_FIELD,
+  RECIPE_FIELD,
+  fieldUnit,
+  isExpiredValue,
+} from '../../../../utils/materials/materialCatalog';
+import { materialText } from '../../../../utils/materials/materialItems';
 import { displayNameOf } from '../../../../utils/materials/materialLookup';
 import { FLUOR_SQUARE } from '../flowCytometry/flowCytometryTableStyles';
 
@@ -85,7 +90,7 @@ export function WorkbenchMaterialFieldCell({
           <WorkbenchMaterialRecipeEditor
             lines={recipe}
             note={item.values[RECIPE_FIELD] ?? ''}
-            onAdd={text => actions.addRecipeLine(item.id, text)}
+            onAdd={(text, known) => actions.addRecipeLine(item.id, text, known)}
             onAmountChange={(entryId, amount) =>
               actions.editRecipeEntry(item.id, entryId, { amount })
             }

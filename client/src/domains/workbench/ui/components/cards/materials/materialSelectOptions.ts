@@ -1,5 +1,5 @@
-import { materialGroupsOf } from '../../../../utils/materials/materialCatalog';
-import { OTHER_TYPE, UNSORTED_GROUP } from '../../../../utils/materials/materialItems';
+import { UNSORTED_GROUP, materialGroupsOf } from '../../../../utils/materials/materialCatalog';
+import { OTHER_TYPE } from '../../../../utils/materials/materialItems';
 import { VALUE_UNIT_OPTIONS } from '../../../../utils/values/valueUnits';
 
 import type { SelectOption } from '@shared/ui';
@@ -18,8 +18,8 @@ export const kindValue = ({ group, type }: MaterialTypeSelection): string =>
   `${group}${KIND_SEPARATOR}${type}`;
 
 export function parseKindValue(value: string): MaterialTypeSelection {
-  const [group, type] = value.split(KIND_SEPARATOR);
-  return { group, type };
+  const typeAt = value.lastIndexOf(KIND_SEPARATOR);
+  return { group: value.slice(0, typeAt), type: value.slice(typeAt + 1) };
 }
 
 export function kindOptions(customGroups: readonly string[]): SelectOption[] {

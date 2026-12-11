@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 
 import { Button, ScrollArea, Select, Tooltip } from '@shared/ui';
 
+import { useMaterialKnowledge } from '../../../../hooks/useMaterialKnowledge';
 import { usePlateSwatches } from '../../../../hooks/usePlateSwatches';
 import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
@@ -11,10 +12,9 @@ import {
   addInstancesNamed,
   instanceTargetsOf,
 } from '../../../../utils/materials/materialInstances';
-import { materialFromGuess } from '../../../../utils/materials/materialItems';
+import { materialCreator } from '../../../../utils/materials/materialItems';
 import { ensureMaterial, listedMaterials } from '../../../../utils/materials/materialLookup';
 import {
-  materialKnowledge,
   learnedInstanceFields,
   startingInstanceFieldsOf,
 } from '../../../../utils/materials/materialMemory';
@@ -42,14 +42,11 @@ export function WorkbenchMaterialPlateNamesSection({
   offers,
 }: WorkbenchMaterialPlateNamesSectionProps) {
   const materials = useWorkbenchStore(state => state.protocol.materials);
-  const fileFluors = useWorkbenchStore(state => state.protocol.fluors);
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
   const memory = useMaterialMemoryStore(state => state.memory);
   const swatchOf = usePlateSwatches();
-  const known = useMemo(
-    () => materialKnowledge(memory, { materials, fluors: fileFluors }),
-    [memory, materials, fileFluors]
-  );
+  const offerNames = useMemo(() => offers.map(offer => offer.name), [offers]);
+  const known = useMaterialKnowledge(offerNames);
   const materialsOnly = useMemo(() => ({ materials }), [materials]);
   const instanceTargets = useMemo(() => instanceTargetsOf(materialsOnly), [materialsOnly]);
   const materialChoices = useMemo(
@@ -65,11 +62,8 @@ export function WorkbenchMaterialPlateNamesSection({
 
   const onAdd = (added: readonly PlateNameOffer[]) =>
     updateProtocol(draft => {
-      for (const offer of added) {
-        ensureMaterial(draft, offer.name, name =>
-          materialFromGuess(guessMaterial(name, known), memory)
-        );
-      }
+      const createMaterial = materialCreator(draft, known, memory);
+      for (const offer of added) ensureMaterial(draft, offer.name, createMaterial);
     });
   const onAddAsInstances = (added: readonly PlateNameOffer[], materialId: string) =>
     updateProtocol(draft => {

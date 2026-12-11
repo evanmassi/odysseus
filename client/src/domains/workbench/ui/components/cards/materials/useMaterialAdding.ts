@@ -1,18 +1,14 @@
 import { useMemo, useRef, useState } from 'react';
 
+import { useMaterialKnowledge } from '../../../../hooks/useMaterialKnowledge';
 import { useReferenceMatches } from '../../../../hooks/useReferenceMatches';
 import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { keepFluorsUsedBy } from '../../../../utils/fluors/fileFluors';
-import {
-  guessMaterial,
-  type MaterialGuess,
-  type MaterialKnowledge,
-} from '../../../../utils/materials/materialGuesser';
+import { guessMaterial, type MaterialGuess } from '../../../../utils/materials/materialGuesser';
 import { findAlreadyListed, materialFromGuess } from '../../../../utils/materials/materialItems';
 import { addUsualParts, isKit } from '../../../../utils/materials/materialKits';
 import {
-  SET_BY_YOU,
   commitReviewRows,
   hasMultipleLines,
   pastedLines,
@@ -46,10 +42,7 @@ interface PastedList {
   lines: PastedLine[];
 }
 
-export function useMaterialAdding(
-  known: MaterialKnowledge,
-  onAdded: (freshIds: readonly string[]) => void
-) {
+export function useMaterialAdding(onAdded: (freshIds: readonly string[]) => void) {
   const keptBoth = useWorkbenchStore(state => state.protocol.keptBoth);
   const items = useWorkbenchStore(state => state.protocol.materials.items);
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
@@ -62,19 +55,15 @@ export function useMaterialAdding(
   const [pasted, setPasted] = useState<PastedList>();
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const handGuess = useMemo(
-    () => (text.trim() ? guessMaterial(text, known) : undefined),
-    [text, known]
-  );
-  const referenceMatches = useReferenceMatches(handGuess ? [text, handGuess.name] : []);
+  const typedNames = useMemo(() => (text.trim() ? [text] : []), [text]);
+  const known = useMaterialKnowledge(typedNames);
 
   const preview = useMemo((): MaterialPreview | undefined => {
     if (!text.trim()) return undefined;
-    const guessed = guessMaterial(text, { ...known, referenceMatches });
-    const guess = chosenKind ? { ...guessed, ...chosenKind, why: SET_BY_YOU } : guessed;
+    const guess = guessMaterial(text, known, { chosenKind });
     const item = materialFromGuess(guess, memory);
     return { guess, item, alreadyListed: findAlreadyListed(items, item, keptBoth) };
-  }, [text, chosenKind, known, referenceMatches, memory, items, keptBoth]);
+  }, [text, chosenKind, known, memory, items, keptBoth]);
 
   const pasteLookupNames = useMemo(
     () => (pasted ? pastedLookupNames(pasted.lines, known) : []),
@@ -131,7 +120,7 @@ export function useMaterialAdding(
       freshIds = [...committedIds, ...partIds];
       keepFluorsUsedBy(
         draft,
-        rows.map(row => row.item),
+        draft.materials.items.filter(item => freshIds.includes(item.id)),
         known.fluors
       );
     });

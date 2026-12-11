@@ -104,6 +104,20 @@ describe('guessing from the big lists', () => {
     };
     expect(guessMaterial('Jurkat', known)).toMatchObject({ type: 'Cell line', source: 'list' });
   });
+
+  it('settles the type under a catch-all table heading, but only within its group', () => {
+    const chebi = knowing([match('zebularine', 'chebi', 'zebularine')]);
+    expect(guessMaterial('Zebularine', chebi, { groupHint: 'chem' })).toMatchObject({
+      group: 'chem',
+      type: 'Chemical',
+      source: 'reference',
+    });
+    expect(guessMaterial('Zebularine', chebi, { groupHint: 'ab' })).toMatchObject({
+      group: 'ab',
+      type: 'Other',
+      why: 'from the table heading above it',
+    });
+  });
 });
 
 describe('details from the big lists', () => {
@@ -176,5 +190,18 @@ describe('details from the big lists', () => {
       ])
     );
     expect(unclear.listFacts).toBeUndefined();
+  });
+
+  it('takes a cell line’s details only from the entry its typed RRID names', () => {
+    const hela = { ...match('hela', 'cellosaurus', 'HeLa', HELA_FACTS), id: 'CVCL_0030' };
+    const helaS3 = { ...match('hela', 'cellosaurus', 'HeLa S3', HELA_FACTS), id: 'CVCL_1922' };
+    const elsewhere = guessMaterial('HeLa RRID:CVCL_1922', knowing([hela]));
+    const unlisted = guessMaterial('HeLa RRID:CVCL_1922', knowing([]));
+    expect(elsewhere.why).not.toMatch(/Cellosaurus/);
+    expect(materialFromGuess(elsewhere, EMPTY_LAB_MEMORY).values).toEqual(
+      materialFromGuess(unlisted, EMPTY_LAB_MEMORY).values
+    );
+    const named = guessMaterial('HeLa RRID:cvcl_1922', knowing([hela, helaS3]));
+    expect(named.listFacts).toMatchObject({ rrid: 'CVCL_1922', species: 'Human' });
   });
 });

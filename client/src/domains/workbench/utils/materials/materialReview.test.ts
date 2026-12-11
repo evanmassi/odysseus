@@ -88,6 +88,18 @@ describe('pastedReviewRows', () => {
     });
   });
 
+  it('reads a line as the type you chose before filling it, keeping its conjugate and clone', () => {
+    const filedAsOther: MaterialKnowledge = {
+      ...nothingRemembered,
+      knownTypes: new Map([['cd4bv421', { group: 'unsorted', type: 'Other' }]]),
+    };
+    const [line] = pastedLines('Name\tClone\nCD4 BV421\tRPA-T4');
+    const chosen = { ...line, chosenKind: { group: 'ab', type: 'Antibody' } };
+    const [row] = pastedReviewRows([chosen], [], [], filedAsOther, EMPTY_LAB_MEMORY);
+    expect(row.item.values).toMatchObject({ conjugate: 'BV421', clone: 'RPA-T4' });
+    expect(row.why).toBe('set by you');
+  });
+
   it('fills a pasted cell line from the big lists once their matches arrive', () => {
     const hela: ReferenceMatch = {
       id: 'CVCL_0030',

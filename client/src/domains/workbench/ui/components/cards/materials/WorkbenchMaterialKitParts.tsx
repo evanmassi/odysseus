@@ -1,9 +1,10 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { ChevronDown, ChevronRight, Plus, X } from 'lucide-react';
 
 import { DropdownMenu, MenuDivider, MenuItem, Tooltip } from '@shared/ui';
 
+import { useMaterialKnowledge } from '../../../../hooks/useMaterialKnowledge';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { KIT_PARTS_LABEL } from '../../../../utils/materials/materialKits';
 import { nameUnderKit } from '../../../../utils/materials/usualKitParts';
@@ -13,11 +14,12 @@ import { TREE_BRANCH_INDENT, TREE_RAIL_X, WorkbenchTreeRail } from '../../board/
 
 import { MATERIAL_PINNED_END, MATERIAL_PINNED_NAME } from './materialTableStyles';
 
+import type { MaterialKnowledge } from '../../../../utils/materials/materialGuesser';
 import type { FieldChoice } from '../../../../utils/materials/materialSectionFields';
 import type { MaterialItem } from '@odysseus/shared-schemas';
 
 export interface KitPartsActions {
-  addPart: (kitId: string, name: string) => void;
+  addPart: (kitId: string, name: string, known: MaterialKnowledge) => void;
   addDefaults: (kitId: string, names: readonly string[]) => void;
   toggleFold: (kitId: string) => void;
   close: (kitId: string) => void;
@@ -61,6 +63,8 @@ export function WorkbenchMaterialKitParts({
   children,
 }: WorkbenchMaterialKitPartsProps) {
   const [draft, setDraft] = useState('');
+  const partNames = useMemo(() => (draft.trim() ? [draft.trim()] : []), [draft]);
+  const known = useMaterialKnowledge(partNames);
   const [isDefaultsMenuOpen, setIsDefaultsMenuOpen] = useState(false);
   const defaultsButtonRef = useRef<HTMLButtonElement>(null);
   const FoldIcon = isFolded ? ChevronRight : ChevronDown;
@@ -72,7 +76,7 @@ export function WorkbenchMaterialKitParts({
 
   const addDraft = () => {
     if (!draft.trim()) return;
-    actions.addPart(kit.id, draft.trim());
+    actions.addPart(kit.id, draft.trim(), known);
     setDraft('');
   };
 

@@ -1,5 +1,6 @@
 import { withGreekLetters, normalizeMaterialKey } from '@odysseus/shared-schemas';
 
+import { keepFluorsUsedBy } from '../fluors/fileFluors';
 import { displayValue } from '../formulas/quantities';
 import { createId } from '../ids/createId';
 
@@ -7,13 +8,20 @@ import {
   UNIT_PER_ITEM,
   columnRank,
   fieldUnit,
+  isPlaceholder,
+  materialFieldByKey,
   materialFields,
   materialGroup,
   materialTypeOf,
   fieldScopes,
   offeredMaterialFields,
 } from './materialCatalog';
-import { type MaterialAmount, type MaterialGuess } from './materialGuesser';
+import {
+  guessMaterial,
+  type MaterialAmount,
+  type MaterialGuess,
+  type MaterialKnowledge,
+} from './materialGuesser';
 import { isSameInstance, rememberedInstanceWith, rememberedInstancesOf } from './materialInstances';
 
 import type {
@@ -21,9 +29,9 @@ import type {
   RememberedMaterial,
   FieldDefinition,
   MaterialItem,
+  Protocol,
 } from '@odysseus/shared-schemas';
 
-export const UNSORTED_GROUP = 'unsorted';
 export const OTHER_TYPE = 'Other';
 
 const AMOUNT_FIELDS = [
@@ -35,13 +43,8 @@ const AMOUNT_FIELDS = [
   'coating-concentration',
 ];
 const MOLAR_STOCK_UNITS = new Set(['mM', 'M']);
-export const RECIPE_FIELD = 'recipe-note';
 
 const hasText = (value: string | undefined): value is string => !!value?.trim();
-
-const PLACEHOLDER_TEXT = /^(n\/?a|none|[-–—])$/i;
-
-export const isPlaceholder = (value: string): boolean => PLACEHOLDER_TEXT.test(value.trim());
 
 const materialDefaultFields = (group: string, type: string): readonly string[] =>
   materialTypeOf(group, type).starting;
@@ -234,7 +237,7 @@ function fillFromRememberedInstance(item: MaterialItem, memory: LabMemory): void
   );
   if (!remembered) return;
   for (const [key, value] of Object.entries(remembered.values)) {
-    if (hasText(item.values[key])) continue;
+    if (hasText(item.values[key]) || isPlaceholder(value)) continue;
     item.values[key] = value;
     if (remembered.units[key]) item.units[key] = remembered.units[key];
     showMaterialField(item, key);
@@ -261,6 +264,17 @@ export function switchLot(
   fillFromRememberedInstance(item, memory);
 }
 
+const TYPED_DETAIL_FIELDS = ['rrid', 'cas-number', 'catalog', 'conjugate'];
+
+function keepTypedDetails(item: MaterialItem, values: Readonly<Record<string, string>>): void {
+  for (const key of TYPED_DETAIL_FIELDS) {
+    const definition = materialFieldByKey(key);
+    const value = values[key];
+    if (!definition || !value || materialFields(item).some(own => own.key === key)) continue;
+    writeMaterialField(item, definition, value);
+  }
+}
+
 function writeGuessedValues(item: MaterialItem, values: Readonly<Record<string, string>>): void {
   const fields = materialFields(item);
   for (const [key, value] of Object.entries(values)) {
@@ -277,12 +291,27 @@ function writeGuessedValues(item: MaterialItem, values: Readonly<Record<string, 
 export function materialFromGuess(guess: MaterialGuess, memory: LabMemory): MaterialItem {
   const item = newMaterial(guess.group, guess.type, guess.name, memory);
   writeGuessedValues(item, guess.values);
+  keepTypedDetails(item, guess.values);
   if (guess.amount) placeAmount(item, guess.amount);
   recallMaterial(item, memory.materials[normalizeMaterialKey(item.name)]);
   fillFromRememberedInstance(item, memory);
   writeGuessedValues(item, guess.listFacts ?? {});
   return item;
 }
+
+export const materialFromName = (
+  name: string,
+  known: MaterialKnowledge,
+  memory: LabMemory
+): MaterialItem => materialFromGuess(guessMaterial(name, known), memory);
+
+export const materialCreator =
+  (draft: Protocol, known: MaterialKnowledge, memory: LabMemory) =>
+  (name: string): MaterialItem => {
+    const item = materialFromName(name, known, memory);
+    keepFluorsUsedBy(draft, [item], known.fluors);
+    return item;
+  };
 
 export function materialColumns(items: readonly MaterialItem[]): FieldDefinition[] {
   const columns: FieldDefinition[] = [];

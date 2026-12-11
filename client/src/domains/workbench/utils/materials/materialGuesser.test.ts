@@ -1,5 +1,6 @@
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
+import { RECIPE_FIELD } from './materialCatalog';
 import {
   VENDOR_NAMES,
   findFluorName,
@@ -9,6 +10,8 @@ import {
   type MaterialGuess,
   type MaterialKnowledge,
 } from './materialGuesser';
+import { materialFromGuess } from './materialItems';
+import { EMPTY_LAB_MEMORY } from './materialMemory';
 
 const nothingRemembered: MaterialKnowledge = { knownTypes: new Map(), fluors: [] };
 const guess = (text: string): MaterialGuess => guessMaterial(text, nothingRemembered);
@@ -198,13 +201,16 @@ describe('guessMaterial reagents and media', () => {
     });
   });
 
-  it('turns a supplemented medium into a recipe', () => {
-    expect(guess('RPMI 1640 + 10% FBS + 1% pen/strep')).toMatchObject({
+  it('turns a supplemented medium into a recipe the material keeps', () => {
+    const mix = guess('RPMI 1640 + 10% FBS + 1% pen/strep');
+    expect(mix).toMatchObject({
       group: 'media',
       type: 'Medium',
-      values: { recipe: 'RPMI 1640 + 10% FBS + 1% pen/strep' },
       why: 'a mix of RPMI 1640, FBS and pen/strep',
     });
+    expect(materialFromGuess(mix, EMPTY_LAB_MEMORY).values[RECIPE_FIELD]).toBe(
+      'RPMI 1640 + 10% FBS + 1% pen/strep'
+    );
   });
 
   it('reads calcium and magnesium on a buffer', () => {
@@ -498,5 +504,103 @@ describe('guessMaterial reading what a name leaves unsaid', () => {
 
   it('spells out an abbreviated microbe it knows in full', () => {
     expect(guess('K. pneumoniae-396 (K1 strain)').values['species']).toBe('Klebsiella pneumoniae');
+  });
+});
+
+describe('guessMaterial catalog numbers', () => {
+  it('never takes a marker or fluor after a vendor as the catalog number', () => {
+    const named = guess('BioLegend CD4 BV421');
+    expect(named).toMatchObject({
+      name: 'CD4 BV421',
+      values: { source: 'BioLegend', target: 'CD4' },
+    });
+    expect(named.values['catalog']).toBeUndefined();
+    expect(guess('Abcam CD8')).toMatchObject({
+      type: 'Antibody',
+      name: 'CD8',
+      values: { source: 'Abcam', target: 'CD8' },
+    });
+  });
+
+  it('keeps the typed text as the name when a vendor and catalog number are all there is', () => {
+    expect(guess('Sigma D2650')).toMatchObject({
+      name: 'Sigma D2650',
+      values: { source: 'Sigma', catalog: 'D2650' },
+    });
+  });
+
+  it('never takes a known clone or a listed drug at the end as the catalog number', () => {
+    for (const [text, clone] of [
+      ['CD3e PE 145-2C11', '145-2C11'],
+      ['TCRb APC H57-597', 'H57-597'],
+    ]) {
+      expect(guess(text).values['clone']).toBe(clone);
+      expect(guess(text).values['catalog']).toBeUndefined();
+    }
+    expect(guess('ROCK inhibitor Y-27632').values['catalog']).toBeUndefined();
+  });
+
+  it("never takes a protein or drug name as a maker's catalog number", () => {
+    const recombinant = guess('Recombinant human IL6 R&D Systems');
+    expect(recombinant).toMatchObject({
+      name: 'Recombinant human IL6',
+      values: { source: 'R&D Systems' },
+    });
+    expect(recombinant.values['catalog']).toBeUndefined();
+    expect(guess('Human CXCL12 R&D').values['catalog']).toBeUndefined();
+    expect(guess('MEK inhibitor U0126 Sigma').values['catalog']).toBeUndefined();
+  });
+});
+
+describe('guessMaterial a word that is both an instrument and a target', () => {
+  it('reads Helios as the target when the name carries a fluor, a label or "anti-"', () => {
+    expect(guess('Helios PE')).toMatchObject({
+      type: 'Antibody',
+      name: 'Helios PE',
+      values: { target: 'Helios', conjugate: 'PE' },
+    });
+    expect(guess('anti-Helios 22F6')).toMatchObject({
+      type: 'Antibody',
+      values: { target: 'Helios', clone: '22F6' },
+    });
+    expect(guess('Helios 156Gd')).toMatchObject({ type: 'Antibody', values: { target: 'Helios' } });
+  });
+
+  it('keeps Helios the instrument when nothing marks an antibody', () => {
+    expect(guess('CyTOF Helios')).toMatchObject({ group: 'equip', type: 'Instrument' });
+    expect(guess('Helios')).toMatchObject({ group: 'equip', type: 'Instrument' });
+  });
+
+  it('reads Helios with its known clone as the antibody, for either species the clone stains', () => {
+    expect(guess('Helios 22F6')).toMatchObject({
+      type: 'Antibody',
+      values: {
+        target: 'Helios',
+        clone: '22F6',
+        'host-species': 'Armenian hamster',
+        reactivity: 'Human, Mouse',
+      },
+    });
+    expect(guess('anti-mouse Helios 22F6 PE')).toMatchObject({
+      type: 'Antibody',
+      values: { clone: '22F6', 'host-species': 'Armenian hamster', reactivity: 'Mouse' },
+    });
+  });
+});
+
+describe('guessMaterial an RRID whose id holds a colon', () => {
+  it('keeps the whole RRID and leaves none of it in the name', () => {
+    const mice = guess('C57BL/6J mice RRID:IMSR_JAX:000664');
+    expect(mice.values['rrid']).toBe('IMSR_JAX:000664');
+    expect(mice.name).not.toContain('000664');
+    expect(guess('Ai14 mice RRID:MGI:3809524').values['rrid']).toBe('MGI:3809524');
+  });
+});
+
+describe('guessMaterial a name carrying its selection marker', () => {
+  it('files the plasmid or cell line, not the antibiotic it is selected with', () => {
+    expect(guess('pLKO.1 puro')).toMatchObject({ group: 'mol', type: 'Plasmid' });
+    expect(guess('Jurkat puro')).toMatchObject({ type: 'Cell line' });
+    expect(guess('puro')).toMatchObject({ type: 'Antibiotic or selection agent' });
   });
 });

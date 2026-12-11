@@ -217,6 +217,30 @@ describe('what lab memory keeps', () => {
     expect(sameLot.units['stock-concentration']).toBe('µg/mL');
   });
 
+  it('never takes a placeholder like "N/A" for a lot', () => {
+    const noLot = cd4();
+    noLot.values['lot'] = 'N/A';
+    expect(learnFromMaterials(EMPTY_LAB_MEMORY, [noLot]).instances['cd4'] ?? []).toEqual([]);
+    const rememberedNoLot = {
+      ...EMPTY_LAB_MEMORY,
+      instances: {
+        cd4: [{ name: 'N/A', values: { lot: 'N/A', 'stock-concentration': '200' }, units: {} }],
+      },
+    };
+    const typedNoLot = materialFromGuess(
+      {
+        group: 'ab',
+        type: 'Antibody',
+        name: 'CD4',
+        values: { lot: 'N/A' },
+        why: '',
+        source: 'list',
+      },
+      rememberedNoLot
+    );
+    expect(typedNoLot.values['stock-concentration']).toBeUndefined();
+  });
+
   it('swaps a lot’s facts when another lot is entered, and leaves a first lot alone', () => {
     const memory = learnFromMaterials(EMPTY_LAB_MEMORY, [cd4()]);
     const item = cd4();

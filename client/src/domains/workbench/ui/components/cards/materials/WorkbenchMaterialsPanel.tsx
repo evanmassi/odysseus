@@ -7,6 +7,7 @@ import { PanelEmptyState } from '@shared/ui';
 import { ConfirmDialog } from '@shared/ui/components/overlays/ConfirmDialog';
 
 import { useFluorCatalog } from '../../../../hooks/useFluorCatalog';
+import { useMaterialKnowledge } from '../../../../hooks/useMaterialKnowledge';
 import { useStableActions } from '../../../../hooks/useStableActions';
 import { useUpdateCard } from '../../../../hooks/useUpdateCard';
 import { useWorkbenchData } from '../../../../hooks/useWorkbenchSlice';
@@ -28,6 +29,7 @@ import {
   materialFields,
   materialGroupsOf,
   LOT_FIELD,
+  UNSORTED_GROUP,
 } from '../../../../utils/materials/materialCatalog';
 import { guessMaterial } from '../../../../utils/materials/materialGuesser';
 import {
@@ -47,11 +49,10 @@ import {
 import {
   groupStartingFields,
   OTHER_TYPE,
-  UNSORTED_GROUP,
   applyMaterialType,
   copyMaterialField,
   materialColumns,
-  materialFromGuess,
+  materialCreator,
   switchLot,
   writeMaterialField,
 } from '../../../../utils/materials/materialItems';
@@ -68,7 +69,6 @@ import {
   knownInstances,
   learnedInstanceFields,
   materialKindKey,
-  materialKnowledge,
   startingInstanceFieldsOf,
 } from '../../../../utils/materials/materialMemory';
 import {
@@ -173,12 +173,15 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
       setFresh(current => ({ ids: new Set(ids), stamp: current.stamp + 1 })),
     []
   );
-  const fileFluors = useWorkbenchStore(state => state.protocol.fluors);
-  const known = useMemo(
-    () => materialKnowledge(memory, { materials, fluors: fileFluors }),
-    [memory, materials, fileFluors]
+  const readings = useWorkbenchData(
+    state => readStepReadings(state.protocol, state.board).materials
   );
-  const adding = useMaterialAdding(known, markFresh);
+  const readingNames = useMemo(
+    () => readings.filter(reading => !reading.isOnBoard).map(reading => reading.name),
+    [readings]
+  );
+  const known = useMaterialKnowledge(readingNames);
+  const adding = useMaterialAdding(markFresh);
   const removal = useMaterialRemoval(id => markFresh([id]));
 
   const kitIds = useMemo(() => kitIdsOf(materials.items), [materials.items]);
@@ -225,9 +228,6 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
   const diluentUseById = useMemo(
     () => new Map(diluentUseList.map(use => [use.materialId, use])),
     [diluentUseList]
-  );
-  const readings = useWorkbenchData(
-    state => readStepReadings(state.protocol, state.board).materials
   );
   const allMaterials = useMemo(() => materialsById(materialsOnly), [materialsOnly]);
   const recipeUsers = useMemo(() => recipesUsing([...allMaterials.values()]), [allMaterials]);
@@ -359,11 +359,9 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
       if (materials.items.some(other => other.kitId === item.id)) setRemovingKit(item);
       else removal.remove(item);
     },
-    addRecipeLine: (itemId, text) =>
+    addRecipeLine: (itemId, text, typedKnown) =>
       updateProtocol(draft =>
-        addRecipeLine(draft, itemId, text, name =>
-          materialFromGuess(guessMaterial(name, known), memory)
-        )
+        addRecipeLine(draft, itemId, text, materialCreator(draft, typedKnown, memory))
       ),
     editRecipeEntry: (itemId, entryId, change) =>
       updateProtocol(draft => editRecipeEntry(draft, itemId, entryId, change)),
@@ -408,12 +406,10 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
   }, [justOpenedKitId]);
 
   const kitActions = useStableActions<KitPartsActions>({
-    addPart: (kitId, name) => {
+    addPart: (kitId, name, typedKnown) => {
       let partId = '';
       updateProtocol(draft => {
-        partId = addKitPart(draft, kitId, name, typed =>
-          materialFromGuess(guessMaterial(typed, known), memory)
-        );
+        partId = addKitPart(draft, kitId, name, materialCreator(draft, typedKnown, memory));
       });
       if (partId) markFresh([partId]);
     },
@@ -531,9 +527,7 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
 
   const acceptReadings = (accepted: readonly MaterialReading[]) =>
     updateProtocol(draft =>
-      acceptStepReadings(draft, { materials: accepted }, name =>
-        materialFromGuess(guessMaterial(name, known), memory)
-      )
+      acceptStepReadings(draft, { materials: accepted }, materialCreator(draft, known, memory))
     );
 
   const createGroup = (label: string) => {

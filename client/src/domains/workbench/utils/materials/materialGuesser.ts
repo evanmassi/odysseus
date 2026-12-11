@@ -2,9 +2,9 @@ import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
 import { BUILT_IN_CATALOG, laserLabel, yourFluor, type Fluor } from '../fluors/fluorCatalog';
 
-import { knownCloneIn, type KnownClone } from './antibodyClones';
+import { knownCloneIn, reactsWith, type KnownClone } from './antibodyClones';
 import { knownKitAnalytes } from './kitContents';
-import { fieldKey, materialTypeOf } from './materialCatalog';
+import { RECIPE_FIELD, UNSORTED_GROUP, fieldKey, materialTypeOf } from './materialCatalog';
 import {
   ANTIBODY_STOP_WORDS,
   DECISIVE_KEYWORD_TYPES,
@@ -71,6 +71,7 @@ export interface MaterialGuessContext {
   vendor?: string;
   identifier?: string;
   columns?: readonly (readonly [string, string])[];
+  chosenKind?: Pick<MaterialGuess, 'group' | 'type'>;
 }
 
 interface Token {
@@ -376,7 +377,7 @@ const withoutBlanks = (fields: Fields): Record<string, string> =>
   Object.fromEntries(Object.entries(fields).filter(isFilled));
 
 const WHITESPACE_RUNS = /\s+/g;
-const RRID = /\bRRID\s*:\s*([A-Za-z]+_[\w-]+)/i;
+const RRID = /\bRRID\s*:\s*([A-Za-z]+[_:][\w-]+(?::[\w-]+)*)/i;
 const CATALOG =
   /(?:\bcat(?:alog)?\.?\s*(?:no\.?|#|number)?\s*:?\s*([A-Za-z0-9][\w.\-/]{2,})|#\s*([A-Za-z0-9][\w.\-/]{3,}))/i;
 const BARE_CATALOG = /^\s*([A-Za-z0-9][\w.\-/]{2,})\s*[;,]?\s*$/;
@@ -393,11 +394,22 @@ const LONG_NUMBER = /^\d{5,}$/;
 const LIST_MARKS = /\s*[|·•]\s*/g;
 const EDGE_PUNCTUATION = /^[\s,;:-]+|[\s,;:-]+$/g;
 
+function isKnownWord(word: string): boolean {
+  const token = { text: word, key: normalizeMaterialKey(word) };
+  return (
+    lexiconByKey.has(token.key) ||
+    fluorByKey.has(token.key) ||
+    findTarget(toTargetToken(token).key) !== undefined ||
+    isCloneSpelling(word)
+  );
+}
+
 function withTrailingCatalog(text: string, values: Record<string, string>): string {
   if (values['catalog']) return text;
   const words = text.split(' ');
   const last = words.at(-1) ?? '';
-  const isCatalog = TRAILING_CATALOG.test(last) || MSD_REAGENT_CATALOG.test(last);
+  const isCatalog =
+    (TRAILING_CATALOG.test(last) || MSD_REAGENT_CATALOG.test(last)) && !isKnownWord(last);
   if (words.length < 2 || !isCatalog) return text;
   values['catalog'] = last;
   return words.slice(0, -1).join(' ');
@@ -433,12 +445,14 @@ function detachVendor(text: string, values: Record<string, string>): string {
   values['source'] ??= vendorHit.hit;
   const after = vendorHit.start + vendorHit.length;
   const nextText = tokens[after]?.text ?? '';
-  const isCatalogAfterVendor =
+  const hasCatalogShape =
     (!values['catalog'] &&
       CATALOG_AFTER_VENDOR.test(nextText) &&
       !SMALL_NUMBER.test(nextText) &&
       !WELL_COUNT.test(nextText)) ||
     LONG_NUMBER.test(nextText);
+  const followsTheName = vendorHit.start > 0;
+  const isCatalogAfterVendor = hasCatalogShape && (followsTheName || !isKnownWord(nextText));
   if (isCatalogAfterVendor) values['catalog'] = nextText;
   const vendorIndexes = new Set(tokenIndexes(vendorHit));
   const isPartOfLongerName = knownNames.some(
@@ -464,7 +478,8 @@ function withMakerCatalog(text: string, values: Record<string, string>): string 
   const pattern = MAKER_CATALOGS[source];
   const words = text.split(' ');
   const last = words.at(-1) ?? '';
-  if (!pattern || values['catalog'] || words.length < 2 || !pattern.test(last)) return text;
+  const isCatalog = pattern?.test(last) && !isKnownWord(last);
+  if (!isCatalog || values['catalog'] || words.length < 2) return text;
   values['catalog'] = last;
   const before = words.slice(0, -1);
   const makerWord = source.split(' ')[0].toLowerCase();
@@ -478,8 +493,9 @@ const ADDGENE_NAME = 'Addgene';
 function readIdentifiers(
   raw: string,
   { vendor, identifier }: MaterialGuessContext
-): { text: string; values: Record<string, string> } {
-  let text = raw.replace(LONG_DASHES, '-').replace(WHITESPACE_RUNS, ' ').trim();
+): { text: string; nameWithMaker: string; values: Record<string, string> } {
+  const typed = raw.replace(LONG_DASHES, '-').replace(WHITESPACE_RUNS, ' ').trim();
+  let text = typed;
   const values: Record<string, string> = {};
   if (vendor && !GIFT_WORDING.test(vendor)) {
     values['source'] = vendorByKey.get(normalizeMaterialKey(vendor)) ?? vendor;
@@ -508,14 +524,19 @@ function readIdentifiers(
     values['lot'] = lot[1];
     text = text.replace(lot[0], ' ');
   }
+  const nameWithMaker = withTrailingCatalog(text.replace(WHITESPACE_RUNS, ' ').trim(), values);
   text = withMakerCatalog(
-    detachVendor(withTrailingCatalog(text.replace(WHITESPACE_RUNS, ' ').trim(), values), values)
+    detachVendor(nameWithMaker, values)
       .replace(LIST_MARKS, ' ')
       .replace(WHITESPACE_RUNS, ' ')
       .replace(EDGE_PUNCTUATION, ''),
     values
   );
-  return { text: withoutVehicle(text, values), values };
+  return {
+    text: withoutVehicle(text, values) || typed,
+    nameWithMaker: nameWithMaker.replace(EDGE_PUNCTUATION, '') || typed,
+    values,
+  };
 }
 
 const IN_VEHICLE = /\s+in\s+(\d[\d.,]*\s*[a-zµμ%/]+\s+)?([^,;()]+)$/i;
@@ -627,13 +648,23 @@ function metalTagOf(nameText: string): string | undefined {
   return `${metal[1]}${element.charAt(0).toUpperCase()}${element.slice(1).toLowerCase()}`;
 }
 
-const isSolventHit = (match: TokenMatch<LexiconHit>) => match.hit.type === 'Solvent';
+const VEHICLE_OR_MARKER_TYPES: ReadonlySet<string> = new Set([
+  'Solvent',
+  'Antibiotic or selection agent',
+]);
+
+const isVehicleOrMarkerHit = (match: TokenMatch<LexiconHit>) =>
+  VEHICLE_OR_MARKER_TYPES.has(match.hit.type);
 
 const preferredLexiconHit = (
   first: TokenMatch<LexiconHit>,
   second: TokenMatch<LexiconHit>
 ): number =>
-  Number(isSolventHit(first)) - Number(isSolventHit(second)) || longestThenLatest(first, second);
+  Number(isVehicleOrMarkerHit(first)) - Number(isVehicleOrMarkerHit(second)) ||
+  longestThenLatest(first, second);
+
+const isInstrumentNamedAsTarget = ({ hit, text }: TokenMatch<LexiconHit>): boolean =>
+  hit.group === 'equip' && findTarget(normalizeMaterialKey(text)) !== undefined;
 
 const WITH_KEYS: ReadonlySet<string> = new Set(['with', 'w']);
 
@@ -656,7 +687,7 @@ function analyzeWords(text: string, yours: ReadonlyMap<string, KnownFluor>): Wor
       .trim() || text;
   const tokens = tokenize(nameText);
   const used = new Set<number>();
-  const lexiconHits = findMatches(tokens, key => lexiconByKey.get(key), used);
+  const listedHits = findMatches(tokens, key => lexiconByKey.get(key), used);
   const fluorHits = findMatches(tokens, fluorFinder(yours), used);
   const conjugateHits = findMatches(
     tokens,
@@ -664,6 +695,20 @@ function analyzeWords(text: string, yours: ReadonlyMap<string, KnownFluor>): Wor
     used,
     LONGEST_CONJUGATE_TOKENS
   );
+  const hasAnti = ANTI_WORD.test(nameText) && !DOUBLE_ANTI.test(nameText);
+  const isWordedAsAntibody =
+    hasAnti ||
+    fluorHits.length > 0 ||
+    conjugateHits.length > 0 ||
+    metalTagOf(nameText) !== undefined ||
+    ANTIBODY_WORD.test(nameText) ||
+    CLONE_AFTER_WORD.test(nameText) ||
+    knownCloneIn(nameText) !== undefined;
+  const instrumentsNamedAsTargets = isWordedAsAntibody
+    ? listedHits.filter(isInstrumentNamedAsTarget)
+    : [];
+  for (const index of instrumentsNamedAsTargets.flatMap(tokenIndexes)) used.delete(index);
+  const lexiconHits = listedHits.filter(match => !instrumentsNamedAsTargets.includes(match));
   const targetHits = [
     ...findMatches(tokens.map(toTargetToken), findTarget, used, LONGEST_TARGET_TOKENS),
     ...markerPairHits(tokens, used),
@@ -685,7 +730,7 @@ function analyzeWords(text: string, yours: ReadonlyMap<string, KnownFluor>): Wor
     conjugate: conjugateHits[0]?.hit ?? (targetHits.length ? metalTagOf(nameText) : undefined),
     targetHits,
     target: targetHits[0],
-    hasAnti: ANTI_WORD.test(nameText) && !DOUBLE_ANTI.test(nameText),
+    hasAnti,
     keyword: KEYWORD_RULES.find(rule => rule.pattern.test(nameText)),
     phosphoSites,
   };
@@ -1008,7 +1053,7 @@ function agreeingClone(
   typedReactivity: string | undefined
 ): KnownClone | undefined {
   const known = knownCloneIn(nameText);
-  if (!known || (typedReactivity && typedReactivity !== known.reactivity)) return undefined;
+  if (!known || (typedReactivity && !reactsWith(known, typedReactivity))) return undefined;
   if (!typedTarget) return known;
   const typed = markerFamilies(typedTarget.full);
   return [...markerFamilies(known.target)].some(family => typed.has(family)) ? known : undefined;
@@ -1223,12 +1268,12 @@ function mixtureOutcome(
     type: ingredients.some(match => match.hit.type === 'Medium') ? 'Medium' : 'Buffer',
     why: `a mix of ${listWithAnd(ingredients.map(match => match.text))}`,
     name: text,
-    fields: { recipe: text },
+    fields: { [RECIPE_FIELD]: text },
   };
 }
 
 function instrumentOutcome(
-  raw: string,
+  nameWithMaker: string,
   { hit, text }: TokenMatch<LexiconHit>,
   values: Record<string, string>,
   amount: MaterialAmount | undefined
@@ -1238,7 +1283,7 @@ function instrumentOutcome(
     group: hit.group,
     type: hit.type,
     why: `${text}: known ${hit.type.toLowerCase()}`,
-    name: raw.trim(),
+    name: nameWithMaker,
     amount,
     baseValues: valuesWithoutSource,
     fields: {
@@ -1250,7 +1295,7 @@ function instrumentOutcome(
 }
 
 function lexiconOutcome(
-  raw: string,
+  nameWithMaker: string,
   words: WordAnalysis,
   lexiconHit: TokenMatch<LexiconHit>,
   values: Record<string, string>
@@ -1259,7 +1304,7 @@ function lexiconOutcome(
   const { amount } = words;
   const mixture = mixtureOutcome(words, lexiconHit);
   if (mixture) return mixture;
-  if (hit.group === 'equip') return instrumentOutcome(raw, lexiconHit, values, amount);
+  if (hit.group === 'equip') return instrumentOutcome(nameWithMaker, lexiconHit, values, amount);
   if (amount && (hit.type === 'Chemical' || (hit.type === 'Solvent' && amount.unit !== '%'))) {
     return { group: 'media', type: 'Stock solution', why: `${text} with a concentration`, amount };
   }
@@ -1278,11 +1323,11 @@ const PDB_ID = /^\d[A-Za-z][A-Za-z0-9]{2}$/;
 
 type TableHeading = Pick<MaterialGuessContext, 'groupHint' | 'typeHint'>;
 
-const headingOutcome = (group: MaterialLexiconGroup, type = 'Other'): GuessOutcome => ({
+const headingOutcome = (group: MaterialLexiconGroup, type?: string): GuessOutcome => ({
   group,
-  type,
+  type: type ?? 'Other',
   why: 'from the table heading above it',
-  source: 'pattern',
+  source: type ? 'pattern' : 'none',
 });
 
 function fallbackOutcome(
@@ -1317,16 +1362,16 @@ function fallbackOutcome(
     };
   }
   if (groupHint) return headingOutcome(groupHint, typeHint);
-  return { group: 'unsorted', type: 'Other', why: 'not recognized', source: 'none' };
+  return { group: UNSORTED_GROUP, type: 'Other', why: 'not recognized', source: 'none' };
 }
 
 function guessFromWords(
-  raw: string,
+  nameWithMaker: string,
   words: WordAnalysis,
   values: Record<string, string>,
   heading: TableHeading
 ): GuessOutcome {
-  const outcome = guessFromWordsAlone(raw, words, values, heading);
+  const outcome = guessFromWordsAlone(nameWithMaker, words, values, heading);
   const { groupHint, typeHint } = heading;
   return groupHint && typeHint && outcome.group !== groupHint && !words.lexiconHit
     ? headingOutcome(groupHint, typeHint)
@@ -1334,7 +1379,7 @@ function guessFromWords(
 }
 
 function guessFromWordsAlone(
-  raw: string,
+  nameWithMaker: string,
   words: WordAnalysis,
   values: Record<string, string>,
   heading: TableHeading
@@ -1379,7 +1424,7 @@ function guessFromWordsAlone(
   if (lexiconHit?.hit.group === 'ab') return labelledReagentOutcome(words, lexiconHit);
   const antibody = antibodyOutcome(words);
   if (antibody) return antibody;
-  if (lexiconHit) return lexiconOutcome(raw, words, lexiconHit, values);
+  if (lexiconHit) return lexiconOutcome(nameWithMaker, words, lexiconHit, values);
   if (target?.hit.isCytokine) return recombinantOutcome(words, target);
   if (keyword && !(target && keyword.type === 'Antibody')) return keywordOutcome(keyword, words);
   return fallbackOutcome(words, heading);
@@ -1485,16 +1530,18 @@ function guessFromText(
   context: MaterialGuessContext,
   fluors: readonly ProtocolFluor[]
 ): MaterialGuess {
-  const { text, values } = readIdentifiers(raw, context);
+  const { text, nameWithMaker, values } = readIdentifiers(raw, context);
   const patternOutcome = guessAccession(text) ?? guessDnaSequence(text) ?? guessSupply(text);
   if (patternOutcome) return assembleGuess(patternOutcome, text, values);
   const words = analyzeWords(text, indexFluors(fluors.map(yourFluor)));
   return assembleGuess(
-    withDetailsFromText(guessFromWords(raw, words, values, context), words),
+    withDetailsFromText(guessFromWords(nameWithMaker, words, values, context), words),
     listedSpellingOf(words),
     values
   );
 }
+
+const SET_BY_YOU = 'set by you';
 
 function withTherapeuticAntibody(guess: MaterialGuess): MaterialGuess {
   const antibody = guess.name.match(THERAPEUTIC_ANTIBODY)?.[0];
@@ -1528,7 +1575,11 @@ export function guessMaterial(
           why: memory.why ?? 'you filed it this way before',
           source: 'yours' as const,
         };
-  return withPastedColumns(withListFacts(withDrugMaker(filed), referenceMatches), context.columns);
+  const listed = withListFacts(withDrugMaker(filed), referenceMatches);
+  const chosen = context.chosenKind
+    ? { ...listed, ...context.chosenKind, why: SET_BY_YOU }
+    : listed;
+  return withPastedColumns(chosen, context.columns);
 }
 
 const MESO_SCALE = 'Meso Scale Discovery';

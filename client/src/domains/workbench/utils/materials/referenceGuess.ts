@@ -1,6 +1,6 @@
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
-import { BIO_GROUP, materialTypeOf } from './materialCatalog';
+import { BIO_GROUP, UNSORTED_GROUP, materialTypeOf } from './materialCatalog';
 import { type ReferenceList, type ReferenceMatch } from './referenceLists';
 
 import type { MaterialGuess } from './materialGuesser';
@@ -13,6 +13,7 @@ interface ListUse {
   group: string;
   type: string;
   label: string;
+  idField?: string;
   fits: (kind: GuessKind) => boolean;
   facts: (match: ReferenceMatch) => Record<string, string>;
 }
@@ -25,6 +26,7 @@ const CHEMICALS_GROUP = 'chem';
 const CELL_LINE = 'Cell line';
 const MOLAR_MASS_FIELD = 'molecular-weight';
 const GRAMS_PER_MOLE = 'g/mol';
+const RRID_FIELD = 'rrid';
 
 const asList = (value = '') => value.split('|').join('; ');
 
@@ -37,13 +39,14 @@ const LIST_USES: Partial<Record<ReferenceList, ListUse>> = {
     group: BIO_GROUP,
     type: CELL_LINE,
     label: 'Cellosaurus',
+    idField: RRID_FIELD,
     fits: kind => kind.group === BIO_GROUP && kind.type === CELL_LINE,
     facts: ({ id, facts }) => ({
       species: asList(facts['species']),
       sex: facts['sex'] ?? '',
       disease: asList(facts['diseases']),
       'tissue-of-origin': asList(facts['tissue']),
-      rrid: id,
+      [RRID_FIELD]: id,
     }),
   },
   chebi: {
@@ -91,7 +94,7 @@ export function guessFromReferenceLists(
   const lists = new Set(found.map(match => match.list));
   const [list] = lists;
   const use = list && lists.size === 1 ? LIST_USES[list] : undefined;
-  if (!use) return guess;
+  if (!use || (guess.group !== UNSORTED_GROUP && guess.group !== use.group)) return guess;
   const isListedAsTyped = found.some(match => match.name === typed);
   return {
     ...guess,
@@ -104,8 +107,13 @@ export function guessFromReferenceLists(
   };
 }
 
-function factEntry(list: ReferenceList, matches: readonly ReferenceMatch[]) {
+function factEntry(
+  list: ReferenceList,
+  matches: readonly ReferenceMatch[],
+  typedId: string | undefined
+) {
   const inList = matches.filter(match => match.list === list);
+  if (typedId) return inList.find(match => match.id.toUpperCase() === typedId.toUpperCase());
   const ownNames = inList.filter(isOwnName);
   const candidates = ownNames.length ? ownNames : inList;
   return new Set(candidates.map(match => match.id)).size === 1 ? candidates[0] : undefined;
@@ -117,7 +125,8 @@ export function withListFacts(
 ): MaterialGuess {
   const found = matchesOf(guess, matches);
   for (const [list, use] of Object.entries(LIST_USES)) {
-    const entry = use.fits(guess) ? factEntry(list as ReferenceList, found) : undefined;
+    const typedId = use.idField ? guess.values[use.idField] : undefined;
+    const entry = use.fits(guess) ? factEntry(list as ReferenceList, found, typedId) : undefined;
     if (!entry) continue;
     const listFacts = Object.fromEntries(
       Object.entries(use.facts(entry)).filter(([, value]) => value.trim())

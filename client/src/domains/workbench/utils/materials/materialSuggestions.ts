@@ -6,7 +6,7 @@ import type { Protocol } from '@odysseus/shared-schemas';
 
 const SUGGESTION_LIMIT = 8;
 const BUILT_IN_SUGGESTIONS: Readonly<Record<string, readonly string[]>> = {
-  vendor: VENDOR_NAMES,
+  source: VENDOR_NAMES,
   manufacturer: VENDOR_NAMES,
 };
 

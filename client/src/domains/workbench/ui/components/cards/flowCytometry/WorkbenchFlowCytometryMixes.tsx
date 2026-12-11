@@ -22,7 +22,7 @@ import { GENERAL } from '../../../../utils/values/valueNames';
 import { settingOf, writeSetting, type Setting } from '../../../../utils/values/valueSettings';
 import { materialPickOption } from '../../board/materialPickOption';
 import { SECTION_RULE } from '../../board/sectionRuleClass';
-import { WorkbenchMaterialPick } from '../../board/WorkbenchMaterialPick';
+import { WorkbenchMaterialSelector } from '../../board/WorkbenchMaterialSelector';
 import { WorkbenchSetting, WorkbenchSettingControl } from '../../board/WorkbenchSetting';
 
 import {
@@ -166,7 +166,7 @@ export function WorkbenchFlowCytometryMixes({
           />
         </WorkbenchSetting>
         <WorkbenchSetting label="Buffer">
-          <WorkbenchMaterialPick
+          <WorkbenchMaterialSelector
             label="Buffer"
             newLabel="New material…"
             example="Stain buffer"
@@ -243,7 +243,7 @@ export function WorkbenchFlowCytometryMixes({
                             )}
                           </td>
                           <td className={FLOW_CYTOMETRY_CELL}>
-                            <WorkbenchMaterialPick
+                            <WorkbenchMaterialSelector
                               label="Buffer"
                               newLabel="New material…"
                               example="Stain buffer"
@@ -253,8 +253,8 @@ export function WorkbenchFlowCytometryMixes({
                               onPick={materialId =>
                                 actions.setMixBuffer(mix.stainIds, mix.step, materialId)
                               }
-                              onCreate={text =>
-                                actions.createMixBuffer(mix.stainIds, mix.step, text)
+                              onCreate={(text, known) =>
+                                actions.createMixBuffer(mix.stainIds, mix.step, text, known)
                               }
                             />
                           </td>

@@ -26,6 +26,7 @@ export function useReferenceMatches(names: readonly string[]): ReferenceMatches 
     enabled: keys.length > 0,
     staleTime: CACHE_TIMES.STABLE.staleTime,
     gcTime: CACHE_TIMES.STABLE.gcTime,
+    networkMode: 'always',
   });
   return useMemo(() => (data ? groupMatchesByKey(data) : NO_MATCHES), [data]);
 }

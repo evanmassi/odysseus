@@ -169,4 +169,61 @@ describe('pasted column headers', () => {
       { text: 'PBS', context: { vendor: 'Gibco', identifier: '10010023' } },
     ]);
   });
+
+  it('keeps a pasted conjugate whose letters only sit inside a word of the name', () => {
+    const sheet = 'Name\tConjugate\nPerforin\tPE\nCD8-APC\tAPC';
+    expect(splitPastedMaterials(sheet).map(row => row.text)).toEqual(['Perforin PE', 'CD8-APC']);
+  });
+
+  it('keeps columns in place without a header row when a cell is empty', () => {
+    expect(splitPastedMaterials('Anti-human CD3\t\t130-093-387')).toEqual([
+      { text: 'Anti-human CD3', context: { identifier: '130-093-387' } },
+    ]);
+  });
+
+  it('reads a spreadsheet cell holding line breaks or quotes as one cell', () => {
+    const sheet = [
+      'Name\tVendor',
+      '"CD4\nBV421"\tBioLegend',
+      '"6"" dish"\t"Corning\nLife Sciences"',
+      'DMSO\tSigma',
+    ].join('\r\n');
+    expect(splitPastedMaterials(sheet)).toEqual([
+      { text: 'CD4 BV421', context: { vendor: 'BioLegend' } },
+      { text: '6" dish', context: { vendor: 'Corning Life Sciences' } },
+      { text: 'DMSO', context: { vendor: 'Sigma' } },
+    ]);
+  });
+
+  it('leaves quotes alone when they do not wrap a whole cell', () => {
+    expect(splitPastedMaterials('"Complete" RPMI\tGibco\nDMSO').map(row => row.text)).toEqual([
+      '"Complete" RPMI',
+      'DMSO',
+    ]);
+  });
+
+  it('reads a line with no columns under a header as a name', () => {
+    const sheet = 'Catalog #\tDescription\tVendor\n300554\tCD4 BV421\tBioLegend\nDMSO';
+    expect(splitPastedMaterials(sheet).map(row => row.text)).toEqual(['CD4 BV421', 'DMSO']);
+  });
+
+  it('takes the name from any heading with a name word in it, not from the quantities', () => {
+    const sheet = 'Catalog #\tVendor\tQty\tItem description\n300554\tBioLegend\t5\tCD4 BV421';
+    expect(splitPastedMaterials(sheet).map(row => row.text)).toEqual(['CD4 BV421']);
+  });
+
+  it('reads a heading like "Vendor name" as that column, not as the name', () => {
+    const sheet = 'Vendor name\tAntibody name\tQty\nBioLegend\tCD4 BV421\t2';
+    expect(splitPastedMaterials(sheet)).toEqual([
+      expect.objectContaining({
+        text: 'CD4 BV421',
+        context: expect.objectContaining({ vendor: 'BioLegend' }),
+      }),
+    ]);
+  });
+
+  it('never names a material after a column holding only numbers', () => {
+    const sheet = 'Catalog #\tVendor\tQty\tPrice\tOrdered\n300554\tBioLegend\t5\t350.00\tCD4 BV421';
+    expect(splitPastedMaterials(sheet).map(row => row.text)).toEqual(['CD4 BV421']);
+  });
 });

@@ -1,21 +1,13 @@
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
-import { produce } from 'immer';
 
 import { createId } from '../ids/createId';
 
 import { guessMaterial, type MaterialKnowledge } from './materialGuesser';
-import {
-  applyMaterialType,
-  findAlreadyListed,
-  materialFromGuess,
-  mergeMaterialInto,
-} from './materialItems';
+import { findAlreadyListed, materialFromGuess, mergeMaterialInto } from './materialItems';
 import { unfoldGroup } from './materialLookup';
 import { splitPastedMaterials, type PastedMaterialRow } from './pastedMaterials';
 
 import type { LabMemory, MaterialItem, Protocol } from '@odysseus/shared-schemas';
-
-export const SET_BY_YOU = 'set by you';
 
 export interface PastedLine {
   id: string;
@@ -65,17 +57,12 @@ export function pastedReviewRows(
 ): MaterialReviewRow[] {
   const rows: MaterialReviewRow[] = [];
   for (const { id, row, chosenKind, isKeptBoth } of lines) {
-    const guess = guessMaterial(row.text, known, row.context);
-    const guessed = { ...materialFromGuess(guess, memory), id };
-    const item = chosenKind
-      ? produce(guessed, draft =>
-          applyMaterialType(draft, chosenKind.group, chosenKind.type, memory)
-        )
-      : guessed;
+    const guess = guessMaterial(row.text, known, { ...row.context, chosenKind });
+    const item = { ...materialFromGuess(guess, memory), id };
     const listedSoFar = [...items, ...rows.map(earlier => earlier.item)];
     rows.push({
       item,
-      why: chosenKind ? SET_BY_YOU : guess.why,
+      why: guess.why,
       alreadyListedId: findAlreadyListed(listedSoFar, item, keptBoth)?.id,
       isKeptBoth,
       isCorrected: !!chosenKind,

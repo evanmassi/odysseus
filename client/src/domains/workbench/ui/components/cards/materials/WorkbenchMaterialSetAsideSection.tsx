@@ -1,7 +1,7 @@
 import { Button, ScrollArea } from '@shared/ui';
 
 import { usageSummary, type NameUsage } from '../../../../utils/formulas/nameUsage';
-import { UNSORTED_GROUP } from '../../../../utils/materials/materialItems';
+import { UNSORTED_GROUP } from '../../../../utils/materials/materialCatalog';
 
 import {
   MATERIAL_ACTIONS_CELL,

@@ -1,6 +1,6 @@
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { produce } from 'immer';
 
 import { RestingTooltipProvider } from '@shared/ui';
@@ -8,6 +8,7 @@ import { RestingTooltipProvider } from '@shared/ui';
 import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { firstCardOrNew } from '../../../../utils/cards/createCard';
+import { listsAnswered, lookUpListed } from '../../../../utils/materials/fixtures/listedNames';
 import { KITS_GROUP } from '../../../../utils/materials/materialCatalog';
 import { EMPTY_LAB_MEMORY } from '../../../../utils/materials/materialMemory';
 import { newPlateMap } from '../../../../utils/plateMap/plateMapEdits';
@@ -17,6 +18,12 @@ import { blankProtocol } from '../../../../utils/protocolFile/blankProtocol';
 import { WorkbenchMaterialsPanel } from './WorkbenchMaterialsPanel';
 
 import type { MaterialItem, PlateMap } from '@odysseus/shared-schemas';
+
+vi.mock('../../../../services/ReferenceListService', async () => ({
+  ReferenceListService: {
+    lookup: (await import('../../../../utils/materials/fixtures/listedNames')).lookUpListed,
+  },
+}));
 
 const material = (id: string, name: string, more: Partial<MaterialItem> = {}): MaterialItem => ({
   id,
@@ -178,5 +185,85 @@ describe('renaming a donor in a material’s list', () => {
     unmount();
     expect(donorName()).toBe('D2045');
     expect(plateText()).toBe('D2045');
+  });
+});
+
+describe('naming a new material from the card', () => {
+  beforeEach(() => {
+    lookUpListed.mockClear();
+  });
+  const kindOf = (name: string) => {
+    const item = useWorkbenchStore
+      .getState()
+      .protocol.materials.items.find(candidate => candidate.name === name);
+    return [item?.group, item?.type];
+  };
+  const rowOf = (name: string) => {
+    const row = screen.getByText(name).closest('tr');
+    if (!row) throw new Error(`no row for ${name}`);
+    return within(row);
+  };
+
+  it('shows and adds a material read from the steps the way the lists say', async () => {
+    openMaterials([]);
+    act(() =>
+      useWorkbenchStore.getState().updateProtocol(draft => {
+        draft.pages[0].steps = [
+          {
+            id: 's1',
+            kind: 'step',
+            level: 1,
+            text: 'Add 50 µL of Ectoine per well.',
+            isMeanwhile: false,
+          },
+        ];
+      })
+    );
+    await listsAnswered('ectoine');
+    expect(rowOf('Ectoine').getByText('Chemical')).toBeInTheDocument();
+    fireEvent.click(rowOf('Ectoine').getByRole('button', { name: 'Add' }));
+    expect(kindOf('Ectoine')).toEqual(['chem', 'Chemical']);
+  });
+
+  it('shows and adds a name from the plate the way the lists say', async () => {
+    const plateMap: PlateMap = {
+      ...newPlateMap(),
+      plates: [{ id: 'p1', labware: '96', name: '' }],
+      lines: [{ id: 'line', name: '', role: 'band', values: [] }],
+    };
+    setWellsText(plateMap, ['p1:A1', 'p1:A2'], 'line', 'NCI-H1975');
+    openMaterials([], [plateMap]);
+    await listsAnswered('ncih1975');
+    expect(rowOf('NCI-H1975').getByText('Cell line')).toBeInTheDocument();
+    fireEvent.click(rowOf('NCI-H1975').getByRole('button', { name: 'Add' }));
+    expect(kindOf('NCI-H1975')).toEqual(['bio', 'Cell line']);
+  });
+
+  it('files a recipe ingredient the way the lists answered while it was typed', async () => {
+    openMaterials([
+      material('buffer', 'Buffer A', {
+        group: 'media',
+        type: 'Buffer',
+        values: { 'recipe-note': 'base' },
+        shownFields: ['recipe-note'],
+      }),
+    ]);
+    fireEvent.mouseDown(screen.getByText('base'), { button: 0 });
+    const box = screen.getByRole('textbox', { name: 'Add an ingredient' });
+    fireEvent.change(box, { target: { value: 'Ectoine 1 mM' } });
+    await listsAnswered('ectoine');
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(kindOf('Ectoine')).toEqual(['chem', 'Chemical']);
+  });
+
+  it('files a kit part the way the lists answered while it was typed', async () => {
+    Element.prototype.animate = vi.fn();
+    openMaterials([material('kit', 'Annexin V kit', { group: KITS_GROUP, type: 'Assay kit' })]);
+    fireEvent.click(screen.getByRole('button', { name: 'Add a part to Annexin V kit' }));
+    const box = screen.getByRole('textbox', { name: 'Add a part to Annexin V kit' });
+    fireEvent.change(box, { target: { value: 'Ectoine' } });
+    await listsAnswered('ectoine');
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(kindOf('Ectoine')).toEqual(['chem', 'Chemical']);
   });
 });

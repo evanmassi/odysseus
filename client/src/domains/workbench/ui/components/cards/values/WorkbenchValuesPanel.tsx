@@ -6,6 +6,7 @@ import { Plus } from 'lucide-react';
 import { Button, PanelEmptyState } from '@shared/ui';
 import { ConfirmDialog } from '@shared/ui/components/overlays/ConfirmDialog';
 
+import { useMaterialKnowledge } from '../../../../hooks/useMaterialKnowledge';
 import { useStableActions } from '../../../../hooks/useStableActions';
 import { useStructuralSharing } from '../../../../hooks/useStructuralSharing';
 import { useProtocolData, useWorkbenchData } from '../../../../hooks/useWorkbenchSlice';
@@ -13,10 +14,8 @@ import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { nameUsage, usageSummary, usageTitle } from '../../../../utils/formulas/nameUsage';
 import { displayValue } from '../../../../utils/formulas/quantities';
-import { materialGroup } from '../../../../utils/materials/materialCatalog';
-import { guessMaterial } from '../../../../utils/materials/materialGuesser';
-import { materialFromGuess, UNSORTED_GROUP } from '../../../../utils/materials/materialItems';
-import { materialKnowledge } from '../../../../utils/materials/materialMemory';
+import { UNSORTED_GROUP, materialGroup } from '../../../../utils/materials/materialCatalog';
+import { materialCreator } from '../../../../utils/materials/materialItems';
 import { plateNameOffers } from '../../../../utils/materials/plateNameOffers';
 import { labwareTitleOf } from '../../../../utils/plateMap/plateMapTabs';
 import { acceptStepReadings, readStepReadings } from '../../../../utils/steps/stepReadings';
@@ -243,12 +242,12 @@ export function WorkbenchValuesPanel() {
     ...nameUsage(state.protocol, state.board, usageIds),
   ]);
   const usage = useMemo(() => new Map(usageEntries), [usageEntries]);
-  const fileFluors = useWorkbenchStore(state => state.protocol.fluors);
-  const known = useMemo(
-    () => materialKnowledge(memory, { materials: protocol.materials, fluors: fileFluors }),
-    [memory, protocol, fileFluors]
-  );
   const readings = useWorkbenchData(state => readStepReadings(state.protocol, state.board).values);
+  const readingMaterials = useMemo(
+    () => readings.flatMap(reading => (reading.material ? [reading.material] : [])),
+    [readings]
+  );
+  const known = useMaterialKnowledge(readingMaterials);
   const takenNames = useMemo(() => new Set(board.names.keys()), [board]);
   const namedIds = useMemo(
     () => new Set([...board.names.values()].map(entry => entry.id)),
@@ -672,8 +671,10 @@ export function WorkbenchValuesPanel() {
             readings={readings}
             onAccept={accepted =>
               edit(draft =>
-                acceptStepReadings(draft, { values: accepted }, name =>
-                  materialFromGuess(guessMaterial(name, known), memory)
+                acceptStepReadings(
+                  draft,
+                  { values: accepted },
+                  materialCreator(draft, known, memory)
                 )
               )
             }

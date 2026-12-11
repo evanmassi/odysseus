@@ -1,3 +1,5 @@
+import { blankProtocol } from '../protocolFile/blankProtocol';
+
 import { materialFields } from './materialCatalog';
 import {
   applyMaterialType,
@@ -7,11 +9,12 @@ import {
   withDefaultStartingFields,
   materialColumns,
   materialFromGuess,
+  materialFromName,
   materialText,
   mergeMaterialInto,
   writeMaterialField,
 } from './materialItems';
-import { EMPTY_LAB_MEMORY } from './materialMemory';
+import { EMPTY_LAB_MEMORY, materialKnowledge } from './materialMemory';
 
 import type { MaterialGuess } from './materialGuesser';
 import type { RememberedMaterial, MaterialItem } from '@odysseus/shared-schemas';
@@ -124,6 +127,24 @@ describe('materialFromGuess', () => {
     expect(item.values).toMatchObject({ source: 'Sigma', grade: 'ACS' });
     expect(item.customFields.map(field => field.key)).toEqual(['custom-shelf']);
     expect(item.shownFields).toEqual(expect.arrayContaining(['source', 'grade', 'custom-shelf']));
+  });
+
+  it('leaves out a remembered lot’s N/A when that lot is entered again', () => {
+    const memory = {
+      ...EMPTY_LAB_MEMORY,
+      instances: {
+        nacl: [
+          {
+            name: 'B123',
+            values: { lot: 'B123', expires: 'N/A', 'stock-concentration': '10' },
+            units: { 'stock-concentration': 'mM' },
+          },
+        ],
+      },
+    };
+    const item = materialFromGuess(guessOf({ name: 'NaCl', values: { lot: 'B123' } }), memory);
+    expect(item.values).toEqual({ lot: 'B123', 'stock-concentration': '10' });
+    expect(item.shownFields).not.toContain('expires');
   });
 
   it('ignores a remembered material filed under another type', () => {
@@ -348,5 +369,45 @@ describe('staining reagent amounts', () => {
       expect(amount.units).toEqual(['µL', '1:N', 'µg/mL', 'ng/mL']);
       expect(amount.defaultUnit).toBe(defaultUnit);
     }
+  });
+});
+
+describe('details taken out of a typed name', () => {
+  const known = materialKnowledge(EMPTY_LAB_MEMORY, blankProtocol());
+  const fromText = (text: string) => materialFromName(text, known, EMPTY_LAB_MEMORY);
+  const shownLabels = (item: MaterialItem) => materialColumns([item]).map(column => column.label);
+
+  it('keeps an RRID typed for software in an RRID field of its own', () => {
+    const flowJo = fromText('FlowJo RRID:SCR_008520');
+    expect([flowJo.type, flowJo.name, flowJo.values['rrid']]).toEqual([
+      'Software',
+      'FlowJo',
+      'SCR_008520',
+    ]);
+    expect(shownLabels(flowJo)).toContain('RRID');
+  });
+
+  it('keeps a CAS number typed for an enzyme or a dye', () => {
+    const trypsin = fromText('Trypsin-EDTA CAS 9002-07-7');
+    const dapi = fromText('DAPI CAS 28718-90-3');
+    expect([trypsin.type, trypsin.values['cas-number']]).toEqual(['Enzyme', '9002-07-7']);
+    expect([dapi.type, dapi.values['cas-number']]).toEqual(['Dye', '28718-90-3']);
+    expect(shownLabels(dapi)).toContain('CAS number');
+  });
+
+  it('keeps the conjugate of a dye', () => {
+    const phalloidin = fromText('Phalloidin Alexa Fluor 488');
+    expect([phalloidin.type, phalloidin.values['conjugate']]).toEqual(['Dye', 'Alexa Fluor 488']);
+    expect(shownLabels(phalloidin)).toContain('Conjugate');
+  });
+
+  it('takes a catalog # out of an instrument’s name and keeps it, with the maker', () => {
+    const cytometer = fromText('BD FACSymphony A5 cat# 12345');
+    expect([cytometer.type, cytometer.name, cytometer.values['catalog']]).toEqual([
+      'Instrument',
+      'BD FACSymphony A5',
+      '12345',
+    ]);
+    expect(shownLabels(cytometer)).toContain('Catalog #');
   });
 });

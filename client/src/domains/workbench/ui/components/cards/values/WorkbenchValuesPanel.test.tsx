@@ -1,15 +1,23 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 import { RestingTooltipProvider } from '@shared/ui';
 
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { showPlateMap } from '../../../../utils/cards/createCard';
+import { listsAnswered, lookUpListed } from '../../../../utils/materials/fixtures/listedNames';
 import { newPlateMap } from '../../../../utils/plateMap/plateMapEdits';
 import { blankProtocol } from '../../../../utils/protocolFile/blankProtocol';
 import cytotox from '../../../../utils/protocolFile/fixtures/cytotox.json';
 import { readProtocolFile } from '../../../../utils/protocolFile/protocolFile';
 
 import { WorkbenchValuesPanel } from './WorkbenchValuesPanel';
+
+vi.mock('../../../../services/ReferenceListService', async () => ({
+  ReferenceListService: {
+    lookup: (await import('../../../../utils/materials/fixtures/listedNames')).lookUpListed,
+  },
+}));
 
 const { getState } = useWorkbenchStore;
 
@@ -44,9 +52,11 @@ function openPlateWithDrug() {
 
 const showValues = () =>
   render(
-    <RestingTooltipProvider>
-      <WorkbenchValuesPanel />
-    </RestingTooltipProvider>
+    <QueryClientProvider client={new QueryClient()}>
+      <RestingTooltipProvider>
+        <WorkbenchValuesPanel />
+      </RestingTooltipProvider>
+    </QueryClientProvider>
   );
 
 const amountBox = () => screen.getByRole('textbox', { name: 'Amount' });
@@ -120,5 +130,34 @@ describe('a dilution series edited in Values', () => {
     fireEvent.keyDown(amountBox(), { key: 'Tab' });
     expect(series()).toMatchObject({ top: '30' });
     expect(amountBox()).toHaveValue('3');
+  });
+});
+
+describe('a value read from the steps', () => {
+  beforeEach(() => {
+    lookUpListed.mockClear();
+  });
+  it('adds its material the way the lists say', async () => {
+    getState().openProtocol(blankProtocol(), 'steps.json');
+    showValues();
+    act(() =>
+      getState().updateProtocol(draft => {
+        draft.pages[0].steps = [
+          {
+            id: 's1',
+            kind: 'step',
+            level: 1,
+            text: 'Add 50 µL of Ectoine per well.',
+            isMeanwhile: false,
+          },
+        ];
+      })
+    );
+    await listsAnswered('ectoine');
+    const row = screen.getByText('Ectoine vol./well').closest('tr');
+    if (!row) throw new Error('no reading row');
+    fireEvent.click(within(row).getByRole('button', { name: 'Add' }));
+    const ectoine = getState().protocol.materials.items.find(item => item.name === 'Ectoine');
+    expect([ectoine?.group, ectoine?.type]).toEqual(['chem', 'Chemical']);
   });
 });

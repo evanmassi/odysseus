@@ -10,7 +10,7 @@ import { oneOfList } from '../../../../utils/materials/instanceLists';
 import { wellValueSuggestions } from '../../../../utils/plateMap/wellValueSuggestions';
 import { upperLead } from '../../../../utils/values/valueNames';
 import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
-import { WorkbenchMaterialPick } from '../../board/WorkbenchMaterialPick';
+import { WorkbenchMaterialSelector } from '../../board/WorkbenchMaterialSelector';
 
 import { WorkbenchColorSwatchList } from './WorkbenchColorSwatchList';
 import { WorkbenchPlateNameField } from './WorkbenchPlateNameField';
@@ -188,7 +188,7 @@ export function WorkbenchWellLineRow({
         </span>
         {instancePick && one && (
           <span className="block min-w-40 flex-none">
-            <WorkbenchMaterialPick
+            <WorkbenchMaterialSelector
               label={`Which ${one}`}
               placeholder={instancePick.isMixed ? 'Mixed' : `which ${one}?`}
               newLabel={`New ${one}…`}
@@ -197,6 +197,7 @@ export function WorkbenchWellLineRow({
               value={instancePick.chosenId}
               isQuiet={false}
               shouldTypeWhenEmpty={false}
+              isInstanceSelector
               size="sm"
               clear={
                 instancePick.chosenId !== undefined || instancePick.isMixed

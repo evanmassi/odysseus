@@ -6,8 +6,8 @@ import { fluorEmissionColor, type FluorCatalog } from '../fluors/fluorCatalog';
 import { createId } from '../ids/createId';
 import { CONJUGATE_FIELD } from '../materials/conjugateConflicts';
 import { ANTIBODY_GROUP, materialFields } from '../materials/materialCatalog';
-import { guessMaterial, type MaterialKnowledge } from '../materials/materialGuesser';
-import { applyMaterialType, materialFromGuess } from '../materials/materialItems';
+import { type MaterialKnowledge } from '../materials/materialGuesser';
+import { applyMaterialType, materialFromName } from '../materials/materialItems';
 import { unpaintStains } from '../plateMap/stainSide';
 
 import { markerAmount, type MarkerAmount } from './markerAmount';
@@ -254,7 +254,7 @@ export function newMarkerMaterial(
   known: MaterialKnowledge,
   memory: LabMemory
 ): MaterialItem {
-  const item = materialFromGuess(guessMaterial(text, known), memory);
+  const item = materialFromName(text, known, memory);
   if (item.group !== ANTIBODY_GROUP || NON_MARKER_TYPES.has(item.type)) {
     applyMaterialType(item, ANTIBODY_GROUP, MARKER_FALLBACK_TYPE, memory);
   }
@@ -266,7 +266,7 @@ export function newSecondaryMaterial(
   known: MaterialKnowledge,
   memory: LabMemory
 ): MaterialItem {
-  const item = materialFromGuess(guessMaterial(text, known), memory);
+  const item = materialFromName(text, known, memory);
   if (item.group !== ANTIBODY_GROUP || item.type !== SECONDARY_TYPE) {
     applyMaterialType(item, ANTIBODY_GROUP, SECONDARY_TYPE, memory);
   }

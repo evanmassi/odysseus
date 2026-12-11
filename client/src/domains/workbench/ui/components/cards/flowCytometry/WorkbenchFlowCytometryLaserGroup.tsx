@@ -6,7 +6,7 @@ import {
   firstOpenDetector,
   secondaryRowId,
 } from '../../../../utils/flowCytometry/flowCytometryPanel';
-import { WorkbenchMaterialPick } from '../../board/WorkbenchMaterialPick';
+import { WorkbenchMaterialSelector } from '../../board/WorkbenchMaterialSelector';
 
 import {
   FLOW_CYTOMETRY_CELL,
@@ -116,13 +116,13 @@ export function WorkbenchFlowCytometryLaserGroup({
     placeOf: (materialId: string) => string | undefined = () => undefined
   ) =>
     detectorId && (
-      <WorkbenchMaterialPick
+      <WorkbenchMaterialSelector
         label={label}
         newLabel="New marker…"
         example="CD4 BV421 RPA-T4"
         options={options}
         onPick={materialId => actions.addMarker(materialId, placeOf(materialId) ?? detectorId)}
-        onCreate={text => actions.createMarker(text, detectorId)}
+        onCreate={(text, known) => actions.createMarker(text, detectorId, known)}
         typedNote={text => {
           const name = actions.markerOnPanel(text);
           return name && `${name} is already in this panel`;

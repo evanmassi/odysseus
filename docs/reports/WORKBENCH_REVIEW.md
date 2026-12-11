@@ -1,7 +1,34 @@
 # Workbench review (2026-12-10)
 
 Pre-export review of the whole workbench: 12 reviewers (11 slices plus one tracing the seams between cards) and
-mechanical sweeps. Nothing has been changed. Baseline is green: typecheck, lint, 104 test files / 850 tests.
+mechanical sweeps. Baseline before any fix: typecheck, lint, 104 test files / 850 tests.
+
+## Resume here
+
+- **Done and pushed:** group A (`4e2b6480`), group B (`6566b076`) and group C (the commit after it, 2026-12-11) on
+  `feature/workbench`. Gate after C: typecheck, lint, 128 test files / 1079 tests (`src/domains/workbench` and
+  `src/app`).
+- **Next:** D (cross-card gaps), then F (keyboard and small glitches), then G (cleanups, folder by folder). E decisions
+  are asked as they come up; E4 was settled by A8.
+- **Agents can only write inside their own worktree.** One handed a C task "to build in the integration worktree"
+  mirrored it into its own instead; copy its files over after a tree diff (`diff -rq --strip-trailing-cr`, the two
+  checkouts differ in line endings).
+- **How each group is done** (the process Evan approved, "verify before doing anything"):
+  1. Split the group into 4–5 slices, one agent per slice, each in its own git worktree. A worktree starts on `main`
+     (no workbench code): reset it to the `feature/workbench` tip first. Link the packages with junctions
+     (`mklink /J` for `node_modules`, `client\node_modules`, `packages\shared-schemas\node_modules`) and `rmdir` them
+     before removing the worktree; never delete them recursively (that deletes the real packages).
+  2. Each agent writes a regression test that fails on the current code, fixes it, shows the test passing, then runs
+     the gate (`npx vitest run src/domains/workbench`, `npx tsc --noEmit`, `npx eslint src/domains/workbench`). An item
+     that needs a design call is reproduced and comes back as options, not built.
+  3. Read every diff against AGENTS.md, then combine all patches in one extra worktree and run the gate there. Files
+     touched by several agents need a look even when they merge cleanly.
+  4. Show Evan the results and apply to the main tree only after his yes; run the gate again.
+  5. Ask decisions one at a time, short, in on-screen words. New on-screen wording and new code names need his OK.
+  6. Commit (one long house-style line via a bash heredoc, no co-author) and push only when he says.
+- **Already done by A/B, skip later:** in G, the `toPrecision(3)` writer (now one `shortNumber`), `isWordCharacter`,
+  "Name = formula" parsing, and the flow volume lookup are each one copy now; `tablePeers` and
+  `WorkbenchMaterialUndoRow` are gone (A8).
 
 Paths: `wb/` = `client/src/domains/workbench/`, `schemas/` = `packages/shared-schemas/src/workbench/`.
 **Checked** = confirmed in the code by the coordinator. **Reproduced** = the reviewer proved it with a scratch test
@@ -14,7 +41,7 @@ the items below.
 
 ## A. Breaks the file or silently loses or changes data
 
-**Status (2026-12-10): group A complete** (uncommitted; new code names approved by Evan). 19 fixed. Each was reproduced by a failing test, fixed in an isolated copy, then brought over;
+**Status (2026-12-10): group A complete, committed `4e2b6480`** (new code names approved by Evan). 19 fixed. Each was reproduced by a failing test, fixed in an isolated copy, then brought over;
 the gate is green (113 files / 909 tests). Fixed: A1–A6, A9–A15, A17–A19, A21–A24. A8: Evan dropped the cards' own
 Undo rows (Materials and Values); Ctrl+Z is the one undo. A7: left as is (nothing is in production; files will be
 single-version once the workbench settles). A16: removing a step takes its sub-steps (a section's Remove still takes
@@ -85,7 +112,7 @@ while the well editor is open can still rename (close the editor when the menu o
 
 ## B. Wrong numbers
 
-**Status (2026-12-11):** all 27 fixed, uncommitted. Verified the same way as A, then combined in one copy and gated
+**Status (2026-12-11): group B complete, committed `6566b076`.** All 27 fixed. Verified the same way as A, then combined in one copy and gated
 (118 files / 987 tests). Evan's wording: "The dilution factor has to be greater than 1.", "The stock concentration is
 lower than the top dilution." (the card's longer warning matches, keeping the concentrations), "The stock concentration
 is below the plating concentration", "Makes enough for 2 replicates, but the plate has 3 per point.", "The ratio needs
@@ -101,7 +128,7 @@ approved. Scientific notation (Evan: only where it makes sense) is now used only
 (cells, cells/mL, TU/mL, IU/mL, PFU/mL, beads/mL, particles/mL) from 10,000 up or under 0.001; every other number is
 written plainly (volumes, masses, concentrations, ×g, rpm, %, fold, dilution factors, unit-less numbers), and tiny
 numbers no longer slip into JavaScript's "1e-7" form. The three copies of the 3-figure number writer are one
-(`shortNumber` in quantities.ts). Group B uncommitted.
+(`shortNumber` in quantities.ts).
 
 - **B1** Material names starting with a digit, or holding × · ÷ −, break the workbench's own formulas (dilutions,
   recipes, cell math, MOI, flow mixes). `utils/formulas/formulaParser.ts:56-61,86-117` reads numbers before names and
@@ -158,6 +185,27 @@ numbers no longer slip into JavaScript's "1e-7" form. The three copies of the 3-
   (`valueTable.ts:410`). _Reproduced._
 
 ## C. Recognizing materials
+
+**Status (2026-12-11): group C complete, committed.** All 21 fixed, plus C22–C24 found along the way, each with a test that failed first, combined in
+one copy and gated, then applied. Evan's calls: C18 a pasted table with no name column takes the name from any heading
+holding "name", "description", "product" or "item" (unless the rest names another column: "Vendor name" is the vendor),
+else from the first unrecognised column with letters, never from Qty or Price; C4 plain "Helios" stays the instrument,
+and clone 22F6 (the first clone listed for both human and mouse) makes "Helios 22F6" the antibody; C9 every place that
+makes a material from a name looks it up in the reference lists while the name is on screen (only the typing box does,
+not every row's dropdown), and brings your own fluors into the file; C11 a typed RRID, CAS number, catalog or conjugate
+gives that one material the field when its type has none. Also fixed while combining: the development error log printed
+typed names from failed lookups (it now logs only the query's first key part), and the unsorted group key moved into
+`materialCatalog.ts` to break an import loop. New names approved: `materialFromName`, `materialCreator`,
+`materialFieldByKey`, `useMaterialKnowledge`, `reactsWith`, `WorkbenchMaterialSelector` (was `WorkbenchMaterialPick`),
+`WorkbenchMaterialSelectorField`, `isInstanceSelector`. Found during C and fixed in the same pass (a selection
+antibiotic now ranks last beside solvents, as the marker of whatever it's named with; "N/A", "none" and "—" are never a
+lot, internal ID or source ID):
+
+- **C22** An RRID with a second colon is cut short: "C57BL/6J mice RRID:IMSR*JAX:000664" reads RRID "IMSR_JAX" and
+  leaves ":000664" in the name. \_Reproduced.*
+- **C23** "pLKO.1 puro" is filed as an antibiotic. _Reproduced._
+- **C24** A lot typed "N/A" is remembered as a lot named "N/A", and typing "N/A" again on that material fills that
+  entry's details. _Read._
 
 - **C1** A vendor followed by a word with a digit takes that word as the catalog number: "BioLegend CD4 BV421" is named
   "BV421"; "Abcam CD8" is added with no name (`materialGuesser.ts:384,436-453`; `useMaterialAdding.ts:154-169`). _Reproduced._
@@ -250,7 +298,7 @@ numbers no longer slip into JavaScript's "1e-7" form. The three copies of the 3-
 - **E1** Logging out leaves the open protocol and lab memory in the browser for whoever logs in next.
 - **E2** The Chromium-only open/save path (file picker, recent files, Save vs Save as) never runs in Firefox. Remove it?
 - **E3** One recovery slot is shared by every browser tab, so a second tab can overwrite the first's unsaved work.
-- **E4** The cards' own 8-second "Undo" (Materials, Values) beside Ctrl+Z: drop it, or keep it and guard it?
+- **E4** ~~The cards' own 8-second "Undo" beside Ctrl+Z~~ Settled in A8: dropped, Ctrl+Z is the one undo.
 - **E5** Lab memory in the browser has upgrade code (v1–v5 to v6) though lab-memory files are version-guarded.
 - **E6** Custom Materials columns are remembered across protocols. Does that clash with "no value memory across protocols"?
 - **E7** Saved fields nothing writes any more: `amountNames`, `materialSections`, `expandedHeight` (plus the always-on

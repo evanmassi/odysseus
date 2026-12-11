@@ -1,7 +1,7 @@
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
 import { instanceListOf } from './instanceLists';
-import { LOT_FIELD, fieldScopes } from './materialCatalog';
+import { LOT_FIELD, UNSORTED_GROUP, fieldScopes } from './materialCatalog';
 import { type MaterialKnowledge, type RememberedMaterialType } from './materialGuesser';
 import {
   INSTANCE_KEYS,
@@ -12,7 +12,6 @@ import {
   isSameInstance,
   rememberedInstancesOf,
 } from './materialInstances';
-import { UNSORTED_GROUP } from './materialItems';
 import { isKit, kitMemoryKey, kitPartsOf } from './materialKits';
 
 import type {

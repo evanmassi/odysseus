@@ -13,7 +13,7 @@ import {
 } from '../../../../utils/flowCytometry/markerAmount';
 import { RATIO_NOTATION } from '../../../../utils/formulas/quantities';
 import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
-import { WorkbenchMaterialPick } from '../../board/WorkbenchMaterialPick';
+import { WorkbenchMaterialSelector } from '../../board/WorkbenchMaterialSelector';
 import { TREE_BRANCH_INDENT, WorkbenchTreeRail } from '../../board/WorkbenchTreeRail';
 
 import {
@@ -143,13 +143,13 @@ export function WorkbenchFlowCytometryStainRow({
             </span>
           );
         })}
-        <WorkbenchMaterialPick
+        <WorkbenchMaterialSelector
           label="+ Add"
           newLabel="New material…"
           example="Fc block"
           options={materialOptions.filter(option => !usedHere.has(String(option.value)))}
           onPick={materialId => actions.addPlus(stain.id, materialId, step)}
-          onCreate={text => actions.createPlus(stain.id, text, step)}
+          onCreate={(text, known) => actions.createPlus(stain.id, text, step, known)}
         />
       </span>
     );

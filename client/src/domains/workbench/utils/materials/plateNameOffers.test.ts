@@ -15,6 +15,7 @@ const material = (id: string, name: string) => ({
   customFields: [],
   fieldLabels: {},
   isSetAside: false,
+  recipe: [],
 });
 
 function protocolWith(names: string[], ignored: string[] = []): Protocol {
@@ -70,6 +71,13 @@ describe('plate names offered to Materials', () => {
       ['IL-6 standard', 1],
       ['Anti-CD3', 1],
     ]);
+  });
+
+  it('offers a name holding a listed name only inside a longer word', () => {
+    const protocol = protocolWith(['IL-21', 'DPBS', 'IL-2 + DPBS']);
+    protocol.materials.items.push(material('m-il2', 'IL-2'), material('m-pbs', 'PBS'));
+    linkPlateNames(protocol);
+    expect(plateNameOffers(protocol).map(offer => offer.name)).toEqual(['IL-21', 'DPBS']);
   });
 
   it('leaves out names you ignored', () => {

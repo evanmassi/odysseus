@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { HeaderStrip, PanelEmptyState, Tab, Tooltip } from '@shared/ui';
 import { ConfirmDialog } from '@shared/ui/components/overlays/ConfirmDialog';
 
+import { useMaterialKnowledge } from '../../../../hooks/useMaterialKnowledge';
 import { usePlateSwatches } from '../../../../hooks/usePlateSwatches';
 import { useShowTarget } from '../../../../hooks/useShowTarget';
 import { useProtocolOutsidePages } from '../../../../hooks/useWorkbenchSlice';
@@ -24,14 +25,12 @@ import { STOCK_FIELD, WEIGHT_FIELD } from '../../../../utils/dilutions/dilutionS
 import { seriesRowView } from '../../../../utils/dilutions/seriesNumbers';
 import { readReference, referenceText } from '../../../../utils/formulas/nameReferences';
 import { materialGroup } from '../../../../utils/materials/materialCatalog';
-import { guessMaterial } from '../../../../utils/materials/materialGuesser';
-import { materialFromGuess } from '../../../../utils/materials/materialItems';
+import { materialCreator } from '../../../../utils/materials/materialItems';
 import {
   ensureMaterial,
   listedMaterials,
   materialNamed,
 } from '../../../../utils/materials/materialLookup';
-import { materialKnowledge } from '../../../../utils/materials/materialMemory';
 import {
   removeSeriesEverywhere,
   setPrepSetting,
@@ -41,7 +40,7 @@ import { assaySetupTitleOf } from '../../../../utils/values/valueNames';
 import { writeValueSource, writeValueSourceUnit } from '../../../../utils/values/valueSources';
 import { CARD_ICONS } from '../../board/cardIcons';
 import { materialPickOption } from '../../board/materialPickOption';
-import { WorkbenchMaterialPick } from '../../board/WorkbenchMaterialPick';
+import { WorkbenchMaterialSelector } from '../../board/WorkbenchMaterialSelector';
 import { WorkbenchSetting, WorkbenchSettingControl } from '../../board/WorkbenchSetting';
 import { WorkbenchTabStrip } from '../../board/WorkbenchTabStrip';
 import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
@@ -87,9 +86,16 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
   const board = useWorkbenchStore(state => state.board);
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
   const memory = useMaterialMemoryStore(state => state.memory);
-  const known = useMemo(() => materialKnowledge(memory, protocol), [memory, protocol]);
   const swatchOf = usePlateSwatches();
-  const runs = dilutionRuns(protocol).filter(isDilutionRun);
+  const runs = useMemo(() => dilutionRuns(protocol).filter(isDilutionRun), [protocol]);
+  const unlistedSubjects = useMemo(
+    () =>
+      runs
+        .map(run => run.subject)
+        .filter(subject => subject.trim() && !materialNamed(protocol, subject)),
+    [runs, protocol]
+  );
+  const known = useMaterialKnowledge(unlistedSubjects);
   const indicatorOf = (run: DilutionRun): PlateSwatch =>
     swatchOf(run.subject) ?? { color: run.color ?? PLAIN_RAIL, kind: 'fill' };
   const diluents = runDiluents(runs, protocol.diluent);
@@ -112,7 +118,6 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
       })),
     [protocol]
   );
-  const createMaterial = (name: string) => materialFromGuess(guessMaterial(name, known), memory);
   const shown = runs.find(run => run.key === shownKey);
   const isShowingAll = !shown;
 
@@ -142,17 +147,18 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
           if (material) write(draft, diluentLink(material));
         })
       }
-      onCreate={name =>
-        updateProtocol(draft =>
-          write(draft, diluentLink(ensureMaterial(draft, name.trim(), createMaterial)))
-        )
+      onCreate={(name, typedKnown) =>
+        updateProtocol(draft => {
+          const createMaterial = materialCreator(draft, typedKnown, memory);
+          write(draft, diluentLink(ensureMaterial(draft, name.trim(), createMaterial)));
+        })
       }
     />
   );
 
   const showSeries = (seriesId: string) => setShownKey(runs.length ? seriesId : ALL_SERIES);
   const newDilution = (
-    <WorkbenchMaterialPick
+    <WorkbenchMaterialSelector
       isButton
       label="Add dilution"
       newLabel="New material…"
@@ -165,9 +171,10 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
         });
         showSeries(seriesId);
       }}
-      onCreate={text => {
+      onCreate={(text, typedKnown) => {
         let seriesId = '';
         updateProtocol(draft => {
+          const createMaterial = materialCreator(draft, typedKnown, memory);
           seriesId = startSeries(draft, ensureMaterial(draft, text, createMaterial).id);
         });
         showSeries(seriesId);
@@ -306,7 +313,14 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
               if (prep.kind !== 'ready' || prep.stock.kind !== 'ask') return;
               const field = prep.stock.need === 'weight' ? WEIGHT_FIELD : STOCK_FIELD;
               updateProtocol(draft =>
-                recordOnMaterial(draft, run.subject, field, value, unit, createMaterial)
+                recordOnMaterial(
+                  draft,
+                  run.subject,
+                  field,
+                  value,
+                  unit,
+                  materialCreator(draft, known, memory)
+                )
               );
             }}
           />

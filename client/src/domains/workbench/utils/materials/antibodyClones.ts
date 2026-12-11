@@ -130,10 +130,20 @@ GL1; CD86; Rat; IgG2a, κ
 E50-2440; Siglec-F; Rat; IgG2a, κ
 `;
 
+const HUMAN_AND_MOUSE_CLONES = `
+22F6; Helios; Armenian hamster; IgG
+`;
+
+const SPECIES_SEPARATOR = ', ';
+
 export const KNOWN_CLONES: readonly KnownClone[] = [
   ...clones(HUMAN_CLONES, 'Human'),
   ...clones(MOUSE_CLONES, 'Mouse'),
+  ...clones(HUMAN_AND_MOUSE_CLONES, ['Human', 'Mouse'].join(SPECIES_SEPARATOR)),
 ];
+
+export const reactsWith = (known: KnownClone, species: string): boolean =>
+  known.reactivity.split(SPECIES_SEPARATOR).includes(species);
 
 const escapeForPattern = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 

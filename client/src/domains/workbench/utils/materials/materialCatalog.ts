@@ -61,6 +61,7 @@ export const BIO_GROUP = 'bio';
 export const KITS_GROUP = 'kits';
 export const EQUIPMENT_GROUP = 'equip';
 export const SOFTWARE_GROUP = 'soft';
+export const UNSORTED_GROUP = 'unsorted';
 const INSTANCE_SCOPED: FieldExtras = { scope: 'instance' };
 const RUN_SCOPED: FieldExtras = { scope: 'run' };
 const YES_NO = ['Yes', 'No'];
@@ -127,6 +128,7 @@ const hazard = field('Hazard or biosafety', 'text', { key: 'hazard' });
 const notes = field('Notes', 'text', RUN_SCOPED);
 const panel = field('Panel');
 const recipe = field('Recipe', 'text', { key: 'recipe-note' });
+export const RECIPE_FIELD = recipe.key;
 const laser = choiceField('Laser', LASERS);
 const conjugate = field('Conjugate');
 const species = field('Species');
@@ -787,7 +789,7 @@ export const MATERIAL_GROUPS: readonly MaterialGroup[] = [
       dateField('Date deposited'),
     ]),
   }),
-  materialGroupOf('unsorted', 'Unsorted', PHYSICAL_TAIL, STARTING_SOURCING),
+  materialGroupOf(UNSORTED_GROUP, 'Unsorted', PHYSICAL_TAIL, STARTING_SOURCING),
 ];
 
 const CUSTOM_GROUP_PREFIX = 'custom:';
@@ -819,6 +821,9 @@ const FIELD_BY_KEY: ReadonlyMap<string, FieldDefinition> = new Map(
 );
 
 export const isMaterialFieldKey = (key: string): boolean => FIELD_BY_KEY.has(key);
+
+export const materialFieldByKey = (key: string): FieldDefinition | undefined =>
+  FIELD_BY_KEY.get(key);
 
 const listedOrder = (listed: readonly string[], type: string): number => {
   const at = listed.indexOf(type);
@@ -864,6 +869,10 @@ export function materialFields(item: MaterialItem): FieldDefinition[] {
   });
   return [...offered, ...kept];
 }
+
+const PLACEHOLDER_TEXT = /^(n\/?a|none|[-–—])$/i;
+
+export const isPlaceholder = (value: string): boolean => PLACEHOLDER_TEXT.test(value.trim());
 
 export const isExpiredValue = (definition: FieldDefinition, value: string): boolean =>
   !!definition.warnsWhenPast && (daysUntil(value) ?? 0) < 0;

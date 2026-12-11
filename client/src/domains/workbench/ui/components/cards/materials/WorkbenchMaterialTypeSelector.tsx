@@ -1,6 +1,6 @@
 import { Select } from '@shared/ui';
 
-import { UNSORTED_GROUP } from '../../../../utils/materials/materialItems';
+import { UNSORTED_GROUP } from '../../../../utils/materials/materialCatalog';
 
 import {
   NEW_GROUP_VALUE,

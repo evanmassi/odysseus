@@ -20,7 +20,7 @@ interface LookupMessage {
 
 interface WorkerScope {
   onmessage: ((event: MessageEvent<LoadMessage | LookupMessage>) => void) | null;
-  postMessage: (message: { id: number; matches: ReferenceMatch[] }) => void;
+  postMessage: (message: { id: number; matches?: ReferenceMatch[] }) => void;
 }
 
 type NameBucket = Record<string, string[]>;
@@ -59,19 +59,53 @@ const finished = (transaction: IDBTransaction): Promise<void> =>
     transaction.onabort = () => reject(transaction.error);
   });
 
+let files: Record<ReferenceList, string>;
+let connection: Promise<IDBDatabase> | undefined;
+let storing: Promise<void> | undefined;
+
+function forgetDatabase(): void {
+  connection = undefined;
+  storing = undefined;
+}
+
 function openDatabase(): Promise<IDBDatabase> {
-  const request = indexedDB.open(DATABASE, DATABASE_VERSION);
-  request.onupgradeneeded = () => {
-    const database = request.result;
-    for (const name of [...database.objectStoreNames]) database.deleteObjectStore(name);
-    database.createObjectStore(FILES_STORE);
-    database.createObjectStore(BUCKETS_STORE);
-  };
-  return valueOf(request);
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DATABASE, DATABASE_VERSION);
+    request.onupgradeneeded = () => {
+      const database = request.result;
+      for (const name of [...database.objectStoreNames]) database.deleteObjectStore(name);
+      database.createObjectStore(FILES_STORE);
+      database.createObjectStore(BUCKETS_STORE);
+    };
+    request.onsuccess = () => {
+      const database = request.result;
+      database.onversionchange = () => {
+        database.close();
+        forgetDatabase();
+      };
+      database.onclose = forgetDatabase;
+      resolve(database);
+    };
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => {
+      request.onsuccess = () => request.result.close();
+      reject(new Error('Another tab keeps the reference-list database from upgrading'));
+    };
+  });
+}
+
+function openedDatabase(): Promise<IDBDatabase> {
+  connection ??= openDatabase().catch(error => {
+    connection = undefined;
+    throw error;
+  });
+  return connection;
 }
 
 async function download(url: string): Promise<string> {
-  const bytes = await (await fetch(url)).arrayBuffer();
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url} answered ${response.status}`);
+  const bytes = await response.arrayBuffer();
   const head = new Uint8Array(bytes, 0, GZIP_MAGIC.length);
   if (!GZIP_MAGIC.every((byte, at) => head[at] === byte)) return new TextDecoder().decode(bytes);
   const unzipped = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
@@ -106,15 +140,31 @@ async function replaceList(database: IDBDatabase, list: ReferenceList, url: stri
   await finished(transaction);
 }
 
-async function loadLists(files: Record<ReferenceList, string>): Promise<IDBDatabase> {
-  const database = await openDatabase();
+async function storeList(database: IDBDatabase, list: ReferenceList): Promise<boolean> {
+  const reading = database.transaction(FILES_STORE).objectStore(FILES_STORE);
+  const stored = await valueOf<string | undefined>(reading.get(list));
+  if (stored === files[list]) return true;
+  return replaceList(database, list, files[list]).then(
+    () => true,
+    () => stored !== undefined
+  );
+}
+
+async function storeLists(): Promise<void> {
+  const database = await openedDatabase();
+  let isEveryListStored = true;
   for (const list of REFERENCE_LISTS) {
-    const reading = database.transaction(FILES_STORE).objectStore(FILES_STORE);
-    if ((await valueOf(reading.get(list))) !== files[list]) {
-      await replaceList(database, list, files[list]);
-    }
+    isEveryListStored = (await storeList(database, list)) && isEveryListStored;
   }
-  return database;
+  if (!isEveryListStored) throw new Error('A reference list could not be downloaded');
+}
+
+function storedLists(): Promise<void> {
+  storing ??= storeLists().catch(error => {
+    storing = undefined;
+    throw error;
+  });
+  return storing;
 }
 
 async function lookup(database: IDBDatabase, keys: readonly string[]): Promise<ReferenceMatch[]> {
@@ -134,15 +184,15 @@ async function lookup(database: IDBDatabase, keys: readonly string[]): Promise<R
   return found.flat();
 }
 
-let loaded: Promise<IDBDatabase | undefined> = Promise.resolve(undefined);
-
 scope.onmessage = ({ data }) => {
   if (data.type === 'load') {
-    loaded = loadLists(data.files).catch(() => undefined);
+    files = data.files;
     return;
   }
-  void loaded
-    .then(database => (database ? lookup(database, data.keys) : []))
-    .catch(() => [])
-    .then(matches => scope.postMessage({ id: data.id, matches }));
+  void storedLists()
+    .then(async () => lookup(await openedDatabase(), data.keys))
+    .then(
+      matches => scope.postMessage({ id: data.id, matches }),
+      () => scope.postMessage({ id: data.id })
+    );
 };

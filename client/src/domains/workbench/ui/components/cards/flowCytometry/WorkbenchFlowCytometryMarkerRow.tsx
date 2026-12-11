@@ -6,7 +6,7 @@ import { Button, Select, Tooltip, type SelectOption } from '@shared/ui';
 
 import { CONJUGATE_FIELD } from '../../../../utils/materials/conjugateConflicts';
 import { AMOUNT_FIELD } from '../../../../utils/materials/materialCatalog';
-import { WorkbenchMaterialPick } from '../../board/WorkbenchMaterialPick';
+import { WorkbenchMaterialSelector } from '../../board/WorkbenchMaterialSelector';
 import { TREE_BRANCH_INDENT, WorkbenchTreeRail } from '../../board/WorkbenchTreeRail';
 import { WorkbenchConjugateField } from '../../fluors/WorkbenchConjugateField';
 
@@ -118,7 +118,7 @@ export function WorkbenchFlowCytometryMarkerRow({
   const secondaryName = secondaryMaterial?.name.trim() ?? 'removed from Materials';
 
   const secondaryPicker = (canClear: boolean) => (
-    <WorkbenchMaterialPick
+    <WorkbenchMaterialSelector
       label="Secondary"
       newLabel="New secondary…"
       example="SA-PE"
@@ -127,9 +127,9 @@ export function WorkbenchFlowCytometryMarkerRow({
         setIsPickingSecondary(false);
         actions.setSecondary(row.id, materialId, secondaryPick.detectorFor);
       }}
-      onCreate={text => {
+      onCreate={(text, known) => {
         setIsPickingSecondary(false);
-        actions.createSecondary(row.id, text, secondaryPick.detectorFor);
+        actions.createSecondary(row.id, text, secondaryPick.detectorFor, known);
       }}
       clear={
         canClear

@@ -1,19 +1,22 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { X } from 'lucide-react';
 
 import { Tooltip } from '@shared/ui';
 import { CONCENTRATION_UNIT_IDS } from '@shared/utils/unitOptions';
 
+import { useMaterialKnowledge } from '../../../../hooks/useMaterialKnowledge';
+import { parseValueLine } from '../../../../utils/values/valueLines';
 import { unitChoices } from '../../../../utils/values/valueUnits';
 import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 
+import type { MaterialKnowledge } from '../../../../utils/materials/materialGuesser';
 import type { RecipeLine } from '../../../../utils/materials/materialRecipe';
 
 interface WorkbenchMaterialRecipeEditorProps {
   lines: readonly RecipeLine[];
   note: string;
-  onAdd: (text: string) => void;
+  onAdd: (text: string, known: MaterialKnowledge) => void;
   onAmountChange: (entryId: string, amount: string) => void;
   onUnitChange: (entryId: string, unit: string) => void;
   onRemove: (entryId: string) => void;
@@ -33,6 +36,11 @@ export function WorkbenchMaterialRecipeEditor({
   onNoteChange,
 }: WorkbenchMaterialRecipeEditorProps) {
   const [draft, setDraft] = useState('');
+  const ingredientNames = useMemo(() => {
+    const ingredient = parseValueLine(draft)?.name;
+    return ingredient ? [ingredient] : [];
+  }, [draft]);
+  const known = useMaterialKnowledge(ingredientNames);
 
   return (
     <div className="flex min-w-80 flex-col gap-1.5 whitespace-normal py-1">
@@ -79,7 +87,7 @@ export function WorkbenchMaterialRecipeEditor({
           onKeyDown={event => {
             if (event.key !== 'Enter' || !draft.trim()) return;
             event.preventDefault();
-            onAdd(draft);
+            onAdd(draft, known);
             setDraft('');
           }}
         />

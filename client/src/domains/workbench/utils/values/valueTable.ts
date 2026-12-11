@@ -34,12 +34,12 @@ import {
   CELL_COUNT_FIELDS,
   CELL_COUNT_KEYS,
   MATERIAL_GROUPS,
+  UNSORTED_GROUP,
   type CellCount,
   fieldLabel,
   materialGroup,
 } from '../materials/materialCatalog';
 import { findInstance, instancesIn } from '../materials/materialInstances';
-import { UNSORTED_GROUP } from '../materials/materialItems';
 import { displayNameOf, findMaterial, findNamed } from '../materials/materialLookup';
 import {
   finalConcentrationName,

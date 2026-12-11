@@ -1,6 +1,7 @@
 import { META_LABEL } from '../../board/metaLabelClass';
-import { WorkbenchMaterialPick } from '../../board/WorkbenchMaterialPick';
+import { WorkbenchMaterialSelector } from '../../board/WorkbenchMaterialSelector';
 
+import type { MaterialKnowledge } from '../../../../utils/materials/materialGuesser';
 import type { SelectOption } from '@shared/ui';
 
 interface WorkbenchDilutionDiluentFieldProps {
@@ -9,7 +10,7 @@ interface WorkbenchDilutionDiluentFieldProps {
   options: SelectOption[];
   clear: { label: string; onClear: () => void } | undefined;
   onPick: (materialId: string) => void;
-  onCreate: (name: string) => void;
+  onCreate: (name: string, known: MaterialKnowledge) => void;
 }
 
 export function WorkbenchDilutionDiluentField({
@@ -23,7 +24,7 @@ export function WorkbenchDilutionDiluentField({
   return (
     <div className="flex flex-col gap-1">
       <span className={META_LABEL}>Diluent</span>
-      <WorkbenchMaterialPick
+      <WorkbenchMaterialSelector
         label="Diluent"
         placeholder={placeholder}
         newLabel="New diluent…"

@@ -1,5 +1,4 @@
-import { materialGroup, materialGroupsOf } from '../materials/materialCatalog';
-import { UNSORTED_GROUP } from '../materials/materialItems';
+import { UNSORTED_GROUP, materialGroup, materialGroupsOf } from '../materials/materialCatalog';
 import { isAssaySetting } from '../terms/termLookup';
 import { GENERAL } from '../values/valueNames';
 

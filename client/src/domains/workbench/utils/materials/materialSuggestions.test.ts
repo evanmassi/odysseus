@@ -9,7 +9,7 @@ const material = (name: string, vendor: string) => {
     { group: 'chem', type: 'Chemical', name, values: {}, why: '', source: 'list' },
     EMPTY_LAB_MEMORY
   );
-  item.values['vendor'] = vendor;
+  item.values['source'] = vendor;
   return item;
 };
 
@@ -17,10 +17,17 @@ describe('fieldSuggestions', () => {
   it('offers values used elsewhere first, then the built-in vendor list', () => {
     const protocol = blankProtocol();
     protocol.materials.items = [material('A', 'Acme Bio'), material('B', 'Acme Bio')];
-    const suggestions = fieldSuggestions(protocol, 'vendor', 'ac', 'other');
+    const suggestions = fieldSuggestions(protocol, 'source', 'ac', 'other');
     expect(suggestions[0]).toBe('Acme Bio');
     expect(suggestions.length).toBeLessThanOrEqual(8);
-    expect(fieldSuggestions(protocol, 'vendor', 'acme bio', 'other')).not.toContain('Acme Bio');
+    expect(fieldSuggestions(protocol, 'source', 'acme bio', 'other')).not.toContain('Acme Bio');
+  });
+
+  it('offers the built-in vendor list for Source and Manufacturer', () => {
+    expect(fieldSuggestions(blankProtocol(), 'source', 'biol', 'other')).toContain('BioLegend');
+    expect(fieldSuggestions(blankProtocol(), 'manufacturer', 'biol', 'other')).toContain(
+      'BioLegend'
+    );
   });
 });
 

@@ -7,8 +7,7 @@ import { Button, Select, Tooltip, type SelectOption } from '@shared/ui';
 import { flashFresh } from '../../../../utils/dom/freshFlash';
 import { usageSummary, type NameUsage } from '../../../../utils/formulas/nameUsage';
 import { canListInstances, instanceListOf } from '../../../../utils/materials/instanceLists';
-import { materialFields } from '../../../../utils/materials/materialCatalog';
-import { UNSORTED_GROUP } from '../../../../utils/materials/materialItems';
+import { UNSORTED_GROUP, materialFields } from '../../../../utils/materials/materialCatalog';
 import { isKit } from '../../../../utils/materials/materialKits';
 import { nameUnderKit } from '../../../../utils/materials/usualKitParts';
 import {
@@ -39,6 +38,7 @@ import { WorkbenchMaterialTypeSelector } from './WorkbenchMaterialTypeSelector';
 import type { MaterialTypeSelection } from './materialSelectOptions';
 import type { MaterialCellEditing } from './useMaterialCellEditing';
 import type { DiluentUse } from '../../../../utils/dilutions/dilutionDiluents';
+import type { MaterialKnowledge } from '../../../../utils/materials/materialGuesser';
 import type { RecipeLine } from '../../../../utils/materials/materialRecipe';
 import type { PlateSwatch } from '../../../../utils/plateMap/plateSwatches';
 import type { FieldDefinition, MaterialItem } from '@odysseus/shared-schemas';
@@ -57,7 +57,7 @@ export interface MaterialRowActions {
   suggest: (itemId: string, key: string, typed: string) => string[];
   setAside: (item: MaterialItem) => void;
   remove: (item: MaterialItem) => void;
-  addRecipeLine: (itemId: string, text: string) => void;
+  addRecipeLine: (itemId: string, text: string, known: MaterialKnowledge) => void;
   editRecipeEntry: (
     itemId: string,
     entryId: string,

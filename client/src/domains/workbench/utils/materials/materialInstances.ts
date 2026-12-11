@@ -3,7 +3,13 @@ import { normalizeMaterialKey, withGreekLetters } from '@odysseus/shared-schemas
 import { createId } from '../ids/createId';
 
 import { instanceListOf, canListInstances } from './instanceLists';
-import { INTERNAL_ID_FIELD, LOT_FIELD, SOURCE_ID_FIELD, fieldKey } from './materialCatalog';
+import {
+  INTERNAL_ID_FIELD,
+  LOT_FIELD,
+  SOURCE_ID_FIELD,
+  fieldKey,
+  isPlaceholder,
+} from './materialCatalog';
 import { findNamed, listedMaterials, nameWithoutNotes } from './materialLookup';
 
 import type { FieldChoice } from './materialSectionFields';
@@ -28,13 +34,18 @@ const INSTANCE_KEY_OF_MATERIAL_KEY: Readonly<Record<string, string>> = {
 
 export const INSTANCE_KEYS: readonly string[] = [LOT_FIELD, INTERNAL_ID_FIELD, SOURCE_ID_FIELD];
 
-const keyIn = (values: Values, key: string) => normalizeMaterialKey(values[key] ?? '');
+const keyTextIn = (values: Values, key: string) => {
+  const text = values[key]?.trim() ?? '';
+  return isPlaceholder(text) ? '' : text;
+};
+
+const keyIn = (values: Values, key: string) => normalizeMaterialKey(keyTextIn(values, key));
 
 export const hasInstanceKey = (values: Values): boolean =>
   INSTANCE_KEYS.some(key => keyIn(values, key));
 
 export const instanceKeyName = (values: Values): string =>
-  INSTANCE_KEYS.map(key => values[key]?.trim() ?? '').find(Boolean) ?? '';
+  INSTANCE_KEYS.map(key => keyTextIn(values, key)).find(Boolean) ?? '';
 
 export const isSameInstance = (a: Values, b: Values): boolean =>
   INSTANCE_KEYS.some(key => {
