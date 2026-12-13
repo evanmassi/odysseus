@@ -4,11 +4,9 @@ import type { KeyboardEvent, RefObject } from 'react';
 import { withGreekLetters } from '@odysseus/shared-schemas';
 
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
-import {
-  blankOptions,
-  referenceOptions,
-  type BlankOption,
-} from '../../../../utils/steps/stepPresets';
+import { quoteOptions, type QuoteOption } from '../../../../utils/formulas/quoteOptions';
+import { blankOptions } from '../../../../utils/steps/stepPresets';
+import { WorkbenchQuoteSuggestionList } from '../../quotes/WorkbenchQuoteSuggestionList';
 import { useInsertTarget } from '../../tray/useInsertTarget';
 
 import {
@@ -30,7 +28,6 @@ import {
   restoreCaret,
   typedReferenceAtCaret,
 } from './stepEditorContent';
-import { WorkbenchStepSuggestionList } from './WorkbenchStepSuggestionList';
 
 import type { TrayInsertion } from '../../tray/insertTrayStore';
 
@@ -47,7 +44,7 @@ interface WorkbenchStepTextFieldProps {
 interface Suggestions {
   kind: 'blank' | 'reference';
   anchor: HTMLElement;
-  options: BlankOption[];
+  options: QuoteOption[];
   activeIndex: number;
 }
 
@@ -123,7 +120,7 @@ export function WorkbenchStepTextField({
       }
       const typedReference = typedReferenceAtCaret(editor);
       const options =
-        typedReference === undefined ? [] : referenceOptions(latestBoard.current, typedReference);
+        typedReference === undefined ? [] : quoteOptions(latestBoard.current, typedReference);
       setSuggestions(
         options.length ? { kind: 'reference', anchor: editor, options, activeIndex: 0 } : undefined
       );
@@ -132,7 +129,7 @@ export function WorkbenchStepTextField({
     return () => document.removeEventListener('selectionchange', showSuggestions);
   }, []);
 
-  const pickOption = (option: BlankOption) => {
+  const pickOption = (option: QuoteOption) => {
     const editor = editorRef.current;
     if (!editor || !suggestions) return;
     if (suggestions.kind === 'blank') fillBlank(suggestions.anchor, option, board);
@@ -228,7 +225,7 @@ export function WorkbenchStepTextField({
         }}
       />
       {suggestions && (
-        <WorkbenchStepSuggestionList
+        <WorkbenchQuoteSuggestionList
           anchor={suggestions.anchor}
           options={suggestions.options}
           activeIndex={suggestions.activeIndex}

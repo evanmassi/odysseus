@@ -1,5 +1,4 @@
 import {
-  isFilledEntry,
   type LineValue,
   type PlateLine,
   type PlateMap,
@@ -87,9 +86,6 @@ export function selectionName(sheet: PlateMapSheet, keys: ReadonlySet<string>): 
   const isRectangle = (bottom - top + 1) * (right - left + 1) === positions.length;
   return isRectangle ? `${labelAt(top, left)}–${labelAt(bottom, right)}` : '';
 }
-
-export const isWellFilled = (card: PlateMap, key: string) =>
-  Object.values(card.samples[key] ?? {}).some(isFilledEntry);
 
 export function cornerOf(sheet: PlateMapSheet, keys: ReadonlySet<string>): GridPoint {
   const positions = sheet.positions.filter(position => keys.has(position.key));

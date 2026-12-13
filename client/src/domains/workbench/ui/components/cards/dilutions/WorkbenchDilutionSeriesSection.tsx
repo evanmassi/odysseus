@@ -5,13 +5,13 @@ import { Button, Tooltip } from '@shared/ui';
 import { SHARED_PREP_VALUES } from '../../../../utils/dilutions/dilutionCalculations';
 import { ROUND_TO, WORKING_STRENGTH } from '../../../../utils/terms/termList';
 import { META_LABEL } from '../../board/metaLabelClass';
+import { WorkbenchIndicatorSwatch } from '../../board/WorkbenchIndicatorSwatch';
 import {
   WorkbenchSetting,
   WorkbenchSettingControl,
   WorkbenchSettingInput,
   WorkbenchSettingLabel,
 } from '../../board/WorkbenchSetting';
-import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
 
 import { WorkbenchDilutionSeriesRow } from './WorkbenchDilutionSeriesRow';
 import { WorkbenchDilutionStockField } from './WorkbenchDilutionStockField';

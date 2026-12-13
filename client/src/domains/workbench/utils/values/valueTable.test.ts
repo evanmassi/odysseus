@@ -6,10 +6,10 @@ import { calculateBoard } from '../formulas/boardCalculation';
 import { collectBoardNames } from '../formulas/boardNames';
 import { DILUTION_FACTOR_NOTATION } from '../formulas/quantities';
 import { materialValueId } from '../materials/materialCatalog';
+import { materialsById } from '../materials/materialLookup';
 import { linkPlateNames } from '../materials/renameFollowing';
 import { keepRecognizedTerms } from '../terms/savedTerms';
 
-import { materialsById } from './valueEdits';
 import { fillTargets } from './valueFill';
 import { valueNeeds } from './valueNeeds';
 import { isCellCountSource, writeValueSource } from './valueSources';
@@ -148,7 +148,7 @@ function tableOf(unlinked: Protocol, unsortedNames: readonly string[] = []): Val
   });
   const board = calculateBoard(collectBoardNames(protocol));
   return buildValueTable(protocol, {
-    materials: materialsById(protocol),
+    materials: materialsById(protocol.materials.items),
     board,
     needs: valueNeeds(protocol, board),
     unsortedNames,

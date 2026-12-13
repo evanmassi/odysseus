@@ -107,10 +107,9 @@ export function WorkbenchOtherLabwareList({
     [card, seriesById, sheet, colorLines, scale, board, stains, stainSamples, cutKeys, copiedKeys]
   );
   const labwareRows = useStructuralSharing(labwareRowViews);
-  const isStainSide = stainSamples !== undefined;
   const tooltipSource = useMemo(
-    () => ({ card, seriesById, sheet, layers, board, instanceSummaries, stains, isStainSide }),
-    [card, seriesById, sheet, layers, board, instanceSummaries, stains, isStainSide]
+    () => ({ card, seriesById, sheet, layers, board, instanceSummaries, stains }),
+    [card, seriesById, sheet, layers, board, instanceSummaries, stains]
   );
 
   return (

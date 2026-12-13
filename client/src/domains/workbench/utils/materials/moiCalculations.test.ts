@@ -14,9 +14,9 @@ import { plateAmounts } from '../plateMap/plateMapNames';
 import { blankProtocol } from '../protocolFile/blankProtocol';
 import { keepRecognizedTerms } from '../terms/savedTerms';
 
+import { EMPTY_LAB_MEMORY } from './labMemory';
 import { addInstance, startInstances, type ListedMaterial } from './materialInstances';
 import { materialFromGuess } from './materialItems';
-import { EMPTY_LAB_MEMORY } from './materialMemory';
 import { linkPlateNames } from './renameFollowing';
 
 import type {

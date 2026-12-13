@@ -12,7 +12,7 @@ import { WorkbenchCalculationEditor } from '../calculations/WorkbenchCalculation
 
 import { WorkbenchPlateLegendSection } from './WorkbenchPlateLegendSection';
 
-import type { PlateMap, ProtocolCalculations } from '@odysseus/shared-schemas';
+import type { PlateMap, CalculationItem } from '@odysseus/shared-schemas';
 
 const DRUG_PLATE: PlateMap = {
   ...newPlateMap(),
@@ -21,7 +21,7 @@ const DRUG_PLATE: PlateMap = {
   lines: [{ id: 'line', name: '', role: 'auto', values: [{ id: 'aspirin', text: 'Aspirin' }] }],
   samples: { 'p:A1': { line: { valueId: 'aspirin' } } },
 };
-const DOSE: ProtocolCalculations['items'][number] = {
+const DOSE: CalculationItem = {
   id: 'c1',
   name: 'Dose',
   formula: '2 *',

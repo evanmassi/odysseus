@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 
 import { useMaterialKnowledge } from '../../../../hooks/useMaterialKnowledge';
 import { useReferenceMatches } from '../../../../hooks/useReferenceMatches';
-import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
+import { useLabMemoryStore } from '../../../../stores/labMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { keepFluorsUsedBy } from '../../../../utils/fluors/fileFluors';
 import { guessMaterial, type MaterialGuess } from '../../../../utils/materials/materialGuesser';
@@ -47,8 +47,8 @@ export function useMaterialAdding(onAdded: (freshIds: readonly string[]) => void
   const keptBoth = useWorkbenchStore(state => state.protocol.keptBoth);
   const items = useWorkbenchStore(state => state.protocol.materials.items);
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
-  const memory = useMaterialMemoryStore(state => state.memory);
-  const rememberKind = useMaterialMemoryStore(state => state.rememberKind);
+  const memory = useLabMemoryStore(state => state.memory);
+  const rememberKind = useLabMemoryStore(state => state.rememberKind);
   const [text, setText] = useState('');
   const [typedBeforePick, setTypedBeforePick] = useState<string>();
   const [chosenKind, setChosenKind] = useState<MaterialTypeSelection>();

@@ -8,7 +8,7 @@ import type { RoutedValue } from './valueRouting';
 import type { ValueCell, ValueTableColumn, ValueTableGroup, ValueTableRow } from './valueTable';
 import type { Protocol } from '@odysseus/shared-schemas';
 
-export type FillTarget = { kind: 'cell'; cell: ValueCell } | { kind: 'slot'; routed: RoutedValue };
+type FillTarget = { kind: 'cell'; cell: ValueCell } | { kind: 'slot'; routed: RoutedValue };
 
 export const columnUnit = (group: ValueTableGroup, key: string): string =>
   group.rows.flatMap(row => row.cells).find(cell => cell.columnKey === key && cell.unit)?.unit ??

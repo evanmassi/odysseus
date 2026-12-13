@@ -5,28 +5,35 @@ import { Trash2 } from 'lucide-react';
 import { Tooltip } from '@shared/ui';
 import { ConfirmDialog } from '@shared/ui/components/overlays/ConfirmDialog';
 
+import { useWorkbenchStore } from '../../../stores/workbenchStore';
+import { shownItemTitle } from '../../../utils/cards/createCard';
 import {
   removalMessage,
   removalTitle,
-  type RemovableType,
+  removePermanently,
 } from '../../../utils/cards/permanentRemoval';
 
 import { CARD_HEADER_DANGER_BUTTON } from './cardHeaderStyles';
 
+import type { FlowCytometryPanelCard, NoteCard } from '@odysseus/shared-schemas';
+
+type CardWithRemoveButton = FlowCytometryPanelCard | NoteCard;
+
 interface WorkbenchCardRemoveButtonProps {
-  type: RemovableType;
-  buttonLabel: string;
-  shownTitle: string;
-  onRemove: () => void;
+  card: CardWithRemoveButton;
 }
 
-export function WorkbenchCardRemoveButton({
-  type,
-  buttonLabel,
-  shownTitle,
-  onRemove,
-}: WorkbenchCardRemoveButtonProps) {
+const BUTTON_LABELS: Readonly<Record<CardWithRemoveButton['type'], string>> = {
+  flowCytometryPanel: 'Remove this panel',
+  note: 'Remove this note',
+};
+
+export function WorkbenchCardRemoveButton({ card }: WorkbenchCardRemoveButtonProps) {
+  const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
+  const shownTitle = useWorkbenchStore(state => shownItemTitle(state.protocol, card));
   const [isConfirming, setIsConfirming] = useState(false);
+  if (shownTitle === undefined) return null;
+  const buttonLabel = BUTTON_LABELS[card.type];
   return (
     <>
       <Tooltip content={buttonLabel}>
@@ -42,12 +49,12 @@ export function WorkbenchCardRemoveButton({
       <ConfirmDialog
         isOpen={isConfirming}
         variant="danger"
-        title={removalTitle(type)}
-        message={removalMessage(type, shownTitle)}
+        title={removalTitle(card.type)}
+        message={removalMessage(card.type, shownTitle)}
         confirmText="Remove"
         onConfirm={() => {
           setIsConfirming(false);
-          onRemove();
+          updateProtocol(draft => removePermanently(draft, card.type, card.shows));
         }}
         onCancel={() => setIsConfirming(false)}
       />

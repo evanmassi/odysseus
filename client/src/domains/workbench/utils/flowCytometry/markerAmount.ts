@@ -48,8 +48,6 @@ export function markerAmount(item: MaterialItem): MarkerAmount | undefined {
 
 const DEFAULT_REAGENT_UNIT = 'µL';
 
-export const REAGENT_UNITS = ['µL', '1:N', 'µg/mL', 'ng/mL'] as const;
-
 export const reagentUnit = (plus: { unit?: string }, item: MaterialItem | undefined): string =>
   plus.unit ?? (item && markerAmount(item)?.unit) ?? DEFAULT_REAGENT_UNIT;
 

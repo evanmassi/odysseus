@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
-import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
+import { useLabMemoryStore } from '../../../../stores/labMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { BUILT_IN_CYTOMETERS } from '../../../../utils/flowCytometry/cytometerCatalog';
 import {
@@ -16,6 +16,7 @@ import {
 import { keepFluorsUsedBy } from '../../../../utils/fluors/fileFluors';
 import { fluorCatalog } from '../../../../utils/fluors/fluorCatalog';
 import { createId } from '../../../../utils/ids/createId';
+import { materialKnowledge } from '../../../../utils/materials/labMemory';
 import { materialFields } from '../../../../utils/materials/materialCatalog';
 import {
   ensureMaterial,
@@ -23,7 +24,6 @@ import {
   writeMaterialField,
 } from '../../../../utils/materials/materialItems';
 import { displayNameOf, materialNamed } from '../../../../utils/materials/materialLookup';
-import { materialKnowledge } from '../../../../utils/materials/materialMemory';
 import { unpaintStains } from '../../../../utils/plateMap/stainSide';
 
 import type { MaterialKnowledge } from '../../../../utils/materials/materialGuesser';
@@ -152,7 +152,7 @@ function writeSecondary(
 
 export function useFlowCytometryActions(panelId: string, pageId: string): FlowCytometryActions {
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
-  const memory = useMaterialMemoryStore(state => state.memory);
+  const memory = useLabMemoryStore(state => state.memory);
 
   return useMemo(() => {
     const ensureGuessed = (draft: Protocol, text: string, known: MaterialKnowledge) =>

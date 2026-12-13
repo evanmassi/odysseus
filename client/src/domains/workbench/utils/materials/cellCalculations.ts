@@ -31,9 +31,10 @@ import {
   perLabwareKind,
   type SampleNoun,
   type Term,
+  SAMPLE_PLURALS,
 } from '../terms/termList';
 import { findTerm, findTermOn } from '../terms/termLookup';
-import { GENERAL, joinValueName, lowerLead } from '../values/valueNames';
+import { GENERAL, joinValueName } from '../values/valueNames';
 
 import { cellPartId, CELLS_TO_PREPARE } from './cellCounts';
 import { instanceListOf } from './instanceLists';
@@ -140,7 +141,7 @@ function subjectNames(
     const word = (term: Term) => perLabwareKind(term, noun).word;
     const find = (term: Term, from: readonly string[]) =>
       (isSplit ? findTermOn(kinds, term, from, noun) : findTerm(kinds, term, from, noun))?.name;
-    const plural = lowerLead(word(WELLS));
+    const plural = SAMPLE_PLURALS[noun];
     const forThem = isSplit ? ` for the ${plural}` : '';
     const part = (name: string) => (isSplit ? `${name}:${noun}` : name);
     const typedWells = typedFrom(WELLS, noun);

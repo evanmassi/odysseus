@@ -7,7 +7,7 @@ import { Button, PanelEmptyState } from '@shared/ui';
 import { useStepEditingStore } from '../../../../stores/stepEditingStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { createId } from '../../../../utils/ids/createId';
-import { stepNumbers } from '../../../../utils/steps/stepNumbering';
+import { stepNumbers, bareStepNumber } from '../../../../utils/steps/stepNumbering';
 import {
   NEW_SECTION_TITLE,
   insertSection,
@@ -137,7 +137,7 @@ export function WorkbenchProcedurePanel({ card }: WorkbenchProcedurePanelProps) 
             <WorkbenchStepSectionRow
               section={section}
               pageId={card.page}
-              numeral={(numbers.get(section.id) ?? '').replace('.', '')}
+              numeral={bareStepNumber(numbers, section.id)}
               stepCount={stepCount}
               shouldFocus={freshSectionId === section.id}
               dragStyle={stepRowDragStyle(section.id, draggingId, drop)}
@@ -154,7 +154,7 @@ export function WorkbenchProcedurePanel({ card }: WorkbenchProcedurePanelProps) 
                 step={step}
                 pageId={card.page}
                 number={numbers.get(step.id) ?? ''}
-                duringStep={step.level > 1 ? undefined : preceding.get(step.id)}
+                duringStep={preceding.get(step.id)}
                 isEditing={editingStepId === step.id}
                 dragStyle={stepRowDragStyle(step.id, draggingId, drop)}
                 onStartEdit={setEditingStepId}

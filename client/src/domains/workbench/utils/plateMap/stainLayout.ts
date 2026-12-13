@@ -1,5 +1,7 @@
+import { isWellFilled } from '@odysseus/shared-schemas';
+
 import { wellDetails } from './wellContents';
-import { isWellFilled, shiftedTargets } from './wellSelection';
+import { shiftedTargets } from './wellSelection';
 
 import type { PlateMapSheet, PlateMapPosition } from './plateMapTabs';
 import type { SolvedBoard } from '../formulas/boardCalculation';
@@ -7,7 +9,7 @@ import type { PlateMap, Protocol } from '@odysseus/shared-schemas';
 
 export type StainSamples = ReadonlyMap<string, readonly string[]>;
 
-export type StainMoveTargets = { landing: string[] } | { blockedBy: 'edge' | 'cells' };
+type StainMoveTargets = { landing: string[] } | { blockedBy: 'edge' | 'cells' };
 
 interface Pool {
   positions: PlateMapPosition[];

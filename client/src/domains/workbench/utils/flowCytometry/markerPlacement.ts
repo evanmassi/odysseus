@@ -7,7 +7,7 @@ import type { Cytometer } from '@odysseus/shared-schemas';
 type Laser = Cytometer['lasers'][number];
 type Detector = Laser['detectors'][number];
 
-export interface DetectorChoice {
+interface DetectorChoice {
   laser: Laser;
   detector: Detector;
   gap: number;

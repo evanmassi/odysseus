@@ -5,9 +5,9 @@ import { useStoreWithEqualityFn } from 'zustand/traditional';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { describeName, readsNamesAlike } from '../../../../utils/formulas/nameDisplay';
 import { parseStepTemplate, splitProse } from '../../../../utils/steps/stepTemplate';
+import { WorkbenchQuoteText } from '../../quotes/WorkbenchQuoteText';
 
 import { proseClass, STEP_PROSE_CLASSES } from './stepProseClasses';
-import { WorkbenchStepReference } from './WorkbenchStepReference';
 
 import type { SolvedBoard } from '../../../../utils/formulas/boardCalculation';
 
@@ -31,7 +31,7 @@ export function WorkbenchStepPreview({ text }: WorkbenchStepPreviewProps) {
     <>
       {parts.map((part, partIndex) => {
         if (part.kind === 'reference') {
-          return <WorkbenchStepReference key={partIndex} display={describeName(board, part)} />;
+          return <WorkbenchQuoteText key={partIndex} display={describeName(board, part)} />;
         }
         if (part.kind === 'blank') {
           return (

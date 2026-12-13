@@ -1,5 +1,5 @@
 import { describeName } from '../formulas/nameDisplay';
-import { matchesWordStarts } from '../formulas/nameMatching';
+import { MAX_QUOTE_OPTIONS, type QuoteOption } from '../formulas/quoteOptions';
 import { perSampleNounOf } from '../terms/termLookup';
 
 import type { BoardName, SolvedBoard } from '../formulas/boardCalculation';
@@ -9,17 +9,10 @@ interface StepPreset {
   text: string;
 }
 
-export interface BlankOption {
-  text: string;
-  name?: string;
-}
-
 interface BlankChoices {
   units?: readonly string[];
   common?: readonly string[];
 }
-
-const MAX_BLANK_OPTIONS = 8;
 
 export const STEP_PRESETS: readonly StepPreset[] = [
   { label: 'Wash', text: 'Wash ‹times› with ‹volume› of ‹buffer› per well.' },
@@ -49,7 +42,7 @@ function isShownIn(board: SolvedBoard, entry: BoardName, unit: string): boolean 
   return text.endsWith(` ${unit}`) || (!!noun && text.endsWith(` ${unit}/${noun}`));
 }
 
-export function blankOptions(board: SolvedBoard, label: string, typed: string): BlankOption[] {
+export function blankOptions(board: SolvedBoard, label: string, typed: string): QuoteOption[] {
   const choices = BLANK_CHOICES[label];
   const query = typed.trim() === label ? '' : typed.trim().toLowerCase();
   const number = /^\d[\d,.]*$/.exec(query)?.[0];
@@ -68,16 +61,5 @@ export function blankOptions(board: SolvedBoard, label: string, typed: string): 
     : (choices?.common ?? [])
         .filter(text => text.toLowerCase().includes(query))
         .map(text => ({ text }));
-  return [...typedWithUnits, ...common, ...fromBoard].slice(0, MAX_BLANK_OPTIONS);
-}
-
-export function referenceOptions(board: SolvedBoard, typed: string): BlankOption[] {
-  const [firstWord = ''] = typed.toLowerCase().split(/\s+/).filter(Boolean);
-  const startsWithFirst = (name: string) => +name.toLowerCase().startsWith(firstWord);
-  return [...board.names.values()]
-    .map(entry => entry.name)
-    .filter(name => matchesWordStarts(name, typed))
-    .sort((a, b) => startsWithFirst(b) - startsWithFirst(a))
-    .slice(0, MAX_BLANK_OPTIONS)
-    .map(name => ({ text: name, name }));
+  return [...typedWithUnits, ...common, ...fromBoard].slice(0, MAX_QUOTE_OPTIONS);
 }

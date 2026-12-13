@@ -6,7 +6,7 @@ import { useAuthStore } from '@domains/authentication';
 import { closeBrowser, openBrowserTab } from '../../../services/fixtures/browserTabs';
 import { ProtocolFileService } from '../../../services/ProtocolFileService';
 import { RecoveryCopyService } from '../../../services/RecoveryCopyService';
-import { useMaterialMemoryStore } from '../../../stores/materialMemoryStore';
+import { useLabMemoryStore } from '../../../stores/labMemoryStore';
 import { useWorkbenchAccountStore } from '../../../stores/workbenchAccountStore';
 import { useWorkbenchStore } from '../../../stores/workbenchStore';
 import { readLabMemoryFile } from '../../../utils/materials/labMemoryFile';
@@ -51,8 +51,7 @@ const retitle = (title: string) =>
     draft.title = title;
   });
 
-const rememberHeLa = () =>
-  useMaterialMemoryStore.getState().rememberKind('HeLa', 'bio', 'Cell line');
+const rememberHeLa = () => useLabMemoryStore.getState().rememberKind('HeLa', 'bio', 'Cell line');
 
 async function workAs(userId: string, work: () => void) {
   useAuthStore.setState({ user: userOf(userId), isAuthenticated: true });

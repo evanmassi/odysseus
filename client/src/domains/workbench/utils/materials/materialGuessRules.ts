@@ -54,7 +54,6 @@ export const REPOSITORY_ACCESSIONS: readonly RepositoryRule[] = [
   { pattern: /^SDY\d+$/i, repository: 'ImmPort' },
   { pattern: /^EMD-\d+$/i, repository: 'EMDB' },
   { pattern: /^10\.\d{4,}\/\S+$/, repository: 'DOI' },
-  { pattern: /^\d[A-Za-z0-9]{3}$/, repository: 'PDB' },
 ];
 
 export const KEYWORD_RULES: readonly KeywordRule[] = [
@@ -182,13 +181,13 @@ export const KEYWORD_RULES: readonly KeywordRule[] = [
   },
   { pattern: /\b(rna|cdna|gdna|dna)\b/i, group: 'bio', type: 'Nucleic acid sample' },
   { pattern: /\b(beads?)\b/i, group: 'ab', type: 'Beads' },
-  { pattern: /\b(dyes?|stains?|tracker|probe dye)\b/i, group: 'ab', type: 'Dye' },
+  { pattern: /\b(dyes?|stains?|tracker)\b/i, group: 'ab', type: 'Dye' },
   {
     pattern: /\b(antibody|antibodies|mab|igg|polyclonal|monoclonal|isotype)\b/i,
     group: 'ab',
     type: 'Antibody',
   },
-  { pattern: /\b(extract|peptone|tryptone|powder|salt|acid)\b/i, group: 'chem', type: 'Chemical' },
+  { pattern: /\b(peptone|tryptone|powder|salt|acid)\b/i, group: 'chem', type: 'Chemical' },
   {
     pattern: /\b(software|app|package|pipeline|script|template)\b/i,
     group: 'soft',

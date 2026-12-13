@@ -1,16 +1,12 @@
+import { plateMapWith } from './fixtures/plateMaps';
 import { sheetOf, plateMapTabs } from './plateMapTabs';
 import { copyWells, keysInRect, movedPoint, pasteTargets } from './wellSelection';
 
-import type { PlateMap } from '@odysseus/shared-schemas';
-
-const plateMap = {
+const plateMap = plateMapWith({
   plates: [{ id: 'p', labware: '6', name: '' }],
-  otherLabware: [],
-  lines: [],
   samples: { 'p:A1': { drug: { valueId: 'x' } }, 'p:A2': { drug: { valueId: 'y' } } },
   stain: { 'p:A1': 'full' },
-  stainedIn: {},
-} as unknown as PlateMap;
+});
 const sheet = sheetOf(plateMap, plateMapTabs(plateMap)[0]);
 
 describe('well selection', () => {

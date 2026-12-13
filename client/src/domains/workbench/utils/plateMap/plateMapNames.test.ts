@@ -2,22 +2,13 @@ import { produce } from 'immer';
 
 import { linkPlateNames } from '../materials/renameFollowing';
 
+import { plateMapWith } from './fixtures/plateMaps';
 import { lineValueCounts, materialWellCounts, plateAmounts, plateMapCounts } from './plateMapNames';
 
 import type { MaterialItem, PlateLine, PlateMap, Protocol } from '@odysseus/shared-schemas';
 
-const plateMap = (content: Partial<PlateMap>): PlateMap => ({
-  id: 'map',
-  title: '',
-  plates: [{ id: 'p1', labware: '96', name: '' }],
-  otherLabware: [],
-  lines: [],
-  samples: {},
-  seriesDirections: {},
-  stain: {},
-  stainedIn: {},
-  ...content,
-});
+const plateMap = (content: Partial<PlateMap>): PlateMap =>
+  plateMapWith({ plates: [{ id: 'p1', labware: '96', name: '' }], ...content });
 
 const line = (id: string, texts: string[], role: PlateLine['role'] = 'auto'): PlateLine => ({
   id,
@@ -27,7 +18,7 @@ const line = (id: string, texts: string[], role: PlateLine['role'] = 'auto'): Pl
 });
 
 describe('plate map counts', () => {
-  it('counts each color value across plates and shelves, with typed counts winning', () => {
+  it('counts each color value across plates and other labware', () => {
     const card = plateMap({
       otherLabware: [{ id: 's1', labware: 'T75', count: 2 }],
       lines: [line('drug', ['Aspirin', 'Brufen'])],

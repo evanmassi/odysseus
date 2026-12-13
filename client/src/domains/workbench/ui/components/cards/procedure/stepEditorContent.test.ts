@@ -1,8 +1,8 @@
 import { calculateBoard } from '../../../../utils/formulas/boardCalculation';
 import { referenceParts } from '../../../../utils/formulas/nameReferences';
+import { quoteNode } from '../../quotes/quoteNode';
 
 import {
-  chipNode,
   fillBlank,
   fillEditor,
   jumpToNextBlank,
@@ -32,7 +32,7 @@ describe('a name chip', () => {
     const perWell = calculateBoard([
       { kind: 'calculation', id: 'c1', name: 'Raji vol./well', formula: '25 µL × 2', unit: 'µL' },
     ]);
-    expect(chipNode({ name: 'Raji vol./well' }, perWell).textContent).toBe('50 µL/well');
+    expect(quoteNode({ name: 'Raji vol./well' }, perWell).textContent).toBe('50 µL/well');
   });
 });
 

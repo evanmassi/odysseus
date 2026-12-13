@@ -1,15 +1,10 @@
-import { NOTE_MARKS, NOTE_NODES, noteSchema, quotedReference } from './noteSchema';
+import { NOTE_MARKS, NOTE_NODES, noteSchema, quotedReference, NOTE_LISTS } from './noteSchema';
 
 import type { NotePart, NoteRun } from '@odysseus/shared-schemas';
 import type { Mark, Node, NodeType } from 'prosemirror-model';
 import type { EditorState } from 'prosemirror-state';
 
 type ListKind = Extract<NotePart['kind'], 'bullet' | 'numbered'>;
-
-const LIST_TYPES: Readonly<Record<ListKind, NodeType>> = {
-  bullet: NOTE_NODES.bulletList,
-  numbered: NOTE_NODES.numberedList,
-};
 
 const isListKind = (kind: NotePart['kind']): kind is ListKind =>
   kind === 'bullet' || kind === 'numbered';
@@ -37,7 +32,7 @@ interface ListBuild {
 const isListBuild = (block: Node | ListBuild): block is ListBuild => 'items' in block;
 
 const listNode = (list: ListBuild): Node =>
-  LIST_TYPES[list.kind].create(
+  NOTE_LISTS[list.kind].create(
     null,
     list.items.map(item =>
       NOTE_NODES.listItem.create(null, [
@@ -91,7 +86,7 @@ function runsOf(block: Node): NoteRun[] {
 }
 
 const listKindOf = (type: NodeType): ListKind | undefined =>
-  (Object.keys(LIST_TYPES) as ListKind[]).find(kind => LIST_TYPES[kind] === type);
+  (Object.keys(NOTE_LISTS) as ListKind[]).find(kind => NOTE_LISTS[kind] === type);
 
 const savedLevel = (depth: number): 2 | 3 => (depth > 2 ? 3 : 2);
 

@@ -5,6 +5,7 @@ import {
   type PlateMap,
   type PlateMapCard,
   withGreekLetters,
+  isWellFilled,
 } from '@odysseus/shared-schemas';
 
 import { RestingTooltipProvider } from '@shared/ui';
@@ -43,7 +44,7 @@ import {
 } from '../../../../utils/plateMap/stainLayout';
 import { stainedWellCounts, plateStains, stainWells } from '../../../../utils/plateMap/stainSide';
 import { setWellsText, startingLineId } from '../../../../utils/plateMap/wellEdits';
-import { isWellFilled, selectionName } from '../../../../utils/plateMap/wellSelection';
+import { selectionName } from '../../../../utils/plateMap/wellSelection';
 
 import { selectionBox } from './selectionBox';
 import { useConfirmation } from './useConfirmation';
@@ -68,11 +69,9 @@ interface WorkbenchPlateMapPanelProps {
   plateMap: ShownPlateMap;
 }
 
-// PITFALL: the well editor, menus and dialogs are portaled outside the app root, so clicks in them never count as clicking away.
 const APP_HEADER = '.app-header';
 
 interface EditorOpening {
-  focusesFirstRow: boolean;
   generation: number;
 }
 
@@ -125,8 +124,7 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
     focusWells();
     closeEditor();
   }, [focusWells, closeEditor]);
-  const focusEditor = () =>
-    setEditor(current => ({ focusesFirstRow: true, generation: (current?.generation ?? 0) + 1 }));
+  const focusEditor = () => setEditor(current => ({ generation: (current?.generation ?? 0) + 1 }));
   const samples = useMemo(
     () => (isStain ? stainSamples(plateMap, sheet) : undefined),
     [plateMap, sheet, isStain]
@@ -185,16 +183,7 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
     canPaste,
     cutKeys,
     copiedKeys,
-  } = useWellKeyboard(
-    plateMap,
-    tab,
-    sheet,
-    selection,
-    ask,
-    openEditorWith,
-    openMenuOnSelection,
-    isStain
-  );
+  } = useWellKeyboard(plateMap, tab, sheet, selection, ask, openEditorWith, openMenuOnSelection);
   const labwareChanges = useLabwareChanges(card, plateMap, tab, ask);
 
   const openWell = (key: string) => {
@@ -253,6 +242,7 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
     const appRoot = document.getElementById(APP_ROOT_ID);
     const clearOnClickAway = (event: PointerEvent) => {
       const { target } = event;
+      // PITFALL: the well editor, menus and dialogs are portaled outside the app root, so clicks in them never count as clicking away.
       const isAway =
         target instanceof Element &&
         appRoot?.contains(target) &&
@@ -413,7 +403,6 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
             startedNames={startedNames}
             layers={layers}
             wellsRef={wellsRef}
-            focusesFirstRow={editor.focusesFirstRow}
             onClear={clearSelected}
             onClose={leaveEditor}
           />

@@ -9,6 +9,7 @@ import {
 
 import { calculateBoard } from '../formulas/boardCalculation';
 
+import { plateMapWith } from './fixtures/plateMaps';
 import { lineLayers, plateIndicators, wellStripes } from './plateLayers';
 import { sheetOf, plateMapTabs } from './plateMapTabs';
 
@@ -31,20 +32,12 @@ function plateWith(wells: Record<string, Record<string, string>>, lines: PlateLi
       ),
     ])
   );
-  return {
+  return plateMapWith({
     id: 'plate',
-    type: 'plateMap',
     plates: [{ id: 'p', labware: '96', name: '' }],
-    otherLabware: [],
-    activeTabId: '',
     lines,
     samples: cells,
-    counts: {},
-    side: 'assay',
-    stain: {},
-    stainedIn: {},
-    showsReplicatesAsOne: false,
-  } as unknown as PlateMap;
+  });
 }
 
 describe('plate indicators', () => {

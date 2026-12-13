@@ -15,8 +15,8 @@ import { CARD_ID_ATTRIBUTE } from '../../../../hooks/useShowCard';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { showPlateMap } from '../../../../utils/cards/createCard';
 import { APP_ROOT_ID } from '../../../../utils/dom/appRoot';
+import { EMPTY_LAB_MEMORY } from '../../../../utils/materials/labMemory';
 import { materialFromGuess } from '../../../../utils/materials/materialItems';
-import { EMPTY_LAB_MEMORY } from '../../../../utils/materials/materialMemory';
 import { newPlateMap } from '../../../../utils/plateMap/plateMapEdits';
 import { blankProtocol } from '../../../../utils/protocolFile/blankProtocol';
 
@@ -444,6 +444,19 @@ describe('a plate’s tab', () => {
     fireEvent(box, enter);
     expect(enter.defaultPrevented).toBe(true);
     expect(screen.getByRole('tab', { name: 'Day 3' })).toHaveFocus();
+  });
+
+  it('renames in the outlined box page tabs use, which grows with the name', () => {
+    openPlateMap(aspirinPlate);
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Plate 1' }), { key: 'F2' });
+    const box = screen.getByRole('textbox', { name: 'Tab name' });
+    expect(box).toHaveClass('inline-edit-field');
+    expect(box).toHaveAttribute('placeholder', 'Plate 1');
+    const widthForPlaceholder = box.style.width;
+    fireEvent.change(box, { target: { value: 'Day 3 restimulation' } });
+    expect(box.style.width).not.toBe(widthForPlaceholder);
+    fireEvent.keyDown(box, { key: 'Escape' });
+    expect(screen.getByRole('tab', { name: 'Plate 1' })).toHaveFocus();
   });
 });
 

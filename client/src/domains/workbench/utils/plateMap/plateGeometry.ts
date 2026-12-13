@@ -31,7 +31,7 @@ interface Bracket extends Span {
   lane: number;
 }
 
-export interface IndicatorShapes {
+interface IndicatorShapes {
   areas: Array<{ fill: string; edge: string; color: string }>;
   rings: Array<Box & { color: string }>;
   tags: Array<{ x: number; y: number; width: number; text: string; color: string }>;

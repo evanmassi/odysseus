@@ -22,13 +22,13 @@ export interface Mix {
   plus: StainPlus[];
 }
 
-export interface StainingMixes {
+interface StainingMixes {
   staining: string;
   mixes: Mix[];
   stainsWithout: Stain[];
 }
 
-export interface PanelMixes {
+interface PanelMixes {
   stainings: StainingMixes[];
   rowsWithoutStaining: PanelRow[];
 }

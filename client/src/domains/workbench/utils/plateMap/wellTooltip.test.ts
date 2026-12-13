@@ -1,5 +1,6 @@
 import { calculateBoard } from '../formulas/boardCalculation';
 
+import { shownPlateMapWith } from './fixtures/plateMaps';
 import { lineLayers } from './plateLayers';
 import { activeTabOf, sheetOf } from './plateMapTabs';
 import { stainedElsewhereRows, stainSideTooltipRows, wellTooltipRows } from './wellTooltip';
@@ -9,8 +10,7 @@ import type { ShownPlateMap } from './shownPlateMap';
 const empty = calculateBoard([]);
 
 const coCulture = () =>
-  ({
-    plates: [],
+  shownPlateMapWith({
     lines: [
       {
         id: 't',
@@ -32,11 +32,7 @@ const coCulture = () =>
         r: { valueId: 'rv', amount: '1e4', unit: 'cells' },
       },
     },
-    counts: {},
-    side: 'assay',
-    stain: {},
-    stainedIn: {},
-  }) as unknown as ShownPlateMap;
+  });
 
 const rowsAt = (plateMap: ShownPlateMap, summaries: Record<string, string> = {}) =>
   wellTooltipRows(plateMap, {}, 'p:A1', lineLayers(plateMap, {}, [], empty), empty, summaries);
@@ -72,14 +68,14 @@ describe('well tooltip rows', () => {
   });
 
   it('says what a pooled position came from, and where a pooled-away well was stained', () => {
-    const plateMap = {
+    const plateMap = shownPlateMapWith({
       ...coCulture(),
       plates: [{ id: 'p', labware: '96', name: '' }],
       otherLabware: [],
       activeTabId: '',
       stain: { 'p:B1': 'full' },
       stainedIn: { 'p:A1': 'p:B1', 'p:A2': 'p:B1' },
-    } as unknown as ShownPlateMap;
+    });
     plateMap.samples['p:A2'] = structuredClone(plateMap.samples['p:A1']);
     const sheet = sheetOf(plateMap, activeTabOf(plateMap));
     const layers = lineLayers(plateMap, {}, [], empty);

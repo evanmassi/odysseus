@@ -25,7 +25,7 @@ import { fieldPlace, takesUnit, valueUnitLabel } from './valueUnits';
 
 import type { FieldDefinition, MaterialItem, Protocol } from '@odysseus/shared-schemas';
 
-export type ValueDestination =
+type ValueDestination =
   | { kind: 'general' }
   | {
       kind: 'row';

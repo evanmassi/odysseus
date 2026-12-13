@@ -4,6 +4,7 @@ import {
   wordsForTypes,
   type LabwareWords,
 } from './labwareCatalog';
+import { otherLabwareKey, plateWellKey, rowLetter } from './wellKeys';
 
 import type { ShownPlateMap } from './shownPlateMap';
 import type { PlateMap } from '@odysseus/shared-schemas';
@@ -29,9 +30,6 @@ export interface PlateMapSheet {
 }
 
 const OTHER_LABWARE_TAB_ID = 'otherLabware';
-const ROW_LETTERS = 'ABCDEFGHIJKLMNOP';
-
-export const rowLetter = (row: number) => ROW_LETTERS[row];
 
 export const plateMapTabs = (card: PlateMap): PlateMapTab[] => [
   ...card.plates.map((plate): PlateMapTab => ({ kind: 'plate', id: plate.id, plate })),
@@ -93,7 +91,7 @@ function plateSheet(plate: Plate): PlateMapSheet {
     const row = Math.floor(index / cols);
     const col = index % cols;
     const label = `${rowLetter(row)}${col + 1}`;
-    return { key: `${plate.id}:${label}`, label, row, col };
+    return { key: plateWellKey(plate.id, label), label, row, col };
   });
   return { isPlate: true, rows, cols, positions };
 }
@@ -106,7 +104,7 @@ function otherLabwareSheet(card: PlateMap): PlateMapSheet {
     const before = numbered.get(prefix) ?? 0;
     numbered.set(prefix, before + set.count);
     return Array.from({ length: set.count }, (_, col) => ({
-      key: `${set.id}#${col}:1`,
+      key: otherLabwareKey(set.id, col),
       label: `${prefix}${before + col + 1}`,
       row,
       col,

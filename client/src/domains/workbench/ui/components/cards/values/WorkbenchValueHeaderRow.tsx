@@ -7,6 +7,7 @@ import { Tooltip } from '@shared/ui';
 import {
   TABLE_HEADER_BAND,
   TABLE_HEADER_RULE,
+  TABLE_HEADER_TEXT,
 } from '@shared/ui/primitives/table/tableHeaderStyles';
 
 import { useFocusReturn } from '../../../../hooks/useFocusReturn';
@@ -191,11 +192,7 @@ export const WorkbenchValueHeaderRow = memo(function WorkbenchValueHeaderRow({
 
   return (
     <tr className={`relative ${TABLE_HEADER_BAND} ${TABLE_HEADER_RULE} after:z-[2]`}>
-      <th
-        className={`${VALUE_NAME_CELL} ${TABLE_HEADER_BAND} pl-5 type-label text-label-2xs font-semibold text-primary/80 dark:text-foreground/80`}
-      >
-        Name
-      </th>
+      <th className={`${VALUE_NAME_CELL} ${TABLE_HEADER_BAND} pl-5 ${TABLE_HEADER_TEXT}`}>Name</th>
       {columns.map(column => {
         const fill = columnFills[column.key];
         const count = fill ? fill.countIn(fill.unit) : 0;

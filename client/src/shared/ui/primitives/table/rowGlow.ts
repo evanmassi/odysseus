@@ -49,3 +49,7 @@ export const ROW_LIT_SELECTED_HOVER = [
   'shadow-[inset_3px_0_0_0_hsl(var(--row-tone))]',
   'dark:[background-image:var(--row-selected-hover-bg)] dark:[box-shadow:var(--row-selected-hover-shadow)]',
 ].join(' ');
+
+export const ROW_ZEBRA = 'bg-[hsl(var(--foreground)/var(--alpha-zebra))]';
+
+export const ROW_ZEBRA_EVEN = 'even:bg-[hsl(var(--foreground)/var(--alpha-zebra))]';

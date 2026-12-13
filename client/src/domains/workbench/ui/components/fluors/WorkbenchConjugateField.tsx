@@ -4,7 +4,7 @@ import { Autocomplete, type AutocompleteOption } from '@shared/ui';
 
 import { useFluorCatalog } from '../../../hooks/useFluorCatalog';
 import { useFluorAddStore } from '../../../stores/fluorAddStore';
-import { useMaterialMemoryStore } from '../../../stores/materialMemoryStore';
+import { useLabMemoryStore } from '../../../stores/labMemoryStore';
 import { useWorkbenchStore } from '../../../stores/workbenchStore';
 import { keepFluorInFile } from '../../../utils/fluors/fileFluors';
 import {
@@ -39,7 +39,7 @@ export function WorkbenchConjugateField({
   onChange,
 }: WorkbenchConjugateFieldProps) {
   const catalog = useFluorCatalog();
-  const memoryFluors = useMaterialMemoryStore(state => state.memory.fluors);
+  const memoryFluors = useLabMemoryStore(state => state.memory.fluors);
   const remembered = useMemo(() => Object.values(memoryFluors), [memoryFluors]);
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
   const [typed, setTyped] = useState<string>();

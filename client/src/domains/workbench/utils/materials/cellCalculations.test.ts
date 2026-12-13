@@ -4,6 +4,7 @@ import { calculateBoard, quantityOfName, type SolvedBoard } from '../formulas/bo
 import { collectBoardNames } from '../formulas/boardNames';
 import { describeName } from '../formulas/nameDisplay';
 import { nameUsage } from '../formulas/nameUsage';
+import { plateMapWith } from '../plateMap/fixtures/plateMaps';
 import { keepRecognizedTerms } from '../terms/savedTerms';
 
 import { cellWarnings } from './cellCalculations';
@@ -54,17 +55,12 @@ function protocolWith(
     calculations: { items: [] },
     series: {},
     plateMaps: [
-      {
+      plateMapWith({
         id: 'plate',
-        title: '',
         plates: [{ id: 'p', labware: '96', name: '' }],
-        otherLabware: [],
         lines: [{ id: 'd', name: 'Donors', role: 'auto', values: [{ id: 'v1', text: 'Donor 1' }] }],
         samples: cells,
-        counts: {},
-        stain: {},
-        stainedIn: {},
-      },
+      }),
     ],
     flowCytometryPanels: [],
     notes: [],

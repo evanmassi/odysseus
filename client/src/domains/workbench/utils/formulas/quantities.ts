@@ -176,7 +176,7 @@ export function workingValue(value: string, unit: string): string {
 
 const ATTACHED_UNITS: Readonly<Record<string, string>> = { '%': '%', '°C': '°C', '× g': '×g' };
 
-export const withUnit = (number: string, unit: string): string =>
+const withUnit = (number: string, unit: string): string =>
   !unit
     ? number
     : unit in ATTACHED_UNITS

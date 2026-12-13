@@ -4,7 +4,8 @@ import { normalizeMaterialKey, withGreekLetters } from '@odysseus/shared-schemas
 
 import { useFocusReturn } from '../../../hooks/useFocusReturn';
 import { focusOnMount } from '../../../utils/dom/focusOnMount';
-import { WorkbenchPlateSuggestionList } from '../cards/plateMap/WorkbenchPlateSuggestionList';
+
+import { WorkbenchNameSuggestionList } from './WorkbenchNameSuggestionList';
 
 interface WorkbenchNameFieldProps {
   name: string;
@@ -102,7 +103,7 @@ export function WorkbenchNameField({
           finish(typed);
         }}
       />
-      <WorkbenchPlateSuggestionList
+      <WorkbenchNameSuggestionList
         label={offersLabel}
         suggestions={matching.map(offer => ({ key: offer, text: offer }))}
         onPick={offer => {

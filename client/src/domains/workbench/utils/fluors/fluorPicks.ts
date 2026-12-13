@@ -1,6 +1,7 @@
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
 import { laserLabel, yourFluor, type Fluor, type FluorCatalog } from './fluorCatalog';
+import { findOtherConjugate, OTHER_CONJUGATES } from './otherConjugates';
 
 import type { ProtocolFluor } from '@odysseus/shared-schemas';
 
@@ -12,7 +13,6 @@ export interface FluorPick {
   toEdit?: Fluor;
 }
 
-const NON_FLUOR_CONJUGATES = ['HRP', 'Biotin', 'AP', 'Digoxigenin'];
 const OTHER_CONJUGATES_GROUP = 'Other conjugates';
 const NEW_FLUOR_GROUP = 'Not in the list';
 
@@ -21,7 +21,7 @@ const matchesTyped = (spellings: readonly string[], typedKey: string) =>
 
 const byLaserThenPeak = (a: Fluor, b: Fluor) => a.lasers[0] - b.lasers[0] || a.peak - b.peak;
 
-export interface ResolvedFluor {
+interface ResolvedFluor {
   name: string;
   toKeep?: ProtocolFluor;
 }
@@ -31,8 +31,8 @@ export function resolveFluor(
   remembered: readonly ProtocolFluor[],
   typed: string
 ): ResolvedFluor {
-  const known = catalog.find(typed);
-  if (known) return { name: known.name };
+  const known = catalog.find(typed)?.name ?? findOtherConjugate(typed);
+  if (known) return { name: known };
   const typedKey = normalizeMaterialKey(typed);
   const toKeep = typedKey
     ? remembered.find(fluor => normalizeMaterialKey(fluor.name) === typedKey)
@@ -60,7 +60,7 @@ export function conjugatePicks(
     .sort(byLaserThenPeak)
     .map(fluor => ({ name: fluor.name, group: laserLabel(fluor.lasers[0]), peak: fluor.peak }));
   const others = includesOtherConjugates
-    ? NON_FLUOR_CONJUGATES.filter(name => matchesTyped([name], typedKey)).map(name => ({
+    ? OTHER_CONJUGATES.filter(spellings => matchesTyped(spellings, typedKey)).map(([name]) => ({
         name,
         group: OTHER_CONJUGATES_GROUP,
       }))
@@ -69,7 +69,7 @@ export function conjugatePicks(
     !typedKey ||
     catalog.find(typed) !== undefined ||
     rememberedFluors.some(fluor => normalizeMaterialKey(fluor.name) === typedKey) ||
-    NON_FLUOR_CONJUGATES.some(name => normalizeMaterialKey(name) === typedKey);
+    findOtherConjugate(typed) !== undefined;
   const newFluor = isKnown ? [] : [{ name: typed.trim(), group: NEW_FLUOR_GROUP, isNew: true }];
   return [...fluors, ...others, ...newFluor];
 }

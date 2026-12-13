@@ -3,7 +3,7 @@ import { memo, useEffect, useRef, useState, type MutableRefObject } from 'react'
 import { withGreekLetters, type SavedTerm } from '@odysseus/shared-schemas';
 
 import { Button, DropdownMenu, MenuItem, Tooltip } from '@shared/ui';
-import { ROW_HOVER_GLOW } from '@shared/ui/primitives/table/rowGlow';
+import { ROW_HOVER_GLOW, ROW_ZEBRA_EVEN } from '@shared/ui/primitives/table/rowGlow';
 
 import { useFocusLeave } from '../../../../hooks/useFocusLeave';
 import { focusQuietly } from '../../../../utils/dom/focusItem';
@@ -16,9 +16,9 @@ import { type KindChoice } from '../../../../utils/terms/savedTerms';
 import { withPerLabwareKind } from '../../../../utils/terms/termLookup';
 import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 import { ROW_ACTION } from '../materials/materialTableStyles';
-import { wellTooltipContent } from '../plateMap/wellTooltipContent';
 
 import { NEEDED_TEXT } from './valueTableStyles';
+import { valueTooltipContent } from './valueTooltipContent';
 
 export type ValueItemField = 'name' | 'value';
 
@@ -102,7 +102,7 @@ export const WorkbenchValueItem = memo(function WorkbenchValueItem({
   const isInvalid = isUnreadableAmount(row.value, row.unit);
   const usage = usageTitle(row.usage);
   const notes = [row.neededNote, row.kindNote].filter(Boolean);
-  const title = notes.length ? wellTooltipContent([usage, ...notes]) : usage;
+  const title = notes.length ? valueTooltipContent([usage, ...notes]) : usage;
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
     if (event.defaultPrevented || !editingCell) return;
@@ -130,7 +130,7 @@ export const WorkbenchValueItem = memo(function WorkbenchValueItem({
     <Tooltip content={title}>
       <tr
         data-focus-item
-        className={`group ${ROW_HOVER_GLOW.primary} even:bg-[hsl(var(--foreground)/var(--alpha-zebra))] ${row.isNameTaken || row.kindNote || isInvalid ? 'text-danger-text' : ''}`}
+        className={`group ${ROW_HOVER_GLOW.primary} ${ROW_ZEBRA_EVEN} ${row.isNameTaken || row.kindNote || isInvalid ? 'text-danger-text' : ''}`}
       >
         <td
           data-cell={editingCell !== 'name' || undefined}

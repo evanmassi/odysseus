@@ -1,6 +1,6 @@
+import { learnedFields } from './labMemory';
 import { columnRank, fieldKey, materialFields } from './materialCatalog';
 import { showMaterialField } from './materialItems';
-import { learnedFields } from './materialMemory';
 
 import type { LabMemory, FieldDefinition, MaterialItem } from '@odysseus/shared-schemas';
 

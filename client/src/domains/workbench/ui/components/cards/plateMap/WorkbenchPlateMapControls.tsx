@@ -5,7 +5,7 @@ import { Combine, Copy, Eraser, Pencil, Plus, X } from 'lucide-react';
 import { Button, DropdownMenu, HeaderStrip, MenuItem, Tab, Tooltip } from '@shared/ui';
 
 import { useFocusReturn } from '../../../../hooks/useFocusReturn';
-import { focusOnMount } from '../../../../utils/dom/focusOnMount';
+import { WorkbenchTabNameField } from '../../board/WorkbenchTabNameField';
 import { WorkbenchTabStrip } from '../../board/WorkbenchTabStrip';
 
 import { WorkbenchLabwarePickerPanel } from './WorkbenchLabwarePickerPanel';
@@ -82,24 +82,15 @@ export function WorkbenchPlateMapControls({
       <WorkbenchTabStrip value={activeId} ids={tabs.map(tab => tab.id)} onChange={onShowTab}>
         {tabs.map(tab =>
           tab.id === renamingId ? (
-            <input
+            <WorkbenchTabNameField
               key={tab.id}
-              ref={focusOnMount}
-              defaultValue={tab.ownName}
+              name={tab.ownName}
               placeholder={tab.name}
-              aria-label="Tab name"
-              spellCheck={false}
-              className="w-40 bg-transparent px-3 py-2 type-name text-label-sm text-foreground outline-none"
-              onFocus={event => event.currentTarget.select()}
-              onBlur={event => finishRename(tab.id, event.currentTarget.value)}
-              onKeyDown={event => {
-                if (event.key !== 'Enter' && event.key !== 'Escape') return;
-                // PITFALL: Firefox sends the rest of this key press to the tab that takes focus.
-                event.preventDefault();
-                returnFocus();
-                if (event.key === 'Enter') event.currentTarget.blur();
-                else setRenamingId(undefined);
-              }}
+              label="Tab name"
+              isActive={tab.id === activeId}
+              onRename={name => finishRename(tab.id, name)}
+              onCancel={() => setRenamingId(undefined)}
+              onReturnFocus={returnFocus}
             />
           ) : (
             <span

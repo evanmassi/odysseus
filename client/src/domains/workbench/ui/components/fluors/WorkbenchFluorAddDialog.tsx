@@ -6,7 +6,7 @@ import { Button, Checkbox, Input } from '@shared/ui';
 import { BaseModal } from '@shared/ui/components/overlays/BaseModal';
 
 import { useFluorAddStore } from '../../../stores/fluorAddStore';
-import { useMaterialMemoryStore } from '../../../stores/materialMemoryStore';
+import { useLabMemoryStore } from '../../../stores/labMemoryStore';
 import { useWorkbenchStore } from '../../../stores/workbenchStore';
 import { focusOnMount } from '../../../utils/dom/focusOnMount';
 import { saveFluorInFile } from '../../../utils/fluors/fileFluors';
@@ -33,7 +33,7 @@ export function WorkbenchFluorAddDialog() {
   const { id, typedName, edited, onSaved } = request;
   const save = (fluor: ProtocolFluor) => {
     updateProtocol(draft => saveFluorInFile(draft, fluor, edited?.name));
-    if (edited) useMaterialMemoryStore.getState().replaceFluor(edited.name, fluor);
+    if (edited) useLabMemoryStore.getState().replaceFluor(edited.name, fluor);
     onSaved(fluor.name);
     close();
   };

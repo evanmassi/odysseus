@@ -1,5 +1,6 @@
 import { normalizePlateMap, type PlateMap } from '@odysseus/shared-schemas';
 
+import { plateMapWith } from './fixtures/plateMaps';
 import {
   heldNames,
   lineNamed,
@@ -15,18 +16,9 @@ import {
 } from './wellEdits';
 
 const plateMap = (content: Partial<PlateMap> = {}) =>
-  ({
-    plates: [],
-    lines: [],
-    samples: {},
-    series: {},
-    seriesDirections: {},
-    counts: {},
-    side: 'assay',
-    stain: {},
-    stainedIn: {},
+  plateMapWith({
     ...content,
-  }) as PlateMap;
+  });
 
 const edit = (card: PlateMap, change: (draft: PlateMap) => void) => {
   change(card);

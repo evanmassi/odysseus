@@ -33,9 +33,8 @@ import { WorkbenchFormulaCompletionList } from './WorkbenchFormulaCompletionList
 
 import type { SolvedBoard } from '../../../../utils/formulas/boardCalculation';
 import type { TrayInsertion } from '../../tray/insertTrayStore';
-import type { MaterialItem, ProtocolCalculations } from '@odysseus/shared-schemas';
+import type { MaterialItem, CalculationItem } from '@odysseus/shared-schemas';
 
-type CalculationItem = ProtocolCalculations['items'][number];
 type CalculationChange = Partial<Omit<CalculationItem, 'id' | 'materialId' | 'materialName'>>;
 
 interface WorkbenchCalculationEditorProps {

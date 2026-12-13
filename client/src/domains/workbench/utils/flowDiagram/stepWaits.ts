@@ -5,6 +5,8 @@ import { amountLabel, findAmounts, type TextAmount } from '../units/textAmounts'
 import { withoutLifted } from './liftedText';
 import { actionProse, leadVerb } from './stepKinds';
 
+import type { StepVerb } from '../steps/stepVerbs';
+
 export interface StepTime {
   label: string;
   minutes: number;
@@ -16,7 +18,7 @@ export interface StepWait {
   conditions: string[];
 }
 
-export interface StepWaitSplit {
+interface StepWaitSplit {
   action: string | undefined;
   wait: StepWait | undefined;
 }
@@ -36,7 +38,7 @@ const SECONDS_PER_MINUTE = 60;
 const isWaitAmount = (amount: TextAmount) =>
   amount.kind === 'time' || amount.kind === 'temperature';
 
-const WAIT_VERBS = new Set([
+const WAIT_VERBS = new Set<StepVerb | undefined>([
   'incubate',
   'rest',
   'leave',
@@ -47,7 +49,7 @@ const WAIT_VERBS = new Set([
   'keep',
   'store',
 ]);
-const REAGENT_VERBS = new Set([
+const REAGENT_VERBS = new Set<StepVerb | undefined>([
   'add',
   'block',
   'coat',
@@ -63,7 +65,7 @@ const REAGENT_VERBS = new Set([
 const JOINED_WAIT =
   /^(.*?)(?:[,;]\s*(?:then\s+)?|\s+(?:and|then)\s+)(incubate|rest|leave|wait|stand|sit|keep)\b(.*)$/i;
 
-const verbOf = (text: string): string => leadVerb(text).base;
+const verbOf = (text: string) => leadVerb(text).base;
 
 const minutesOf = (time: TextAmount) =>
   ((time.value ?? 0) * (unitScale(time.unit ?? '')?.factor ?? SECONDS_PER_MINUTE)) /

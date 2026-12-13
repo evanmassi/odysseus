@@ -1,4 +1,6 @@
-import { BUILT_IN_CATALOG, fluorCatalog, fluorSpelling, laserLabel } from './fluorCatalog';
+import { normalizeMaterialKey } from '@odysseus/shared-schemas';
+
+import { BUILT_IN_CATALOG, fluorCatalog, laserLabel } from './fluorCatalog';
 
 describe('BUILT_IN_CATALOG', () => {
   it('finds a fluor by any spelling and gives its lasers and emission peak', () => {
@@ -36,14 +38,11 @@ describe('BUILT_IN_CATALOG', () => {
     expect(incomplete).toEqual([]);
   });
 
-  it('gives each spelling to one fluor only', () => {
-    const shared = BUILT_IN_CATALOG.fluors.flatMap(fluor =>
-      [fluor.name, ...fluor.aliases].flatMap(spelling => {
-        const owner = BUILT_IN_CATALOG.find(spelling)?.name;
-        return owner === fluor.name ? [] : [`${spelling} (${fluor.name} and ${owner})`];
-      })
+  it('lists each spelling once', () => {
+    const keys = BUILT_IN_CATALOG.fluors.flatMap(fluor =>
+      [fluor.name, ...fluor.aliases].map(normalizeMaterialKey)
     );
-    expect(shared).toEqual([]);
+    expect(keys.filter((key, at) => keys.indexOf(key) !== at)).toEqual([]);
   });
 });
 
@@ -58,15 +57,10 @@ describe('fluorCatalog', () => {
   });
 });
 
-describe('labels and spelling', () => {
+describe('laserLabel', () => {
   it('names standard lasers by color and others by wavelength', () => {
     expect(laserLabel(405)).toBe('Violet 405');
     expect(laserLabel(532)).toBe('Green 532');
     expect(laserLabel(445)).toBe('445 nm');
-  });
-
-  it('snaps a known spelling to the list’s and keeps an unknown one as typed', () => {
-    expect(fluorSpelling(BUILT_IN_CATALOG, ' bv-421 ')).toBe('BV421');
-    expect(fluorSpelling(BUILT_IN_CATALOG, ' Mystery Fluor 9 ')).toBe('Mystery Fluor 9');
   });
 });

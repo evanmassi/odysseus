@@ -89,6 +89,13 @@ describe('splitProse', () => {
     ]);
   });
 
+  it('marks the waits and the verbs for making and detaching too', () => {
+    const verbIn = (text: string) => splitProse(text, true).find(piece => piece.kind === 'verb');
+    expect(verbIn('Make 10 mL of buffer.')).toEqual({ kind: 'verb', text: 'Make' });
+    expect(verbIn('Left the plate on ice.')).toEqual({ kind: 'verb', text: 'Left' });
+    expect(verbIn('Detached the cells.')).toEqual({ kind: 'verb', text: 'Detached' });
+  });
+
   it('only treats a leading verb as one at the start of the step', () => {
     expect(splitProse('Add more', false)).toEqual([{ kind: 'plain', text: 'Add more' }]);
   });

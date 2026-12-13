@@ -3,7 +3,7 @@ import { useCallback } from 'react';
 import { notifications } from '@shared/utils/notifications';
 
 import { ProtocolFileService } from '../services/ProtocolFileService';
-import { useMaterialMemoryStore } from '../stores/materialMemoryStore';
+import { useLabMemoryStore } from '../stores/labMemoryStore';
 import {
   labMemoryFileName,
   readLabMemoryFile,
@@ -12,14 +12,14 @@ import {
 import { WorkbenchFileError } from '../utils/protocolFile/workbenchFile';
 
 export function saveLabMemory(): void {
-  const { memory } = useMaterialMemoryStore.getState();
+  const { memory } = useLabMemoryStore.getState();
   ProtocolFileService.download(labMemoryFileName(new Date()), writeLabMemoryFile(memory));
 }
 
 export function useLabMemoryFileActions() {
   const loadLabMemory = useCallback(async (file: File) => {
     try {
-      useMaterialMemoryStore.getState().loadMemory(readLabMemoryFile(await file.text()));
+      useLabMemoryStore.getState().loadMemory(readLabMemoryFile(await file.text()));
       notifications.success(`Lab memory loaded from ${file.name}`);
     } catch (error) {
       notifications.error(

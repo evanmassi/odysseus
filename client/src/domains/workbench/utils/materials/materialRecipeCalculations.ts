@@ -26,16 +26,16 @@ import {
   WORKING_CONCENTRATION,
   WORKING_DILUTION,
   WORKING_STRENGTH,
-  WELLS,
   perLabwareKind,
   type SampleNoun,
   type Term,
+  SAMPLE_PLURALS,
 } from '../terms/termList';
 import { findTerm, findTermOn, sampleNounsOf, totalWellVolumeGap } from '../terms/termLookup';
 import { assaySetupTitleOf, GENERAL, joinValueName, lowerLead } from '../values/valueNames';
 
 import { fieldName, materialFields } from './materialCatalog';
-import { listedMaterials } from './materialLookup';
+import { listedMaterials, materialsById } from './materialLookup';
 
 import type { MaterialItem, Protocol } from '@odysseus/shared-schemas';
 
@@ -75,7 +75,7 @@ export function recipePlacements(mix: MaterialItem, kinds: KindIndex): RecipePla
     const find = (term: Term, from: readonly string[]) =>
       (noun && isSplit ? findTermOn(kinds, term, from, noun) : findTerm(kinds, term, from, noun))
         ?.name;
-    const inThem = noun && isSplit ? ` in the ${lowerLead(perLabwareKind(WELLS, noun).word)}` : '';
+    const inThem = noun && isSplit ? ` in the ${SAMPLE_PLURALS[noun]}` : '';
     return {
       noun,
       label: `${FINAL_CONCENTRATION.word}${inThem}`,
@@ -206,7 +206,7 @@ export function recipeCalculationNames(
 ): BoardName[] {
   const names = new Map(taken.map(entry => [nameKey(entry.name), entry]));
   const kinds = kindIndex(taken, false);
-  const byId = new Map(protocol.materials.items.map(item => [item.id, item] as const));
+  const byId = materialsById(protocol.materials.items);
   const assaySetupTitle = assaySetupTitleOf(protocol);
   return listedMixes(protocol).flatMap(mix => mixNames(mix, byId, names, kinds, assaySetupTitle));
 }

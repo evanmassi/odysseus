@@ -1,6 +1,6 @@
 import type { StepKind } from '../../../../utils/flowDiagram/stepKinds';
 
-export const FLOW_DIAGRAM_HANDS_ON_COLOR = 'hsl(var(--foreground))';
+const FLOW_DIAGRAM_HANDS_ON_COLOR = 'hsl(var(--foreground))';
 export const FLOW_DIAGRAM_HANDS_OFF_COLOR = 'hsl(var(--color-warning-text))';
 
 export const FLOW_DIAGRAM_PICTURE_COLOR = 'hsl(var(--primary))';

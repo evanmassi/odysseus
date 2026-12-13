@@ -2,6 +2,7 @@ import { Tooltip } from '@shared/ui';
 
 import { STAIN_TINT, type PlateStain } from '../../../../utils/plateMap/stainSide';
 import { tinted, WELL_EDGE_TINT } from '../../../../utils/plateMap/wellContents';
+import { SWATCH_HOVER } from '../../board/indicatorSwatch';
 import { META_LABEL } from '../../board/metaLabelClass';
 
 import { useRecoloring } from './useRecoloring';
@@ -20,7 +21,7 @@ interface WorkbenchPlateStainLegendProps {
 }
 
 const SWATCH = 'box-border h-3.5 w-3.5 flex-none border';
-const SWATCH_BUTTON = `${SWATCH} hover:outline hover:outline-2 hover:outline-offset-1 hover:outline-foreground/50`;
+const SWATCH_BUTTON = `${SWATCH} ${SWATCH_HOVER}`;
 const PICK = 'whitespace-nowrap text-left enabled:hover:text-primary disabled:cursor-default';
 
 export function WorkbenchPlateStainLegend({

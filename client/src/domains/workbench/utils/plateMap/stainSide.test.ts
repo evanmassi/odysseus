@@ -1,3 +1,4 @@
+import { plateMapWith } from './fixtures/plateMaps';
 import {
   stainedPlaces,
   stainedSampleCounts,
@@ -6,18 +7,18 @@ import {
   stainWells,
 } from './stainSide';
 
-import type { FlowCytometryPanel, PlateMap } from '@odysseus/shared-schemas';
+import type { FlowCytometryPanel } from '@odysseus/shared-schemas';
 
 const panel = (stains: FlowCytometryPanel['stains']) => ({ stains: stains }) as FlowCytometryPanel;
 const plate = (stain: Record<string, string>) =>
-  ({
+  plateMapWith({
     plates: [
       { id: 'p', labware: '96', name: '' },
       { id: 'q', labware: '96', name: '' },
     ],
     otherLabware: [{ id: 't', labware: 'facs', count: 2 }],
     stain,
-  }) as unknown as PlateMap;
+  });
 
 describe('plate stains', () => {
   it('colors stains with markers in turn and a stain with none grey, across panels', () => {
@@ -59,7 +60,7 @@ describe('stained wells', () => {
   });
 
   it('lists where each stain is, by plate name, with its count', () => {
-    const plateMap = {
+    const plateMap = plateMapWith({
       id: 'map',
       plates: [
         { id: 'p', labware: '96', name: 'P1' },
@@ -67,8 +68,7 @@ describe('stained wells', () => {
       ],
       otherLabware: [{ id: 's', labware: 'facs', count: 4 }],
       stain: { 'p:A1': 'full', 'p:A2': 'full', 'q:B1': 'full', 's#0:1': 'full', 's#1:1': 'fmo' },
-      stainedIn: {},
-    } as unknown as PlateMap;
+    });
     expect(stainedPlaces([plateMap]).get('full')).toEqual([
       { plateMapId: 'map', name: 'P1', count: 2 },
       { plateMapId: 'map', name: 'Plate 2', count: 1 },

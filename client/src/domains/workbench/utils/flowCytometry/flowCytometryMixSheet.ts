@@ -8,11 +8,16 @@ import {
 } from '../formulas/boardCalculation';
 import { calculationAnswerText } from '../formulas/nameDisplay';
 import { displayValue, autoFormat } from '../formulas/quantities';
-import { goneFromMaterials, listedMaterials } from '../materials/materialLookup';
+import {
+  goneFromMaterials,
+  listedMaterials,
+  materialsById,
+  REMOVED_FROM_MATERIALS,
+} from '../materials/materialLookup';
 import { stainedSampleCounts } from '../plateMap/stainSide';
-import { perLabwareKind, WELLS, type SampleNoun } from '../terms/termList';
+import { type SampleNoun, SAMPLE_PLURALS } from '../terms/termList';
 import { withPerLabwareKind } from '../terms/termLookup';
-import { lowerLead } from '../values/valueNames';
+import { upperLead } from '../values/valueNames';
 
 import { panelMixes, type Mix } from './flowCytometryMixes';
 import {
@@ -23,6 +28,7 @@ import {
   stainAmountId,
   stainingVolume,
   stainSampleNouns,
+  stainedCount,
 } from './flowCytometryNames';
 import { markerAmount, reagentUnit, type MarkerAmount } from './markerAmount';
 
@@ -37,7 +43,7 @@ export interface MarkerLook {
 
 export type SheetAnswer = { text: string } | { problem: string };
 
-export interface MixSheetItem {
+interface MixSheetItem {
   id: string;
   label: string;
   color: string | undefined;
@@ -48,7 +54,7 @@ export interface MixSheetItem {
   toPull: SheetAnswer;
 }
 
-export type MixSheetBuffer =
+type MixSheetBuffer =
   | { kind: 'add'; perWell: SheetAnswer; toPull: SheetAnswer }
   | { kind: 'over'; by: string };
 
@@ -67,14 +73,14 @@ export interface MixSheetMix {
   buffer: MixSheetBuffer;
 }
 
-export interface MixSheetShared {
+interface MixSheetShared {
   kind: 'shared';
   key: string;
   step: string;
   sharedWith: string;
 }
 
-export interface MixSheetStain {
+interface MixSheetStain {
   stain: Stain;
   mixes: Array<MixSheetMix | MixSheetShared>;
 }
@@ -87,8 +93,6 @@ interface MixSheetInput {
   samples: SampleCounts;
   looks: ReadonlyMap<string, MarkerLook>;
 }
-
-const pluralOf = (noun: SampleNoun) => lowerLead(perLabwareKind(WELLS, noun).word);
 
 function answerOf(board: SolvedBoard, id: string): SheetAnswer {
   const result = board.results.get(id);
@@ -138,8 +142,6 @@ export function mixSheet({
       mixes.flatMap(each => each.stains),
       samples
     );
-    const count = (noun: SampleNoun) =>
-      mix.stains.reduce((sum, stain) => sum + (samples.get(stain.id)?.get(noun) ?? 0), 0);
     const clash = nameClashOf(board, panel.id, mix);
     const mixAnswerOf = (id: string) => clash ?? answerOf(board, id);
     const volumes = nouns.map(noun =>
@@ -189,7 +191,9 @@ export function mixSheet({
       stainIds: mix.stains.map(stain => stain.id),
       alsoFor: [],
       bufferId: mixBufferOf(panel, mix, staining),
-      wells: nouns.map(noun => `${count(noun)} ${pluralOf(noun)}`).join(' · '),
+      wells: nouns
+        .map(noun => `${stainedCount(mix.stains, samples, noun)} ${SAMPLE_PLURALS[noun]}`)
+        .join(' · '),
       perWell: volumes.every(Boolean) ? volumes.join(' · ') : '',
       make: mixAnswerOf(mixMakeId(panel.id, mix.key)),
       items,
@@ -209,7 +213,7 @@ export function mixSheet({
   return panel.stains.flatMap(stain => {
     const mixes = stainings.flatMap(({ staining, mixes: stainingMixes }) =>
       stainingMixes
-        .filter(mix => mix.name && mix.stains.includes(stain))
+        .filter(mix => mix.stains.includes(stain))
         .map((mix): MixSheetMix | MixSheetShared => {
           const [first] = mix.stains;
           if (first !== stain) {
@@ -243,12 +247,12 @@ export function stainingMixLines(
   protocol: Pick<Protocol, 'materials' | 'plateMaps' | 'flowCytometryPanels'>,
   board: SolvedBoard
 ): StainingMixLine[] {
-  const materials = new Map(listedMaterials(protocol).map(item => [item.id, item]));
-  const everyMaterial = new Map(protocol.materials.items.map(item => [item.id, item]));
+  const materials = materialsById(listedMaterials(protocol));
+  const everyMaterial = materialsById(protocol.materials.items);
   const bufferNameOf = (bufferId: string | undefined) => {
     if (!bufferId) return '';
     const buffer = everyMaterial.get(bufferId);
-    if (!buffer) return 'Removed from Materials';
+    if (!buffer) return upperLead(REMOVED_FROM_MATERIALS);
     const name = buffer.name.trim();
     return materials.has(bufferId)
       ? name

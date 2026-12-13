@@ -7,7 +7,7 @@ import { Tooltip } from '@shared/ui';
 import { WorkbenchCalculationSectionHeader } from './WorkbenchCalculationSectionHeader';
 import { WorkbenchCalculationSuggestionList } from './WorkbenchCalculationSuggestionList';
 
-import type { CalculationSuggestion } from '../../../../utils/formulas/formulaScopes';
+import type { CalculationSuggestion } from '../../../../utils/formulas/calculationSuggestions';
 import type { PlateSwatch } from '../../../../utils/plateMap/plateSwatches';
 
 interface WorkbenchCalculationSectionProps {

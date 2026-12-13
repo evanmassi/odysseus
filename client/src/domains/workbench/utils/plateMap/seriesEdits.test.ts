@@ -2,6 +2,7 @@ import { normalizePlateMap, type PlateMap, type Protocol } from '@odysseus/share
 
 import { calculateBoard } from '../formulas/boardCalculation';
 
+import { plateMapWith } from './fixtures/plateMaps';
 import { sheetOf, plateMapTabs } from './plateMapTabs';
 import {
   dilutionLineOf,
@@ -12,22 +13,14 @@ import {
   seriesFit,
   seriesFormFor,
   seriesPreview,
-  wellPoints,
   writeSeries,
 } from './seriesEdits';
 
 const plateMap = () =>
-  ({
+  plateMapWith({
     plates: [{ id: 'p', labware: '96', name: '' }],
-    otherLabware: [],
     lines: [{ id: 'drug', name: '', role: 'auto', values: [{ id: 'x', text: 'Drug X' }] }],
-    samples: {},
-    seriesDirections: {},
-    counts: {},
-    side: 'assay',
-    stain: {},
-    stainedIn: {},
-  }) as unknown as PlateMap;
+  });
 
 const sheetFor = (card: PlateMap) => sheetOf(card, plateMapTabs(card)[0]);
 const rowB = new Set(['p:B2', 'p:B3', 'p:B4']);
@@ -38,13 +31,13 @@ const form = seriesFormFor('drug', undefined, undefined, 'right', {
 
 describe('series edits', () => {
   it('number the wells along the chosen direction', () => {
-    const sheet = sheetFor(plateMap());
-    expect([...wellPoints(sheet, [...rowB], 'right')]).toEqual([
-      ['p:B2', 0],
-      ['p:B3', 1],
-      ['p:B4', 2],
-    ]);
-    expect(wellPoints(sheet, [...rowB], 'left').get('p:B2')).toBe(2);
+    const pointsToward = (direction: typeof form.direction) => {
+      const card = plateMap();
+      writeSeries(card, {}, sheetFor(card), rowB, { ...form, direction });
+      return [...rowB].map(key => card.samples[key]['drug'].seriesPoint);
+    };
+    expect(pointsToward('right')).toEqual([0, 1, 2]);
+    expect(pointsToward('left')).toEqual([2, 1, 0]);
   });
 
   it('takes the top from the amount already typed in the wells', () => {

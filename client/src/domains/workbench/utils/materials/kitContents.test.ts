@@ -1,10 +1,10 @@
 import { blankProtocol } from '../protocolFile/blankProtocol';
 
 import { kitSubject, knownKitAnalytes, knownKitParts } from './kitContents';
+import { EMPTY_LAB_MEMORY, learnFromMaterials, materialKnowledge } from './labMemory';
 import { guessMaterial } from './materialGuesser';
 import { materialFromGuess } from './materialItems';
 import { addUsualParts, kitPartsOf } from './materialKits';
-import { EMPTY_LAB_MEMORY, learnFromMaterials, materialKnowledge } from './materialMemory';
 import {
   kitPartLabel,
   kitPartPrefix,

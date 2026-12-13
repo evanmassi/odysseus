@@ -9,7 +9,7 @@ export interface KnownName {
   matches: string[];
 }
 
-export interface WellValueSuggestion {
+interface WellValueSuggestion {
   key: string;
   text: string;
   hint: string;

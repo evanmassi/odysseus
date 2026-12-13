@@ -1,4 +1,5 @@
 const STEP_VERBS = [
+  'acquire',
   'add',
   'adjust',
   'aliquot',
@@ -10,7 +11,9 @@ const STEP_VERBS = [
   'collect',
   'combine',
   'count',
+  'culture',
   'decant',
+  'detach',
   'develop',
   'digest',
   'dilute',
@@ -28,10 +31,13 @@ const STEP_VERBS = [
   'invert',
   'keep',
   'label',
+  'leave',
   'load',
   'lyse',
+  'make',
   'measure',
   'mix',
+  'neutralize',
   'pellet',
   'permeabilize',
   'pipette',
@@ -43,15 +49,19 @@ const STEP_VERBS = [
   'record',
   'remove',
   'replace',
+  'rest',
   'resuspend',
   'rinse',
   'run',
   'seed',
+  'set',
   'shake',
+  'sit',
   'sonicate',
   'spin',
   'split',
   'stain',
+  'stand',
   'stimulate',
   'stop',
   'store',
@@ -59,24 +69,32 @@ const STEP_VERBS = [
   'thaw',
   'transfer',
   'treat',
+  'trypsinize',
   'vortex',
   'wait',
   'warm',
   'wash',
   'weigh',
-];
+] as const;
 
-const IRREGULAR_PAST: Readonly<Record<string, readonly string[]>> = {
+export type StepVerb = (typeof STEP_VERBS)[number];
+
+const IRREGULAR_PAST: Readonly<Partial<Record<StepVerb, readonly string[]>>> = {
   aliquot: ['aliquoted', 'aliquotted'],
   bring: ['brought'],
   freeze: ['froze'],
   keep: ['kept'],
   label: ['labeled', 'labelled'],
+  leave: ['left'],
+  make: ['made'],
   read: ['read'],
   run: ['ran'],
+  set: ['set'],
   shake: ['shook'],
+  sit: ['sat'],
   spin: ['spun'],
   split: ['split'],
+  stand: ['stood'],
   stop: ['stopped'],
   take: ['took'],
   transfer: ['transferred'],
@@ -84,11 +102,11 @@ const IRREGULAR_PAST: Readonly<Record<string, readonly string[]>> = {
 
 const regularPast = (verb: string) => (verb.endsWith('e') ? `${verb}d` : `${verb}ed`);
 
-const VERB_BASES = new Map(
+const VERB_BASES: ReadonlyMap<string, StepVerb> = new Map(
   STEP_VERBS.flatMap(verb =>
     [verb, ...(IRREGULAR_PAST[verb] ?? [regularPast(verb)])].map(form => [form, verb] as const)
   )
 );
 
-export const stepVerbBase = (word: string): string | undefined =>
+export const stepVerbBase = (word: string): StepVerb | undefined =>
   VERB_BASES.get(word.toLowerCase());

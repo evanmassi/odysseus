@@ -1,13 +1,13 @@
 import { memo, useState } from 'react';
 
-import { ROW_HOVER_GLOW } from '@shared/ui/primitives/table/rowGlow';
+import { ROW_HOVER_GLOW, ROW_ZEBRA } from '@shared/ui/primitives/table/rowGlow';
 
 import { useFollowedNames } from '../../../../hooks/useFollowedNames';
 import { nameKey } from '../../../../utils/formulas/boardCalculation';
 import { nameWithinOwner } from '../../../../utils/formulas/formulaScopes';
 import { calculationAnswerText } from '../../../../utils/formulas/nameDisplay';
 import { LEADER_LINE } from '../../board/leaderLineClass';
-import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
+import { WorkbenchIndicatorSwatch } from '../../board/WorkbenchIndicatorSwatch';
 
 import { WorkbenchCalculationWorkingChain } from './WorkbenchCalculationWorkingChain';
 
@@ -46,7 +46,7 @@ export const WorkbenchCalculationTableRow = memo(function WorkbenchCalculationTa
   const shortName = (name: string) => nameWithinOwner(name, row.subject);
   const warnings = row.lines.flatMap(line => line.warnings);
   const openLine = row.lines.find(line => line.id === openId);
-  const zebra = isZebra ? 'bg-[hsl(var(--foreground)/var(--alpha-zebra))]' : '';
+  const zebra = isZebra ? ROW_ZEBRA : '';
 
   const answerButton = (line: WorkedOutLine) => {
     const isOpen = line.id === openId;

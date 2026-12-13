@@ -1,6 +1,6 @@
 import type { PlateMap, PlateMapCard } from '@odysseus/shared-schemas';
 
-export type PlateMapDisplay = Pick<PlateMapCard, 'side' | 'activeTabId' | 'showsReplicatesAsOne'>;
+type PlateMapDisplay = Pick<PlateMapCard, 'side' | 'activeTabId' | 'showsReplicatesAsOne'>;
 
 export type ShownPlateMap = PlateMap & PlateMapDisplay;
 

@@ -1,6 +1,6 @@
 import { calculateBoard } from '../formulas/boardCalculation';
 
-import { blankOptions, referenceOptions } from './stepPresets';
+import { blankOptions } from './stepPresets';
 
 const board = calculateBoard([
   { kind: 'value', id: 'v1', name: 'Spin time', value: '5', unit: 'min' },
@@ -56,16 +56,5 @@ describe('blankOptions', () => {
 
   it('offers board materials for blanks it has no choices for', () => {
     expect(blankOptions(board, 'buffer', 'buffer')).toEqual([{ text: 'PBS', name: 'PBS' }]);
-  });
-});
-
-describe('referenceOptions', () => {
-  const names = (typed: string) => referenceOptions(board, typed).map(option => option.name);
-
-  it('offers every board name whose words start with what was typed, best starts first', () => {
-    expect(names('vol')).toEqual(['Wash volume']);
-    expect(names('p')).toEqual(['PBS']);
-    expect(names('')).toEqual(['Spin time', 'Wash volume', 'PBS']);
-    expect(names('x')).toEqual([]);
   });
 });

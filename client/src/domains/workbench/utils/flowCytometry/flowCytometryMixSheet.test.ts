@@ -2,8 +2,8 @@ import { produce } from 'immer';
 
 import { calculateBoard } from '../formulas/boardCalculation';
 import { collectBoardNames } from '../formulas/boardNames';
+import { EMPTY_LAB_MEMORY } from '../materials/labMemory';
 import { materialFromGuess } from '../materials/materialItems';
-import { EMPTY_LAB_MEMORY } from '../materials/materialMemory';
 import { stainedSampleCounts } from '../plateMap/stainSide';
 import { readStepReadings } from '../steps/stepReadings';
 import { keepRecognizedTerms } from '../terms/savedTerms';

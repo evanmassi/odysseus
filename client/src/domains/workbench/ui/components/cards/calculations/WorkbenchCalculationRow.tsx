@@ -3,7 +3,7 @@ import { memo, useState } from 'react';
 import { Pencil } from 'lucide-react';
 
 import { Tooltip } from '@shared/ui';
-import { ROW_HOVER_GLOW, ROW_LIT_HOVER } from '@shared/ui/primitives/table/rowGlow';
+import { ROW_HOVER_GLOW, ROW_LIT_HOVER, ROW_ZEBRA_EVEN } from '@shared/ui/primitives/table/rowGlow';
 
 import { useFollowedNames } from '../../../../hooks/useFollowedNames';
 import { nameWithin } from '../../../../utils/formulas/formulaScopes';
@@ -43,7 +43,7 @@ export const WorkbenchCalculationRow = memo(function WorkbenchCalculationRow({
     <div
       data-focus-item
       {...{ [CALCULATION_ROW_ATTRIBUTE]: calculationId }}
-      className={`row-tools-host px-2 py-1 even:bg-[hsl(var(--foreground)/var(--alpha-zebra))] ${isOpen ? ROW_LIT_HOVER : ROW_HOVER_GLOW.primary}`}
+      className={`row-tools-host px-2 py-1 ${ROW_ZEBRA_EVEN} ${isOpen ? ROW_LIT_HOVER : ROW_HOVER_GLOW.primary}`}
       onDoubleClick={() => onOpen(calculationId)}
     >
       <span className="flex w-full items-baseline">

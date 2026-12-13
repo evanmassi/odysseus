@@ -11,6 +11,7 @@ export const REFERENCE_ATTRIBUTE = 'data-ref';
 // PITFALL: web pages use data-ref too, so only a span that can't be typed in counts as one of our quotes.
 export const REFERENCE_ELEMENT = `[${REFERENCE_ATTRIBUTE}][contenteditable="false"]`;
 export const REFERENCE_TOKEN = /\{[^{}]+\}/g;
+export const TYPED_REFERENCE = /\{([^{}]*)$/;
 const WHOLE_REFERENCE = /^\{([^{}]+)\}$/;
 const ID_BREAK = '|';
 const ESCAPES: Readonly<Record<string, string>> = {

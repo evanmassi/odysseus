@@ -6,7 +6,7 @@ import type { WorkingFraction, WorkingNode } from './workingTree';
 
 export type UnitPart = 'top' | 'bottom';
 
-export interface QuantityText {
+interface QuantityText {
   amount: string;
   unit: string;
 }

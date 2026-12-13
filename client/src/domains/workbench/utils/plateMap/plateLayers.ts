@@ -6,6 +6,7 @@ import {
   type PlateLine,
   type PlateMap,
   type Protocol,
+  isWellFilled,
 } from '@odysseus/shared-schemas';
 
 import { seriesProgress, wellLine, wellLineText, type WellColor } from './wellContents';
@@ -30,9 +31,7 @@ export function lineLayers(
   colorLines: readonly PlateLine[],
   board: SolvedBoard
 ): LineLayer[] {
-  const usedKeys = Object.keys(card.samples).filter(key =>
-    Object.values(card.samples[key]).some(isFilledEntry)
-  );
+  const usedKeys = Object.keys(card.samples).filter(key => isWellFilled(card, key));
   return card.lines.flatMap(line => {
     const keysOnLine = usedKeys.filter(key => isFilledEntry(card.samples[key][line.id]));
     if (!keysOnLine.length) return [];
@@ -213,9 +212,7 @@ export function plateIndicators(
   board: SolvedBoard,
   printsInWells: boolean
 ): PlateIndicator[] {
-  const usedPositions = sheet.positions.filter(position =>
-    Object.values(card.samples[position.key] ?? {}).some(isFilledEntry)
-  );
+  const usedPositions = sheet.positions.filter(position => isWellFilled(card, position.key));
   if (!usedPositions.length) return [];
   const usedTop = Math.min(...usedPositions.map(position => position.row));
   const usedBottom = Math.max(...usedPositions.map(position => position.row));

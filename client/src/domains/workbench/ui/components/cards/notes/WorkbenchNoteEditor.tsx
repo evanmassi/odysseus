@@ -10,6 +10,7 @@ import 'prosemirror-view/style/prosemirror.css';
 
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { findReferenced, type SolvedBoard } from '../../../../utils/formulas/boardCalculation';
+import { quoteOptions, type QuoteOption } from '../../../../utils/formulas/quoteOptions';
 import { noteClipboardProps } from '../../../../utils/notes/noteClipboard';
 import { noteBodyOf, noteDocOf, withNoteBody } from '../../../../utils/notes/noteDocument';
 import { formatCommand, type NoteFormat } from '../../../../utils/notes/noteFormatting';
@@ -21,9 +22,8 @@ import {
 } from '../../../../utils/notes/noteListKeys';
 import { quoteInPlaceOf, typedQuoteAt, type TypedQuote } from '../../../../utils/notes/noteQuotes';
 import { NOTE_MARKS, NOTE_NODES, quotedReference } from '../../../../utils/notes/noteSchema';
-import { referenceOptions, type BlankOption } from '../../../../utils/steps/stepPresets';
-import { chipNode } from '../procedure/stepEditorContent';
-import { WorkbenchStepSuggestionList } from '../procedure/WorkbenchStepSuggestionList';
+import { quoteNode } from '../../quotes/quoteNode';
+import { WorkbenchQuoteSuggestionList } from '../../quotes/WorkbenchQuoteSuggestionList';
 
 import { WorkbenchNoteFormatBar } from './WorkbenchNoteFormatBar';
 
@@ -39,7 +39,7 @@ interface WorkbenchNoteEditorProps {
 interface Suggestions {
   quote: TypedQuote;
   anchor: HTMLElement;
-  options: BlankOption[];
+  options: QuoteOption[];
   activeIndex: number;
 }
 
@@ -73,7 +73,7 @@ const PLUGINS = [
 ];
 
 const quoteViews = (board: SolvedBoard) => ({
-  reference: (quote: NoteNode) => ({ dom: chipNode(quotedReference(quote), board) }),
+  reference: (quote: NoteNode) => ({ dom: quoteNode(quotedReference(quote), board) }),
 });
 
 export function WorkbenchNoteEditor({ body, emptyState, onChange }: WorkbenchNoteEditorProps) {
@@ -98,7 +98,7 @@ export function WorkbenchNoteEditor({ body, emptyState, onChange }: WorkbenchNot
 
   const refreshSuggestions = (view: EditorView) => {
     const quote = view.hasFocus() ? typedQuoteAt(view.state) : undefined;
-    const options = quote ? referenceOptions(latest.current.board, quote.typed) : [];
+    const options = quote ? quoteOptions(latest.current.board, quote.typed) : [];
     const block = view.domAtPos(view.state.selection.$from.start()).node;
     if (!quote || !options.length || !(block instanceof HTMLElement)) {
       showSuggestions(undefined);
@@ -114,7 +114,7 @@ export function WorkbenchNoteEditor({ body, emptyState, onChange }: WorkbenchNot
     });
   };
 
-  const pick = (option: BlankOption) => {
+  const pick = (option: QuoteOption) => {
     const view = viewRef.current;
     const current = suggestionsRef.current;
     if (!view || !current || !option.name) return;
@@ -229,7 +229,7 @@ export function WorkbenchNoteEditor({ body, emptyState, onChange }: WorkbenchNot
         {!hasText && <div className="pointer-events-none absolute inset-0">{emptyState}</div>}
       </div>
       {suggestions && (
-        <WorkbenchStepSuggestionList
+        <WorkbenchQuoteSuggestionList
           anchor={suggestions.anchor}
           options={suggestions.options}
           activeIndex={suggestions.activeIndex}

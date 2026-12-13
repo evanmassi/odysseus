@@ -12,7 +12,7 @@ import { useMaterialKnowledge } from '../../../../hooks/useMaterialKnowledge';
 import { useStableActions } from '../../../../hooks/useStableActions';
 import { useUpdateCard } from '../../../../hooks/useUpdateCard';
 import { useWorkbenchData } from '../../../../hooks/useWorkbenchSlice';
-import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
+import { useLabMemoryStore } from '../../../../stores/labMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { diluentUses } from '../../../../utils/dilutions/dilutionDiluents';
 import { stainingMixLines } from '../../../../utils/flowCytometry/flowCytometryMixSheet';
@@ -21,6 +21,11 @@ import { resolveFluor } from '../../../../utils/fluors/fluorPicks';
 import { nameUsage, usageSummary } from '../../../../utils/formulas/nameUsage';
 import { conjugateConflicts } from '../../../../utils/materials/conjugateConflicts';
 import { instanceListOf } from '../../../../utils/materials/instanceLists';
+import {
+  learnedInstanceFields,
+  materialKindKey,
+  startingInstanceFieldsOf,
+} from '../../../../utils/materials/labMemory';
 import {
   ANTIBODY_GROUP,
   CONJUGATE_FIELD,
@@ -68,12 +73,8 @@ import {
   listedMaterials,
   looseMaterials,
   setAsideIdsOf,
+  materialsById,
 } from '../../../../utils/materials/materialLookup';
-import {
-  learnedInstanceFields,
-  materialKindKey,
-  startingInstanceFieldsOf,
-} from '../../../../utils/materials/materialMemory';
 import {
   addRecipeLine,
   editRecipeEntry,
@@ -94,7 +95,6 @@ import {
   readStepReadings,
   type MaterialReading,
 } from '../../../../utils/steps/stepReadings';
-import { materialsById } from '../../../../utils/values/valueEdits';
 
 import { useMaterialAdding } from './useMaterialAdding';
 import { useMaterialCellEditing, type MaterialCell } from './useMaterialCellEditing';
@@ -153,10 +153,10 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
   const inUseIds = useMemo(() => new Set(inUseIdList), [inUseIdList]);
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
   const updateCard = useUpdateCard(card);
-  const memory = useMaterialMemoryStore(state => state.memory);
+  const memory = useLabMemoryStore(state => state.memory);
   const catalog = useFluorCatalog();
-  const rememberKind = useMaterialMemoryStore(state => state.rememberKind);
-  const toggleStartingField = useMaterialMemoryStore(state => state.toggleStartingField);
+  const rememberKind = useLabMemoryStore(state => state.rememberKind);
+  const toggleStartingField = useLabMemoryStore(state => state.toggleStartingField);
   const [fresh, setFresh] = useState({ ids: new Set<string>(), stamp: 0 });
   const [fieldMenu, setFieldMenu] = useState<FieldMenuState>();
   const [groupDialogTarget, setGroupDialogTarget] = useState<GroupDialogTarget>();
@@ -248,7 +248,7 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
     () => new Map(diluentUseList.map(use => [use.materialId, use])),
     [diluentUseList]
   );
-  const allMaterials = useMemo(() => materialsById(materialsOnly), [materialsOnly]);
+  const allMaterials = useMemo(() => materialsById(materialsOnly.materials.items), [materialsOnly]);
   const plateOffers = useWorkbenchData(state => plateNameOffers(state.protocol));
   const board = useWorkbenchStore(state => state.board);
   const stainingMixes = useMemo(

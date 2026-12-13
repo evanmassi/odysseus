@@ -12,7 +12,7 @@ import {
   type PlateMapCount,
 } from '../plateMap/plateMapNames';
 
-export type PlateRowSource =
+type PlateRowSource =
   | { kind: 'count'; count: PlateMapCount }
   | { kind: 'amount'; amount: PlateAmount };
 

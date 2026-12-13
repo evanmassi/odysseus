@@ -86,6 +86,22 @@ describe('the highlighted tile behind the active tab', () => {
     expect(tile()).toEqual({ width: '40px', transform: 'translate(90px, 0px)' });
   });
 
+  it('fits what stands in for the active tab while it is renamed, and follows it', () => {
+    const renaming = (typed: string) => (
+      <Tabs value="second" onChange={() => undefined} orientation="horizontal">
+        <Tab id="first">Setup</Tab>
+        <span data-tab-tile="active">{typed}</span>
+        <Tab id="third">Notes</Tab>
+      </Tabs>
+    );
+    const { rerender } = render(twoTabs('Setup', 'Dose response'));
+    rerender(renaming('Dose'));
+    expect(tile()).toEqual({ width: '40px', transform: 'translate(50px, 0px)' });
+    screen.getByText('Dose').textContent = 'Dose 2';
+    act(() => resized.forEach(check => check()));
+    expect(tile()).toEqual({ width: '60px', transform: 'translate(50px, 0px)' });
+  });
+
   it('fits a tab that changes on its own', () => {
     render(
       <Tabs value="second" onChange={() => undefined} orientation="horizontal">

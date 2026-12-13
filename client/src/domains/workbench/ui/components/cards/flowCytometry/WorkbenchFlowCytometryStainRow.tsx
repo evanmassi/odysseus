@@ -6,12 +6,9 @@ import { Tooltip, type SelectOption } from '@shared/ui';
 
 import { useShowTarget } from '../../../../hooks/useShowTarget';
 import { dilutionFactor } from '../../../../utils/flowCytometry/flowCytometryPanel';
-import {
-  markerAmount,
-  REAGENT_UNITS,
-  reagentUnit,
-} from '../../../../utils/flowCytometry/markerAmount';
+import { markerAmount, reagentUnit } from '../../../../utils/flowCytometry/markerAmount';
 import { RATIO_NOTATION } from '../../../../utils/formulas/quantities';
+import { REAGENT_UNITS } from '../../../../utils/materials/materialCatalog';
 import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 import { WorkbenchMaterialSelector } from '../../board/WorkbenchMaterialSelector';
 import { TREE_BRANCH_INDENT, WorkbenchTreeRail } from '../../board/WorkbenchTreeRail';

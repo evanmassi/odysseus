@@ -19,7 +19,7 @@ interface Placement {
   h: number;
 }
 
-export type ShowingCard = PlateMapCard | FlowCytometryPanelCard | NoteCard;
+type ShowingCard = PlateMapCard | FlowCytometryPanelCard | NoteCard;
 
 type TitledCardType = Exclude<ProtocolCardType, ShowingCard['type']>;
 
@@ -40,11 +40,20 @@ export function createCard<Type extends TitledCardType>(
   } as ProtocolCard;
 }
 
-export const pageBottom = (draft: Pick<Protocol, 'cards'>, pageId: string): number =>
+const pageBottom = (draft: Pick<Protocol, 'cards'>, pageId: string): number =>
   Math.max(0, ...draft.cards.filter(card => card.page === pageId).map(card => card.y + card.h));
 
 export const cardsShowing = (cards: readonly ProtocolCard[], shownId: string): ShowingCard[] =>
   cards.filter((card): card is ShowingCard => 'shows' in card && card.shows === shownId);
+
+export function shownItemTitle(
+  { flowCytometryPanels, notes }: Pick<Protocol, 'flowCytometryPanels' | 'notes'>,
+  card: ProtocolCard
+): string | undefined {
+  if (card.type === 'flowCytometryPanel')
+    return flowCytometryPanels.find(panel => panel.id === card.shows)?.title;
+  return card.type === 'note' ? notes.find(note => note.id === card.shows)?.title : undefined;
+}
 
 export function closeCardsShowing(draft: Pick<Protocol, 'cards'>, shownId: string): void {
   draft.cards = draft.cards.filter(card => !('shows' in card) || card.shows !== shownId);

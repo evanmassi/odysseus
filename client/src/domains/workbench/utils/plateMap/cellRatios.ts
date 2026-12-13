@@ -121,7 +121,7 @@ export function partnerName(card: PlateMap, key: string, partner: PlateLine): st
   return [text, partner.name.trim()].find(Boolean) ?? 'the other cells';
 }
 
-export interface RatioChoice {
+interface RatioChoice {
   lineId: string;
   label: string;
 }

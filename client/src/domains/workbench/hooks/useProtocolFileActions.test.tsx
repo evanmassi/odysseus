@@ -1,9 +1,9 @@
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 
 import { ProtocolFileService } from '../services/ProtocolFileService';
-import { useMaterialMemoryStore } from '../stores/materialMemoryStore';
+import { useLabMemoryStore } from '../stores/labMemoryStore';
 import { selectIsDirty, useWorkbenchStore } from '../stores/workbenchStore';
-import { EMPTY_LAB_MEMORY } from '../utils/materials/materialMemory';
+import { EMPTY_LAB_MEMORY } from '../utils/materials/labMemory';
 import { blankProtocol } from '../utils/protocolFile/blankProtocol';
 import { readProtocolFile, writeProtocolFile } from '../utils/protocolFile/protocolFile';
 
@@ -39,7 +39,7 @@ describe('lab memory and the file’s own fluors', () => {
     getState().updateProtocol(draft => {
       draft.fluors[0] = { name: 'Qx 700', lasers: [561], peak: 720 };
     });
-    expect(Object.values(useMaterialMemoryStore.getState().memory.fluors)).toEqual([
+    expect(Object.values(useLabMemoryStore.getState().memory.fluors)).toEqual([
       { name: 'Qx 700', lasers: [561], peak: 720 },
     ]);
   });
@@ -128,8 +128,7 @@ const addStaurosporine = () =>
     })
   );
 
-const learnedStaurosporine = () =>
-  useMaterialMemoryStore.getState().memory.materials['staurosporine'];
+const learnedStaurosporine = () => useLabMemoryStore.getState().memory.materials['staurosporine'];
 
 function MaterialTyping() {
   useProtocolFileActions(() => Promise.resolve(true));
@@ -137,7 +136,7 @@ function MaterialTyping() {
 }
 
 describe('lab memory learning the open protocol’s materials', () => {
-  beforeEach(() => useMaterialMemoryStore.setState({ memory: EMPTY_LAB_MEMORY }));
+  beforeEach(() => useLabMemoryStore.setState({ memory: EMPTY_LAB_MEMORY }));
 
   it('learns with no Materials card on screen', async () => {
     await showWorkbench();

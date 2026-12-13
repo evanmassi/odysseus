@@ -4,16 +4,20 @@ import { withGreekLetters } from '@odysseus/shared-schemas';
 import { Plus } from 'lucide-react';
 
 import { Button, Tooltip } from '@shared/ui';
-import { ROW_HOVER_GLOW } from '@shared/ui/primitives/table/rowGlow';
+import { ROW_HOVER_GLOW, ROW_ZEBRA } from '@shared/ui/primitives/table/rowGlow';
 
 import { useFocusReturn } from '../../../../hooks/useFocusReturn';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
+import {
+  REMOVED_FROM_MATERIALS,
+  SET_ASIDE_IN_MATERIALS,
+} from '../../../../utils/materials/materialLookup';
 import { canAddToRow } from '../../../../utils/values/valueTable';
+import { WorkbenchIndicatorSwatch } from '../../board/WorkbenchIndicatorSwatch';
 import { WorkbenchTreeRail } from '../../board/WorkbenchTreeRail';
-import { wellTooltipContent } from '../plateMap/wellTooltipContent';
-import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
 
 import { NEEDED_TEXT, stickyBackground, VALUE_CELL, VALUE_NAME_CELL } from './valueTableStyles';
+import { valueTooltipContent } from './valueTooltipContent';
 import { WorkbenchValueCell, type ValueCellView } from './WorkbenchValueCell';
 
 import type { ValueLanding } from './WorkbenchValueItem';
@@ -60,9 +64,10 @@ interface WorkbenchValueTableRowProps {
 
 const STATUS_NOTE: Readonly<Record<ValueRowStatus, string>> = {
   current: '',
-  setAside: 'set aside in Materials',
-  removed: 'removed from Materials',
+  setAside: SET_ASIDE_IN_MATERIALS,
+  removed: REMOVED_FROM_MATERIALS,
 };
+
 export const WorkbenchValueTableRow = memo(function WorkbenchValueTableRow({
   row,
   columns,
@@ -131,10 +136,7 @@ export const WorkbenchValueTableRow = memo(function WorkbenchValueTableRow({
   );
 
   return (
-    <tr
-      data-focus-item
-      className={`group ${ROW_HOVER_GLOW.primary} ${isZebra ? 'bg-[hsl(var(--foreground)/var(--alpha-zebra))]' : ''}`}
-    >
+    <tr data-focus-item className={`group ${ROW_HOVER_GLOW.primary} ${isZebra ? ROW_ZEBRA : ''}`}>
       <td
         data-cell={!isEditingName || undefined}
         className={`${VALUE_NAME_CELL} ${row.isSubRow ? 'pl-10' : 'pl-5'}`}
@@ -151,7 +153,7 @@ export const WorkbenchValueTableRow = memo(function WorkbenchValueTableRow({
           return (
             <td key={column.key} data-cell className={VALUE_CELL}>
               <Tooltip
-                content={wellTooltipContent([...views[cell.id].hoverLines, 'Click to add it'])}
+                content={valueTooltipContent([...views[cell.id].hoverLines, 'Click to add it'])}
               >
                 <button
                   type="button"

@@ -12,7 +12,7 @@ describe('conjugatePicks', () => {
     expect(picks[0].group).toBe('UV 355');
     const violet = picks.filter(pick => pick.group === 'Violet 405').map(pick => pick.peak!);
     expect(violet).toEqual([...violet].sort((a, b) => a - b));
-    expect(names(picks.slice(-4))).toEqual(['HRP', 'Biotin', 'AP', 'Digoxigenin']);
+    expect(names(picks.slice(-5))).toEqual(['HRP', 'Biotin', 'AP', 'Digoxigenin', 'SULFO-TAG']);
     expect(names(picks)).not.toContain('GFP');
     expect(names(picks)).not.toContain('Zombie NIR');
   });
@@ -22,6 +22,15 @@ describe('conjugatePicks', () => {
     expect(names(conjugatePicks(BUILT_IN_CATALOG, [], 'af647', PANEL))).toContain(
       'Alexa Fluor 647'
     );
+  });
+
+  it('finds another conjugate by any of its names, never as a new fluor', () => {
+    const picked = (typed: string) => names(conjugatePicks(BUILT_IN_CATALOG, [], typed, MATERIALS));
+    expect(picked('peroxidase')).toEqual(['HRP']);
+    expect(picked('alkaline phosphatase')).toEqual(['AP']);
+    expect(picked('DIG')).toEqual(['Digoxigenin']);
+    expect(picked('sulfo-tag')).toEqual(['SULFO-TAG']);
+    expect(conjugatePicks(BUILT_IN_CATALOG, [], 'peroxidase', PANEL)).toEqual([]);
   });
 
   it('offers to add a fluor the list does not have', () => {
@@ -50,11 +59,16 @@ describe('conjugatePicks', () => {
   });
 });
 
-describe('resolveDye', () => {
+describe('resolveFluor', () => {
   const remembered = [{ name: 'Qx 512', lasers: [488], peak: 512 }];
 
   it('spells a known fluor the list’s way', () => {
     expect(resolveFluor(BUILT_IN_CATALOG, remembered, 'bv-421')).toEqual({ name: 'BV421' });
+  });
+
+  it('spells another conjugate the list’s way', () => {
+    expect(resolveFluor(BUILT_IN_CATALOG, remembered, 'biotinylated')).toEqual({ name: 'Biotin' });
+    expect(resolveFluor(BUILT_IN_CATALOG, remembered, 'sulfo tag')).toEqual({ name: 'SULFO-TAG' });
   });
 
   it('brings a remembered fluor into the file', () => {

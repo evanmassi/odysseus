@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { AccentTick } from '@shared/ui';
 
 import { SECTION_RULE } from '../../board/sectionRuleClass';
-import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
+import { WorkbenchIndicatorSwatch } from '../../board/WorkbenchIndicatorSwatch';
 
 import type { PlateSwatch } from '../../../../utils/plateMap/plateSwatches';
 

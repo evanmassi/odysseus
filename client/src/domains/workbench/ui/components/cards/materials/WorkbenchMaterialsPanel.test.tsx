@@ -5,18 +5,18 @@ import { produce } from 'immer';
 
 import { RestingTooltipProvider } from '@shared/ui';
 
-import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
+import { useLabMemoryStore } from '../../../../stores/labMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { firstCardOrNew } from '../../../../utils/cards/createCard';
 import { PAIR_NOTATION } from '../../../../utils/formulas/quantities';
 import { listsAnswered, lookUpListed } from '../../../../utils/materials/fixtures/listedNames';
+import { EMPTY_LAB_MEMORY } from '../../../../utils/materials/labMemory';
 import {
   ANTIBODY_GROUP,
   KITS_GROUP,
   LOT_FIELD,
   RECIPE_FIELD,
 } from '../../../../utils/materials/materialCatalog';
-import { EMPTY_LAB_MEMORY } from '../../../../utils/materials/materialMemory';
 import { newPlateMap } from '../../../../utils/plateMap/plateMapEdits';
 import { setWellsText } from '../../../../utils/plateMap/wellEdits';
 import { blankProtocol } from '../../../../utils/protocolFile/blankProtocol';
@@ -69,7 +69,7 @@ function openMaterials(items: MaterialItem[], plateMaps: PlateMap[] = []) {
 const itemOf = (id: string) =>
   useWorkbenchStore.getState().protocol.materials.items.find(item => item.id === id);
 
-beforeEach(() => useMaterialMemoryStore.setState({ memory: EMPTY_LAB_MEMORY }));
+beforeEach(() => useLabMemoryStore.setState({ memory: EMPTY_LAB_MEMORY }));
 
 describe('renaming a material in the Materials table', () => {
   const nameOf = (id: string) => itemOf(id)?.name;
@@ -85,7 +85,7 @@ describe('renaming a material in the Materials table', () => {
     fireEvent.keyDown(typeName('Drug A', 'Drug Z'), { key: 'Tab' });
     expect(screen.queryByRole('textbox', { name: 'Material name' })).not.toBeInTheDocument();
     expect(nameOf('a')).toBe('Drug Z');
-    const remembered = useMaterialMemoryStore.getState().memory.names;
+    const remembered = useLabMemoryStore.getState().memory.names;
     expect(remembered[normalizeMaterialKey('Drug A')]).toBe('Drug Z');
   });
 
@@ -110,7 +110,7 @@ describe('renaming a material in the Materials table', () => {
     expect(screen.queryByRole('textbox', { name: 'Material name' })).not.toBeInTheDocument();
     expect(nameOf('a')).toBe('Drug A');
     expect(screen.getByText('Drug A')).toBeInTheDocument();
-    expect(useMaterialMemoryStore.getState().memory.names).toEqual({});
+    expect(useLabMemoryStore.getState().memory.names).toEqual({});
   });
 
   it('writes Greek letters and keeps a kit part under its kit when Tab leaves', () => {

@@ -1,11 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
 import { produce } from 'immer';
 
-import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
+import { useLabMemoryStore } from '../../../../stores/labMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { LISTED_ONLY } from '../../../../utils/materials/fixtures/listedNames';
+import { EMPTY_LAB_MEMORY, materialKnowledge } from '../../../../utils/materials/labMemory';
 import { materialFromGuess } from '../../../../utils/materials/materialItems';
-import { EMPTY_LAB_MEMORY, materialKnowledge } from '../../../../utils/materials/materialMemory';
 import { groupMatchesByKey } from '../../../../utils/materials/referenceGuess';
 import { blankProtocol } from '../../../../utils/protocolFile/blankProtocol';
 
@@ -95,7 +95,7 @@ describe('typing a new material into the panel', () => {
     useWorkbenchStore.getState().protocol.materials.items.find(item => item.name === name);
 
   beforeEach(() => {
-    useMaterialMemoryStore.setState({ memory });
+    useLabMemoryStore.setState({ memory });
   });
 
   it('files a name only the lists know the way they answered while it was typed', () => {

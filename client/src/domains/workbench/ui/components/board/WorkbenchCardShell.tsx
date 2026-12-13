@@ -9,6 +9,7 @@ import { CARD_SURFACE_ATTRIBUTE } from '../../../hooks/useShowCard';
 import { useUpdateCard } from '../../../hooks/useUpdateCard';
 import { useWorkbenchStore } from '../../../stores/workbenchStore';
 import { CARD_TYPES, defaultCardTitle } from '../../../utils/cards/cardTypes';
+import { shownItemTitle } from '../../../utils/cards/createCard';
 import { renamePlateMap } from '../../../utils/plateMap/plateMapEdits';
 import { labwareKinds, labwareTitle } from '../../../utils/plateMap/plateMapTabs';
 
@@ -16,7 +17,6 @@ import { capsKeepingGreek } from './capsKeepingGreek';
 import { CARD_HEADER_BUTTON } from './cardHeaderStyles';
 import { CARD_ICONS } from './cardIcons';
 import { CARD_HEADER_CONTROLS, CARD_PANELS } from './cardPanels';
-import { WorkbenchCardPendingPanel } from './WorkbenchCardPendingPanel';
 import { WorkbenchCardUsageTip } from './WorkbenchCardUsageTip';
 import { WorkbenchNameField } from './WorkbenchNameField';
 
@@ -40,20 +40,14 @@ export const WorkbenchCardShell = memo(function WorkbenchCardShell({
       ? state.protocol.plateMaps.find(candidate => candidate.id === card.shows)
       : undefined
   );
-  const shownItemTitle = useWorkbenchStore(state =>
-    card.type === 'flowCytometryPanel'
-      ? state.protocol.flowCytometryPanels.find(candidate => candidate.id === card.shows)?.title
-      : card.type === 'note'
-        ? state.protocol.notes.find(candidate => candidate.id === card.shows)?.title
-        : undefined
-  );
+  const itemTitle = useWorkbenchStore(state => shownItemTitle(state.protocol, card));
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
   const shellRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   useFitCardHeight(card, shellRef, contentRef);
   const cardType = CARD_TYPES[card.type];
   const Icon = CARD_ICONS[card.type];
-  const Panel = CARD_PANELS[card.type] as ComponentType<{ card: ProtocolCard }> | undefined;
+  const Panel = CARD_PANELS[card.type] as ComponentType<{ card: ProtocolCard }>;
   const HeaderControls = CARD_HEADER_CONTROLS[card.type] as
     | ComponentType<{ card: ProtocolCard }>
     | undefined;
@@ -62,7 +56,7 @@ export const WorkbenchCardShell = memo(function WorkbenchCardShell({
     ? labwareTitle(plateMap)
     : 'title' in card
       ? card.title
-      : (shownItemTitle ?? automaticTitle);
+      : (itemTitle ?? automaticTitle);
   const hasOwnTitle = shownTitle.trim().toLowerCase() !== automaticTitle.toLowerCase();
 
   const toggleFold = () =>
@@ -160,7 +154,7 @@ export const WorkbenchCardShell = memo(function WorkbenchCardShell({
             ref={contentRef}
             className={`mx-1.5 mb-1.5 min-h-0 flex-1 overflow-auto ${WELL_BASE}`}
           >
-            {Panel ? <Panel card={card} /> : <WorkbenchCardPendingPanel card={card} />}
+            <Panel card={card} />
           </div>
         )}
       </ConsolePanel>

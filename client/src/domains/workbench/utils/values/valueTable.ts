@@ -51,6 +51,7 @@ import {
   findNamed,
   listedMaterials,
   setAsideIdsOf,
+  REMOVED_FROM_MATERIALS,
 } from '../materials/materialLookup';
 import {
   finalConcentrationName,
@@ -86,7 +87,7 @@ import {
 
 import { canRemovePlateRow, plateValueRows, type PlateValueRow } from './plateValueRows';
 import { linkedValueOf, materialValueOf, valueRowName, type LinkedValue } from './valueEdits';
-import { assaySetupTitleOf, columnKey, joinValueName, lowerLead } from './valueNames';
+import { assaySetupTitleOf, columnKey, joinValueName, lowerLead, upperLead } from './valueNames';
 import { countSource, isCellCountSource, type ValueSource } from './valueSources';
 import { fieldPlace } from './valueUnits';
 
@@ -96,7 +97,7 @@ import type { BoardName, CalculationResult, SolvedBoard } from '../formulas/boar
 
 export type ValueOrigin = 'typed' | 'plate' | 'materials' | 'dilutions' | 'worked';
 
-export type ValueCellLink =
+type ValueCellLink =
   | { kind: 'saved'; source: ValueSource }
   | { kind: 'wells' }
   | { kind: 'need'; routed: RoutedValue }
@@ -126,7 +127,7 @@ export interface ValueCell {
 
 export type ValueRowStatus = 'current' | 'setAside' | 'removed';
 
-export type ValueRowRail =
+type ValueRowRail =
   | { place: 'none' }
   | { place: 'start' | 'middle' | 'end'; color: string | undefined };
 
@@ -157,7 +158,7 @@ export interface ValueTableGroup {
   rows: ValueTableRow[];
 }
 
-export interface ValueTableSources {
+interface ValueTableSources {
   materials: ReadonlyMap<string, MaterialItem>;
   board: SolvedBoard;
   needs: readonly ValueNeed[];
@@ -793,11 +794,10 @@ export function buildValueTable(
         ? rowForMaterial(material)
         : findNamed(mixRows, subject, candidate => candidate.name);
       const isOnSeveralPlates = (platesBySubject.get(normalizeMaterialKey(subject))?.size ?? 0) > 1;
-      const variantText = /^\d+$/.test(variant) ? `series ${variant}` : variant;
       const tags = [
         found ? found.instance.name.trim() : '',
         isOnSeveralPlates ? labwareTitle(plateMap) : '',
-        variantText,
+        variant,
       ].filter(Boolean);
       let target: ValueTableRow | undefined;
       if (material !== undefined || owner !== undefined) {
@@ -925,7 +925,7 @@ export function buildValueTable(
     }
     for (const entry of material.recipe) {
       const ingredient = materials.get(entry.materialId);
-      const ingredientName = ingredient?.name.trim() ?? 'Removed from Materials';
+      const ingredientName = ingredient?.name.trim() ?? upperLead(REMOVED_FROM_MATERIALS);
       const subRow = subRowOf(row, ingredientName, ingredient && displayNameOf(ingredient));
       subRow.cells.push(
         {

@@ -3,17 +3,17 @@ import type { CSSProperties } from 'react';
 
 import { createPortal } from 'react-dom';
 
-import { usePanelPosition } from '../../../../hooks/usePanelPosition';
-import { useWorkbenchStore } from '../../../../stores/workbenchStore';
-import { describeName } from '../../../../utils/formulas/nameDisplay';
+import { usePanelPosition } from '../../../hooks/usePanelPosition';
+import { useWorkbenchStore } from '../../../stores/workbenchStore';
+import { describeName } from '../../../utils/formulas/nameDisplay';
 
-import type { BlankOption } from '../../../../utils/steps/stepPresets';
+import type { QuoteOption } from '../../../utils/formulas/quoteOptions';
 
-interface WorkbenchStepSuggestionListProps {
+interface WorkbenchQuoteSuggestionListProps {
   anchor: HTMLElement;
-  options: readonly BlankOption[];
+  options: readonly QuoteOption[];
   activeIndex: number;
-  onPick: (option: BlankOption) => void;
+  onPick: (option: QuoteOption) => void;
 }
 
 const LIST_GAP_PX = 4;
@@ -27,12 +27,12 @@ function placeBelow(anchor: DOMRect): CSSProperties {
   };
 }
 
-export function WorkbenchStepSuggestionList({
+export function WorkbenchQuoteSuggestionList({
   anchor,
   options,
   activeIndex,
   onPick,
-}: WorkbenchStepSuggestionListProps) {
+}: WorkbenchQuoteSuggestionListProps) {
   const board = useWorkbenchStore(state => state.board);
   const listRef = useRef<HTMLDivElement>(null);
   const anchorOf = useCallback(() => anchor.getBoundingClientRect(), [anchor]);

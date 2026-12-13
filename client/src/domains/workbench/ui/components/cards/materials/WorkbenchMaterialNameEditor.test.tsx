@@ -1,10 +1,10 @@
 import { render } from '@testing-library/react';
 import { produce } from 'immer';
 
-import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
+import { useLabMemoryStore } from '../../../../stores/labMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
+import { EMPTY_LAB_MEMORY } from '../../../../utils/materials/labMemory';
 import { materialFromGuess } from '../../../../utils/materials/materialItems';
-import { EMPTY_LAB_MEMORY } from '../../../../utils/materials/materialMemory';
 import { blankProtocol } from '../../../../utils/protocolFile/blankProtocol';
 
 import { WorkbenchMaterialNameEditor } from './WorkbenchMaterialNameEditor';
@@ -22,7 +22,7 @@ const protocolNaming = (name: string) =>
 
 describe('remembering a rename when the name box closes', () => {
   it('does not take the name in another version of the file for a rename', () => {
-    useMaterialMemoryStore.setState({ memory: EMPTY_LAB_MEMORY });
+    useLabMemoryStore.setState({ memory: EMPTY_LAB_MEMORY });
     const { openProtocol } = useWorkbenchStore.getState();
     openProtocol(protocolNaming('Drug A'), 'v1.json');
     const { unmount } = render(
@@ -36,6 +36,6 @@ describe('remembering a rename when the name box closes', () => {
     );
     openProtocol(protocolNaming('Drug B'), 'v2.json');
     unmount();
-    expect(useMaterialMemoryStore.getState().memory.names).toEqual({});
+    expect(useLabMemoryStore.getState().memory.names).toEqual({});
   });
 });

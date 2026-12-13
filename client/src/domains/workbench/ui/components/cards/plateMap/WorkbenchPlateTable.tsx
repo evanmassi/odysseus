@@ -6,6 +6,8 @@ import {
   type RefObject,
 } from 'react';
 
+import { isWellFilled } from '@odysseus/shared-schemas';
+
 import { useStructuralSharing } from '../../../../hooks/useStructuralSharing';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import {
@@ -16,7 +18,7 @@ import {
   type PlateGeometry,
 } from '../../../../utils/plateMap/plateGeometry';
 import { wellStripes } from '../../../../utils/plateMap/plateLayers';
-import { rowLetter, type PlateMapSheet } from '../../../../utils/plateMap/plateMapTabs';
+import { type PlateMapSheet } from '../../../../utils/plateMap/plateMapTabs';
 import {
   isRearranged,
   sharedByAll,
@@ -24,7 +26,8 @@ import {
 } from '../../../../utils/plateMap/stainLayout';
 import { dimmedForStain, type PlateStain } from '../../../../utils/plateMap/stainSide';
 import { colorLineAt, wellColor, wellLine } from '../../../../utils/plateMap/wellContents';
-import { isWellFilled, selectionName } from '../../../../utils/plateMap/wellSelection';
+import { rowLetter } from '../../../../utils/plateMap/wellKeys';
+import { selectionName } from '../../../../utils/plateMap/wellSelection';
 
 import { useWellPointerActions } from './useWellPointerActions';
 import { pressModifiers } from './useWellSelection';
@@ -227,10 +230,10 @@ export function WorkbenchPlateTable({
     });
   }, [card, seriesById, sheet, colorLines, layers, board, shownAsOne, stains, stainSamples]);
   const wells = useStructuralSharing(views);
-  const isStainSide = stainSamples !== undefined;
+  const isStainSide = card.side === 'stain';
   const tooltipSource = useMemo(
-    () => ({ card, seriesById, sheet, layers, board, instanceSummaries, stains, isStainSide }),
-    [card, seriesById, sheet, layers, board, instanceSummaries, stains, isStainSide]
+    () => ({ card, seriesById, sheet, layers, board, instanceSummaries, stains }),
+    [card, seriesById, sheet, layers, board, instanceSummaries, stains]
   );
   const showsAssayIndicators = !isStainSide || !isRearranged(card, sheet);
   const geometry = plateGeometry(size, sheet.rows, sheet.cols, indicators);

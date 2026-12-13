@@ -4,13 +4,14 @@ import { useWorkbenchStore } from '../../stores/workbenchStore';
 import { nameKey } from '../formulas/boardCalculation';
 import { nameUsage } from '../formulas/nameUsage';
 import { displayValue } from '../formulas/quantities';
+import { EMPTY_LAB_MEMORY } from '../materials/labMemory';
 import { materialFromGuess } from '../materials/materialItems';
-import { EMPTY_LAB_MEMORY } from '../materials/materialMemory';
+import { materialsById } from '../materials/materialLookup';
 import { newPlateMap } from '../plateMap/plateMapEdits';
 import { wellAmount } from '../plateMap/plateSeries';
 import { removeSeriesEverywhere, setSeriesNumber, startSeries } from '../plateMap/seriesEdits';
 import { blankProtocol } from '../protocolFile/blankProtocol';
-import { addRoutedValue, materialsById, removeValue } from '../values/valueEdits';
+import { addRoutedValue, removeValue } from '../values/valueEdits';
 import { routedValueGuess, routeValueLine, rowValueGuess } from '../values/valueRouting';
 import { writeValueSource, writeValueSourceUnit } from '../values/valueSources';
 import { buildValueTable } from '../values/valueTable';
@@ -143,7 +144,7 @@ const setItem = (name: string, change: { value?: string; unit?: string }) =>
 const rowsOf = (name: string) => {
   const { protocol, board } = store();
   const groups = buildValueTable(protocol, {
-    materials: materialsById(protocol),
+    materials: materialsById(protocol.materials.items),
     board,
     needs: [],
     unsortedNames: [],

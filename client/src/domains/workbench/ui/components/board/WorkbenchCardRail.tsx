@@ -7,16 +7,15 @@ import { useWorkbenchStore } from '../../../stores/workbenchStore';
 import { CARD_TYPES } from '../../../utils/cards/cardTypes';
 import { cardsShowing, openCard, type CardTarget } from '../../../utils/cards/createCard';
 import {
+  isRemovable,
   removalMessage,
   removalTitle,
+  removePermanently,
   type RemovableType,
 } from '../../../utils/cards/permanentRemoval';
-import {
-  newFlowCytometryPanel,
-  removeFlowCytometryPanel,
-} from '../../../utils/flowCytometry/flowCytometryPanel';
-import { newNote, removeNote } from '../../../utils/notes/noteEdits';
-import { addPlateMap, newPlateMap, removePlateMap } from '../../../utils/plateMap/plateMapEdits';
+import { newFlowCytometryPanel } from '../../../utils/flowCytometry/flowCytometryPanel';
+import { newNote } from '../../../utils/notes/noteEdits';
+import { addPlateMap, newPlateMap } from '../../../utils/plateMap/plateMapEdits';
 import {
   plateNameOf,
   otherLabwareTabNameOf,
@@ -25,7 +24,6 @@ import {
 } from '../../../utils/plateMap/plateMapTabs';
 
 import { CARD_ICONS } from './cardIcons';
-import { CARD_PANELS } from './cardPanels';
 import { RAIL_HEADING } from './cardRailStyles';
 import { WorkbenchCardRailItem } from './WorkbenchCardRailItem';
 import {
@@ -93,14 +91,6 @@ const noteEntry = (note: ProtocolNote): RailShownEntry => ({
   label: note.title,
   hint: noteHint(note),
 });
-
-const REMOVERS: Readonly<Record<RemovableType, (draft: Protocol, shownId: string) => void>> = {
-  plateMap: removePlateMap,
-  flowCytometryPanel: removeFlowCytometryPanel,
-  note: removeNote,
-};
-
-const isRemovable = (type: ProtocolCardType): type is RemovableType => type in REMOVERS;
 
 function shownSections(
   entries: readonly RailShownEntry[],
@@ -182,7 +172,7 @@ export function WorkbenchCardRail() {
     if (!removing) return;
     const { type, entry } = removing;
     setRemoving(undefined);
-    updateProtocol(draft => REMOVERS[type](draft, entry.id));
+    updateProtocol(draft => removePermanently(draft, type, entry.id));
   };
 
   const plateMapMenu = (
@@ -242,13 +232,9 @@ export function WorkbenchCardRail() {
     note: noteMenu,
   };
 
-  const groups = RAIL_GROUPS.map(
-    ([label, types]) => [label, types.filter(type => CARD_PANELS[type])] as const
-  ).filter(([, types]) => types.length);
-
   return (
     <nav aria-label="Add a card" className="flex flex-col gap-4">
-      {groups.map(([label, types]) => (
+      {RAIL_GROUPS.map(([label, types]) => (
         <section key={label}>
           <h4 className={RAIL_HEADING}>{label}</h4>
           {types.map(type => {

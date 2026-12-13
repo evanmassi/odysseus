@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { withGreekLetters } from '@odysseus/shared-schemas';
 
 import { useTypedText } from '../../../../hooks/useTypedText';
-import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
+import { useLabMemoryStore } from '../../../../stores/labMemoryStore';
 import { useWorkbenchStore, whileProtocolStaysOpen } from '../../../../stores/workbenchStore';
 import { nameOverKit, nameUnderKit } from '../../../../utils/materials/usualKitParts';
 
@@ -22,7 +22,7 @@ export function WorkbenchMaterialNameEditor({
   isNameTaken,
   onRename,
 }: WorkbenchMaterialNameEditorProps) {
-  const rememberName = useMaterialMemoryStore(state => state.rememberName);
+  const rememberName = useLabMemoryStore(state => state.rememberName);
   const [nameBefore] = useState(name);
   const [prefixBefore] = useState(kitPrefix);
   const nameBox = useTypedText(typed => {

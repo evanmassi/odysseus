@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { indicatorSwatchClass, indicatorSwatchStyle } from './indicatorSwatch';
+import { indicatorSwatchClass, indicatorSwatchStyle } from '../../board/indicatorSwatch';
 
 import type { WellTooltip } from '../../../../utils/plateMap/wellTooltip';
 

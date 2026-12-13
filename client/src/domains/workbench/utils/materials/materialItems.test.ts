@@ -1,5 +1,6 @@
 import { blankProtocol } from '../protocolFile/blankProtocol';
 
+import { EMPTY_LAB_MEMORY, materialKnowledge } from './labMemory';
 import { materialFields } from './materialCatalog';
 import {
   applyMaterialType,
@@ -7,7 +8,6 @@ import {
   ensureMaterial,
   findAlreadyListed,
   groupStartingFields,
-  withDefaultStartingFields,
   materialColumns,
   materialCreator,
   materialFromGuess,
@@ -16,7 +16,6 @@ import {
   mergeMaterialInto,
   writeMaterialField,
 } from './materialItems';
-import { EMPTY_LAB_MEMORY, materialKnowledge } from './materialMemory';
 
 import type { MaterialGuess } from './materialGuesser';
 import type { RememberedMaterial, MaterialItem } from '@odysseus/shared-schemas';
@@ -222,12 +221,6 @@ describe('pinned starting fields', () => {
       'purpose',
       'captures',
     ]);
-  });
-
-  it('adds the built-in defaults to fields pinned before, keeping the pins', () => {
-    const upgraded = withDefaultStartingFields({ chem: ['notes'] });
-    expect(upgraded['chem'][0]).toBe('notes');
-    expect(upgraded['chem']).toEqual(expect.arrayContaining(['short-name', 'cas-number', 'lot']));
   });
 
   it('starts new materials with the pinned fields their type has', () => {

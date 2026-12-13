@@ -1,38 +1,22 @@
-import { describeName } from '../../../../utils/formulas/nameDisplay';
 import {
   REFERENCE_ATTRIBUTE,
   REFERENCE_ELEMENT,
-  referenceBody,
-  type NameReference,
+  TYPED_REFERENCE,
 } from '../../../../utils/formulas/nameReferences';
 import { parseStepTemplate } from '../../../../utils/steps/stepTemplate';
-
-import { referenceToneClass } from './stepReferenceTone';
+import { quoteNode } from '../../quotes/quoteNode';
 
 import type { SolvedBoard } from '../../../../utils/formulas/boardCalculation';
-import type { BlankOption } from '../../../../utils/steps/stepPresets';
+import type { QuoteOption } from '../../../../utils/formulas/quoteOptions';
 
 const BLANK_ATTRIBUTE = 'data-blank';
 const QUOTE_OR_BLANK = `${REFERENCE_ELEMENT}, [${BLANK_ATTRIBUTE}]`;
 const LINES = 'p, li, h1, h2, h3, h4, h5, h6, div, br';
 const NO_BREAK_SPACES = new RegExp(String.fromCharCode(0xa0), 'g');
-const TYPED_REFERENCE = /\{([^{}]*)$/;
 const OUTER_LINE_BREAKS = /^[\r\n]+|[\r\n]+$/g;
 const INNER_LINE_BREAKS = /\s*[\r\n\t]+\s*/g;
 
-const CHIP = 'cursor-default select-all border-b border-dotted border-primary/70';
 const BLANK_SLOT = 'border-b border-dashed border-warning-text/75 bg-warning-text/[0.12] px-0.5';
-
-export function chipNode(reference: NameReference, board: SolvedBoard): HTMLSpanElement {
-  const display = describeName(board, reference);
-  const chip = document.createElement('span');
-  chip.className = `${CHIP} ${referenceToneClass(display)}`;
-  chip.contentEditable = 'false';
-  chip.setAttribute(REFERENCE_ATTRIBUTE, referenceBody(reference));
-  chip.title = reference.name;
-  chip.textContent = display.text;
-  return chip;
-}
 
 function slotNode(label: string): HTMLSpanElement {
   const slot = document.createElement('span');
@@ -44,7 +28,7 @@ function slotNode(label: string): HTMLSpanElement {
 
 const templateNodes = (text: string, board: SolvedBoard): Node[] =>
   parseStepTemplate(text).map(part => {
-    if (part.kind === 'reference') return chipNode(part, board);
+    if (part.kind === 'reference') return quoteNode(part, board);
     if (part.kind === 'blank') return slotNode(part.label);
     return document.createTextNode(part.text);
   });
@@ -139,7 +123,7 @@ export function insertReference(editor: HTMLElement, name: string, board: Solved
       : '';
   const spaceAfter = document.createTextNode(' ');
   range.insertNode(spaceAfter);
-  range.insertNode(chipNode({ name }, board));
+  range.insertNode(quoteNode({ name }, board));
   if (charBefore && /\S/.test(charBefore)) range.insertNode(document.createTextNode(' '));
   range.setStartAfter(spaceAfter);
   range.collapse(true);
@@ -229,9 +213,9 @@ export function blankAtCaret(editor: HTMLElement): HTMLElement | undefined {
   return blank && editor.contains(blank) ? blank : undefined;
 }
 
-export function fillBlank(blank: HTMLElement, option: BlankOption, board: SolvedBoard) {
+export function fillBlank(blank: HTMLElement, option: QuoteOption, board: SolvedBoard) {
   const filled = option.name
-    ? chipNode({ name: option.name }, board)
+    ? quoteNode({ name: option.name }, board)
     : document.createTextNode(option.text);
   blank.replaceWith(filled);
   const caret = document.createRange();

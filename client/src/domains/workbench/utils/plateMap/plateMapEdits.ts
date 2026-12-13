@@ -1,4 +1,4 @@
-import { normalizePlateMap } from '@odysseus/shared-schemas';
+import { normalizePlateMap, isWellFilled } from '@odysseus/shared-schemas';
 
 import { BOARD_COLUMNS } from '../cards/boardGeometry';
 import { cardsShowing, closeCardsShowing } from '../cards/createCard';
@@ -8,7 +8,7 @@ import { labwareOf, type LabwareType } from './labwareCatalog';
 import { cardColumnsFor } from './labwareSizing';
 import { activeTabOf, labwareTitle, type PlateMapTab } from './plateMapTabs';
 import { shownPlateMap } from './shownPlateMap';
-import { isWellFilled } from './wellSelection';
+import { isLabelWithin, readWellKey, withWellOwner } from './wellKeys';
 
 import type { PlateFormat, PlateMap, Protocol, ProtocolCard } from '@odysseus/shared-schemas';
 
@@ -93,7 +93,6 @@ export function removePlateMap(
 }
 
 const MOST_OF_A_KIND = 48;
-const ROW_LETTERS = 'ABCDEFGHIJKLMNOP';
 
 const isPlateType = (type: LabwareType): type is PlateFormat => 'rows' in labwareOf(type);
 
@@ -136,23 +135,14 @@ export const hasAnyLabware = (labware: Labware) =>
   labware.plates.length + labware.otherLabware.length > 0;
 
 function wellFits(labware: Labware, key: string): boolean {
-  const [owner, position] = key.split(':');
-  const plate = labware.plates.find(candidate => candidate.id === owner);
+  const { ownerId, index, label } = readWellKey(key);
+  const plate = labware.plates.find(candidate => candidate.id === ownerId);
   if (plate) {
     const plateLabware = labwareOf(plate.labware);
-    const row = ROW_LETTERS.indexOf(position[0]);
-    const col = Number(position.slice(1));
-    return (
-      'rows' in plateLabware &&
-      row >= 0 &&
-      row < plateLabware.rows &&
-      col >= 1 &&
-      col <= plateLabware.cols
-    );
+    return 'rows' in plateLabware && isLabelWithin(label, plateLabware.rows, plateLabware.cols);
   }
-  const [setId, index] = owner.split('#');
-  const set = labware.otherLabware.find(candidate => candidate.id === setId);
-  return position === '1' && !!set && Number(index) < set.count;
+  const set = labware.otherLabware.find(candidate => candidate.id === ownerId);
+  return !!set && Number(index) < set.count;
 }
 
 export const wellsLostTo = (plateMap: PlateMap, labware: Labware): number =>
@@ -226,26 +216,25 @@ type Plate = PlateMap['plates'][number];
 export function duplicatePlateAsTab(plateMap: PlateMap, plate: Plate): string {
   const copy: Plate = { ...plate, id: createId(), name: plate.name ? `${plate.name} copy` : '' };
   plateMap.plates.splice(plateMap.plates.indexOf(plate) + 1, 0, copy);
-  const prefix = `${plate.id}:`;
+  const isOnPlate = (key: string) => readWellKey(key).ownerId === plate.id;
+  const copied = (key: string) => withWellOwner(key, copy.id);
   for (const [key, lines] of Object.entries(plateMap.samples)) {
-    if (!key.startsWith(prefix)) continue;
-    const copied = Object.fromEntries(
+    if (!isOnPlate(key)) continue;
+    plateMap.samples[copied(key)] = Object.fromEntries(
       Object.entries(lines).map(([lineId, entry]) => [lineId, { ...entry }])
     );
-    plateMap.samples[`${copy.id}:${key.slice(prefix.length)}`] = copied;
   }
-  const copied = (key: string) => `${copy.id}:${key.slice(prefix.length)}`;
   for (const [key, stainId] of Object.entries(plateMap.stain)) {
-    if (key.startsWith(prefix)) plateMap.stain[copied(key)] = stainId;
+    if (isOnPlate(key)) plateMap.stain[copied(key)] = stainId;
   }
   for (const [key, position] of Object.entries(plateMap.stainedIn)) {
-    if (key.startsWith(prefix)) plateMap.stainedIn[copied(key)] = copied(position);
+    if (isOnPlate(key)) plateMap.stainedIn[copied(key)] = copied(position);
   }
   return copy.id;
 }
 
 export function duplicateOfTab(plateMap: PlateMap, tab: PlateMapTab): PlateMap {
-  const renames = new Map<string, string>();
+  const freshIds = new Map<string, string>();
   const copy = structuredClone(plateMap);
   copy.id = createId();
   if (tab.kind === 'plate') {
@@ -254,7 +243,7 @@ export function duplicateOfTab(plateMap: PlateMap, tab: PlateMapTab): PlateMap {
       id: createId(),
       name: tab.plate.name ? `${tab.plate.name} copy` : '',
     };
-    renames.set(`${tab.plate.id}:`, `${plate.id}:`);
+    freshIds.set(tab.plate.id, plate.id);
     copy.plates = [plate];
     copy.otherLabware = [];
     delete copy.otherLabwareTabName;
@@ -265,13 +254,13 @@ export function duplicateOfTab(plateMap: PlateMap, tab: PlateMapTab): PlateMap {
       : undefined;
     copy.otherLabware = plateMap.otherLabware.map(set => {
       const fresh = { ...set, id: createId() };
-      renames.set(`${set.id}#`, `${fresh.id}#`);
+      freshIds.set(set.id, fresh.id);
       return fresh;
     });
   }
   const renamedKey = (key: string) => {
-    const prefix = [...renames.keys()].find(from => key.startsWith(from));
-    return prefix && `${renames.get(prefix)}${key.slice(prefix.length)}`;
+    const freshId = freshIds.get(readWellKey(key).ownerId);
+    return freshId && withWellOwner(key, freshId);
   };
   const renamed = <Value>(record: Record<string, Value>): Record<string, Value> =>
     Object.fromEntries(

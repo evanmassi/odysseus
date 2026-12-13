@@ -90,6 +90,3 @@ export const fluorEmissionColor = (
   const fluor = catalog.find(fluorName);
   return fluor && wavelengthColor(fluor.peak);
 };
-
-export const fluorSpelling = (catalog: FluorCatalog, typed: string): string =>
-  catalog.find(typed)?.name ?? typed.trim();

@@ -15,9 +15,9 @@ import { displayValue, isUnreadableAmount } from '../../../../utils/formulas/qua
 import { withPerLabwareKind } from '../../../../utils/terms/termLookup';
 import { unitChoices } from '../../../../utils/values/valueUnits';
 import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
-import { wellTooltipContent } from '../plateMap/wellTooltipContent';
 
 import { NEEDED_TEXT, VALUE_CELL } from './valueTableStyles';
+import { valueTooltipContent } from './valueTooltipContent';
 
 import type { ValueLanding } from './WorkbenchValueItem';
 
@@ -156,7 +156,7 @@ export function WorkbenchValueCell({
               Same for {fillCount === 1 ? '1 other' : `${fillCount} others`}
             </button>
           )}
-          <Tooltip content={wellTooltipContent(view.hoverLines)}>
+          <Tooltip content={valueTooltipContent(view.hoverLines)}>
             <button
               ref={returnRef}
               type="button"

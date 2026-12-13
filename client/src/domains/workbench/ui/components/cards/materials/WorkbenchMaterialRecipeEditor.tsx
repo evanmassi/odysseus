@@ -6,6 +6,7 @@ import { Tooltip } from '@shared/ui';
 import { CONCENTRATION_UNIT_IDS } from '@shared/utils/unitOptions';
 
 import { useMaterialKnowledge } from '../../../../hooks/useMaterialKnowledge';
+import { REMOVED_FROM_MATERIALS } from '../../../../utils/materials/materialLookup';
 import { parseValueLine } from '../../../../utils/values/valueLines';
 import { unitChoices } from '../../../../utils/values/valueUnits';
 import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
@@ -50,7 +51,7 @@ export function WorkbenchMaterialRecipeEditor({
             {ingredient ? (
               ingredient.name.trim()
             ) : (
-              <span className="italic text-muted-foreground">removed from Materials</span>
+              <span className="italic text-muted-foreground">{REMOVED_FROM_MATERIALS}</span>
             )}
           </span>
           <WorkbenchAmountField

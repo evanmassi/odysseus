@@ -60,16 +60,6 @@ const groupDefaultFields = (group: string): string[] => [
 export const groupStartingFields = (memory: LabMemory, group: string): readonly string[] =>
   memory.startingFields[group] ?? groupDefaultFields(group);
 
-export const withDefaultStartingFields = (
-  startingFields: Readonly<Record<string, readonly string[]>>
-): Record<string, string[]> =>
-  Object.fromEntries(
-    Object.entries(startingFields).map(([group, pinned]) => [
-      group,
-      [...new Set([...pinned, ...groupDefaultFields(group)])],
-    ])
-  );
-
 const learnedFieldInGroup = (memory: LabMemory, group: string, key: string) =>
   Object.entries(memory.fields)
     .filter(([kind]) => kind.startsWith(`${group}|`))

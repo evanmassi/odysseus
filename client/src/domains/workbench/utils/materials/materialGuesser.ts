@@ -1,6 +1,7 @@
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
 import { BUILT_IN_CATALOG, laserLabel, yourFluor, type Fluor } from '../fluors/fluorCatalog';
+import { OTHER_CONJUGATES } from '../fluors/otherConjugates';
 
 import { knownCloneIn, reactsWith, type KnownClone } from './antibodyClones';
 import { knownKitAnalytes } from './kitContents';
@@ -20,7 +21,7 @@ import {
   type PickTable,
 } from './materialGuessSupplyShape';
 import {
-  CONJUGATE_LEXICON,
+  LEAF_GRADES,
   BRAND_MAKERS,
   CYTOKINE_LEXICON,
   MARKER_COMMON_NAMES,
@@ -203,10 +204,9 @@ function indexVendors(): ReadonlyMap<string, string> {
 const lexiconByKey = indexLexicon();
 const fluorByKey = indexFluors(BUILT_IN_CATALOG.fluors);
 const conjugateByKey: ReadonlyMap<string, string> = new Map(
-  splitList(CONJUGATE_LEXICON).flatMap(chain => {
-    const aliases = splitAliases(chain);
-    return aliases.map((alias): [string, string] => [normalizeMaterialKey(alias), aliases[0]]);
-  })
+  [...OTHER_CONJUGATES, ...LEAF_GRADES.map(grade => [grade])].flatMap(spellings =>
+    spellings.map(spelling => [normalizeMaterialKey(spelling), spellings[0]] as const)
+  )
 );
 const targetByKey = indexTargets();
 const vendorByKey = indexVendors();
@@ -235,10 +235,8 @@ const THERAPEUTIC_ANTIBODY = /\b[a-z]{3,}mab\b/i;
 
 export const isTherapeuticAntibodyName = (name: string): boolean => THERAPEUTIC_ANTIBODY.test(name);
 
-export const listWithAnd = (words: readonly string[]): string =>
-  words.length < 2
-    ? words.join('')
-    : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
+const listWithAnd = (words: readonly string[]): string =>
+  `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
 
 const CD_MARKER_KEY = /^cd\d{1,3}[a-z]{0,2}$/;
 const INTERLEUKIN_KEY = /^il\d{1,2}[a-z0-9]{0,3}$/;
@@ -551,7 +549,6 @@ function withoutVehicle(text: string, values: Record<string, string>): string {
   return `${text.slice(0, vehicle.index)}${amount ? ` ${amount}` : ''}`;
 }
 
-const FOUR_CHARACTER_ID = /^\d[A-Za-z0-9]{3}$/;
 const DNA_SEQUENCE = /^(?:5'\s*-?\s*)?([ACGTUNRYKMSWBDHVI\s/*\-[\]]{12,})(?:\s*-?\s*3')?$/i;
 const BASE_RUN = /[ACGTU]{10,}/i;
 const SPACES_AND_DASHES = /[\s-]/g;
@@ -561,7 +558,6 @@ const MIN_BASE_SHARE = 0.85;
 
 function guessAccession(text: string): GuessOutcome | undefined {
   for (const token of text.split(' ')) {
-    if (FOUR_CHARACTER_ID.test(token)) continue;
     const rule = REPOSITORY_ACCESSIONS.find(({ pattern }) => pattern.test(token));
     if (rule) {
       return {

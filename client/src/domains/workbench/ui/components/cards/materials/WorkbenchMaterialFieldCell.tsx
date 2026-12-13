@@ -12,7 +12,8 @@ import {
   isExpiredValue,
 } from '../../../../utils/materials/materialCatalog';
 import { materialText } from '../../../../utils/materials/materialItems';
-import { displayNameOf } from '../../../../utils/materials/materialLookup';
+import { displayNameOf, REMOVED_FROM_MATERIALS } from '../../../../utils/materials/materialLookup';
+import { upperLead } from '../../../../utils/values/valueNames';
 import { FLUOR_SQUARE } from '../flowCytometry/flowCytometryTableStyles';
 
 import { MATERIAL_WARNING_TEXT } from './materialTableStyles';
@@ -64,7 +65,7 @@ export function WorkbenchMaterialFieldCell({
         <b className="text-foreground">{item.name.trim()}:</b>
         {recipe.map(({ entry, ingredient }) => (
           <span key={entry.id} className="pl-3">
-            {ingredient?.name.trim() ?? 'Removed from Materials'} ·{' '}
+            {ingredient?.name.trim() ?? upperLead(REMOVED_FROM_MATERIALS)} ·{' '}
             {entry.amount.trim() ? displayValue(entry.amount, entry.unit) : 'amount not set'}
           </span>
         ))}

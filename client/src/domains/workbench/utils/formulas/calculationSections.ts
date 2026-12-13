@@ -9,7 +9,7 @@ import { calculationMaterial, nameWithinOwner } from './formulaScopes';
 import type { CardTarget } from '../cards/createCard';
 import type { MaterialItem, ProtocolCalculations } from '@odysseus/shared-schemas';
 
-export interface WorkedOutView {
+interface WorkedOutView {
   group: WorkedOutGroup;
   lines: CalculationName[];
 }
@@ -92,19 +92,19 @@ export function calculationSections(
   );
 }
 
-export interface MissingNote {
+interface MissingNote {
   message: string;
   subjects: string[];
 }
 
-export interface CalculationTableRow {
+interface CalculationTableRow {
   key: string;
   label: string;
   subject: string;
   lines: CalculationName[];
 }
 
-export interface CalculationTable {
+interface CalculationTable {
   key: string;
   title: string;
   settings: CardTarget;
@@ -116,7 +116,7 @@ export type CalculationPart =
   | { kind: 'section'; section: CalculationSection }
   | { kind: 'table'; table: CalculationTable };
 
-export interface CalculationLayout {
+interface CalculationLayout {
   parts: CalculationPart[];
   missing: MissingNote[];
 }

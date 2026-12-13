@@ -1,9 +1,10 @@
+import { TYPED_REFERENCE } from '../formulas/nameReferences';
+
 import { NOTE_NODES } from './noteSchema';
 
 import type { NameReference } from '../formulas/nameReferences';
 import type { EditorState, Transaction } from 'prosemirror-state';
 
-const TYPED_QUOTE = /\{([^{}]*)$/;
 const LEAF_STAND_IN = '￼';
 
 export interface TypedQuote {
@@ -15,7 +16,7 @@ export function typedQuoteAt(state: EditorState): TypedQuote | undefined {
   const { $from, empty } = state.selection;
   if (!empty || !$from.parent.isTextblock) return undefined;
   const before = $from.parent.textBetween(0, $from.parentOffset, undefined, LEAF_STAND_IN);
-  const match = TYPED_QUOTE.exec(before);
+  const match = TYPED_REFERENCE.exec(before);
   return match ? { typed: match[1], from: $from.pos - match[0].length } : undefined;
 }
 

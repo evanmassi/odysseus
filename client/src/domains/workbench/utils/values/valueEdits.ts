@@ -3,6 +3,7 @@ import { nameWithin } from '../formulas/formulaScopes';
 import { createId } from '../ids/createId';
 import { fieldLabel, fieldName, materialFields } from '../materials/materialCatalog';
 import { showMaterialField, writeMaterialField } from '../materials/materialItems';
+import { materialsById } from '../materials/materialLookup';
 import { hideSectionField } from '../materials/materialSectionFields';
 
 import { parseValueLine, settledLine, type ParsedValueLine } from './valueLines';
@@ -38,9 +39,6 @@ export const materialValueOf = (material: MaterialItem, field: FieldDefinition):
   ...fieldPlace(material, field),
 });
 
-export const materialsById = (protocol: Pick<Protocol, 'materials'>): Map<string, MaterialItem> =>
-  new Map(protocol.materials.items.map(item => [item.id, item]));
-
 export function linkedValueOf(
   values: ProtocolValues,
   item: ValueItem,
@@ -69,7 +67,7 @@ export function valueRowName(
 function editTarget(draft: Protocol, itemId: string) {
   const item = draft.values.items.find(candidate => candidate.id === itemId);
   if (!item) return undefined;
-  return { item, linked: linkedValueOf(draft.values, item, materialsById(draft)) };
+  return { item, linked: linkedValueOf(draft.values, item, materialsById(draft.materials.items)) };
 }
 
 export function insertAfterPeers(values: ProtocolValues, valueRowId: string, added: ValueItem[]) {
@@ -78,19 +76,8 @@ export function insertAfterPeers(values: ProtocolValues, valueRowId: string, add
 }
 
 export function renameValue(draft: Protocol, itemId: string, name: string): void {
-  const target = editTarget(draft, itemId);
-  if (!target) return;
-  if (target.linked) {
-    const { material, field } = target.linked;
-    const column = draft.materials.items.filter(
-      peer =>
-        peer.group === material.group && materialFields(peer).some(each => each.key === field.key)
-    );
-    for (const peer of column) {
-      if (name.trim()) peer.fieldLabels[field.key] = name;
-      else delete peer.fieldLabels[field.key];
-    }
-  } else if (!('materialField' in target.item)) target.item.name = name;
+  const item = draft.values.items.find(candidate => candidate.id === itemId);
+  if (item && !('materialField' in item)) item.name = name;
 }
 
 export function setValueAmount(draft: Protocol, itemId: string, value: string): void {
@@ -137,7 +124,7 @@ export function addSuggestedValue(
   const valueRow = draft.values.rows.find(candidate => candidate.id === valueRowId);
   const material =
     valueRow && 'materialId' in valueRow
-      ? materialsById(draft).get(valueRow.materialId)
+      ? materialsById(draft.materials.items).get(valueRow.materialId)
       : undefined;
   if (material) showMaterialField(material, materialField);
   const linked = draft.values.items.find(
@@ -201,7 +188,7 @@ export function addRoutedValue(draft: Protocol, { line, destination }: RoutedVal
       label,
     });
   }
-  const material = materialsById(draft).get(destination.materialId);
+  const material = materialsById(draft.materials.items).get(destination.materialId);
   if (!material) return undefined;
   const { field } = destination;
   const amount = line.value
@@ -240,7 +227,7 @@ export function renameValueRow(draft: Protocol, valueRowId: string, name: string
     valueRow.mixName = name;
     return;
   }
-  const material = materialsById(draft).get(valueRow.materialId);
+  const material = materialsById(draft.materials.items).get(valueRow.materialId);
   if (material) material.name = name;
 }
 
@@ -254,7 +241,7 @@ export function removeMaterialValue(
   field: FieldDefinition
 ): void {
   const { values } = draft;
-  const materials = materialsById(draft);
+  const materials = materialsById(draft.materials.items);
   const material = materials.get(materialId);
   if (!material) return;
   values.items = values.items.filter(item => {

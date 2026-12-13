@@ -8,7 +8,7 @@ import type { Protocol } from '@odysseus/shared-schemas';
 
 type WorkbenchState = ReturnType<typeof useWorkbenchStore.getState>;
 
-export type ProtocolOutsidePages = Omit<Protocol, 'pages'>;
+type ProtocolOutsidePages = Omit<Protocol, 'pages'>;
 
 const isSameOutsidePages = (a: Protocol, b: Protocol) =>
   (Object.keys(a) as Array<keyof Protocol>).every(key => key === 'pages' || a[key] === b[key]);

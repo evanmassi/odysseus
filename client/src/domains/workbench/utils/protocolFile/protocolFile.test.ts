@@ -1,6 +1,6 @@
 import { PROTOCOL_FILE_VERSION } from '@odysseus/shared-schemas';
 
-import { SHARED_PREP_KEYS, sharedPrepSource } from '../dilutions/dilutionCalculations';
+import { sharedPrepSource } from '../dilutions/dilutionCalculations';
 import { calculateBoard } from '../formulas/boardCalculation';
 import { collectBoardNames } from '../formulas/boardNames';
 import { ownerNamed } from '../materials/plateLinks';
@@ -80,7 +80,6 @@ describe('opening a file', () => {
       values: [{ id: `v${index}`, text: `Donor ${index}` }],
     }));
     plate.samples = { 'p:A1': { d1: { valueId: 'v1' } }, 'p:A2': { d2: { valueId: 'v2' } } };
-    plate.series = {};
     const { lines } = plateOf(read(file));
     expect(lines).toHaveLength(1);
     expect(lines[0].values.map(value => value.text)).toEqual(['Donor 1', 'Donor 2']);
@@ -189,7 +188,7 @@ function savedFacts(protocol: Protocol) {
       typedValues: 'typedValues' in listSeries ? listSeries.typedValues : undefined,
       dilutionsSettings: factorSeries.prep,
       sharedValues: Object.fromEntries(
-        SHARED_PREP_KEYS.map(key => {
+        (['totalWellVolume', 'volumePerWell', 'extra'] as const).map(key => {
           const entry = sharedPrepSource(board.kinds, ownerNamed(protocol, 'Drug X'), key)?.entry;
           return [key, entry?.kind === 'value' ? `${entry.value} ${entry.unit}` : undefined];
         })

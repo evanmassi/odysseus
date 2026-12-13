@@ -2,8 +2,8 @@ import { produce } from 'immer';
 
 import { calculateBoard } from '../formulas/boardCalculation';
 import { collectBoardNames } from '../formulas/boardNames';
+import { materialsById } from '../materials/materialLookup';
 
-import { materialsById } from './valueEdits';
 import { fillBlanks, fillTargets } from './valueFill';
 import { buildValueTable } from './valueTable';
 
@@ -57,7 +57,7 @@ const protocol = {
 
 function bioGroup(current: Protocol) {
   const [group] = buildValueTable(current, {
-    materials: materialsById(current),
+    materials: materialsById(current.materials.items),
     board: calculateBoard(collectBoardNames(current)),
     needs: [],
     unsortedNames: [],

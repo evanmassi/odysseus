@@ -74,20 +74,17 @@ export function withLoadedMemory(memory: LabMemory, loaded: LabMemory): LabMemor
 export const materialKindKey = (item: Pick<MaterialItem, 'group' | 'type'>): string =>
   `${item.group}|${item.type}`;
 
-export interface ValuesAndUnits {
+interface ValuesAndUnits {
   values: Record<string, string>;
   units: Record<string, string>;
 }
 
-export const valuesWhere = (
-  from: ValuesAndUnits,
-  isKept: (key: string) => boolean
-): ValuesAndUnits => ({
+const valuesWhere = (from: ValuesAndUnits, isKept: (key: string) => boolean): ValuesAndUnits => ({
   values: Object.fromEntries(Object.entries(from.values).filter(([key]) => isKept(key))),
   units: Object.fromEntries(Object.entries(from.units).filter(([key]) => isKept(key))),
 });
 
-export const keptOutsideRuns = (fields: readonly FieldDefinition[]) => {
+const keptOutsideRuns = (fields: readonly FieldDefinition[]) => {
   const scopes = new Map(fields.map(field => [field.key, field.scope]));
   return (key: string) => {
     const scope = scopes.get(key);
@@ -95,7 +92,7 @@ export const keptOutsideRuns = (fields: readonly FieldDefinition[]) => {
   };
 };
 
-export function withRemembered<Entry extends ValuesAndUnits>(
+function withRemembered<Entry extends ValuesAndUnits>(
   remembered: readonly Entry[],
   entry: Entry
 ): Entry[] {

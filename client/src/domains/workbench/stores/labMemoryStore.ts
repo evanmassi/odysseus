@@ -4,7 +4,6 @@ import { createJSONStorage, persist, type StateStorage } from 'zustand/middlewar
 
 import { storeInBrowser } from '../services/browserStorage';
 import { labMemoryKey } from '../services/WorkbenchAccountService';
-import { upgradedLabMemory } from '../utils/materials/labMemoryUpgrade';
 import {
   EMPTY_LAB_MEMORY,
   learnFromMaterials,
@@ -15,7 +14,7 @@ import {
   toggleStartingField,
   withLoadedMemory,
   type PinnedFields,
-} from '../utils/materials/materialMemory';
+} from '../utils/materials/labMemory';
 
 import type { LabMemory, MaterialItem, ProtocolFluor } from '@odysseus/shared-schemas';
 
@@ -31,7 +30,7 @@ const labMemoryStorage: StateStorage = {
   },
 };
 
-interface MaterialMemoryState {
+interface LabMemoryState {
   memory: LabMemory;
   rememberKind: (name: string, group: string, type: string) => void;
   rememberName: (from: string, to: string) => void;
@@ -47,7 +46,7 @@ interface MaterialMemoryState {
   loadMemory: (loaded: LabMemory) => void;
 }
 
-export const useMaterialMemoryStore = create<MaterialMemoryState>()(
+export const useLabMemoryStore = create<LabMemoryState>()(
   persist(
     set => ({
       memory: EMPTY_LAB_MEMORY,
@@ -79,17 +78,9 @@ export const useMaterialMemoryStore = create<MaterialMemoryState>()(
       storage: createJSONStorage(() => labMemoryStorage),
       version: LAB_MEMORY_VERSION,
       partialize: state => ({ memory: state.memory }),
-      migrate: (persisted, version) => {
-        const saved = (persisted as { memory?: Record<string, unknown> } | undefined)?.memory;
-        return saved ? { memory: upgradedLabMemory(saved, version) } : persisted;
-      },
-      // PITFALL: memory saved before a field was added to LabMemory lacks it; fill from the empty shape.
       merge: (persisted, current) => ({
         ...current,
-        memory: {
-          ...EMPTY_LAB_MEMORY,
-          ...(persisted as Partial<MaterialMemoryState> | undefined)?.memory,
-        },
+        memory: (persisted as { memory: LabMemory } | undefined)?.memory ?? EMPTY_LAB_MEMORY,
       }),
     }
   )
@@ -97,17 +88,17 @@ export const useMaterialMemoryStore = create<MaterialMemoryState>()(
 
 export async function openLabMemory(userId: string): Promise<void> {
   ownerId = userId;
-  await useMaterialMemoryStore.persist.rehydrate();
+  await useLabMemoryStore.persist.rehydrate();
 }
 
 window.addEventListener('storage', ({ key, newValue }) => {
   if (ownerId && key === labMemoryKey(ownerId) && newValue !== null) {
-    void useMaterialMemoryStore.persist.rehydrate();
+    void useLabMemoryStore.persist.rehydrate();
   }
 });
 
 export function resetLabMemory(): void {
   // PITFALL: the owner goes first; persist saves every change, so the emptied memory would otherwise replace the saved one.
   ownerId = undefined;
-  useMaterialMemoryStore.setState({ memory: EMPTY_LAB_MEMORY });
+  useLabMemoryStore.setState({ memory: EMPTY_LAB_MEMORY });
 }

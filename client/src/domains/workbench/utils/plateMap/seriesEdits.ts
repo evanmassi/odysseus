@@ -125,7 +125,7 @@ export function lineUnitOf(card: PlateMap, seriesById: Protocol['series'], lineI
   return '';
 }
 
-export function seriesTargets(
+function seriesTargets(
   card: PlateMap,
   sheet: PlateMapSheet,
   keys: ReadonlySet<string>,
@@ -149,7 +149,7 @@ export function seriesTargets(
   return sheet.positions.filter(position => chosen.has(position)).map(position => position.key);
 }
 
-export function wellPoints(
+function wellPoints(
   sheet: PlateMapSheet,
   keys: readonly string[],
   direction: Direction
@@ -226,6 +226,24 @@ export function dilutionLineOf(
   )?.id;
 }
 
+function writePoints(
+  card: PlateMap,
+  lineId: string,
+  seriesId: string,
+  pointByWell: ReadonlyMap<string, number>,
+  planned: number | undefined
+): void {
+  if (!card.lines.some(line => line.id === lineId)) {
+    card.lines.push({ id: lineId, name: '', values: [], role: 'auto' });
+  }
+  for (const [key, seriesPoint] of pointByWell) {
+    if (planned !== undefined && seriesPoint >= planned) continue;
+    const lines = (card.samples[key] ??= {});
+    const valueId = lines[lineId]?.valueId;
+    lines[lineId] = { ...(valueId && { valueId }), seriesId, seriesPoint };
+  }
+}
+
 export function paintSeries(
   card: PlateMap,
   seriesById: Protocol['series'],
@@ -235,20 +253,9 @@ export function paintSeries(
   seriesId: string,
   direction: Direction
 ): void {
-  if (!card.lines.some(line => line.id === lineId)) {
-    card.lines.push({ id: lineId, name: '', values: [], role: 'auto' });
-  }
   const shownDirection = (card.seriesDirections[seriesId] ??= direction);
-  const targets = selectedKeys(sheet, keys);
-  const pointByWell = wellPoints(sheet, targets, shownDirection);
-  const planned = plannedPoints(seriesById[seriesId]);
-  for (const key of targets) {
-    const seriesPoint = pointByWell.get(key) ?? 0;
-    if (planned !== undefined && seriesPoint >= planned) continue;
-    const lines = (card.samples[key] ??= {});
-    const valueId = lines[lineId]?.valueId;
-    lines[lineId] = { ...(valueId && { valueId }), seriesId, seriesPoint };
-  }
+  const pointByWell = wellPoints(sheet, selectedKeys(sheet, keys), shownDirection);
+  writePoints(card, lineId, seriesId, pointByWell, plannedPoints(seriesById[seriesId]));
 }
 
 export function writeSeries(
@@ -258,9 +265,6 @@ export function writeSeries(
   keys: ReadonlySet<string>,
   form: SeriesForm
 ): string {
-  if (!card.lines.some(line => line.id === form.lineId)) {
-    card.lines.push({ id: form.lineId, name: '', values: [], role: 'auto' });
-  }
   const targets = seriesTargets(card, sheet, keys, form);
   const pointByWell = wellPoints(sheet, targets, form.direction);
   const seriesId = form.seriesId ?? createId();
@@ -281,16 +285,7 @@ export function writeSeries(
     ...(existing?.prep && { prep: existing.prep }),
   };
   card.seriesDirections[seriesId] = form.direction;
-  for (const key of targets) {
-    if (planned !== undefined && (pointByWell.get(key) ?? 0) >= planned) continue;
-    const lines = (card.samples[key] ??= {});
-    const valueId = lines[form.lineId]?.valueId;
-    lines[form.lineId] = {
-      ...(valueId && { valueId }),
-      seriesId,
-      seriesPoint: pointByWell.get(key) ?? 0,
-    };
-  }
+  writePoints(card, form.lineId, seriesId, pointByWell, planned);
   return seriesId;
 }
 

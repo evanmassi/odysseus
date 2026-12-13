@@ -22,7 +22,7 @@ import type { PlateLine, PlateMap, Protocol, ProtocolSeries } from '@odysseus/sh
 
 export type StepSeries = Extract<ProtocolSeries, { top: string }>;
 
-export interface PointAmount {
+interface PointAmount {
   amount: string;
   unit: string;
   unrounded?: number;

@@ -1,6 +1,7 @@
 import { produce } from 'immer';
 
 import { CELL_COUNT_FIELDS, materialFields } from '../materials/materialCatalog';
+import { materialsById } from '../materials/materialLookup';
 import { blankProtocol } from '../protocolFile/blankProtocol';
 
 import {
@@ -10,7 +11,6 @@ import {
   addValueLines,
   addValueRow,
   linkedValueOf,
-  materialsById,
   removeMaterialValue,
   removeValue,
   removeValueRow,
@@ -51,7 +51,7 @@ describe('value edits', () => {
     ]);
   });
 
-  it('writes a linked value, its label and its unit onto the material', () => {
+  it('writes a linked value onto the material', () => {
     let itemId = '';
     const after = produce(protocolWithValues(), draft => {
       const valueRowId = addValueRow(draft, 'm1');
@@ -61,14 +61,12 @@ describe('value edits', () => {
         label: 'Count',
       });
       setValueAmount(draft, itemId, '2e6');
-      renameValue(draft, itemId, 'Seeding count');
     });
     const item = after.values.items.find(candidate => candidate.id === itemId);
     if (!item) throw new Error('missing value');
-    expect(linkedValueOf(after.values, item, materialsById(after))).toMatchObject({
+    expect(linkedValueOf(after.values, item, materialsById(after.materials.items))).toMatchObject({
       value: '2e6',
-      label: 'Seeding count',
-      name: 'HeLa seeding count',
+      name: 'HeLa total cell conc.',
     });
   });
 
@@ -89,28 +87,12 @@ describe('value edits', () => {
     expect(after.materials.items[0].shownFields).not.toContain('total-cell-conc');
   });
 
-  it('renames a linked field for every material in its Materials column', () => {
-    const before = produce(protocolWithValues(), draft => {
-      const [hela] = draft.materials.items;
-      draft.materials.items.push(
-        { ...hela, id: 'm2', name: 'Jurkat' },
-        { ...hela, id: 'm3', group: 'chem', type: 'Drug or inhibitor', name: 'Drug X' }
-      );
+  it('renames a typed value', () => {
+    const after = produce(protocolWithValues(), draft => {
+      const itemId = addValueLines(draft, ['Replicates'], '') ?? '';
+      renameValue(draft, itemId, 'Repeats');
     });
-    const after = produce(before, draft => {
-      const valueRowId = addValueRow(draft, 'm1');
-      const itemId = addSuggestedValue(draft, valueRowId, {
-        kind: 'field',
-        materialField: 'total-cell-conc',
-        label: 'Count',
-      });
-      renameValue(draft, itemId, 'Seeding count');
-    });
-    expect(after.materials.items.map(item => item.fieldLabels['total-cell-conc'])).toEqual([
-      'Seeding count',
-      'Seeding count',
-      undefined,
-    ]);
+    expect(after.values.items).toMatchObject([{ name: 'Repeats', value: '', unit: '' }]);
   });
 
   it('removes one value and leaves the others in order', () => {
@@ -159,7 +141,7 @@ describe('value edits', () => {
 
   it('adds a name a calculation needs as a value under its material', () => {
     const before = protocolWithValues();
-    const material = materialsById(before).get('m1');
+    const material = materialsById(before.materials.items).get('m1');
     const after = produce(before, draft =>
       addNamedValue(
         draft,

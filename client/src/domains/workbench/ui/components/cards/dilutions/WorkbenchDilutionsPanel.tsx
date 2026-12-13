@@ -7,7 +7,7 @@ import { useMaterialKnowledge } from '../../../../hooks/useMaterialKnowledge';
 import { usePlateSwatches } from '../../../../hooks/usePlateSwatches';
 import { useShowTarget } from '../../../../hooks/useShowTarget';
 import { useProtocolOutsidePages } from '../../../../hooks/useWorkbenchSlice';
-import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
+import { useLabMemoryStore } from '../../../../stores/labMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { ownDiluent, runDiluents } from '../../../../utils/dilutions/dilutionDiluents';
 import {
@@ -40,10 +40,10 @@ import {
 } from '../../../../utils/values/valueSources';
 import { CARD_ICONS } from '../../board/cardIcons';
 import { materialPickOption } from '../../board/materialPickOption';
+import { WorkbenchIndicatorSwatch } from '../../board/WorkbenchIndicatorSwatch';
 import { WorkbenchMaterialSelector } from '../../board/WorkbenchMaterialSelector';
 import { WorkbenchSetting, WorkbenchSettingControl } from '../../board/WorkbenchSetting';
 import { WorkbenchTabStrip } from '../../board/WorkbenchTabStrip';
-import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
 
 import { WorkbenchDilutionDiluentField } from './WorkbenchDilutionDiluentField';
 import { PLAIN_RAIL, WorkbenchDilutionSeriesSection } from './WorkbenchDilutionSeriesSection';
@@ -85,7 +85,7 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
   const protocol = useProtocolOutsidePages();
   const board = useWorkbenchStore(state => state.board);
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
-  const memory = useMaterialMemoryStore(state => state.memory);
+  const memory = useLabMemoryStore(state => state.memory);
   const swatchOf = usePlateSwatches();
   const runs = useMemo(
     () => dilutionRuns(protocol).filter(run => isDilutionRun(run, board)),

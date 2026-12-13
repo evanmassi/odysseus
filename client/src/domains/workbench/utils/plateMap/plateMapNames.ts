@@ -1,6 +1,5 @@
 import {
   colorLinesOf,
-  isFilledEntry,
   lineValueOf,
   normalizeMaterialKey,
   unitScale,
@@ -9,10 +8,11 @@ import {
   type PlateLine,
   type PlateMap,
   type ProtocolSeries,
+  isWellFilled,
 } from '@odysseus/shared-schemas';
 
-import { cachedPerCard } from '../cards/cachedPerCard';
 import { dimensionKey, MOI_NOTATION, PAIR_NOTATION } from '../formulas/quantities';
+import { materialsById } from '../materials/materialLookup';
 import {
   CELLS_PER_WELL,
   FINAL_CONCENTRATION,
@@ -30,6 +30,7 @@ import {
 import { isConcentrationUnit, seriesTopTerm } from '../terms/termLookup';
 import { lowerLead, upperLead } from '../values/valueNames';
 
+import { cachedPerObject } from './cachedPerObject';
 import {
   LABWARE_KIND_PLURALS,
   labwareOf,
@@ -54,7 +55,7 @@ export interface PlateMapCount {
   painted?: LineValue;
 }
 
-export interface PlateAmountSource {
+interface PlateAmountSource {
   kind: 'wells';
   lineId: string;
   keys: string[];
@@ -134,9 +135,7 @@ function valueCounts(card: PlateMap): PlateMapCount[] {
 }
 
 function countLabware(card: PlateMap): PlateMapCount[] {
-  const usedKeys = Object.keys(card.samples).filter(key =>
-    Object.values(card.samples[key]).some(isFilledEntry)
-  );
+  const usedKeys = Object.keys(card.samples).filter(key => isWellFilled(card, key));
   const nouns = [...new Set(allLabwareTypes(card).map(type => labwareOf(type).kind))];
   const used = (nouns.length > 1 ? nouns : [undefined]).map((noun): PlateMapCount => {
     const keys = noun
@@ -286,7 +285,7 @@ function amountsOnPlate(card: PlateMap): PlateAmount[] {
 }
 
 export const plateMapCounts: (card: PlateMap) => readonly PlateMapCount[] =
-  cachedPerCard(countLabware);
+  cachedPerObject(countLabware);
 
 export const PLATE_TOTAL_LEAD = 'plates:';
 
@@ -300,7 +299,7 @@ export const plateCountName = (
 ): string => (isOneOfSeveralPlates(plateMaps) ? `${name} on ${labwareTitle(card)}` : name);
 
 export const plateAmounts: (card: PlateMap) => readonly PlateAmount[] =
-  cachedPerCard(amountsOnPlate);
+  cachedPerObject(amountsOnPlate);
 
 export function materialWellCounts(
   cards: readonly PlateMap[],
@@ -319,7 +318,7 @@ export function materialSampleCounts(
   materials: readonly MaterialItem[]
 ): Map<MaterialItem, Map<SampleNoun, number>> {
   const counts = new Map<MaterialItem, Map<SampleNoun, number>>();
-  const byId = new Map(materials.map(material => [material.id, material]));
+  const byId = materialsById(materials);
   for (const card of cards) {
     for (const [key, lines] of Object.entries(card.samples)) {
       const noun = labwareOf(labwareTypeAt(card, key)).kind;

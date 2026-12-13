@@ -4,6 +4,7 @@ import { dosedRows } from '../flowCytometry/flowCytometryPanel';
 
 import { CONJUGATE_FIELD } from './materialCatalog';
 import { findFluorName, isNonFluorConjugate } from './materialGuesser';
+import { materialsById } from './materialLookup';
 
 import type { FlowCytometryPanel, MaterialItem } from '@odysseus/shared-schemas';
 
@@ -20,7 +21,7 @@ export function conjugateConflicts(
   items: readonly MaterialItem[],
   flowCytometryPanels: readonly FlowCytometryPanel[]
 ): ConjugateConflict[] {
-  const byId = new Map(items.map(item => [item.id, item]));
+  const byId = materialsById(items);
   return flowCytometryPanels.flatMap(panel => {
     const sharing = new Map<string, ConjugateConflict>();
     const onPanel = new Set(dosedRows(panel).map(row => row.materialId));

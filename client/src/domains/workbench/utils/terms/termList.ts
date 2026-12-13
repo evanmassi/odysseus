@@ -282,7 +282,7 @@ export const MIX_VOLUME_PER_WELL: Term = {
 
 export const MIX = 'Mix';
 
-export const MIX_WELLS: Term = {
+const MIX_WELLS: Term = {
   key: 'cocktail-wells',
   word: 'Mix wells',
   alsoAccepted: [],
@@ -488,7 +488,6 @@ export const TERMS: readonly Term[] = [
   VIABILITY,
   WELLS,
   WELLS_USED,
-  WELLS_USED,
   MIX_VOLUME_PER_WELL,
   MIX_WELLS,
   WORKING_STRENGTH,
@@ -524,7 +523,7 @@ export const ASSAY_SETUP_TERMS: readonly Term[] = [
   REPLICATES,
 ];
 
-const SAMPLE_PLURALS = { ...LABWARE_KIND_PLURALS, sample: MIXED_LABWARE_WORDS.plural };
+export const SAMPLE_PLURALS = { ...LABWARE_KIND_PLURALS, sample: MIXED_LABWARE_WORDS.plural };
 
 export type SampleNoun = keyof typeof SAMPLE_PLURALS;
 

@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { produce } from 'immer';
 
-import { useMaterialMemoryStore } from '../../../stores/materialMemoryStore';
+import { useLabMemoryStore } from '../../../stores/labMemoryStore';
 import { useWorkbenchStore } from '../../../stores/workbenchStore';
+import { EMPTY_LAB_MEMORY } from '../../../utils/materials/labMemory';
 import { materialFromGuess } from '../../../utils/materials/materialItems';
-import { EMPTY_LAB_MEMORY } from '../../../utils/materials/materialMemory';
 import { blankProtocol } from '../../../utils/protocolFile/blankProtocol';
 
 import { WorkbenchConjugateField } from './WorkbenchConjugateField';
@@ -47,7 +47,7 @@ function openConjugates(...held: string[]) {
     draft.materials.items.push(...held.map((name, at) => antibody(`CD${at + 3}`, name)));
   });
   useWorkbenchStore.getState().openProtocol(protocol, 'fluors.json');
-  useMaterialMemoryStore.setState({ memory: { ...EMPTY_LAB_MEMORY, fluors: { qx700: QX_700 } } });
+  useLabMemoryStore.setState({ memory: { ...EMPTY_LAB_MEMORY, fluors: { qx700: QX_700 } } });
   render(
     <>
       <ConjugateOfFirst />
@@ -95,7 +95,7 @@ describe('correcting a fluor of your own', () => {
 
     expect(protocolNow().fluors).toEqual([{ name: 'Qx 720', lasers: [561], peak: 720 }]);
     expect(conjugates()).toEqual(['Qx 720', 'Qx 720', 'PE']);
-    expect(useMaterialMemoryStore.getState().memory.fluors).toEqual({
+    expect(useLabMemoryStore.getState().memory.fluors).toEqual({
       qx720: { name: 'Qx 720', lasers: [561], peak: 720 },
     });
     expect(screen.queryByLabelText('Emission peak')).not.toBeInTheDocument();

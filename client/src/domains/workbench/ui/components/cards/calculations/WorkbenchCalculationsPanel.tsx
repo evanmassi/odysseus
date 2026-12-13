@@ -33,11 +33,10 @@ import {
   type CalculationSection,
 } from '../../../../utils/formulas/calculationSections';
 import {
-  calculationMaterial,
   calculationSuggestions,
-  namesWithin,
   type CalculationSuggestion,
-} from '../../../../utils/formulas/formulaScopes';
+} from '../../../../utils/formulas/calculationSuggestions';
+import { calculationMaterial, namesWithin } from '../../../../utils/formulas/formulaScopes';
 import { cellWarnings } from '../../../../utils/materials/cellCalculations';
 import { displayNameOf } from '../../../../utils/materials/materialLookup';
 import { recipeWarnings } from '../../../../utils/materials/materialRecipeCalculations';
@@ -63,11 +62,9 @@ import type { CardTarget } from '../../../../utils/cards/createCard';
 import type {
   MaterialItem,
   Protocol,
-  ProtocolCalculations,
   ProtocolCard,
+  CalculationItem,
 } from '@odysseus/shared-schemas';
-
-type CalculationItem = ProtocolCalculations['items'][number];
 
 interface GroupView {
   settings: WorkedOutSettings | undefined;

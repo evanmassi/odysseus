@@ -7,7 +7,7 @@ import {
   type Protocol,
 } from '@odysseus/shared-schemas';
 
-import { heldNames, renameValue, type HeldName } from '../plateMap/wellEdits';
+import { heldNames, renameLineValue, type HeldName } from '../plateMap/wellEdits';
 
 import { SHORT_NAME_FIELD } from './materialCatalog';
 import { displayNameOf, nameWithoutNotes, shortNameOf } from './materialLookup';
@@ -25,7 +25,7 @@ const bareKey = (name: string) => normalizeMaterialKey(nameWithoutNotes(name));
 
 const isSameBareName = (a: string, b: string): boolean => bareKey(a) === bareKey(b);
 
-export function withLeadingName(text: string, name: string): string {
+function withLeadingName(text: string, name: string): string {
   const notesAt = text.indexOf(NOTES_START);
   return notesAt < 0 ? name : `${name} ${text.slice(notesAt)}`;
 }
@@ -183,7 +183,7 @@ export function renamePlateValue(
   const value = plateMap?.lines.flatMap(line => line.values).find(item => item.id === valueId);
   if (!plateMap || !value) return;
   const { links, text: from } = value;
-  renameValue(plateMap, valueId, text);
+  renameLineValue(plateMap, valueId, text);
   normalizePlateMap(plateMap);
   renameNamed(draft, { links, text: from }, text);
 }

@@ -4,12 +4,12 @@ import { produce } from 'immer';
 
 import { RestingTooltipProvider } from '@shared/ui';
 
-import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
+import { useLabMemoryStore } from '../../../../stores/labMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { firstCardOrNew } from '../../../../utils/cards/createCard';
 import { listsAnswered, lookUpListed } from '../../../../utils/materials/fixtures/listedNames';
+import { EMPTY_LAB_MEMORY } from '../../../../utils/materials/labMemory';
 import { materialFromGuess } from '../../../../utils/materials/materialItems';
-import { EMPTY_LAB_MEMORY } from '../../../../utils/materials/materialMemory';
 import { blankProtocol } from '../../../../utils/protocolFile/blankProtocol';
 import { TOP_AMOUNT, TOP_CONCENTRATION, TOP_DILUTION } from '../../../../utils/terms/termList';
 
@@ -71,7 +71,7 @@ describe('starting a dilution with a new material', () => {
 });
 
 describe('starting a dilution with a material that is set aside', () => {
-  beforeEach(() => useMaterialMemoryStore.setState({ memory: EMPTY_LAB_MEMORY }));
+  beforeEach(() => useLabMemoryStore.setState({ memory: EMPTY_LAB_MEMORY }));
 
   const typeSetAside = (fill: (item: MaterialItem) => void, typed: string) => {
     openDilutions(draft => {

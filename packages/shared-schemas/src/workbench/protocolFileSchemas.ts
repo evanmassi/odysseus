@@ -129,7 +129,7 @@ const protocolCalculationsSchema = z.object({
   ),
 });
 
-export const SERIES_DIRECTIONS = ['right', 'down', 'left', 'up'] as const;
+const SERIES_DIRECTIONS = ['right', 'down', 'left', 'up'] as const;
 
 const seriesPrepSchema = z.object({
   roundTo: z.string().optional(),
@@ -160,7 +160,7 @@ const sampleEntrySchema = z.object({
   seriesPoint: z.number().int().min(0).optional(),
 });
 
-export const LINE_ROLES = ['auto', 'fill', 'band', 'stripe', 'tag', 'caption', 'hover'] as const;
+const LINE_ROLES = ['auto', 'fill', 'band', 'stripe', 'tag', 'caption', 'hover'] as const;
 const LINE_MARKS = ['outline', 'bracket'] as const;
 
 const materialLinkSchema = z.object({
@@ -189,7 +189,7 @@ const plateLineSchema = z.object({
 
 export const PLATE_FORMATS = ['6', '12', '24', '48', '96', '384'] as const;
 export type PlateFormat = (typeof PLATE_FORMATS)[number];
-export const OTHER_LABWARE = [
+const OTHER_LABWARE_FORMATS = [
   'T25',
   'T75',
   'T175',
@@ -207,7 +207,7 @@ const plateMapSchema = z.object({
   title: z.string(),
   plates: z.array(z.object({ id, labware: z.enum(PLATE_FORMATS), name: z.string() })),
   otherLabware: z.array(
-    z.object({ id, labware: z.enum(OTHER_LABWARE), count: z.number().int().min(1) })
+    z.object({ id, labware: z.enum(OTHER_LABWARE_FORMATS), count: z.number().int().min(1) })
   ),
   lines: z.array(plateLineSchema),
   samples: z.record(z.string(), z.record(z.string(), sampleEntrySchema)),
@@ -226,7 +226,7 @@ const plateMapCardSchema = z.object({
   showsReplicatesAsOne: z.boolean(),
 });
 
-export const INSTRUMENT_KINDS = ['conventional', 'spectral'] as const;
+const INSTRUMENT_KINDS = ['conventional', 'spectral'] as const;
 
 const cytometerSchema = z.object({
   name: z.string(),
@@ -367,11 +367,11 @@ export type MaterialItem = z.infer<typeof materialItemSchema>;
 export type MaterialInstances = z.infer<typeof materialInstancesSchema>;
 export type MaterialInstance = MaterialInstances['rows'][number];
 export type MaterialsCard = z.infer<typeof materialsCardSchema>;
-export type ProtocolMaterials = z.infer<typeof protocolMaterialsSchema>;
 export type ProtocolValues = z.infer<typeof protocolValuesSchema>;
 export type ValueItem = ProtocolValues['items'][number];
 export type ValueRow = ProtocolValues['rows'][number];
 export type ProtocolCalculations = z.infer<typeof protocolCalculationsSchema>;
+export type CalculationItem = ProtocolCalculations['items'][number];
 export type PlateMap = z.infer<typeof plateMapSchema>;
 export type PlateMapCard = z.infer<typeof plateMapCardSchema>;
 export type FlowCytometryPanel = z.infer<typeof flowCytometryPanelSchema>;

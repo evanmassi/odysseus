@@ -69,8 +69,14 @@ export function listedMaterials(protocol: {
   return items.filter(item => !setAsideIds.has(item.id) && item.name.trim());
 }
 
+export const SET_ASIDE_IN_MATERIALS = 'set aside in Materials';
+export const REMOVED_FROM_MATERIALS = 'removed from Materials';
+
 export const goneFromMaterials = (items: readonly MaterialItem[], materialId: string): string =>
-  setAsideIdsOf(items).has(materialId) ? 'set aside in Materials' : 'removed from Materials';
+  setAsideIdsOf(items).has(materialId) ? SET_ASIDE_IN_MATERIALS : REMOVED_FROM_MATERIALS;
+
+export const materialsById = (items: readonly MaterialItem[]): Map<string, MaterialItem> =>
+  new Map(items.map(item => [item.id, item]));
 
 export const materialNamed = (
   protocol: Pick<Protocol, 'materials'>,

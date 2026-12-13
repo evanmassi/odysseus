@@ -1,6 +1,6 @@
 import { BUILT_IN_CATALOG } from '../fluors/fluorCatalog';
+import { EMPTY_LAB_MEMORY } from '../materials/labMemory';
 import { materialFromGuess } from '../materials/materialItems';
-import { EMPTY_LAB_MEMORY } from '../materials/materialMemory';
 
 import { BUILT_IN_CYTOMETERS } from './cytometerCatalog';
 import { panelLayout } from './flowCytometryPanel';

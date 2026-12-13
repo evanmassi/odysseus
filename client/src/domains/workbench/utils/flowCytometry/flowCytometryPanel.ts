@@ -7,6 +7,7 @@ import { createId } from '../ids/createId';
 import { ANTIBODY_GROUP, CONJUGATE_FIELD, materialFields } from '../materials/materialCatalog';
 import { type MaterialKnowledge } from '../materials/materialGuesser';
 import { applyMaterialType, materialFromName } from '../materials/materialItems';
+import { materialsById } from '../materials/materialLookup';
 import { unpaintStains } from '../plateMap/stainSide';
 
 import { markerAmount, type MarkerAmount } from './markerAmount';
@@ -41,7 +42,7 @@ export interface PanelMarker {
   secondary: PanelSecondary | undefined;
 }
 
-export interface PanelSecondary {
+interface PanelSecondary {
   material: MaterialItem | undefined;
   staining: string;
   amount: MarkerAmount | undefined;
@@ -99,7 +100,13 @@ const MARKER_KEYS = ['target', 'specificity', 'target-species-and-isotype'];
 const NON_MARKER_TYPES = new Set(['Fc block', 'Beads']);
 const MARKER_FALLBACK_TYPE = 'Antibody';
 const SURFACE_STAINING = 'Surface';
-const STAININGS = ['Viability', 'Fc block', SURFACE_STAINING, SECONDARY_STAINING, 'Intracellular'];
+export const STAININGS = [
+  'Viability',
+  'Fc block',
+  SURFACE_STAINING,
+  SECONDARY_STAINING,
+  'Intracellular',
+] as const;
 
 const hasField = (item: MaterialItem, key: string) =>
   materialFields(item).some(definition => definition.key === key);
@@ -169,7 +176,7 @@ export function panelLayout(
   materials: readonly MaterialItem[],
   catalog: FluorCatalog
 ): PanelLayout {
-  const byId = new Map(materials.map(item => [item.id, item]));
+  const byId = materialsById(materials);
   const markers = panel.markers.map(row => readMarker(row, byId, panel.cytometer, catalog));
   const placed = new Set<PanelMarker>();
   const lasers = (panel.cytometer?.lasers ?? []).map(laser => ({

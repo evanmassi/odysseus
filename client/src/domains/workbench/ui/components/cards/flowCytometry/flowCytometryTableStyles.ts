@@ -1,5 +1,7 @@
 import { ROW_HOVER_GLOW } from '@shared/ui/primitives/table/rowGlow';
 
+import type { STAININGS } from '../../../../utils/flowCytometry/flowCytometryPanel';
+
 export const FLOW_CYTOMETRY_CELL =
   'whitespace-nowrap px-2.5 py-1.5 align-middle text-body-sm tabular-nums';
 
@@ -73,7 +75,7 @@ const STEP_COLORS: Readonly<Record<string, string>> = {
   surface: '#86b6dc',
   secondary: '#a99ad6',
   intracellular: '#92bf86',
-};
+} satisfies Record<Lowercase<(typeof STAININGS)[number]>, string>;
 const OTHER_STEP_COLOR = '#7f8794';
 
 export const stepColor = (staining: string): string =>

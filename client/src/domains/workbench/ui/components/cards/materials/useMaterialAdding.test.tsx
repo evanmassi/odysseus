@@ -5,10 +5,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import { produce } from 'immer';
 
-import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
+import { useLabMemoryStore } from '../../../../stores/labMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
+import { EMPTY_LAB_MEMORY } from '../../../../utils/materials/labMemory';
 import { KITS_GROUP } from '../../../../utils/materials/materialCatalog';
-import { EMPTY_LAB_MEMORY } from '../../../../utils/materials/materialMemory';
 import { blankProtocol } from '../../../../utils/protocolFile/blankProtocol';
 
 import { useMaterialAdding } from './useMaterialAdding';
@@ -57,7 +57,7 @@ describe('adding a kit from the add bar', () => {
         ],
       },
     };
-    useMaterialMemoryStore.setState({ memory });
+    useLabMemoryStore.setState({ memory });
     useWorkbenchStore.getState().openProtocol(blankProtocol(), 'kit.json');
     const { result } = addingHook();
     act(() => result.current.changeText('Human IL-6 DuoSet ELISA'));
@@ -71,7 +71,7 @@ describe('adding a kit from the add bar', () => {
 
 describe('adding a material that is set aside', () => {
   it('fills only its empty fields from what was typed', () => {
-    useMaterialMemoryStore.setState({ memory: EMPTY_LAB_MEMORY });
+    useLabMemoryStore.setState({ memory: EMPTY_LAB_MEMORY });
     const protocol = produce(blankProtocol(), draft => {
       draft.materials.items.push(
         setAside('drug', 'Drug X', {
@@ -96,7 +96,7 @@ describe('adding a material that is set aside', () => {
   });
 
   it('brings a kit back when a part it covers is typed', () => {
-    useMaterialMemoryStore.setState({ memory: EMPTY_LAB_MEMORY });
+    useLabMemoryStore.setState({ memory: EMPTY_LAB_MEMORY });
     const protocol = produce(blankProtocol(), draft => {
       draft.materials.items.push(
         setAside('kit', 'Annexin V kit', { group: KITS_GROUP, type: 'Assay kit' }),
@@ -117,7 +117,7 @@ describe('adding a material that is set aside', () => {
 
 describe('adding a kit that is set aside', () => {
   it('brings it back with its parts, as Restore does', () => {
-    useMaterialMemoryStore.setState({ memory: EMPTY_LAB_MEMORY });
+    useLabMemoryStore.setState({ memory: EMPTY_LAB_MEMORY });
     const protocol = produce(blankProtocol(), draft => {
       draft.materials.items.push(
         setAside('kit', 'Annexin V kit', { group: KITS_GROUP, type: 'Assay kit' }),
@@ -139,7 +139,7 @@ describe('adding a kit that is set aside', () => {
 
   it('does not add its usual parts again when it was set aside without any', () => {
     const kitParts = { [normalizeMaterialKey('Annexin V kit')]: ['Annexin V FITC'] };
-    useMaterialMemoryStore.setState({ memory: { ...EMPTY_LAB_MEMORY, kitParts } });
+    useLabMemoryStore.setState({ memory: { ...EMPTY_LAB_MEMORY, kitParts } });
     const protocol = produce(blankProtocol(), draft => {
       draft.materials.items.push(
         setAside('kit', 'Annexin V kit', { group: KITS_GROUP, type: 'Assay kit' })

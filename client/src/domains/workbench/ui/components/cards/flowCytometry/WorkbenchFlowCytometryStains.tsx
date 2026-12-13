@@ -14,6 +14,7 @@ import {
   stepStain,
   unstainedControl,
 } from '../../../../utils/flowCytometry/flowCytometryStains';
+import { materialsById } from '../../../../utils/materials/materialLookup';
 import { materialPickOption } from '../../board/materialPickOption';
 import { SECTION_RULE } from '../../board/sectionRuleClass';
 
@@ -50,7 +51,7 @@ export function WorkbenchFlowCytometryStains({
 }: WorkbenchFlowCytometryStainsProps) {
   const columns = useMemo(() => markerColumns(layout), [layout]);
   const materialOptions = useMemo(() => materials.map(materialPickOption), [materials]);
-  const materialsById = useMemo(() => new Map(materials.map(item => [item.id, item])), [materials]);
+  const byId = useMemo(() => materialsById(materials), [materials]);
   const [isFmoMenuOpen, setIsFmoMenuOpen] = useState(false);
   const fmoRef = useRef<HTMLButtonElement>(null);
 
@@ -172,7 +173,7 @@ export function WorkbenchFlowCytometryStains({
                   branches={stainBranches(panel, stain)}
                   columns={columns}
                   places={stainPlaces.get(stain.id) ?? []}
-                  materials={materialsById}
+                  materials={byId}
                   goneFromMaterials={goneFromMaterials}
                   materialOptions={materialOptions}
                   stainings={stainings}

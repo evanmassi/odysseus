@@ -10,12 +10,12 @@ import { canListInstances, instanceListOf } from '../../../../utils/materials/in
 import { UNSORTED_GROUP, materialFields } from '../../../../utils/materials/materialCatalog';
 import { isKit } from '../../../../utils/materials/materialLookup';
 import { nameUnderKit } from '../../../../utils/materials/usualKitParts';
+import { WorkbenchIndicatorSwatch } from '../../board/WorkbenchIndicatorSwatch';
 import {
   TREE_BRANCH_INDENT,
   WorkbenchTreeRail,
   type TreeRailPlace,
 } from '../../board/WorkbenchTreeRail';
-import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
 
 import {
   MATERIAL_PINNED_ACTIONS,

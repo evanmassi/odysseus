@@ -113,3 +113,8 @@ export const NOTE_MARKS = {
   bold: noteSchema.marks.bold,
   italic: noteSchema.marks.italic,
 };
+
+export const NOTE_LISTS = { bullet: NOTE_NODES.bulletList, numbered: NOTE_NODES.numberedList };
+
+export const isNoteList = (node: Node): boolean =>
+  node.type === NOTE_LISTS.bullet || node.type === NOTE_LISTS.numbered;

@@ -17,7 +17,7 @@ import { namedTarget } from './plateLinks';
 
 type CellProtocol = Pick<Protocol, 'materials' | 'plateMaps' | 'series' | 'values'>;
 
-export interface CellPlacement {
+interface CellPlacement {
   noun: SampleNoun;
   wells: number;
   cells: number;

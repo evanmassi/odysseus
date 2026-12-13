@@ -1,5 +1,5 @@
+import { EMPTY_LAB_MEMORY } from '../materials/labMemory';
 import { materialFromGuess } from '../materials/materialItems';
-import { EMPTY_LAB_MEMORY } from '../materials/materialMemory';
 import { boardKind } from '../terms/savedTerms';
 import { termOfName } from '../terms/termLookup';
 import { GENERAL } from '../values/valueNames';

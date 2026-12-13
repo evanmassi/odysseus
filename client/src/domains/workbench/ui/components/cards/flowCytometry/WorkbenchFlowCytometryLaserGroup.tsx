@@ -15,7 +15,7 @@ import {
   OPEN_ROW,
 } from './flowCytometryTableStyles';
 import { WorkbenchFlowCytometryDetectorCells } from './WorkbenchFlowCytometryDetectorCells';
-import { WorkbenchFlowCytometryDetectorPicker } from './WorkbenchFlowCytometryDetectorPicker';
+import { WorkbenchFlowCytometryDetectorSelector } from './WorkbenchFlowCytometryDetectorSelector';
 import {
   WorkbenchFlowCytometryMarkerRow,
   type StainAmount,
@@ -187,7 +187,7 @@ export function WorkbenchFlowCytometryLaserGroup({
                 isLit
                 picker={
                   isSpectral ? (
-                    <WorkbenchFlowCytometryDetectorPicker
+                    <WorkbenchFlowCytometryDetectorSelector
                       value={marker.row.detectorId}
                       options={detectorOptions}
                       label={`Peak detector of ${marker.material?.name ?? 'this marker'}`}

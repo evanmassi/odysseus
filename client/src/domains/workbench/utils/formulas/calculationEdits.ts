@@ -4,9 +4,8 @@ import { GENERAL, joinValueName } from '../values/valueNames';
 import { nameWithin } from './formulaScopes';
 import { AUTO_UNIT } from './quantities';
 
-import type { MaterialItem, Protocol, ProtocolCalculations } from '@odysseus/shared-schemas';
+import type { MaterialItem, Protocol, CalculationItem } from '@odysseus/shared-schemas';
 
-type CalculationItem = ProtocolCalculations['items'][number];
 type CalculationFields = Omit<CalculationItem, 'id' | 'materialId' | 'materialName'>;
 
 const calculationOwner = (

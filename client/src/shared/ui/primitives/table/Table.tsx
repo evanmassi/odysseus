@@ -6,8 +6,8 @@ import { cva } from 'class-variance-authority';
 import { Checkbox } from '../checkbox/Checkbox';
 import { PanelEmptyState } from '../panel-empty-state/PanelEmptyState';
 
-import { ROW_DARK_SELECTED, ROW_HOVER_GLOW, ROW_TONE, type RowTone } from './rowGlow';
-import { TABLE_HEADER_BAND, TABLE_HEADER_RULE } from './tableHeaderStyles';
+import { ROW_DARK_SELECTED, ROW_HOVER_GLOW, ROW_TONE, type RowTone, ROW_ZEBRA } from './rowGlow';
+import { TABLE_HEADER_BAND, TABLE_HEADER_RULE, TABLE_HEADER_TEXT } from './tableHeaderStyles';
 import { defaultTableProps } from './types';
 
 import type { RowState, TableColumn, TableRowBase, TableProps, TableContextValue } from './types';
@@ -35,35 +35,28 @@ const useTableContext = () => {
   return context;
 };
 
-const headerVariants = cva(
-  [
-    'type-label text-label-2xs font-semibold',
-    'text-left text-primary/80 dark:text-foreground/80',
-    'px-4 first:pl-5 last:pr-5',
-  ],
-  {
-    variants: {
-      sortable: {
-        true: 'cursor-pointer hover:text-primary dark:hover:text-foreground select-none',
-        false: '',
-      },
-      align: {
-        left: 'text-left',
-        center: 'text-center',
-        right: 'text-right',
-      },
-      density: {
-        compact: 'py-2',
-        default: 'py-3',
-      },
+const headerVariants = cva([TABLE_HEADER_TEXT, 'text-left', 'px-4 first:pl-5 last:pr-5'], {
+  variants: {
+    sortable: {
+      true: 'cursor-pointer hover:text-primary dark:hover:text-foreground select-none',
+      false: '',
     },
-    defaultVariants: {
-      sortable: false,
-      align: 'left',
-      density: 'default',
+    align: {
+      left: 'text-left',
+      center: 'text-center',
+      right: 'text-right',
     },
-  }
-);
+    density: {
+      compact: 'py-2',
+      default: 'py-3',
+    },
+  },
+  defaultVariants: {
+    sortable: false,
+    align: 'left',
+    density: 'default',
+  },
+});
 
 const cellVariants = cva(
   [
@@ -268,7 +261,7 @@ const TableBody = <T extends TableRowBase>({
       {data.map((row, index) => {
         const isSelected = selectedRows.includes(row.id);
         const state = rowState?.(row, index) ?? 'default';
-        const zebra = index % 2 === 1 ? 'bg-[hsl(var(--foreground)/var(--alpha-zebra))]' : '';
+        const zebra = index % 2 === 1 ? ROW_ZEBRA : '';
         const glow =
           selectedRowGlow && isSelected
             ? `${ROW_TONE[stateToGlowTone(state)]} ${SELECTED_ROW}`

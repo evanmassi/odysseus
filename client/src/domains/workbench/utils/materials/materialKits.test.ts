@@ -1,5 +1,6 @@
 import { blankProtocol } from '../protocolFile/blankProtocol';
 
+import { EMPTY_LAB_MEMORY } from './labMemory';
 import { materialFromGuess } from './materialItems';
 import {
   addKitPart,
@@ -9,7 +10,6 @@ import {
   moveIntoKit,
 } from './materialKits';
 import { goneFromMaterials, listedMaterials } from './materialLookup';
-import { EMPTY_LAB_MEMORY } from './materialMemory';
 import { namedTarget } from './plateLinks';
 
 import type { MaterialItem, Protocol } from '@odysseus/shared-schemas';

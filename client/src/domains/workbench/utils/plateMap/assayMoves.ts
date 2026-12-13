@@ -1,5 +1,6 @@
+import { isWellFilled } from '@odysseus/shared-schemas';
+
 import { forgetStainOf, isAtHome, stainSamples, stainPositionOf } from './stainLayout';
-import { isWellFilled } from './wellSelection';
 
 import type { PlateMapSheet } from './plateMapTabs';
 import type { PlateMap } from '@odysseus/shared-schemas';

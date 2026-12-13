@@ -1,60 +1,14 @@
-import { boardKind } from '../terms/savedTerms';
-import { termOfName } from '../terms/termLookup';
-import { GENERAL } from '../values/valueNames';
-
 import { calculateBoard, type BoardName } from './boardCalculation';
+import { board, material, raji, value } from './fixtures/rajiBoard';
 import {
-  calculationSuggestions,
   formulaCompletions,
   calculationMaterial,
   formulaTextParts,
-  linkNames,
   namesInFull,
   namesWithin,
   nameWithin,
   uniqueName,
 } from './formulaScopes';
-
-import type { MaterialItem } from '@odysseus/shared-schemas';
-
-const material = (name: string): MaterialItem => ({
-  id: name,
-  group: 'bio',
-  type: 'Cell line',
-  name,
-  shownFields: [],
-  values: {},
-  units: {},
-  customFields: [],
-  fieldLabels: {},
-  isSetAside: false,
-  recipe: [],
-});
-
-const OWNER_KEYS: ReadonlySet<string> = new Set(['raji', 'medium']);
-
-const kindOf = (name: string, unit: string) => {
-  const term = termOfName(name, unit, OWNER_KEYS);
-  return boardKind(term, term?.of ?? GENERAL);
-};
-
-const value = (name: string, amount = '1', unit = ''): BoardName => ({
-  kind: 'value',
-  id: name,
-  name,
-  value: amount,
-  unit,
-  kindOf: kindOf(name, unit),
-});
-
-const raji = material('Raji');
-const board = calculateBoard([
-  value('Raji per well', '10000', 'cells'),
-  value('Raji count', '1e6', 'cells/mL'),
-  value('Raji viability', '0.9'),
-  value('Wells used', '96'),
-  value('Overage', '10', '%'),
-]);
 
 describe('formula scopes', () => {
   it('finds the material a calculation belongs to by its longest name prefix', () => {
@@ -90,68 +44,6 @@ describe('formula scopes', () => {
     expect(namesInFull(edited, board, raji, saved)).toBe(
       '{Raji per well|Raji per well} × {Old count|gone} + 1'
     );
-  });
-
-  it('suggests the usual cell calculations once their inputs exist', () => {
-    expect(calculationSuggestions(board, raji)).toEqual([
-      {
-        label: 'Total needed',
-        name: 'Raji total needed',
-        formula: 'Raji per well × Wells used × (1 + Overage)',
-      },
-    ]);
-  });
-
-  it('finds the per-well cells and the extra under any accepted spelling', () => {
-    const spelled = calculateBoard([
-      value('Raji cells/well', '10000', 'cells'),
-      value('Wells used', '96'),
-      value('Extra (dead vol.)', '10', '%'),
-      value('Raji extra (dead vol.)', '20', '%'),
-    ]);
-    expect(calculationSuggestions(spelled, raji)).toEqual([
-      {
-        label: 'Total needed',
-        name: 'Raji total needed',
-        formula: 'Raji cells/well × Wells used × (1 + Raji extra (dead vol.))',
-      },
-    ]);
-  });
-
-  it('adds up each container’s cells for a material in wells and tubes', () => {
-    const count = (name: string, counted: number): BoardName => ({
-      kind: 'count',
-      id: name,
-      name,
-      count: counted,
-      kindOf: kindOf(name, ''),
-    });
-    const split = calculateBoard([
-      count('Raji wells', 24),
-      count('Raji tubes', 6),
-      value('Raji cells/well', '10000', 'cells'),
-      value('Raji cells/tube', '500000', 'cells'),
-      value('Extra (dead vol.)', '10', '%'),
-    ]);
-    expect(calculationSuggestions(split, raji)).toEqual([
-      {
-        label: 'Total needed',
-        name: 'Raji total needed',
-        formula:
-          '(Raji cells/well × Raji wells + Raji cells/tube × Raji tubes) × (1 + Extra (dead vol.))',
-      },
-    ]);
-  });
-
-  it('does not treat a per-well mass as cells', () => {
-    const medium = material('Medium');
-    const masses = calculateBoard([
-      value('Medium per well', '2', 'µg'),
-      value('Medium count', '1e6', 'cells/mL'),
-      value('Medium needed', '200', 'µg'),
-      value('Wells used', '96'),
-    ]);
-    expect(calculationSuggestions(masses, medium)).toEqual([]);
   });
 
   it('numbers a name that is already taken', () => {
@@ -213,7 +105,7 @@ describe('linking names', () => {
       label: '',
     };
     const typed = '1e6 cells × Wells';
-    const linked = linkNames(typed, calculateBoard([cells, value('Wells', '10')]));
+    const linked = namesInFull(typed, calculateBoard([cells, value('Wells', '10')]), undefined);
     expect(linked).toBe('1e6 cells × {Wells|Wells}');
     const total: BoardName = {
       kind: 'calculation',

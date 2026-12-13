@@ -6,7 +6,7 @@ import type {
   FlowDiagramWait,
 } from './flowDiagramModel';
 
-export const FLOW_DIAGRAM_METRICS = {
+const FLOW_DIAGRAM_METRICS = {
   boxWidth: 236,
   minBoxWidth: 180,
   maxBoxWidth: 340,
@@ -61,13 +61,13 @@ export interface FlowDiagramArrow {
   isStraight: boolean;
 }
 
-export interface FlowDiagramLink {
+interface FlowDiagramLink {
   x: number;
   y1: number;
   y2: number;
 }
 
-export interface FlowDiagramLayout {
+interface FlowDiagramLayout {
   height: number;
   frames: FlowDiagramFrame[];
   steps: PlacedStep[];

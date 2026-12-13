@@ -12,6 +12,11 @@ import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { formatNumberIn, readNumber } from '../../../../utils/formulas/quantities';
 import { workedCountsByKey, type WorkedCount } from '../../../../utils/materials/cellCounts';
 import {
+  knownInstances,
+  learnedInstanceFields,
+  startingInstanceFieldsOf,
+} from '../../../../utils/materials/labMemory';
+import {
   UNIT_PER_ITEM,
   fieldUnit,
   isExpiredValue,
@@ -22,23 +27,18 @@ import {
   instanceIdsOf,
   type ListedMaterial,
 } from '../../../../utils/materials/materialInstances';
-import {
-  knownInstances,
-  learnedInstanceFields,
-  startingInstanceFieldsOf,
-} from '../../../../utils/materials/materialMemory';
 import { capsKeepingGreek } from '../../board/capsKeepingGreek';
 import { META_LABEL } from '../../board/metaLabelClass';
 import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
+import { WorkbenchIndicatorSwatch } from '../../board/WorkbenchIndicatorSwatch';
 import { WorkbenchNameField } from '../../board/WorkbenchNameField';
+import { WorkbenchNameSuggestionList } from '../../board/WorkbenchNameSuggestionList';
 import {
   TREE_BRANCH_INDENT,
   TREE_RAIL_X,
   WorkbenchTreeRail,
   type TreeRailPlace,
 } from '../../board/WorkbenchTreeRail';
-import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
-import { WorkbenchPlateSuggestionList } from '../plateMap/WorkbenchPlateSuggestionList';
 
 import { choiceOptions, unitOptions } from './materialSelectOptions';
 import {
@@ -420,7 +420,7 @@ export const WorkbenchMaterialInstanceTable = memo(function WorkbenchMaterialIns
             />
           </span>
           <div className="flex flex-col gap-1 pt-1">
-            <WorkbenchPlateSuggestionList
+            <WorkbenchNameSuggestionList
               label="Used before"
               suggestions={known.map(remembered => ({
                 key: instanceIdsOf(remembered.values)[0] ?? remembered.name,
@@ -435,7 +435,7 @@ export const WorkbenchMaterialInstanceTable = memo(function WorkbenchMaterialIns
             />
             {plateNames.length > 0 && (
               <span className="flex flex-wrap items-center gap-1">
-                <WorkbenchPlateSuggestionList
+                <WorkbenchNameSuggestionList
                   label="From your plate"
                   suggestions={plateNames.map(name => ({ key: name, text: name }))}
                   onPick={name => actions.add(item.id, [name])}

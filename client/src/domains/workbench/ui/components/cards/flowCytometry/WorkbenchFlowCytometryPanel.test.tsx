@@ -4,10 +4,10 @@ import { produce } from 'immer';
 
 import { RestingTooltipProvider } from '@shared/ui';
 
-import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
+import { useLabMemoryStore } from '../../../../stores/labMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { BUILT_IN_CYTOMETERS } from '../../../../utils/flowCytometry/cytometerCatalog';
-import { EMPTY_LAB_MEMORY } from '../../../../utils/materials/materialMemory';
+import { EMPTY_LAB_MEMORY } from '../../../../utils/materials/labMemory';
 import { blankProtocol } from '../../../../utils/protocolFile/blankProtocol';
 
 import { WorkbenchFlowCytometryPanel } from './WorkbenchFlowCytometryPanel';
@@ -156,7 +156,7 @@ describe('a typed marker in spectral mode', () => {
   });
 
   it('lands where a fluor of your own peaks, though the file has not seen it yet', () => {
-    useMaterialMemoryStore.setState({
+    useLabMemoryStore.setState({
       memory: {
         ...EMPTY_LAB_MEMORY,
         fluors: { qx700: { name: 'Qx 700', lasers: [640], peak: 700 } },

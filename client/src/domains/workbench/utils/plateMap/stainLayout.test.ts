@@ -1,5 +1,6 @@
 import { calculateBoard } from '../formulas/boardCalculation';
 
+import { shownPlateMapWith } from './fixtures/plateMaps';
 import { activeTabOf, sheetOf } from './plateMapTabs';
 import {
   canPoolReplicates,
@@ -30,10 +31,8 @@ function assayPlate(stain: Record<string, string> = {}): ShownPlateMap {
       };
     }
   });
-  return {
+  return shownPlateMapWith({
     plates: [{ id: 'p', labware: '96', name: '' }],
-    otherLabware: [],
-    activeTabId: '',
     lines: [
       {
         id: 'dose',
@@ -50,11 +49,9 @@ function assayPlate(stain: Record<string, string> = {}): ShownPlateMap {
     ],
     samples: cells,
     showsReplicatesAsOne: true,
-    counts: {},
     side: 'stain',
     stain,
-    stainedIn: {},
-  } as unknown as ShownPlateMap;
+  });
 }
 
 const sheetFor = (plateMap: ShownPlateMap) => sheetOf(plateMap, activeTabOf(plateMap));

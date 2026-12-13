@@ -301,6 +301,32 @@ describe('steps with more than one action', () => {
     });
   });
 
+  it('heads a box with every verb Procedure marks, keeping its time', () => {
+    const { boxes, minutes } = flowDiagramModel(
+      [
+        step('Sonicate for 30 s.'),
+        step('Replace the medium.'),
+        step('Add 50 µL of TMB and develop for 10 min.'),
+      ],
+      calculateBoard([])
+    );
+    expect(boxes.map(box => rowsOf(box.step))).toEqual([
+      [['Sonicate', '']],
+      [['Replace', 'the medium.']],
+      [
+        ['Add', '50 µL of TMB'],
+        ['develop', ''],
+      ],
+    ]);
+    expect(settingsOf(boxes[2].step)).toEqual([[], ['10 min']]);
+    expect(minutes).toBe(10.5);
+  });
+
+  it('keeps "set aside" with the action before it', () => {
+    const { boxes } = flowDiagramModel([step('Spin and set aside.')], calculateBoard([]));
+    expect(rowsOf(boxes[0].step)).toEqual([['Spin', 'and set aside.']]);
+  });
+
   it('uses a later action instead of the fallback when the step opens without a verb', () => {
     expect(rowsOf(thaw)).toEqual([
       [undefined, 'PBMCs from the freezer; thawed in the water bath.'],

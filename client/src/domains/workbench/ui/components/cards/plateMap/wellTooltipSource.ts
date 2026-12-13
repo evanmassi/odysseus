@@ -16,7 +16,6 @@ export interface WellTooltipSource {
   board: SolvedBoard;
   instanceSummaries: InstanceSummaries;
   stains: ReadonlyMap<string, PlateStain>;
-  isStainSide: boolean;
 }
 
 export const WellTooltipSourceContext = createContext<WellTooltipSource | undefined>(undefined);

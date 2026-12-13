@@ -1,4 +1,4 @@
-import { countText, solveCounts, workedCountsByKey } from './cellCounts';
+import { solveCounts, workedCountsByKey } from './cellCounts';
 
 const worked = (values: Record<string, string>) =>
   Object.fromEntries([...workedCountsByKey(values)].map(([key, count]) => [key, count.text]));
@@ -52,6 +52,5 @@ describe('solveCounts', () => {
       workedCountsByKey({ 'total-cell-conc': '2e6', viability: '90' }).get('live-cell-conc')
         ?.working
     ).toBe('Total cell conc. × Viability = 2.00E+6 cells/mL × 90%');
-    expect(countText('viability', 0.9)).toBe('90%');
   });
 });

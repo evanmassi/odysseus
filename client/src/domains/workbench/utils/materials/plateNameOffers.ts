@@ -15,7 +15,7 @@ const CONDITION_WORDS =
   /\b(only|untreated|unstimulated)\b|^no\s|^(samples?|controls?|standards?|blanks?|empty|edge|none)$/i;
 const SHORTEST_MENTION = 3;
 
-export const plateOfferKey = (name: string): string => `plate:${normalizeMaterialKey(name)}`;
+const plateOfferKey = (name: string): string => `plate:${normalizeMaterialKey(name)}`;
 
 const mixNames = (protocol: Pick<Protocol, 'values'>): string[] =>
   protocol.values.rows.flatMap(valueRow => ('mixName' in valueRow ? [valueRow.mixName] : []));

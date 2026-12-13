@@ -1,5 +1,5 @@
 import { materialNamed } from './materialLookup';
-import { linkPlateName, plateNameOffers, plateOfferKey } from './plateNameOffers';
+import { linkPlateName, plateNameOffers } from './plateNameOffers';
 import { linkPlateNames } from './renameFollowing';
 
 import type { Protocol } from '@odysseus/shared-schemas';
@@ -91,7 +91,8 @@ describe('plate names offered to Materials', () => {
   });
 
   it('leaves out names you ignored', () => {
-    const protocol = protocolWith(['STX', 'Anti-CD3'], [plateOfferKey('STX')]);
+    const [stx] = plateNameOffers(protocolWith(['STX']));
+    const protocol = protocolWith(['STX', 'Anti-CD3'], [stx.key]);
     expect(plateNameOffers(protocol).map(offer => offer.name)).toEqual(['Anti-CD3']);
   });
 

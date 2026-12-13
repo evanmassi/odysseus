@@ -1,26 +1,26 @@
 import { Select, type SelectOption } from '@shared/ui';
 
-interface WorkbenchFlowCytometryDetectorPickerProps {
-  value: string | null;
+interface WorkbenchFlowCytometryDetectorSelectorProps {
+  value?: string;
   placeholder?: string;
   options: SelectOption[];
   label: string;
   onPick: (detectorId: string) => void;
 }
 
-export function WorkbenchFlowCytometryDetectorPicker({
+export function WorkbenchFlowCytometryDetectorSelector({
   value,
   placeholder,
   options,
   label,
   onPick,
-}: WorkbenchFlowCytometryDetectorPickerProps) {
+}: WorkbenchFlowCytometryDetectorSelectorProps) {
   return (
     <span className="inline-block w-[4.5rem]">
       <Select
         size="xs"
         isQuiet
-        value={value}
+        value={value ?? null}
         placeholder={placeholder}
         options={options}
         aria-label={label}

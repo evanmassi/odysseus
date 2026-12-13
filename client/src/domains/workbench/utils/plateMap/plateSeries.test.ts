@@ -7,11 +7,10 @@ import {
   seriesDilutionFactor,
   seriesSummary,
   seriesTop,
-  type PointAmount,
 } from './plateSeries';
 
 const empty = calculateBoard([]);
-const shown = ({ amount, unit }: PointAmount) => displayValue(amount, unit);
+const shown = ({ amount, unit }: ReturnType<typeof pointAmount>) => displayValue(amount, unit);
 const points = (series: Parameters<typeof pointAmount>[0], board = empty) =>
   [0, 1, 2].map(step => pointAmount(series, step, board));
 

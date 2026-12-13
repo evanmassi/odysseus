@@ -4,8 +4,12 @@ import { Button, ScrollArea, Select, Tooltip } from '@shared/ui';
 
 import { useMaterialKnowledge } from '../../../../hooks/useMaterialKnowledge';
 import { usePlateSwatches } from '../../../../hooks/usePlateSwatches';
-import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
+import { useLabMemoryStore } from '../../../../stores/labMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
+import {
+  learnedInstanceFields,
+  startingInstanceFieldsOf,
+} from '../../../../utils/materials/labMemory';
 import { materialGroup } from '../../../../utils/materials/materialCatalog';
 import { guessMaterial } from '../../../../utils/materials/materialGuesser';
 import {
@@ -14,12 +18,8 @@ import {
 } from '../../../../utils/materials/materialInstances';
 import { ensureMaterial, materialCreator } from '../../../../utils/materials/materialItems';
 import { listedMaterials } from '../../../../utils/materials/materialLookup';
-import {
-  learnedInstanceFields,
-  startingInstanceFieldsOf,
-} from '../../../../utils/materials/materialMemory';
 import { linkPlateName } from '../../../../utils/materials/plateNameOffers';
-import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
+import { WorkbenchIndicatorSwatch } from '../../board/WorkbenchIndicatorSwatch';
 
 import {
   HORIZONTAL_SCROLL,
@@ -44,7 +44,7 @@ export function WorkbenchMaterialPlateNamesSection({
   const materials = useWorkbenchStore(state => state.protocol.materials);
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
   const activePageId = useWorkbenchStore(state => state.activePageId);
-  const memory = useMaterialMemoryStore(state => state.memory);
+  const memory = useLabMemoryStore(state => state.memory);
   const swatchOf = usePlateSwatches();
   const offerNames = useMemo(() => offers.map(offer => offer.name), [offers]);
   const known = useMaterialKnowledge(offerNames);

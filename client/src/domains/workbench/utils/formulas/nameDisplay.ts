@@ -1,4 +1,6 @@
+import { SET_ASIDE_IN_MATERIALS } from '../materials/materialLookup';
 import { withPerLabwareKind } from '../terms/termLookup';
+import { upperLead } from '../values/valueNames';
 
 import {
   findReferenced,
@@ -39,7 +41,7 @@ export function describeName(board: SolvedBoard, reference: NameReference): Name
       return {
         text: entry.shownName ?? entry.name,
         label: isDropped
-          ? 'Set aside in Materials'
+          ? upperLead(SET_ASIDE_IN_MATERIALS)
           : [fullName, entry.label].filter(Boolean).join(' · '),
         kind: 'item',
         isSetAside: isDropped,
@@ -49,7 +51,7 @@ export function describeName(board: SolvedBoard, reference: NameReference): Name
       const isDropped = !!entry.isSetAside;
       return {
         text: withPerLabwareKind(displayValue(entry.value, entry.unit), entry.name),
-        label: isDropped ? `${entry.name}, set aside in Materials` : entry.name,
+        label: isDropped ? `${entry.name}, ${SET_ASIDE_IN_MATERIALS}` : entry.name,
         kind: 'value',
         isSetAside: isDropped,
       };

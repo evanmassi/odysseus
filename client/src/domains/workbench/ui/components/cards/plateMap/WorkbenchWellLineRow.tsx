@@ -11,10 +11,10 @@ import { upperLead } from '../../../../utils/values/valueNames';
 import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 import { WorkbenchMaterialSelector } from '../../board/WorkbenchMaterialSelector';
 import { WorkbenchNameField } from '../../board/WorkbenchNameField';
+import { WorkbenchNameSuggestionList } from '../../board/WorkbenchNameSuggestionList';
 
 import { useRecoloring } from './useRecoloring';
 import { WorkbenchColorSwatchList } from './WorkbenchColorSwatchList';
-import { WorkbenchPlateSuggestionList } from './WorkbenchPlateSuggestionList';
 
 import type { RatioRow } from '../../../../utils/plateMap/cellRatios';
 import type { LabwareWords } from '../../../../utils/plateMap/labwareCatalog';
@@ -351,7 +351,7 @@ export function WorkbenchWellLineRow({
           }}
         />
       )}
-      <WorkbenchPlateSuggestionList suggestions={suggestions} onPick={onTextChange} />
+      <WorkbenchNameSuggestionList suggestions={suggestions} onPick={onTextChange} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { conjugateConflicts } from './conjugateConflicts';
+import { EMPTY_LAB_MEMORY } from './labMemory';
 import { materialFromGuess } from './materialItems';
-import { EMPTY_LAB_MEMORY } from './materialMemory';
 
 import type { FlowCytometryPanel, MaterialItem } from '@odysseus/shared-schemas';
 

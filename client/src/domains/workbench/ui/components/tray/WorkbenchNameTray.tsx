@@ -5,7 +5,7 @@ import { Info } from 'lucide-react';
 import { createPortal } from 'react-dom';
 
 import { AccentTick, SearchInput } from '@shared/ui';
-import { ROW_HOVER_GLOW } from '@shared/ui/primitives/table/rowGlow';
+import { ROW_HOVER_GLOW, ROW_ZEBRA_EVEN } from '@shared/ui/primitives/table/rowGlow';
 
 import { useProtocolOutsidePages } from '../../../hooks/useWorkbenchSlice';
 import { useWorkbenchStore } from '../../../stores/workbenchStore';
@@ -33,7 +33,6 @@ const LIST_MAX_HEIGHT_PX = 288;
 const GROUP_HEADING =
   'sticky top-0 z-10 flex items-center gap-2.5 bg-popover px-3 pb-1 pt-3 text-body-sm';
 const TRAY_ROW = `flex cursor-pointer items-baseline gap-2 px-3 py-1 text-body-sm text-foreground ${ROW_HOVER_GLOW.primary}`;
-const ZEBRA = 'even:bg-[hsl(var(--foreground)/var(--alpha-zebra))]';
 const ROW_VALUE = 'max-w-[55%] flex-none truncate font-mono text-data-sm text-foreground';
 const HEADING_KIND = 'flex-none font-mono text-data-sm text-muted-foreground';
 const OPERATOR_BUTTON =
@@ -224,7 +223,7 @@ export function WorkbenchNameTray() {
                       key={preset.label}
                       role="button"
                       tabIndex={-1}
-                      className={`${TRAY_ROW} ${ZEBRA}`}
+                      className={`${TRAY_ROW} ${ROW_ZEBRA_EVEN}`}
                       onClick={() => insertPreset(preset.text)}
                       onKeyDown={event => {
                         if (event.key === 'Enter') insertPreset(preset.text);
@@ -262,7 +261,7 @@ export function WorkbenchNameTray() {
                   {group.rows.map(row => (
                     <div
                       key={row.name}
-                      className={`${TRAY_ROW} ${ZEBRA} pl-6`}
+                      className={`${TRAY_ROW} ${ROW_ZEBRA_EVEN} pl-6`}
                       {...{ [PICK_NAME_ATTRIBUTE]: row.name }}
                     >
                       <span className="min-w-0">{row.label}</span>

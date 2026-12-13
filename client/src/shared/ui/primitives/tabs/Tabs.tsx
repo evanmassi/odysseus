@@ -113,7 +113,9 @@ const tabTile = (tab: HTMLElement): HTMLElement =>
   tab.closest<HTMLElement>('[data-tab-tile]') ?? tab;
 
 export function activeTabTile(tabs: HTMLElement): HTMLElement | undefined {
-  const active = tabs.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+  const active = tabs.querySelector<HTMLElement>(
+    '[role="tab"][aria-selected="true"], [data-tab-tile="active"]'
+  );
   return active ? tabTile(active) : undefined;
 }
 
@@ -242,7 +244,7 @@ export function Tabs({
     const observer = new ResizeObserver(recomputeIndicator);
     observer.observe(list);
     list
-      .querySelectorAll<HTMLElement>('[role="tab"]')
+      .querySelectorAll<HTMLElement>('[role="tab"], [data-tab-tile="active"]')
       .forEach(tab => observer.observe(tabTile(tab)));
     return () => observer.disconnect();
   }, [recomputeIndicator, value, children]);

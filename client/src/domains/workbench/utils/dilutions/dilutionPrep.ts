@@ -48,7 +48,7 @@ import { plateCounts, runCounts, seriesTopWord } from './seriesNumbers';
 
 import type { DilutionRun } from './dilutionRuns';
 
-export interface PrepPoint {
+interface PrepPoint {
   point: number;
   wells: number;
   volume: string;
@@ -57,7 +57,7 @@ export interface PrepPoint {
   workingConc: string;
 }
 
-export interface PrepWarning {
+interface PrepWarning {
   line: PrepLine;
   text: string;
 }
@@ -71,7 +71,7 @@ export interface SharedPrepField extends Setting {
   inherited: string;
 }
 
-export interface SeriesRoundTo {
+interface SeriesRoundTo {
   own: string;
   inherited: string;
 }

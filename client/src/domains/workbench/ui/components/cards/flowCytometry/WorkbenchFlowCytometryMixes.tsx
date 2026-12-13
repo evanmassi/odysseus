@@ -16,6 +16,7 @@ import {
   type PanelLayout,
 } from '../../../../utils/flowCytometry/flowCytometryPanel';
 import { AMOUNT_FIELD } from '../../../../utils/materials/materialCatalog';
+import { materialsById } from '../../../../utils/materials/materialLookup';
 import { EXTRA, MIX_VOLUME_PER_WELL, type SampleNoun } from '../../../../utils/terms/termList';
 import { findTerm } from '../../../../utils/terms/termLookup';
 import { GENERAL } from '../../../../utils/values/valueNames';
@@ -96,7 +97,7 @@ export function WorkbenchFlowCytometryMixes({
 }: WorkbenchFlowCytometryMixesProps) {
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
   const { rowsWithoutStaining } = useMemo(() => panelMixes(panel), [panel]);
-  const materialsById = useMemo(() => new Map(materials.map(item => [item.id, item])), [materials]);
+  const byId = useMemo(() => materialsById(materials), [materials]);
   const bufferOptions = useMemo(
     (): SelectOption[] => materials.map(materialPickOption),
     [materials]
@@ -107,7 +108,7 @@ export function WorkbenchFlowCytometryMixes({
       protocol: state.protocol,
       panel,
       board: state.board,
-      materials: materialsById,
+      materials: byId,
       samples,
       looks,
     })
@@ -129,7 +130,7 @@ export function WorkbenchFlowCytometryMixes({
   const writeTo = (setting: Setting) => (value: string) =>
     updateProtocol(draft => writeSetting(draft, setting.edit, value, undefined, pageId));
   const bufferName = (mix: MixSheetMix) =>
-    [mix.bufferId && materialsById.get(mix.bufferId)?.name.trim()].find(Boolean) ?? 'Buffer';
+    [mix.bufferId && byId.get(mix.bufferId)?.name.trim()].find(Boolean) ?? 'Buffer';
 
   return (
     <section aria-label="Mixes" className="mt-4 flex flex-col gap-2.5">
@@ -142,9 +143,7 @@ export function WorkbenchFlowCytometryMixes({
           No staining step yet:{' '}
           {rowsWithoutStaining
             .map(row =>
-              [looks.get(row.id)?.label, materialsById.get(row.materialId)?.name.trim()].find(
-                Boolean
-              )
+              [looks.get(row.id)?.label, byId.get(row.materialId)?.name.trim()].find(Boolean)
             )
             .filter(Boolean)
             .join(', ')}

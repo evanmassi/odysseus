@@ -1,16 +1,9 @@
-import { stepNumbers } from '../steps/stepNumbering';
+import { stepNumbers, bareStepNumber } from '../steps/stepNumbering';
 import { groupStepsBySection } from '../steps/stepOutline';
-import { stepVerbBase } from '../steps/stepVerbs';
+import { stepVerbBase, type StepVerb } from '../steps/stepVerbs';
 
 import { hasGoneName, markGoneNames, type MarkedText } from './goneNames';
-import {
-  actionProse,
-  isFlowDiagramVerb,
-  leadVerb,
-  stepLook,
-  type StepKind,
-  type StepLook,
-} from './stepKinds';
+import { actionProse, leadVerb, stepLook, type StepKind, type StepLook } from './stepKinds';
 import { splitStepSettings, type StepSetting } from './stepSettings';
 import { splitStepWait, stepTime, type StepTime, type StepWait } from './stepWaits';
 
@@ -27,7 +20,7 @@ export interface FlowDiagramSubStep {
   subSteps: FlowDiagramSubStep[];
 }
 
-export interface FlowDiagramAction {
+interface FlowDiagramAction {
   verb: string | undefined;
   text: string;
   settings: StepSetting[];
@@ -82,11 +75,15 @@ interface MainStep {
   split: { action: string | undefined; wait: StepWait | undefined };
 }
 
-function headline(text: string): { verb: string | undefined; base: string; text: string } {
+function headline(text: string): {
+  verb: string | undefined;
+  base: StepVerb | undefined;
+  text: string;
+} {
   const words = text.trim().split(/\s+/);
   const { base, wordCount } = leadVerb(text);
   const verb = words.slice(0, wordCount).join(' ');
-  if (!isFlowDiagramVerb(base) || hasGoneName(verb)) return { verb: undefined, base, text };
+  if (!base || hasGoneName(verb)) return { verb: undefined, base, text };
   return {
     verb,
     base,
@@ -96,7 +93,7 @@ function headline(text: string): { verb: string | undefined; base: string; text:
 
 const MAX_ACTIONS = 2;
 
-const pictureLook = (verb: string) => stepLook(stepVerbBase(verb) ?? verb.toLowerCase(), '');
+const pictureLook = (verb: string) => stepLook(stepVerbBase(verb), '');
 
 const clauseEnd = (text: string) => text.trim().replace(/(?:[\s,;.]|\band\b|\bthen\b)+$/, '');
 
@@ -147,7 +144,7 @@ function flowDiagramSubStep(
   { text: fullText, goneNames }: MarkedText
 ): FlowDiagramSubStep {
   const { verb, base, text } = headline(fullText);
-  const { kind } = stepLook(verb && base, fullText);
+  const { kind } = stepLook(verb ? base : undefined, fullText);
   return { id, number, verb, text, goneNames, kind, subSteps: [] };
 }
 
@@ -183,7 +180,7 @@ export function flowDiagramModel(
   board: SolvedBoard
 ): FlowDiagramModel {
   const numbers = stepNumbers(steps);
-  const numberOf = (id: string) => (numbers.get(id) ?? '').replace('.', '');
+  const numberOf = (id: string) => bareStepNumber(numbers, id);
   const sections: FlowDiagramSection[] = [];
   const mains: MainStep[] = [];
   let lastOnTrack: MainStep | undefined;

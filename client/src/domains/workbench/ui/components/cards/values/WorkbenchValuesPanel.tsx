@@ -11,13 +11,14 @@ import { useMaterialKnowledge } from '../../../../hooks/useMaterialKnowledge';
 import { useStableActions } from '../../../../hooks/useStableActions';
 import { useStructuralSharing } from '../../../../hooks/useStructuralSharing';
 import { useProtocolData, useWorkbenchData } from '../../../../hooks/useWorkbenchSlice';
-import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
+import { useLabMemoryStore } from '../../../../stores/labMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { nameKey } from '../../../../utils/formulas/boardCalculation';
 import { nameUsage, usageSummary, usageTitle } from '../../../../utils/formulas/nameUsage';
 import { displayValue } from '../../../../utils/formulas/quantities';
 import { UNSORTED_GROUP, materialGroup } from '../../../../utils/materials/materialCatalog';
 import { materialCreator } from '../../../../utils/materials/materialItems';
+import { materialsById } from '../../../../utils/materials/materialLookup';
 import { plateNameOffers } from '../../../../utils/materials/plateNameOffers';
 import { labwareTitleOf } from '../../../../utils/plateMap/plateMapTabs';
 import { acceptStepReadings, readStepReadings } from '../../../../utils/steps/stepReadings';
@@ -35,7 +36,6 @@ import {
   addSuggestedValue,
   addValueLines,
   addValueRow,
-  materialsById,
   moveValueToRow,
   removeMaterialValue,
   removeValue,
@@ -195,7 +195,7 @@ export function WorkbenchValuesPanel() {
   const board = useWorkbenchStore(state => state.board);
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
   const activePageId = useWorkbenchStore(state => state.activePageId);
-  const memory = useMaterialMemoryStore(state => state.memory);
+  const memory = useLabMemoryStore(state => state.memory);
   const [generalEdit, setGeneralEdit] = useState<GeneralEdit>();
   const [editingCellId, setEditingCellId] = useState<string>();
   const [editingNameRowId, setEditingNameRowId] = useState<string>();
@@ -211,7 +211,7 @@ export function WorkbenchValuesPanel() {
     landingRef.current = undefined;
   });
 
-  const materials = useMemo(() => materialsById(protocol), [protocol]);
+  const materials = useMemo(() => materialsById(protocol.materials.items), [protocol]);
   const plateOffers = useWorkbenchData(state => plateNameOffers(state.protocol));
   const needs = useMemo(() => valueNeeds(protocol, board), [protocol, board]);
   const groups = useStructuralSharing(

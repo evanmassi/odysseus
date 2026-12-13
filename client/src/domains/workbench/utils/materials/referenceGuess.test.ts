@@ -1,6 +1,6 @@
+import { EMPTY_LAB_MEMORY } from './labMemory';
 import { guessMaterial } from './materialGuesser';
 import { materialFromGuess } from './materialItems';
-import { EMPTY_LAB_MEMORY } from './materialMemory';
 import {
   groupMatchesByKey,
   guessFromReferenceLists,

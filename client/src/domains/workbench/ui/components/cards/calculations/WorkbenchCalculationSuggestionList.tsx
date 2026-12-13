@@ -1,6 +1,6 @@
 import { Button, Tooltip } from '@shared/ui';
 
-import type { CalculationSuggestion } from '../../../../utils/formulas/formulaScopes';
+import type { CalculationSuggestion } from '../../../../utils/formulas/calculationSuggestions';
 
 interface WorkbenchCalculationSuggestionListProps {
   suggestions: readonly CalculationSuggestion[];

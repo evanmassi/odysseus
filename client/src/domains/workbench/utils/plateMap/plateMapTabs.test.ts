@@ -1,3 +1,4 @@
+import { shownPlateMapWith } from './fixtures/plateMaps';
 import {
   activeTabOf,
   labwareTitle,
@@ -8,7 +9,7 @@ import {
 
 import type { ShownPlateMap } from './shownPlateMap';
 
-const plateMap = {
+const plateMap = shownPlateMapWith({
   plates: [{ id: 'p1', labware: '6', name: '' }],
   otherLabware: [
     { id: 's1', labware: 'T75', count: 2 },
@@ -16,7 +17,7 @@ const plateMap = {
     { id: 's3', labware: 'tube15', count: 2 },
   ],
   activeTabId: 'otherLabware',
-} as ShownPlateMap;
+});
 
 describe('plate map tabs', () => {
   it('give each plate a tab and all other labware one shared tab', () => {
@@ -31,7 +32,7 @@ describe('plate map tabs', () => {
 
   it('names the card after what it holds unless it was renamed', () => {
     const titled = (title: string, parts: Partial<ShownPlateMap>) =>
-      labwareTitle({ ...plateMap, title, ...parts } as ShownPlateMap);
+      labwareTitle(shownPlateMapWith({ ...plateMap, title, ...parts }));
     expect(titled('', { otherLabware: [] })).toBe('Plate map');
     expect(titled(' ', { plates: [] })).toBe('Flasks & tubes');
     expect(titled('', {})).toBe('Plates, flasks & tubes');

@@ -47,6 +47,9 @@ export function stepNumbers(steps: readonly ProtocolStep[]): Map<string, string>
   );
 }
 
+export const bareStepNumber = (numbers: ReadonlyMap<string, string>, stepId: string): string =>
+  (numbers.get(stepId) ?? '').replace('.', '');
+
 export function stepLabels(pages: readonly ProtocolPage[]): Map<string, string> {
   const labels = new Map<string, string>();
   for (const page of pages) {
@@ -54,7 +57,7 @@ export function stepLabels(pages: readonly ProtocolPage[]): Map<string, string> 
     const parents: string[] = [];
     for (const step of page.steps) {
       if (step.kind !== 'step') continue;
-      const own = (numbers.get(step.id) ?? '').replace('.', '');
+      const own = bareStepNumber(numbers, step.id);
       parents.length = step.level - 1;
       const label = step.level === 3 ? `${parents.join('')}.${own}` : `${parents.join('')}${own}`;
       parents.push(own);

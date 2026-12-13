@@ -11,7 +11,7 @@ import {
   materialLabel,
   materialValueId,
 } from '../materials/materialCatalog';
-import { setAsideIdsOf, shortNameOf } from '../materials/materialLookup';
+import { setAsideIdsOf, shortNameOf, materialsById } from '../materials/materialLookup';
 import { recipeCalculationNames } from '../materials/materialRecipeCalculations';
 import { moiCalculationNames } from '../materials/moiCalculations';
 import { linkOwner, ownerNamed } from '../materials/plateLinks';
@@ -26,10 +26,10 @@ import {
   type PlateMapCount,
 } from '../plateMap/plateMapNames';
 import { boardKind } from '../terms/savedTerms';
-import { perLabwareKind, WELLS } from '../terms/termList';
+import { WELLS, SAMPLE_PLURALS } from '../terms/termList';
 import { termOfName } from '../terms/termLookup';
 import { valueRowName } from '../values/valueEdits';
-import { GENERAL, joinValueName, lowerLead } from '../values/valueNames';
+import { GENERAL, joinValueName } from '../values/valueNames';
 
 import {
   calculateBoard,
@@ -96,7 +96,7 @@ const looseOwner = (protocol: Protocol, term: SavedTerm | undefined) =>
 function valueNames(
   protocol: Protocol,
   values: ProtocolValues,
-  materialsById: ReadonlyMap<string, MaterialItem>
+  materials: ReadonlyMap<string, MaterialItem>
 ): BoardName[] {
   return values.items.flatMap((item): BoardName[] => {
     if ('materialField' in item) return [];
@@ -110,9 +110,7 @@ function valueNames(
       {
         kind: 'value',
         id: item.id,
-        name: valueRow
-          ? joinValueName(valueRowName(valueRow, materialsById), item.name)
-          : item.name,
+        name: valueRow ? joinValueName(valueRowName(valueRow, materials), item.name) : item.name,
         value: item.value,
         unit: item.unit,
         kindOf: boardKind(item.term, owner),
@@ -150,12 +148,12 @@ function plateMapNames(protocol: Protocol, plateMap: PlateMap): BoardName[] {
 const calculationNames = (
   protocol: Protocol,
   calculations: ProtocolCalculations,
-  materialsById: ReadonlyMap<string, MaterialItem>
+  materials: ReadonlyMap<string, MaterialItem>
 ): BoardName[] =>
   calculations.items.map(item => ({
     kind: 'calculation',
     id: item.id,
-    name: calculationFullName(item, materialsById),
+    name: calculationFullName(item, materials),
     formula: item.formula,
     unit: item.unit,
     kindOf: boardKind(item.term, item.materialId ?? looseOwner(protocol, item.term)),
@@ -169,7 +167,7 @@ function wellCountNames(
   const takenKeys = takenNameKeys(taken);
   return [...materialSampleCounts(protocol.plateMaps, materials)].flatMap(([material, byNoun]) =>
     [...byNoun].flatMap(([noun, count]): BoardName[] => {
-      const plural = lowerLead(perLabwareKind(WELLS, noun).word);
+      const plural = SAMPLE_PLURALS[noun];
       const name = `${material.name.trim()} ${plural}`;
       return takenKeys.has(nameKey(name))
         ? []
@@ -237,13 +235,13 @@ export function collectBoardNames(protocol: Protocol): BoardName[] {
 function boardNamesReading(protocol: Protocol, board: SolvedBoard): BoardName[] {
   const materials = protocol.materials.items.filter(item => item.name.trim());
   const setAsideIds = setAsideIdsOf(protocol.materials.items);
-  const materialsById = new Map(materials.map(item => [item.id, item]));
+  const byId = materialsById(materials);
   const subjects = countSubjects(protocol, board);
   const cellMaterialIds = new Set(subjects.map(subject => subject.material.id));
   const cardNames = [
     ...setIn(materialNames(materials, setAsideIds, cellMaterialIds), { type: 'materials' }),
-    ...setIn(valueNames(protocol, protocol.values, materialsById), { type: 'values' }),
-    ...setIn(calculationNames(protocol, protocol.calculations, materialsById), {
+    ...setIn(valueNames(protocol, protocol.values, byId), { type: 'values' }),
+    ...setIn(calculationNames(protocol, protocol.calculations, byId), {
       type: 'calculations',
     }),
     ...protocol.plateMaps.flatMap(plateMap =>

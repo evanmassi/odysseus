@@ -1,12 +1,13 @@
 import { produce } from 'immer';
 
 import { linkPlateNames } from '../materials/renameFollowing';
+import { plateMapWith } from '../plateMap/fixtures/plateMaps';
 import { keepRecognizedTerms } from '../terms/savedTerms';
 
 import { calculateBoard } from './boardCalculation';
 import { collectBoardNames } from './boardNames';
 
-import type { MaterialItem, PlateMap, Protocol } from '@odysseus/shared-schemas';
+import type { MaterialItem, PlateMap, Protocol, PlateLine } from '@odysseus/shared-schemas';
 
 const drugX = {
   id: 'x',
@@ -22,8 +23,8 @@ const drugX = {
   recipe: [],
 } as unknown as MaterialItem;
 
-const plateMap = (id: string, drugWells: string[], role = 'auto') =>
-  ({
+const plateMap = (id: string, drugWells: string[], role: PlateLine['role'] = 'auto') =>
+  plateMapWith({
     id,
     title: id,
     plates: [{ id: `${id}p`, labware: '96', name: '' }],
@@ -43,10 +44,9 @@ const plateMap = (id: string, drugWells: string[], role = 'auto') =>
       ...Object.fromEntries(drugWells.map(well => [`${id}p:${well}`, { l: { valueId: 'v' } }])),
       [`${id}p:H12`]: { l: { valueId: 'w' } },
     },
-    counts: {},
     stain: {},
     stainedIn: {},
-  }) as unknown as PlateMap;
+  });
 
 const boardOf = (plateMaps: PlateMap[]) =>
   calculateBoard(
@@ -98,7 +98,7 @@ describe('counts on one plate map', () => {
   });
 
   it('count every well holding a name that sits on two lines', () => {
-    const twoLines = {
+    const twoLines = plateMapWith({
       ...plateMap('P1', []),
       lines: ['responder', 'stimulator'].map(id => ({
         id,
@@ -123,7 +123,7 @@ describe('counts on one plate map', () => {
           stimulator: { valueId: 'stimulator-y' },
         },
       },
-    } as unknown as PlateMap;
+    });
     const board = boardOf([twoLines]);
     expect(board.names.get('drug x wells')).toMatchObject({ count: 3 });
     expect(board.names.get('drug y wells')).toMatchObject({ count: 3 });
@@ -143,7 +143,7 @@ describe('counts on several plate maps whatever a line shows as', () => {
 });
 
 describe('totals across plate maps of different labware', () => {
-  const tubeMap = {
+  const tubeMap = plateMapWith({
     ...plateMap('T', []),
     plates: [],
     otherLabware: [{ id: 'tubes', labware: 'facs', count: 4 }],
@@ -151,7 +151,7 @@ describe('totals across plate maps of different labware', () => {
       'tubes#0:1': { l: { valueId: 'v' } },
       'tubes#1:1': { l: { valueId: 'w' } },
     },
-  } as unknown as PlateMap;
+  });
   const board = boardOf([plateMap('P1', ['A1', 'A2', 'A3']), tubeMap]);
 
   it('keeps wells and tubes apart', () => {

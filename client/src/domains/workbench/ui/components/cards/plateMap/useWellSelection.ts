@@ -16,7 +16,7 @@ interface SelectionState {
   cursor?: GridPoint;
 }
 
-export interface PressModifiers {
+interface PressModifiers {
   isExtending: boolean;
   isToggling: boolean;
 }

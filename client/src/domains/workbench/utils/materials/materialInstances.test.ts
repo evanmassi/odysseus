@@ -1,6 +1,7 @@
 import { blankProtocol } from '../protocolFile/blankProtocol';
 
 import { instanceListOf } from './instanceLists';
+import { EMPTY_LAB_MEMORY, knownInstances, learnFromMaterials } from './labMemory';
 import {
   addCustomInstanceField,
   addInstance,
@@ -19,7 +20,6 @@ import {
 } from './materialInstances';
 import { rememberedInstancesOf } from './materialInstances';
 import { materialFromGuess } from './materialItems';
-import { EMPTY_LAB_MEMORY, knownInstances, learnFromMaterials } from './materialMemory';
 
 import type { MaterialItem, Protocol } from '@odysseus/shared-schemas';
 

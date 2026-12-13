@@ -24,7 +24,7 @@ export type WellTooltipRow =
   | { kind: 'note'; text: string }
   | { kind: 'ratio'; ratio: string; between: string };
 
-export interface WellIndicator {
+interface WellIndicator {
   kind: IndicatorKind;
   color: string;
 }

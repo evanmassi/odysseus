@@ -233,7 +233,7 @@ export function setRatioPartner(card: PlateMap, lineId: string, partnerId: strin
   else delete line.ratioTo;
 }
 
-export function renameValue(card: PlateMap, valueId: string, text: string): void {
+export function renameLineValue(card: PlateMap, valueId: string, text: string): void {
   const value = card.lines.flatMap(line => line.values).find(candidate => candidate.id === valueId);
   if (value && text.trim()) value.text = text.trim();
 }

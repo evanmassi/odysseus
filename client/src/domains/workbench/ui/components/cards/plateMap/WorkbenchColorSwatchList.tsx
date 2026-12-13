@@ -1,3 +1,5 @@
+import { SWATCH_HOVER } from '../../board/indicatorSwatch';
+
 const PICKABLE_COLORS = [
   '#f0b35b',
   '#e8875a',
@@ -45,7 +47,7 @@ export function WorkbenchColorSwatchList({ current, onPick }: WorkbenchColorSwat
           type="button"
           aria-label={`Use ${color}`}
           aria-pressed={color === current}
-          className={`h-5 w-5 hover:outline hover:outline-2 hover:outline-offset-1 hover:outline-foreground/50 ${
+          className={`h-5 w-5 ${SWATCH_HOVER} ${
             color === current ? 'outline outline-2 outline-offset-1 outline-foreground' : ''
           }`}
           style={{ backgroundColor: color }}

@@ -1,20 +1,20 @@
-interface PlateSuggestion {
+interface SuggestedName {
   key: string;
   text: string;
   hint?: string;
 }
 
-interface WorkbenchPlateSuggestionListProps {
+interface WorkbenchNameSuggestionListProps {
   label?: string;
-  suggestions: readonly PlateSuggestion[];
+  suggestions: readonly SuggestedName[];
   onPick: (text: string) => void;
 }
 
-export function WorkbenchPlateSuggestionList({
+export function WorkbenchNameSuggestionList({
   label,
   suggestions,
   onPick,
-}: WorkbenchPlateSuggestionListProps) {
+}: WorkbenchNameSuggestionListProps) {
   if (!suggestions.length) return null;
   return (
     <div className="flex flex-wrap items-center gap-1">

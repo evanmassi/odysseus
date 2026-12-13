@@ -7,7 +7,7 @@ import {
   type KindIndex,
   type WorkedOutGroup,
 } from '../formulas/boardCalculation';
-import { listedMaterials } from '../materials/materialLookup';
+import { listedMaterials, materialsById } from '../materials/materialLookup';
 import { ownerNamed } from '../materials/plateLinks';
 import { stainedSampleCounts } from '../plateMap/stainSide';
 import {
@@ -17,8 +17,8 @@ import {
   perLabwareKind,
   SAMPLE_NOUNS,
   VOLUME_PER_WELL,
-  WELLS,
   type SampleNoun,
+  SAMPLE_PLURALS,
 } from '../terms/termList';
 import { findTerm, findTermOn } from '../terms/termLookup';
 import { GENERAL, joinValueName, lowerLead } from '../values/valueNames';
@@ -47,14 +47,12 @@ const BUFFER_TO_ADD = 'buffer to add';
 
 const nounEnd = (noun: SampleNoun) => (noun === 'well' ? '' : `:${noun}`);
 
-const pluralOf = (noun: SampleNoun) => lowerLead(perLabwareKind(WELLS, noun).word);
-
 export const stainAmountId = (item: DosedRow | { id: string }, noun: SampleNoun): string =>
   'stainedWith' in item
     ? `amount:${item.materialId}:${normalizeMaterialKey(item.staining)}${nounEnd(noun)}`
     : `${item.id}:amount${nounEnd(noun)}`;
 
-export const mixWellsId = (panelId: string, mixKey: string, noun: SampleNoun): string =>
+const mixWellsId = (panelId: string, mixKey: string, noun: SampleNoun): string =>
   `${panelId}:${mixKey}:wells${nounEnd(noun)}`;
 
 const plusAmountId = (plusId: string): string => `${plusId}:own-amount`;
@@ -76,6 +74,12 @@ export function stainSampleNouns(stains: readonly Stain[], samples: SampleCounts
   const found = SAMPLE_NOUNS.filter(noun => stains.some(stain => samples.get(stain.id)?.has(noun)));
   return found.length ? found : ['well'];
 }
+
+export const stainedCount = (
+  stains: readonly Stain[],
+  samples: SampleCounts,
+  noun: SampleNoun
+): number => stains.reduce((sum, stain) => sum + (samples.get(stain.id)?.get(noun) ?? 0), 0);
 
 export function stainingVolume(
   protocol: Pick<Protocol, 'materials'>,
@@ -186,7 +190,6 @@ function panelNames(
       .map(noun => (volumeFor(staining, noun) ? undefined : missingVolume(noun)))
       .find(Boolean);
     return stainingMixes.flatMap(mix => {
-      if (!mix.name) return [];
       const group: WorkedOutGroup = {
         key: `cocktail:${panel.id}:${mix.key}`,
         subject: mix.name,
@@ -197,11 +200,8 @@ function panelNames(
       const isMixNamed = claim(mix.name);
       const wellsOf = new Map<SampleNoun, string>();
       for (const noun of nouns) {
-        const wellsName = `${mix.name} ${pluralOf(noun)}`;
-        const count = mix.stains.reduce(
-          (sum, stain) => sum + (samples.get(stain.id)?.get(noun) ?? 0),
-          0
-        );
+        const wellsName = `${mix.name} ${SAMPLE_PLURALS[noun]}`;
+        const count = stainedCount(mix.stains, samples, noun);
         if (!claim(wellsName)) {
           wellsOf.set(noun, String(count));
           continue;
@@ -387,7 +387,7 @@ export function flowCytometryCalculationNames(
   protocol: Protocol,
   taken: readonly BoardName[]
 ): BoardName[] {
-  const materials = new Map(listedMaterials(protocol).map(item => [item.id, item]));
+  const materials = materialsById(listedMaterials(protocol));
   const samples = stainedSampleCounts(protocol.plateMaps);
   const takenKeys = new Set(taken.map(entry => nameKey(entry.name)));
   const ownNames = new Map(taken.map(entry => [nameKey(entry.name), entry]));

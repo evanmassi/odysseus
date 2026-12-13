@@ -1,8 +1,8 @@
 import { calculateBoard } from '../formulas/boardCalculation';
 import { collectBoardNames } from '../formulas/boardNames';
 import { referenceParts } from '../formulas/nameReferences';
+import { EMPTY_LAB_MEMORY } from '../materials/labMemory';
 import { materialFromGuess } from '../materials/materialItems';
-import { EMPTY_LAB_MEMORY } from '../materials/materialMemory';
 import { blankProtocol } from '../protocolFile/blankProtocol';
 
 import { acceptStepReadings, readingStepsText, readStepReadings } from './stepReadings';

@@ -7,7 +7,7 @@ import { Button } from '@shared/ui';
 
 import { placeBeside, usePanelPosition } from '../../../../hooks/usePanelPosition';
 import { useWorkbenchData } from '../../../../hooks/useWorkbenchSlice';
-import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
+import { useLabMemoryStore } from '../../../../stores/labMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { dilutionRuns, firstRuns } from '../../../../utils/dilutions/dilutionRuns';
 import { startingSeries } from '../../../../utils/dilutions/seriesMatching';
@@ -15,6 +15,10 @@ import { runCounts } from '../../../../utils/dilutions/seriesNumbers';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { createId } from '../../../../utils/ids/createId';
 import { canListInstances } from '../../../../utils/materials/instanceLists';
+import {
+  learnedInstanceFields,
+  startingInstanceFieldsOf,
+} from '../../../../utils/materials/labMemory';
 import {
   addInstance,
   hasInstances,
@@ -25,10 +29,6 @@ import {
   type ListedMaterial,
 } from '../../../../utils/materials/materialInstances';
 import { displayNameOf, findNamed } from '../../../../utils/materials/materialLookup';
-import {
-  learnedInstanceFields,
-  startingInstanceFieldsOf,
-} from '../../../../utils/materials/materialMemory';
 import { linkOwner, namedTarget } from '../../../../utils/materials/plateLinks';
 import { nameChangeOf } from '../../../../utils/materials/renameFollowing';
 import { ratioRow } from '../../../../utils/plateMap/cellRatios';
@@ -62,7 +62,7 @@ import {
   nameElsewhere,
   removeLineFromWells,
   renameLine,
-  renameValue,
+  renameLineValue,
   setRatioPartner,
   setWellsAmount,
   setWellsInstance,
@@ -112,7 +112,6 @@ interface WorkbenchWellEditorPanelProps {
   startedNames: ReadonlyMap<string, HeldName>;
   layers: ReturnType<typeof lineLayers>;
   wellsRef: RefObject<HTMLElement>;
-  focusesFirstRow: boolean;
   onClear: () => void;
   onClose: () => void;
 }
@@ -137,7 +136,6 @@ export function WorkbenchWellEditorPanel({
   startedNames,
   layers,
   wellsRef,
-  focusesFirstRow,
   onClear,
   onClose,
 }: WorkbenchWellEditorPanelProps) {
@@ -158,7 +156,7 @@ export function WorkbenchWellEditorPanel({
   const [openSeries, setOpenSeries] = useState<SeriesForm>();
   const [fit, setFit] = useState<SeriesFit>();
   const protocol = useWorkbenchStore(state => state.protocol);
-  const memory = useMaterialMemoryStore(state => state.memory);
+  const memory = useLabMemoryStore(state => state.memory);
   const runs = useMemo(() => dilutionRuns(protocol), [protocol]);
   const keyList = [...keys];
   const onWells = wellRows(card, keyList).flatMap(row =>
@@ -469,7 +467,7 @@ export function WorkbenchWellEditorPanel({
               autoRole={layers.find(layer => layer.line.id === lineId)?.role}
               showsRole={sheet.isPlate}
               canRemove={!draft && rows.length > 1}
-              inputRef={index === 0 && focusesFirstRow ? focusOnMount : undefined}
+              inputRef={index === 0 ? focusOnMount : undefined}
               sharedName={sharedName}
               ratio={row.line && ratioRow(card, seriesById, keyList, row.line, board)}
               onTextChange={text => edit(change => setWellsText(change, keyList, lineId, text))}
@@ -478,7 +476,8 @@ export function WorkbenchWellEditorPanel({
                 updatePlateMap(change => setRatioPartner(change, lineId, partnerId))
               }
               onRenameEverywhere={() =>
-                started && updatePlateMap(change => renameValue(change, started.valueId, row.text))
+                started &&
+                updatePlateMap(change => renameLineValue(change, started.valueId, row.text))
               }
               onAmountChange={amount =>
                 edit(change => setWellsAmount(change, keyList, lineId, amount))

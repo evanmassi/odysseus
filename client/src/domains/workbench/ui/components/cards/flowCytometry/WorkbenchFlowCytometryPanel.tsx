@@ -31,9 +31,8 @@ import {
   ANTIBODY_DILUTION,
   perLabwareKind,
   VOLUME_PER_WELL,
-  WELLS,
+  SAMPLE_PLURALS,
 } from '../../../../utils/terms/termList';
-import { lowerLead } from '../../../../utils/values/valueNames';
 import { CARD_ICONS } from '../../board/cardIcons';
 import { materialPickOption } from '../../board/materialPickOption';
 
@@ -45,7 +44,7 @@ import {
 } from './flowCytometryTableStyles';
 import { useFlowCytometryActions } from './useFlowCytometryActions';
 import { WorkbenchFlowCytometryDetectorCells } from './WorkbenchFlowCytometryDetectorCells';
-import { WorkbenchFlowCytometryDetectorPicker } from './WorkbenchFlowCytometryDetectorPicker';
+import { WorkbenchFlowCytometryDetectorSelector } from './WorkbenchFlowCytometryDetectorSelector';
 import { WorkbenchFlowCytometryLaserGroup } from './WorkbenchFlowCytometryLaserGroup';
 import {
   WorkbenchFlowCytometryMarkerRow,
@@ -90,7 +89,7 @@ export function WorkbenchFlowCytometryPanel({ panel, pageId }: WorkbenchFlowCyto
         if (result?.status === 'ok')
           return { text: calculationAnswerText(result, state.board.ids.get(id)?.name ?? '') };
         if (result?.status === 'error') return { problem: result.message };
-        return { problem: `Not stained in ${lowerLead(perLabwareKind(WELLS, noun).word)}` };
+        return { problem: `Not stained in ${SAMPLE_PLURALS[noun]}` };
       }),
     ])
   );
@@ -237,8 +236,7 @@ export function WorkbenchFlowCytometryPanel({ panel, pageId }: WorkbenchFlowCyto
                         <WorkbenchFlowCytometryDetectorCells
                           detector={undefined}
                           picker={
-                            <WorkbenchFlowCytometryDetectorPicker
-                              value={null}
+                            <WorkbenchFlowCytometryDetectorSelector
                               placeholder={marker.row.detectorId}
                               options={detectorOptions}
                               label={`Detector for ${marker.material?.name ?? 'this marker'}`}

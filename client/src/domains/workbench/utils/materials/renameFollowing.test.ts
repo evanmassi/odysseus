@@ -8,13 +8,7 @@ import { blankProtocol } from '../protocolFile/blankProtocol';
 import { SHORT_NAME_FIELD } from './materialCatalog';
 import { startInstances } from './materialInstances';
 import { listedMaterials } from './materialLookup';
-import {
-  followWellEdit,
-  linkPlateNames,
-  nameChangeOf,
-  renamePlateValue,
-  withLeadingName,
-} from './renameFollowing';
+import { followWellEdit, linkPlateNames, nameChangeOf, renamePlateValue } from './renameFollowing';
 
 import type { MaterialItem, Protocol } from '@odysseus/shared-schemas';
 
@@ -85,13 +79,6 @@ const withInstance = (protocol: Protocol, name: string) =>
   );
 const typeIntoWells = (protocol: Protocol, keys: string[], text: string) =>
   settled(produce(protocol, draft => setWellsText(mapOf(draft), keys, 'line', text)));
-
-describe('withLeadingName', () => {
-  it('swaps the name and keeps the description', () => {
-    expect(withLeadingName(STIM_NAME, 'SXT')).toBe('SXT (Stim X Description (receptor agonist))');
-    expect(withLeadingName('STX', 'SXT')).toBe('SXT');
-  });
-});
 
 describe('linkPlateNames', () => {
   it('links a painted name to the material it names', () => {
@@ -225,6 +212,12 @@ describe('renamePlateValue', () => {
     const protocol = renamePlateValueTo(twoPlateProtocol(), 'SXT');
     expect(plateTexts(protocol)).toEqual(['SXT']);
     expect(stimName(protocol)).toBe('SXT (Stim X Description (receptor agonist))');
+  });
+
+  it('renames a material with no description when the wells add notes of their own', () => {
+    const protocol = renamePlateValueTo(twoPlateProtocol('STX', 'STX (1e6/mL)'), 'SXT (1e6/mL)');
+    expect(stimName(protocol)).toBe('SXT');
+    expect(plateTexts(protocol)).toEqual(['SXT (1e6/mL)']);
   });
 
   it('renames the material on every plate map that holds it', () => {

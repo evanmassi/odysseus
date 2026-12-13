@@ -10,11 +10,15 @@ import {
   type PlateMapCount,
 } from '../../../../utils/plateMap/plateMapNames';
 import { recolorValue, renameLine } from '../../../../utils/plateMap/wellEdits';
+import {
+  indicatorSwatchClass,
+  indicatorSwatchStyle,
+  SWATCH_HOVER,
+} from '../../board/indicatorSwatch';
 import { META_LABEL } from '../../board/metaLabelClass';
 import { WorkbenchNameField } from '../../board/WorkbenchNameField';
 import { PICK_NAME_ATTRIBUTE } from '../../tray/useTrayPickDrag';
 
-import { indicatorSwatchClass, indicatorSwatchStyle } from './indicatorSwatch';
 import { usePlateMapBoard } from './usePlateMapBoard';
 import { useRecoloring } from './useRecoloring';
 import { useUpdatePlateMap } from './useUpdatePlateMap';
@@ -37,8 +41,6 @@ const VALUE_NAME = 'text-body-sm text-foreground';
 const TREATMENTS_HEADING = 'Treatments';
 const CONDITIONS_HEADING = 'Conditions';
 const MOST_ROWS_PER_COLUMN = 4;
-const SWATCH_HOVER =
-  'hover:outline hover:outline-2 hover:outline-offset-1 hover:outline-foreground/50';
 
 interface LegendSection {
   label: string;

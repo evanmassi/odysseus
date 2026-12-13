@@ -9,7 +9,7 @@ import { readProtocolFile, writeCompactProtocolFile } from '../utils/protocolFil
 import { protocolFileName } from '../utils/protocolFile/protocolFileName';
 
 import { useFluorAddStore } from './fluorAddStore';
-import { openLabMemory, resetLabMemory } from './materialMemoryStore';
+import { openLabMemory, resetLabMemory } from './labMemoryStore';
 import { selectIsDirty, useWorkbenchStore } from './workbenchStore';
 
 const RECOVERY_DELAY_MS = 250;

@@ -93,7 +93,7 @@ export interface KindIndex {
 const isNamedByScientist = (entry: BoardName) =>
   entry.origin?.type === 'values' || entry.origin?.type === 'calculations';
 
-export function doubledKindIds(entries: readonly BoardName[]): ReadonlySet<string> {
+function doubledKindIds(entries: readonly BoardName[]): ReadonlySet<string> {
   const byKind = new Map<string, string[]>();
   for (const entry of entries) {
     if (!entry.kindOf || !isNamedByScientist(entry) || !nameKey(entry.name)) continue;

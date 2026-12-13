@@ -11,6 +11,7 @@ import {
 } from '../materials/materialCatalog';
 import { writeInstanceField } from '../materials/materialInstances';
 import { writeMaterialField } from '../materials/materialItems';
+import { materialsById } from '../materials/materialLookup';
 import { editRecipeEntry } from '../materials/materialRecipe';
 import { recipeAmountId } from '../materials/materialRecipeCalculations';
 import { setPrepSetting, setSeriesNumber, setSeriesTopUnit } from '../plateMap/seriesEdits';
@@ -21,7 +22,7 @@ import {
   setPlateRowValue,
   type PlateValueRow,
 } from './plateValueRows';
-import { materialsById, setValueAmount, setValueUnit } from './valueEdits';
+import { setValueAmount, setValueUnit } from './valueEdits';
 import { fieldPlace } from './valueUnits';
 
 import type { CountSubject } from '../materials/cellCounts';
@@ -121,7 +122,7 @@ export function writeValueSource(draft: Protocol, source: ValueSource, value: st
         setSeriesNumber(draft, seriesId, source.field, value);
       return;
   }
-  const material = materialsById(draft).get(source.materialId);
+  const material = materialsById(draft.materials.items).get(source.materialId);
   if (!material) return;
   if (source.kind === 'material') {
     writeMaterialField(material, source.field, value);
@@ -135,7 +136,7 @@ export function writeValueSource(draft: Protocol, source: ValueSource, value: st
 type OwnedSource = Extract<ValueSource, { kind: 'material' | 'instance' }>;
 
 function sourceOwner(protocol: Pick<Protocol, 'materials'>, source: OwnedSource) {
-  const material = materialsById(protocol).get(source.materialId);
+  const material = materialsById(protocol.materials.items).get(source.materialId);
   return source.kind === 'material'
     ? material
     : material?.instances?.rows.find(row => row.id === source.instanceId);

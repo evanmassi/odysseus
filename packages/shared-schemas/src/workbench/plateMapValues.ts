@@ -36,6 +36,9 @@ export function lineValueKey(value: LineValue): string {
 export const isFilledEntry = (cell: SampleEntry | undefined): cell is SampleEntry =>
   !!cell && (!!cell.valueId || !!cell.amount?.trim() || cell.seriesId !== undefined);
 
+export const isWellFilled = (plateMap: Pick<PlateMap, 'samples'>, wellKey: string): boolean =>
+  Object.values(plateMap.samples[wellKey] ?? {}).some(isFilledEntry);
+
 export const lineValueOf = (
   line: PlateLine,
   cell: SampleEntry | undefined
@@ -163,7 +166,7 @@ function mergeLineInto(plateMap: PlateMap, from: PlateLine, into: PlateLine): vo
   plateMap.lines.splice(plateMap.lines.indexOf(from), 1);
 }
 
-export function pruneUnused(plateMap: PlateMap): void {
+function pruneUnused(plateMap: PlateMap): void {
   const linesById = new Map(plateMap.lines.map(line => [line.id, line]));
   for (const [key, lines] of Object.entries(plateMap.samples)) {
     for (const [lineId, cell] of Object.entries(lines)) {
@@ -175,8 +178,7 @@ export function pruneUnused(plateMap: PlateMap): void {
     if (!Object.keys(lines).length) delete plateMap.samples[key];
   }
   for (const key of Object.keys(plateMap.stainedIn)) {
-    if (!Object.values(plateMap.samples[key] ?? {}).some(isFilledEntry))
-      delete plateMap.stainedIn[key];
+    if (!isWellFilled(plateMap, key)) delete plateMap.stainedIn[key];
   }
   const sampleEntries = Object.values(plateMap.samples).flatMap(lines => Object.entries(lines));
   const usedLines = new Set(sampleEntries.map(([lineId]) => lineId));
@@ -193,7 +195,7 @@ export function pruneUnused(plateMap: PlateMap): void {
     line.values = line.values.filter(value => usedValues.has(value.id));
 }
 
-export function unifyPlateValues(plateMap: PlateMap): void {
+function unifyPlateValues(plateMap: PlateMap): void {
   for (let twins = findTwinLines(plateMap); twins; twins = findTwinLines(plateMap)) {
     mergeLineInto(plateMap, twins[1], twins[0]);
   }

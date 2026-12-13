@@ -1,22 +1,13 @@
 import { act, renderHook } from '@testing-library/react';
 
+import { shownPlateMapWith } from '../../../../utils/plateMap/fixtures/plateMaps';
 import { sheetOf, plateMapTabs } from '../../../../utils/plateMap/plateMapTabs';
 
 import { useWellSelection } from './useWellSelection';
 
-import type { ShownPlateMap } from '../../../../utils/plateMap/shownPlateMap';
-
-const card = {
+const card = shownPlateMapWith({
   plates: [{ id: 'p', labware: '96', name: '' }],
-  otherLabware: [],
-  lines: [],
-  samples: {},
-  series: {},
-  counts: {},
-  side: 'assay',
-  stain: {},
-  stainedIn: {},
-} as unknown as ShownPlateMap;
+});
 const sheet = sheetOf(card, plateMapTabs(card)[0]);
 const position = (key: string) => sheet.positions.find(candidate => candidate.key === `p:${key}`)!;
 const plain = { isExtending: false, isToggling: false };
@@ -97,7 +88,7 @@ describe('selecting wells', () => {
   });
 
   it('lets go of selected wells that are no longer on the plate after it shrinks', () => {
-    const smaller = { ...card, plates: [{ id: 'p', labware: '48', name: '' }] } as ShownPlateMap;
+    const smaller = shownPlateMapWith({ ...card, plates: [{ id: 'p', labware: '48', name: '' }] });
     const { result, rerender } = renderHook(
       ({ shown }) => useWellSelection(shown, 'p', () => undefined),
       { initialProps: { shown: sheet } }
@@ -113,7 +104,7 @@ describe('selecting wells', () => {
   });
 });
 
-const labwareCard = {
+const labwareCard = shownPlateMapWith({
   ...card,
   plates: [],
   otherLabware: [
@@ -121,7 +112,7 @@ const labwareCard = {
     { id: 'flask', labware: 'T75', count: 1 },
     { id: 'dishes', labware: 'dish10', count: 2 },
   ],
-} as unknown as ShownPlateMap;
+});
 const labwareSheet = sheetOf(labwareCard, plateMapTabs(labwareCard)[0]);
 
 const ARROWS = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] } as const;

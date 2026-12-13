@@ -1,5 +1,5 @@
 import { Button } from '@shared/ui';
-import { ROW_HOVER_GLOW } from '@shared/ui/primitives/table/rowGlow';
+import { ROW_HOVER_GLOW, ROW_ZEBRA_EVEN } from '@shared/ui/primitives/table/rowGlow';
 
 import { displayValue } from '../../../../utils/formulas/quantities';
 import { readingStepsText, type ValueReading } from '../../../../utils/steps/stepReadings';
@@ -35,7 +35,7 @@ export function WorkbenchValueReadingsSection({
             <tr
               key={reading.key}
               data-focus-item
-              className={`group italic ${ROW_HOVER_GLOW.primary} even:bg-[hsl(var(--foreground)/var(--alpha-zebra))]`}
+              className={`group italic ${ROW_HOVER_GLOW.primary} ${ROW_ZEBRA_EVEN}`}
             >
               <td className={`${CELL} text-body-sm text-muted-foreground`}>
                 {reading.name}

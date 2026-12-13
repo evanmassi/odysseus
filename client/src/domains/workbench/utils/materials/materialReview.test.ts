@@ -1,7 +1,7 @@
 import { blankProtocol } from '../protocolFile/blankProtocol';
 
+import { EMPTY_LAB_MEMORY } from './labMemory';
 import { materialFromGuess } from './materialItems';
-import { EMPTY_LAB_MEMORY } from './materialMemory';
 import {
   commitReviewRows,
   hasMultipleLines,

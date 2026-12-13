@@ -17,7 +17,7 @@ interface WorkbenchWellTooltipProps {
 
 function rowsFor(source: WellTooltipSource, key: string): WellTooltipRow[] {
   const { card, seriesById, sheet, layers, board, instanceSummaries, stains } = source;
-  if (source.isStainSide) {
+  if (card.side === 'stain') {
     return stainSideTooltipRows(card, seriesById, sheet, key, layers, board, instanceSummaries);
   }
   return [

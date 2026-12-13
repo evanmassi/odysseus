@@ -1,3 +1,5 @@
+import { bareStepNumber } from './stepNumbering';
+
 import type { ProtocolStep } from '@odysseus/shared-schemas';
 
 export type OutlineStep = Extract<ProtocolStep, { kind: 'step' }>;
@@ -33,7 +35,7 @@ export function precedingMainSteps(
   for (const step of steps) {
     if (step.kind !== 'step' || step.level > 1) continue;
     if (lastMain) preceding.set(step.id, lastMain);
-    if (!step.isMeanwhile) lastMain = (numbers.get(step.id) ?? '').replace('.', '');
+    if (!step.isMeanwhile) lastMain = bareStepNumber(numbers, step.id);
   }
   return preceding;
 }

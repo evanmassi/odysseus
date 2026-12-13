@@ -1,17 +1,17 @@
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
+import { EMPTY_LAB_MEMORY } from './labMemory';
 import { RECIPE_FIELD } from './materialCatalog';
 import {
   VENDOR_NAMES,
   findFluorName,
   guessMaterial,
   isNonFluorConjugate,
-  listWithAnd,
   type MaterialGuess,
   type MaterialKnowledge,
 } from './materialGuesser';
 import { materialFromGuess } from './materialItems';
-import { EMPTY_LAB_MEMORY } from './materialMemory';
+import { CYTOKINE_LEXICON, MATERIAL_LEXICON, TARGET_LEXICON } from './materialLexicon';
 
 const nothingRemembered: MaterialKnowledge = { knownTypes: new Map(), fluors: [] };
 const guess = (text: string): MaterialGuess => guessMaterial(text, nothingRemembered);
@@ -28,6 +28,17 @@ describe('normalizeMaterialKey', () => {
 
   it('returns an empty key for punctuation only', () => {
     expect(normalizeMaterialKey(' - / ')).toBe('');
+  });
+});
+
+describe('the built-in lists', () => {
+  it.each([
+    ['materials', MATERIAL_LEXICON.map(entry => entry.names).join('|')],
+    ['targets', TARGET_LEXICON],
+    ['cytokines', CYTOKINE_LEXICON],
+  ])('name each of the %s once, however it is spelled', (_list, names) => {
+    const keys = names.split('|').map(normalizeMaterialKey);
+    expect(keys.filter((key, at) => keys.indexOf(key) !== at)).toEqual([]);
   });
 });
 
@@ -211,6 +222,7 @@ describe('guessMaterial reagents and media', () => {
     expect(materialFromGuess(mix, EMPTY_LAB_MEMORY).values[RECIPE_FIELD]).toBe(
       'RPMI 1640 + 10% FBS + 1% pen/strep'
     );
+    expect(guess('DMEM + 10% FBS').why).toBe('a mix of DMEM and FBS');
   });
 
   it('reads calcium and magnesium on a buffer', () => {
@@ -423,13 +435,6 @@ describe('lookup lists and helpers', () => {
     expect(findFluorName('PE/Cyanine7')).toBe('PE-Cy7');
     expect(findFluorName('mCherry')).toBe('mCherry');
     expect(findFluorName('DMEM')).toBeUndefined();
-  });
-
-  it('joins words into a readable list', () => {
-    expect(listWithAnd([])).toBe('');
-    expect(listWithAnd(['DMEM'])).toBe('DMEM');
-    expect(listWithAnd(['DMEM', 'FBS'])).toBe('DMEM and FBS');
-    expect(listWithAnd(['DMEM', 'FBS', 'pen/strep'])).toBe('DMEM, FBS and pen/strep');
   });
 });
 

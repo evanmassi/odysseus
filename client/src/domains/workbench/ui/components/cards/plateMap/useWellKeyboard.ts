@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 
+import { isWellFilled } from '@odysseus/shared-schemas';
+
 import { notifications } from '@shared/utils/notifications';
 
 import { ARROW_STEPS } from '../../../../utils/dom/arrowSteps';
@@ -13,7 +15,6 @@ import {
 import { plateStains } from '../../../../utils/plateMap/stainSide';
 import {
   copyWells,
-  isWellFilled,
   keysOnSheet,
   pasteTargets,
   pasteWells,
@@ -62,13 +63,13 @@ export function useWellKeyboard(
   selection: WellSelection,
   ask: (request: Confirmation) => void,
   onOpenEditor: (seedText?: string) => void,
-  onOpenMenu: () => void,
-  isStainSide: boolean
+  onOpenMenu: () => void
 ) {
   const updatePlateMap = useUpdatePlateMap(card.id);
   const clipboard = useRef(NOTHING_COPIED);
   const [marks, setMarks] = useState<ClipboardMarks>();
-  const side: PlateMapSide = isStainSide ? 'stain' : 'assay';
+  const { side } = card;
+  const isStainSide = side === 'stain';
 
   useEffect(
     () =>

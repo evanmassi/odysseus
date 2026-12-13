@@ -1,4 +1,5 @@
 import { moveAssayWells } from './assayMoves';
+import { shownPlateMapWith } from './fixtures/plateMaps';
 import { activeTabOf, sheetOf } from './plateMapTabs';
 
 import type { ShownPlateMap } from './shownPlateMap';
@@ -6,16 +7,13 @@ import type { ShownPlateMap } from './shownPlateMap';
 const filled = { drug: { valueId: 'x' } };
 
 const plate = (wells: string[], stain: Record<string, string>, stainedIn = {}) =>
-  ({
+  shownPlateMapWith({
     plates: [{ id: 'p', labware: '96', name: '' }],
-    otherLabware: [],
-    activeTabId: '',
     lines: [{ id: 'drug', name: '', role: 'auto', values: [{ id: 'x', text: 'Compound X' }] }],
     samples: Object.fromEntries(wells.map(label => [`p:${label}`, structuredClone(filled)])),
-    series: {},
     stain,
     stainedIn,
-  }) as unknown as ShownPlateMap;
+  });
 
 const keys = (...labels: string[]) => new Set(labels.map(label => `p:${label}`));
 const move = (plateMap: ShownPlateMap, from: string[], to: string[]) =>

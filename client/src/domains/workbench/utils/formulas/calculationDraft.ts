@@ -15,7 +15,7 @@ export interface CalculationDraft {
   material: MaterialItem | undefined;
 }
 
-export interface CalculationDraftCheck {
+interface CalculationDraftCheck {
   answer: string | undefined;
   problem: string | undefined;
 }

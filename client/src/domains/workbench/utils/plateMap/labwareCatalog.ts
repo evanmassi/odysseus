@@ -1,3 +1,5 @@
+import { readWellKey } from './wellKeys';
+
 import type { PlateMap } from '@odysseus/shared-schemas';
 
 type LabwareKind = 'well' | 'flask' | 'dish' | 'tube';
@@ -67,7 +69,7 @@ export const OTHER_LABWARE: Readonly<
 
 export type LabwareType = keyof typeof PLATE_LABWARE | keyof typeof OTHER_LABWARE;
 
-export const LABWARE_TYPES: readonly LabwareType[] = [
+const LABWARE_TYPES: readonly LabwareType[] = [
   ...(Object.keys(PLATE_LABWARE) as Array<keyof typeof PLATE_LABWARE>),
   ...(Object.keys(OTHER_LABWARE) as Array<keyof typeof OTHER_LABWARE>),
 ];
@@ -112,10 +114,11 @@ export function wordsForTypes(types: readonly LabwareType[]): LabwareWords {
 }
 
 export function labwareTypeAt(card: PlateMap, wellKey: string): LabwareType {
-  const onPlate = card.plates.find(candidate => wellKey.startsWith(`${candidate.id}:`));
+  const { ownerId } = readWellKey(wellKey);
+  const onPlate = card.plates.find(candidate => candidate.id === ownerId);
   if (onPlate) return onPlate.labware;
   return (
-    card.otherLabware.find(set => wellKey.startsWith(`${set.id}#`))?.labware ??
+    card.otherLabware.find(set => set.id === ownerId)?.labware ??
     card.otherLabware[0]?.labware ??
     '96'
   );

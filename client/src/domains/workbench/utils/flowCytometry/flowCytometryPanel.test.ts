@@ -1,6 +1,7 @@
 import { BUILT_IN_CATALOG } from '../fluors/fluorCatalog';
+import { EMPTY_LAB_MEMORY } from '../materials/labMemory';
 import { materialFromGuess } from '../materials/materialItems';
-import { EMPTY_LAB_MEMORY } from '../materials/materialMemory';
+import { plateMapWith } from '../plateMap/fixtures/plateMaps';
 
 import { BUILT_IN_CYTOMETERS } from './cytometerCatalog';
 import {
@@ -16,7 +17,7 @@ import {
   secondaryCandidates,
 } from './flowCytometryPanel';
 
-import type { FlowCytometryPanel, MaterialItem, PlateMap } from '@odysseus/shared-schemas';
+import type { FlowCytometryPanel, MaterialItem } from '@odysseus/shared-schemas';
 
 const material = (type: string, name: string, values: Record<string, string> = {}) => {
   const item = materialFromGuess(
@@ -219,7 +220,7 @@ describe('removeFlowCytometryPanel', () => {
       stains: [{ id: 'fmo', name: 'FMO', markerIds: [], plus: [] }],
     };
     const frame = { page: 'page', x: 0, y: 0, w: 12, h: 10, isCollapsed: false };
-    const plateMap = { stain: { 'p:A1': 'full', 'p:A2': 'fmo' } } as unknown as PlateMap;
+    const plateMap = plateMapWith({ stain: { 'p:A1': 'full', 'p:A2': 'fmo' } });
     const draft = {
       flowCytometryPanels: [stained, other],
       plateMaps: [plateMap],

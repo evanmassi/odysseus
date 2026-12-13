@@ -3,8 +3,8 @@ import { produce } from 'immer';
 import { useWorkbenchStore } from '../../stores/workbenchStore';
 import { calculateBoard, nameKey } from '../formulas/boardCalculation';
 import { collectBoardNames } from '../formulas/boardNames';
+import { EMPTY_LAB_MEMORY } from '../materials/labMemory';
 import { materialFromGuess } from '../materials/materialItems';
-import { EMPTY_LAB_MEMORY } from '../materials/materialMemory';
 import { keepRecognizedTerms } from '../terms/savedTerms';
 
 import { stainAmountId } from './flowCytometryNames';

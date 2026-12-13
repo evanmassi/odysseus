@@ -15,12 +15,12 @@ export const WEIGHT_FIELD = 'molecular-weight';
 
 export type StockReading =
   | { kind: 'undiluted' }
-  | { kind: 'ready'; inSeriesUnit: number; unit: string; shown: string; material: string }
+  | { kind: 'ready'; unit: string; shown: string; material: string }
   | { kind: 'ask'; need: 'stock' | 'weight'; unit: string; issue: string }
   | { kind: 'problem'; issue: string };
 
 const MOLAR = dimensionKey({ amount: 1, volume: -1 });
-const MASS_CONCENTRATION = dimensionKey({ mass: 1, volume: -1 });
+export const MASS_CONCENTRATION = dimensionKey({ mass: 1, volume: -1 });
 const MOLAR_MASS = dimensionKey({ mass: 1, amount: -1 });
 const LARGE_MOLECULE_TYPE = /protein|antibod|isotype/i;
 
@@ -31,15 +31,14 @@ function materialNumber(item: MaterialItem, key: string) {
   return { value, unit: definition ? fieldUnit(item, definition) : (item.units[key] ?? '') };
 }
 
-type Conversion = { value: number } | { needsWeight: true } | { error: string };
+type ConversionProblem = { needsWeight: true } | { error: string };
 
-function convertConcentration(
-  value: number,
+function conversionProblem(
   from: string,
   to: string,
-  gramsPerMol: number
-): Conversion {
-  if (from === to) return { value };
+  hasWeight: boolean
+): ConversionProblem | undefined {
+  if (from === to) return undefined;
   const source = unitScale(from);
   const target = unitScale(to);
   if (!source || !target) {
@@ -47,16 +46,11 @@ function convertConcentration(
   }
   const sourceKind = dimensionKey(source.dimension);
   const targetKind = dimensionKey(target.dimension);
-  if (sourceKind === targetKind) return { value: (value * source.factor) / target.factor };
+  if (sourceKind === targetKind) return undefined;
   const crossesMassAndMolar =
     new Set([sourceKind, targetKind, MOLAR, MASS_CONCENTRATION]).size === 2;
   if (!crossesMassAndMolar) return { error: `the stock is in ${from} and the series in ${to}` };
-  if (!gramsPerMol) return { needsWeight: true };
-  const base = value * source.factor;
-  return {
-    value:
-      (sourceKind === MASS_CONCENTRATION ? base / gramsPerMol : base * gramsPerMol) / target.factor,
-  };
+  return hasWeight ? undefined : { needsWeight: true };
 }
 
 const isLargeMolecule = (item: MaterialItem) =>
@@ -105,12 +99,10 @@ export function stockFor(
   }
   const weight = materialNumber(material, WEIGHT_FIELD);
   const weightScale = weight && unitScale(weight.unit);
-  const gramsPerMol =
-    weight && weightScale && dimensionKey(weightScale.dimension) === MOLAR_MASS
-      ? weight.value * weightScale.factor
-      : 0;
-  const conversion = convertConcentration(stock.value, stock.unit, seriesUnit, gramsPerMol);
-  if ('needsWeight' in conversion) {
+  const hasWeight =
+    !!weight?.value && !!weightScale && dimensionKey(weightScale.dimension) === MOLAR_MASS;
+  const problem = conversionProblem(stock.unit, seriesUnit, hasWeight);
+  if (problem && 'needsWeight' in problem) {
     const isLarge = isLargeMolecule(material);
     return {
       kind: 'ask',
@@ -119,15 +111,14 @@ export function stockFor(
       issue: `Its stock is ${shown}, so turning it into ${seriesUnit} needs an ${MOLECULAR_WEIGHT.word}${isLarge ? ' (about 150 kDa for an IgG)' : ''}.`,
     };
   }
-  if ('error' in conversion) {
+  if (problem) {
     return {
       kind: 'problem',
-      issue: `This series cannot be made from the stock: ${conversion.error}.`,
+      issue: `This series cannot be made from the stock: ${problem.error}.`,
     };
   }
   return {
     kind: 'ready',
-    inSeriesUnit: conversion.value,
     unit: stock.unit,
     shown,
     material: displayNameOf(material),

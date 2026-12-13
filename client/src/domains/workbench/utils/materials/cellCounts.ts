@@ -25,13 +25,13 @@ interface CountRule {
   operation: Operation;
 }
 
-export interface CountReading {
+interface CountReading {
   value: number;
   isTyped: boolean;
   rule: CountRule | undefined;
 }
 
-export interface SolvedCounts {
+interface SolvedCounts {
   readings: ReadonlyMap<CellCount, CountReading>;
   mismatches: ReadonlyMap<CellCount, string>;
 }
@@ -77,7 +77,7 @@ const apply = (operation: Operation, a: number, b: number) => (operation === '×
 export const countNumberText = (count: CellCount, value: number): string =>
   formatNumberIn(value * scaleOf(count), CELL_COUNT_FIELDS[count].unit);
 
-export const countText = (count: CellCount, value: number): string =>
+const countText = (count: CellCount, value: number): string =>
   displayValue(countNumberText(count, value), CELL_COUNT_FIELDS[count].unit);
 
 export function solveCounts(values: Readonly<Record<string, string>>): SolvedCounts {

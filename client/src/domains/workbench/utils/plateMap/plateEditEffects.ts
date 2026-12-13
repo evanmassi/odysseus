@@ -1,10 +1,12 @@
+import { isWellFilled } from '@odysseus/shared-schemas';
+
 import { nameKey } from '../formulas/boardCalculation';
-import { materialsById, valueRowName } from '../values/valueEdits';
+import { materialsById } from '../materials/materialLookup';
+import { valueRowName } from '../values/valueEdits';
 import { joinValueName } from '../values/valueNames';
 
 import { plateAmounts } from './plateMapNames';
 import { forgetStainOf } from './stainLayout';
-import { isWellFilled } from './wellSelection';
 
 import type { Protocol } from '@odysseus/shared-schemas';
 
@@ -51,7 +53,7 @@ export function removeValuesTwinnedByPlate(
     )
   );
   if (!newPlateNames.size) return;
-  const materials = materialsById(draft);
+  const materials = materialsById(draft.materials.items);
   const { values } = draft;
   values.items = values.items.filter(item => {
     if ('materialField' in item) return true;

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { ROW_HOVER_GLOW } from '@shared/ui/primitives/table/rowGlow';
+import { ROW_HOVER_GLOW, ROW_ZEBRA_EVEN } from '@shared/ui/primitives/table/rowGlow';
 
 import { useFollowedNames } from '../../../../hooks/useFollowedNames';
 import { calculationAnswerText } from '../../../../utils/formulas/nameDisplay';
@@ -24,9 +24,7 @@ export function WorkbenchCalculationWorkedOutRow({
   const { followed, toggleFollowed, clearFollowed } = useFollowedNames();
   const { result, warnings } = line;
   return (
-    <div
-      className={`px-2 py-1 even:bg-[hsl(var(--foreground)/var(--alpha-zebra))] ${ROW_HOVER_GLOW.primary}`}
-    >
+    <div className={`px-2 py-1 ${ROW_ZEBRA_EVEN} ${ROW_HOVER_GLOW.primary}`}>
       <button
         type="button"
         aria-expanded={isOpen}

@@ -12,9 +12,18 @@ mechanical sweeps. Baseline before any fix: typecheck, lint, 104 test files / 85
 - **Also done and pushed:** everything under "Settled after F" below (the commit after F, 2026-12-13): Evan's answers to what was waiting, F62–F70 and the
   arrow keys. Gate: typecheck, lint and 199 test files / 1854 tests; his four protocols checked old against new, 1,221
   names, answers, wells and Values cells with none different.
-- **Next:** G (cleanups, folder by folder; nothing on screen changes). Its names still need Evan's OK unless listed as
-  decided. E decisions are asked as they come up; E1 and E3 were settled with F, E4 by
-  A8, E7 by D.
+- **Group G done and pushed** (2026-12-13, the commit after `b87224d7`), all five steps: dead code, unneeded exports, duplicates, moves and
+  renames, outdated tests. Gate: typecheck, lint and 202 test files / 1857 tests, a production build, and his protocols'
+  1,221 facts with none different.
+- **Next:** the E decisions still open (E2, E6, E8, E9, E10, E11, E13), then the export. E1 and E3 were settled with F, E4
+  by A8, E7 by D, E5 and E12 by G.
+- **Checking his protocols:** they stay on his computer (`Documents/Professional/Workbench`), never in the repo. A
+  scratch test in `client/src/domains/workbench/scratch` opens each one in place and writes every board name with its
+  answer, every series point and every Values cell to a JSON outside the repo. Run it before and after a change, compare
+  the two files, then delete the scratch folder. The same works for how each step reads (`splitProse`,
+  `flowDiagramModel`) and for what `guessMaterial` makes of every listed spelling.
+- **Looking at a card without the dev server:** build a throwaway page with Vite to a temp folder and screenshot it with
+  `firefox --headless --screenshot`, with animation switched off.
 - **Worktree gotchas:** quote the whole junction command (`cmd //c "mklink /J …"`; unquoted, Git Bash rewrites `/J`).
   To unlink one, use PowerShell's `[IO.Directory]::Delete($path, $false)`; `rmdir` through Git Bash loses its quotes.
   `tsc` in a worktree reads the main checkout's shared-schemas through `node_modules`, so a schema change needs a
@@ -334,14 +343,15 @@ calculations and other units, where 0.002 mL used to read "0.002" beside µL):
 - **E3** ~~One recovery slot is shared by every browser tab~~ Settled with F: each tab keeps its own copy, and a new tab
   takes the newest one a closed tab left.
 - **E4** ~~The cards' own 8-second "Undo" beside Ctrl+Z~~ Settled in A8: dropped, Ctrl+Z is the one undo.
-- **E5** Lab memory in the browser has upgrade code (v1–v5 to v6) though lab-memory files are version-guarded.
+- **E5** ~~Lab memory in the browser has upgrade code~~ Settled with G: removed. Memory kept per account has only ever
+  been version 6, so it could never run. The next version bump has to decide what happens to memory already saved.
 - **E6** Custom Materials columns are remembered across protocols. Does that clash with "no value memory across protocols"?
 - **E7** ~~Saved fields nothing writes any more~~ Settled with D11: dropped in file v22.
 - **E8** Removed things leave their ids in the file. The export needs a rule for them.
 - **E9** Cell and E:T (8:1) series show on the Dilutions card and ask for a stock. How should they be prepared?
 - **E10** Notes don't take names from the name tray (only `{`).
 - **E11** If the Notes editor fails to load (say after a deploy), the whole workbench shows the error screen.
-- **E12** `WorkbenchCardPendingPanel.tsx` can never show. Delete it?
+- **E12** ~~`WorkbenchCardPendingPanel.tsx` can never show~~ Settled with G: deleted.
 - **E13** Client-only helpers live in shared-schemas (plate palettes, Greek letters, material key). Move them?
 
 ## F. Keyboard, focus and small on-screen glitches
@@ -473,37 +483,52 @@ setup, not its drug's row; a half-width Materials card with long names leaves ab
 
 Done one folder at a time after the fixes, with typecheck, lint and tests after each.
 
-- **Dead code:** `dialNearest`/`dialUp`, the unused `plating` pipettes and `Pipette.name`; `fluorSpelling`;
-  `SHARED_PREP_KEYS` and `StockReading.inSeriesUnit` (tests only); `renameValue`'s linked branch; an unreachable
-  `valueTable.ts:664` branch; `mix.name` guards; two guards that never change anything
-  (`WorkbenchProcedurePanel.tsx:157`, `protocolText.ts:62`); `savedAt` in both file formats; `WELLS_USED` listed twice;
-  lexicon entries that can never win (about 25 Buffer names, nigericin, Ni-NTA agarose, U-PLEX, Qiagen twice, the PDB
-  rule, extract/probe dye); about 41 fluor aliases that match a sibling spelling; `focusesFirstRow` (always true); the
-  `isStainSide` parameter; the optional `CARD_PANELS` type (with E12).
-- **Unexport:** about 80 exports used only in their own file, and six exported only for tests (`listWithAnd`,
-  `KNOWN_CLONES`, `countText`, `plateOfferKey`, `withLeadingName`, `wellPoints`).
-- **One copy instead of several:**
-  - steps: the step verb list (×4, already drifted, Procedure misses 8 verbs); trailing-dot stripping (×5)
-  - plate maps: the well-key format (6 files) and `ROW_LETTERS` (×2); `isWellFilled` re-inlined (×4); the per-well
-    write loop in `paintSeries`/`writeSeries`
-  - materials: the non-fluor conjugate list (×2, drifted); "removed from Materials" (×9); the create-from-name recipe
-    (×9, with C9); `materialsById` (×2); `customFieldDefinition` (×2)
-  - flow cytometry: plurals, counts and the volume lookup shared by flow names and the mix sheet (the cause of B10);
-    `REAGENT_UNITS`; `STEP_COLORS` keys
-  - quotes and notes: the typed-quote regex (×2); `NOTE_LISTS` (×2)
-  - calculations: "Name = formula" parsing (×2, part of B16); the `CalculationItem` alias (×3); `isWordCharacter` (×2)
-  - Values and the card UI: swatch, zebra and cell class strings; the two header-control components; "Tab at the edge"
-    logic (×2)
-  - small: `APP_ROOT_ID` (×3); `MASS_CONCENTRATION`, `STARTS_WITH_NUMBER` and `toPrecision(3)` formatting duplicated
-- **Moves and renames:**
-  - `useMaterialMemoryStore` → `useLabMemoryStore`, `materialMemoryStore.ts` → `labMemoryStore.ts` (decided 2026-12-13)
-  - plate-map pieces used by other cards (IndicatorSwatch with 8 users, PlateSuggestionList,
-    wellTooltipContent) → `board/`
-  - the quote chip, suggestion list and `referenceOptions` → out of `procedure/`, since Notes uses them
-  - `cachedPerCard` → `cachedPerObject`
-  - series helpers → `plateSeries.ts`; `calculationSuggestions` → its own file
-  - name clashes: the two `OTHER_LABWARE`s and the two `DiluentUse`s
-  - small: a misplaced PITFALL (`WorkbenchPlateMapPanel.tsx:70`); the plate-tab rename box should use the shared
-    rename look; the detector picker's `string | null` prop
-- **Stale tests:** fixtures that carry removed fields behind `as` casts (eight plate-map tests, the selection test, the
-  protocol-file test's `plate.series`); a test still named "with typed counts winning".
+- **Dead code: done 2026-12-13.** Removed everything on the list except the two below, plus the lab memory upgrade code
+  (E5), the pending card (E12) and 194 listed spellings another one already covered (materials, targets, cytokines,
+  conjugates, vendors and fluors; a test now guards all but conjugates and vendors). Checked: 53,814 guesses over every listed spelling are
+  the same before and after, apart from Source no longer offering both "Qiagen" and "QIAGEN"; Evan's four protocols
+  give the same 1,221 names, answers, wells and Values cells.
+  - The `protocolText.ts` guard was already gone (F45).
+  - `savedAt` in both file formats stays (Evan): the app doesn't read it yet, but the export can say when a protocol was
+    last saved.
+- **Unexport: done 2026-12-13.** 81 exports in 52 files that nothing else imported, 7 of them used only by tests, which
+  now go through the function the app calls; `ProtocolMaterials` was used nowhere and is gone. `KNOWN_CLONES` stays
+  exported: its test is the only thing that catches a duplicate or half-filled row in the clone table.
+- **One copy instead of several: done 2026-12-13.**
+  - steps: the number without its dot (`bareStepNumber`)
+  - plate maps: well keys are made and read in `wellKeys.ts` only; `isWellFilled` sits beside `isFilledEntry` in
+    shared-schemas; painting and writing a series share `writePoints`; `SWATCH_HOVER`
+  - materials: `materialsById` takes a list and lives in `materialLookup.ts` (12 copies); the "set aside" and "removed
+    from Materials" wording
+  - flow cytometry: `SAMPLE_PLURALS` for wells, tubes and the rest (7 copies); `stainedCount`; `REAGENT_UNITS`; the step
+    colours are checked against `STAININGS`
+  - quotes and notes: `TYPED_REFERENCE`; `NOTE_LISTS` and `isNoteList`
+  - calculations: `CalculationItem` from shared-schemas; `MASS_CONCENTRATION`
+  - tables, shared with the rest of the app: `ROW_ZEBRA`, `ROW_ZEBRA_EVEN`, `TABLE_HEADER_TEXT`
+  - Already one copy thanks to A–F: "Name = formula", `isWordCharacter`, `STARTS_WITH_NUMBER`, `toPrecision(3)`,
+    `APP_ROOT_ID`, "Tab at the edge", the flow volume lookup, making a material from a name.
+  - steps, decided by Evan: Procedure and the flow diagram share one verb list (`stepVerbs.ts`), so Procedure now bolds
+    make, leave, rest, stand, sit, culture, acquire, detach, trypsinize, neutralize and set, and the diagram heads boxes
+    for adjust, develop, digest, pull, replace, sonicate and stop (plain picture for now). Times keep their place, and
+    "Spin and set aside" stays one action.
+  - materials, decided by Evan: the conjugates that aren't fluors have one list (`otherConjugates.ts`). The Conjugate
+    dropdown now offers SULFO-TAG, other names find theirs ("peroxidase" is HRP) and take the list's spelling when the
+    box is left, as fluors do. What the app recognizes in a name is unchanged.
+  - cards, decided by Evan: the Note and Flow cytometry headers use `WorkbenchCardRemoveButton` directly; their two
+    controls files are deleted. `shownItemTitle` and `removePermanently` serve the header, the rail and the card title.
+  - Evan OK'd the new code names (2026-12-13).
+- **Moves and renames: done 2026-12-13** (names OK'd by Evan).
+  - `useLabMemoryStore` / `labMemoryStore.ts`, and `labMemory.ts` (was `materialMemory.ts`)
+  - to `board/`: `WorkbenchIndicatorSwatch`, `indicatorSwatch.ts`, `WorkbenchNameSuggestionList` (was
+    `WorkbenchPlateSuggestionList`)
+  - quotes, shared by steps and notes, in `ui/components/quotes/`: `WorkbenchQuoteSuggestionList`, `WorkbenchQuoteText`,
+    `quoteToneClass`, `quoteNode`; what the list offers is `utils/formulas/quoteOptions.ts` (`quoteOptions`, `QuoteOption`)
+  - `valueTooltipContent` (Values), `cachedPerObject`, `WorkbenchFlowCytometryDetectorSelector`,
+    `calculationSuggestions.ts`
+  - name clashes: `DiluentTotals`, `renameLineValue`, `OTHER_LABWARE_FORMATS` (file schema)
+  - the plate map's "clicking away" PITFALL sits beside the code it explains
+  - plate tabs rename in the same box as page tabs (`WorkbenchTabNameField`, Evan's yes); while the open tab is renamed
+    its highlight follows the box, and the row keeps its height
+- **Stale tests: done 2026-12-13.** Plate maps in tests come from `plateMapWith` and `shownPlateMapWith`
+  (`utils/plateMap/fixtures/plateMaps.ts`), so a field the file no longer has is a compile error instead of hiding behind
+  a cast (15 files); the misnamed count test and `plate.series` are fixed.

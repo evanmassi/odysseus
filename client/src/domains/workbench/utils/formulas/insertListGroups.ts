@@ -9,13 +9,13 @@ import { describeName } from './nameDisplay';
 import type { SolvedBoard } from './boardCalculation';
 import type { MaterialItem } from '@odysseus/shared-schemas';
 
-export interface InsertListRow {
+interface InsertListRow {
   name: string;
   label: string;
   value?: string;
 }
 
-export interface InsertListGroup {
+interface InsertListGroup {
   key: string;
   title: string;
   kind: string;

@@ -2,9 +2,9 @@ import { LAB_MEMORY_VERSION, normalizeMaterialKey } from '@odysseus/shared-schem
 
 import { WorkbenchFileError } from '../protocolFile/workbenchFile';
 
+import { EMPTY_LAB_MEMORY, rememberKind, rememberName, withLoadedMemory } from './labMemory';
 import { labMemoryFileName, readLabMemoryFile, writeLabMemoryFile } from './labMemoryFile';
 import { LOT_FIELD } from './materialCatalog';
-import { EMPTY_LAB_MEMORY, rememberKind, rememberName, withLoadedMemory } from './materialMemory';
 
 import type { FieldDefinition, LabMemory } from '@odysseus/shared-schemas';
 

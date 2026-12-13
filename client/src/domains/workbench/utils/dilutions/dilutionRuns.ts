@@ -6,15 +6,16 @@ import {
   normalizeMaterialKey,
 } from '@odysseus/shared-schemas';
 
-import { cachedPerCardWith } from '../cards/cachedPerCard';
 import { MOI_NOTATION } from '../formulas/quantities';
 import { linkOwner } from '../materials/plateLinks';
+import { cachedPerObjectWith } from '../plateMap/cachedPerObject';
 import { plateNameOf, labwareTitle } from '../plateMap/plateMapTabs';
 import { seriesUnit, type StepSeries } from '../plateMap/plateSeries';
+import { readWellKey } from '../plateMap/wellKeys';
 
 import type { SolvedBoard } from '../formulas/boardCalculation';
 
-export interface SeriesRef {
+interface SeriesRef {
   plateId: string;
   seriesId: string;
 }
@@ -40,7 +41,7 @@ interface PlateRun extends Omit<PlacedRun, 'place'> {
   tabNames: string[];
 }
 
-const runsOnPlate = cachedPerCardWith(
+const runsOnPlate = cachedPerObjectWith(
   (plateMap: PlateMap, seriesById: Protocol['series']): PlateRun[] =>
     plateMap.lines.flatMap(line => {
       const runs = new Map<string, Omit<PlateRun, 'tabNames'> & { plateIds: Set<string> }>();
@@ -59,7 +60,7 @@ const runsOnPlate = cachedPerCardWith(
           replicatesByPoint: new Map<number, number>(),
         };
         runs.set(entry.seriesId, run);
-        run.plateIds.add(key.split(':')[0]);
+        run.plateIds.add(readWellKey(key).ownerId);
         const point = entry.seriesPoint ?? 0;
         run.replicatesByPoint.set(point, (run.replicatesByPoint.get(point) ?? 0) + 1);
       }

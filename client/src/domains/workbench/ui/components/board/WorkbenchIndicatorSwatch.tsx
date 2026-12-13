@@ -1,6 +1,6 @@
 import { indicatorSwatchClass, indicatorSwatchStyle } from './indicatorSwatch';
 
-import type { PlateSwatch } from '../../../../utils/plateMap/plateSwatches';
+import type { PlateSwatch } from '../../../utils/plateMap/plateSwatches';
 
 interface WorkbenchIndicatorSwatchProps {
   swatch: PlateSwatch | undefined;

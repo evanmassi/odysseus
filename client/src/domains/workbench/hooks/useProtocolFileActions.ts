@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { notifications } from '@shared/utils/notifications';
 
 import { ProtocolFileService, type ProtocolFileHandle } from '../services/ProtocolFileService';
-import { useMaterialMemoryStore } from '../stores/materialMemoryStore';
+import { useLabMemoryStore } from '../stores/labMemoryStore';
 import { useWorkbenchAccountStore } from '../stores/workbenchAccountStore';
 import { selectIsDirty, useWorkbenchStore } from '../stores/workbenchStore';
 import { isTypingIn } from '../utils/dom/textEntry';
@@ -38,7 +38,7 @@ export function useProtocolFileActions(confirmDiscard: () => Promise<boolean>) {
       if (!hasUnlearned || isTypingIn(document.activeElement)) return;
       hasUnlearned = false;
       const { items } = useWorkbenchStore.getState().protocol.materials;
-      useMaterialMemoryStore.getState().learnFromMaterials(items);
+      useLabMemoryStore.getState().learnFromMaterials(items);
     };
     const learnSoon = () => {
       clearTimeout(timer);
@@ -46,14 +46,14 @@ export function useProtocolFileActions(confirmDiscard: () => Promise<boolean>) {
     };
     const unsubscribe = useWorkbenchStore.subscribe((state, previous) => {
       if (state.protocol.fluors !== previous.protocol.fluors) {
-        useMaterialMemoryStore.getState().rememberFluors(state.protocol.fluors);
+        useLabMemoryStore.getState().rememberFluors(state.protocol.fluors);
       }
       if (state.protocol.materials !== previous.protocol.materials) {
         hasUnlearned = true;
         learnSoon();
       }
     });
-    useMaterialMemoryStore.getState().rememberFluors(useWorkbenchStore.getState().protocol.fluors);
+    useLabMemoryStore.getState().rememberFluors(useWorkbenchStore.getState().protocol.fluors);
     learnSoon();
     document.addEventListener('focusout', learnSoon);
     return () => {

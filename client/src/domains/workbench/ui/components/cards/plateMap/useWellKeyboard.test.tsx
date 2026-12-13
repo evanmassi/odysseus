@@ -44,7 +44,7 @@ const selectionOf = (...wells: string[]) =>
     selectKeys: vi.fn(),
   }) as unknown as WellSelection;
 
-function useKeyboardOn(card: ShownPlateMap, selection: WellSelection, isStainSide = false) {
+function useKeyboardOn(card: ShownPlateMap, selection: WellSelection) {
   const [tab] = plateMapTabs(card);
   return useWellKeyboard(
     card,
@@ -53,8 +53,7 @@ function useKeyboardOn(card: ShownPlateMap, selection: WellSelection, isStainSid
     selection,
     request => request.onConfirm(),
     () => undefined,
-    () => undefined,
-    isStainSide
+    () => undefined
   );
 }
 
@@ -89,9 +88,8 @@ const editPlate = (change: (plateMap: PlateMap) => void) =>
   );
 
 function copyThenPaste(from: string, to: string, change: () => void, side: Side = 'assay') {
-  const isStainSide = side === 'stain';
   const { result, rerender } = renderHook(
-    ({ selection }) => useKeyboardOn(shownOf(storedPlate(), side), selection, isStainSide),
+    ({ selection }) => useKeyboardOn(shownOf(storedPlate(), side), selection),
     { initialProps: { selection: selectionOf(from) } }
   );
   act(() => result.current.copySelected());
@@ -272,8 +270,7 @@ function PlateGrid({ card, selection, ask, onOpenEditor }: PlateGridProps) {
     selection,
     ask,
     onOpenEditor,
-    () => undefined,
-    false
+    () => undefined
   );
   return (
     <div role="grid" tabIndex={0} onKeyDown={onKeyDown}>

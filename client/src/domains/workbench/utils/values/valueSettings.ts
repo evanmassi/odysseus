@@ -6,7 +6,7 @@ import { valueSourceOf, writeValueSource, type ValueSource } from './valueSource
 import type { BoardName, SolvedBoard } from '../formulas/boardCalculation';
 import type { MaterialItem, Protocol } from '@odysseus/shared-schemas';
 
-export type SettingEdit =
+type SettingEdit =
   | { kind: 'source'; source: ValueSource }
   | { kind: 'new'; name: string; unit: string }
   | { kind: 'readOnly'; hint: string };

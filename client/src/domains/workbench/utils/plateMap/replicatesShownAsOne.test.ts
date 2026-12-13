@@ -1,5 +1,6 @@
 import { calculateBoard } from '../formulas/boardCalculation';
 
+import { shownPlateMapWith } from './fixtures/plateMaps';
 import { activeTabOf, sheetOf } from './plateMapTabs';
 import { replicatesShownAsOne } from './replicatesShownAsOne';
 import { stainSamples } from './stainLayout';
@@ -10,21 +11,18 @@ const plateWithReplicates = (
   stain: Record<string, string>,
   stainedIn: Record<string, string> = {}
 ): ShownPlateMap =>
-  ({
+  shownPlateMapWith({
     plates: [{ id: 'p', labware: '96', name: '' }],
-    otherLabware: [],
-    activeTabId: '',
     lines: [{ id: 'drug', name: '', role: 'auto', values: [{ id: 'x', text: 'Compound X' }] }],
     samples: {
       'p:A1': { drug: { valueId: 'x' } },
       'p:A2': { drug: { valueId: 'x' } },
     },
     showsReplicatesAsOne: true,
-    counts: {},
     side: 'stain',
     stain,
     stainedIn,
-  }) as unknown as ShownPlateMap;
+  });
 
 const mergedKeys = (plateMap: ShownPlateMap, isStainSide: boolean) => {
   const sheet = sheetOf(plateMap, activeTabOf(plateMap));

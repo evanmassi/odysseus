@@ -9,12 +9,12 @@ import { useTypedText } from '../hooks/useTypedText';
 import { useWorkbenchAccount } from '../hooks/useWorkbenchAccount';
 import { closeBrowser, openBrowserTab } from '../services/fixtures/browserTabs';
 import { RecoveryCopyService } from '../services/RecoveryCopyService';
-import { EMPTY_LAB_MEMORY } from '../utils/materials/materialMemory';
+import { EMPTY_LAB_MEMORY } from '../utils/materials/labMemory';
 import { blankProtocol } from '../utils/protocolFile/blankProtocol';
 import { readProtocolFile } from '../utils/protocolFile/protocolFile';
 
 import { useFluorAddStore } from './fluorAddStore';
-import { useMaterialMemoryStore } from './materialMemoryStore';
+import { useLabMemoryStore } from './labMemoryStore';
 import { useWorkbenchAccountStore } from './workbenchAccountStore';
 import { selectIsDirty, useWorkbenchStore } from './workbenchStore';
 
@@ -70,9 +70,9 @@ const retitle = (title: string) =>
   );
 
 const rememberHeLa = () =>
-  act(() => useMaterialMemoryStore.getState().rememberKind('HeLa', 'bio', 'Cell line'));
+  act(() => useLabMemoryStore.getState().rememberKind('HeLa', 'bio', 'Cell line'));
 
-const remembered = () => Object.keys(useMaterialMemoryStore.getState().memory.knownTypes);
+const remembered = () => Object.keys(useLabMemoryStore.getState().memory.knownTypes);
 
 const savedTitles = (userId: string) =>
   RecoveryCopyService.copies(userId).map(copy => readProtocolFile(copy.fileText).title);
@@ -148,7 +148,7 @@ describe('one browser tab, two accounts', () => {
       title: protocol.title,
       past,
       future,
-      memory: useMaterialMemoryStore.getState().memory,
+      memory: useLabMemoryStore.getState().memory,
       askedFluor: useFluorAddStore.getState().request,
     }).toEqual({
       title: BLANK,

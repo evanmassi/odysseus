@@ -2,8 +2,8 @@ import { Fragment } from 'react';
 
 import { splitGoneNames, type MarkedText } from '../../../../utils/flowDiagram/goneNames';
 import { blankParts, splitProse } from '../../../../utils/steps/stepTemplate';
+import { WorkbenchQuoteText } from '../../quotes/WorkbenchQuoteText';
 import { amountKindClass, proseClass } from '../procedure/stepProseClasses';
-import { WorkbenchStepReference } from '../procedure/WorkbenchStepReference';
 
 import {
   FLOW_DIAGRAM_DONE_CLASSES,
@@ -60,7 +60,7 @@ function StepText(marked: MarkedText) {
         typeof part === 'string' ? (
           <StepProse key={index} text={part} />
         ) : (
-          <WorkbenchStepReference key={index} display={part} />
+          <WorkbenchQuoteText key={index} display={part} />
         )
       )}
     </>

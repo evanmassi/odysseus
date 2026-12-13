@@ -99,12 +99,14 @@ const molarMassField = (defaultUnit: string) =>
     units: defaultUnit === 'kDa' ? ['kDa', 'g/mol'] : MOLAR_MASS_UNITS,
   });
 
+export const REAGENT_UNITS = ['µL', '1:N', 'µg/mL', 'ng/mL'];
+
 const stainingAmount = (defaultUnit: '1:N' | 'µL') =>
   numberField(ANTIBODY_DILUTION.word, UNIT_PER_ITEM, {
     key: AMOUNT_FIELD,
     defaultUnit,
     ...RUN_SCOPED,
-    units: ['µL', '1:N', 'µg/mL', 'ng/mL'],
+    units: REAGENT_UNITS,
     nameByUnit: {
       '1:N': lowerLead(ANTIBODY_DILUTION.word),
       µL: lowerLead(PER_TEST.word),
@@ -253,7 +255,7 @@ export type CellCount = keyof typeof CELL_COUNT_FIELDS;
 
 const COUNT_FIELDS: readonly FieldDefinition[] = Object.values(CELL_COUNT_FIELDS);
 
-export const CELL_COUNT_KEYS: ReadonlySet<string> = new Set(COUNT_FIELDS.map(count => count.key));
+const CELL_COUNT_KEYS: ReadonlySet<string> = new Set(COUNT_FIELDS.map(count => count.key));
 
 export const CELL_TYPES: readonly string[] = [
   'Cell line',
@@ -860,7 +862,7 @@ type FieldOwner = Pick<MaterialItem, 'group' | 'type' | 'customFields'>;
 export const offeredMaterialFields = (item: FieldOwner): FieldDefinition[] =>
   uniqueByKey([...materialTypeOf(item.group, item.type).fields, ...item.customFields]);
 
-export type FieldScope = FieldDefinition['scope'];
+type FieldScope = FieldDefinition['scope'];
 
 export function fieldScopes(item: FieldOwner): (key: string) => FieldScope | undefined {
   const offered = new Map(offeredMaterialFields(item).map(field => [field.key, field.scope]));

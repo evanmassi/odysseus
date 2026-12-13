@@ -36,7 +36,13 @@ import { assaySetupTitleOf, GENERAL, joinValueName, lowerLead } from '../values/
 
 import { diluentChoice, diluentNeedId, runDiluents, type DiluentChoice } from './dilutionDiluents';
 import { dilutionRuns, firstRuns, isDilutionRun, runTags, type DilutionRun } from './dilutionRuns';
-import { runMaterial, STOCK_FIELD, stockFor, WEIGHT_FIELD } from './dilutionStock';
+import {
+  runMaterial,
+  STOCK_FIELD,
+  stockFor,
+  WEIGHT_FIELD,
+  MASS_CONCENTRATION,
+} from './dilutionStock';
 import { isTypedCount, seriesNumbers, type SeriesField } from './seriesNumbers';
 
 const DEFAULT_ROUND_TO = '5';
@@ -45,12 +51,12 @@ const ROUND_TO_LABEL = lowerLead(ROUND_TO.word);
 
 const hasNumber = (entry: BoardName) => entry.kind !== 'value' || !!entry.value.trim();
 
-export const assaySetupRoundTo = (kinds: KindIndex): BoardName | undefined => {
+const assaySetupRoundTo = (kinds: KindIndex): BoardName | undefined => {
   const entry = findTerm(kinds, ROUND_TO, [GENERAL]);
   return entry && hasNumber(entry) ? entry : undefined;
 };
 
-export interface RoundToSetting {
+interface RoundToSetting {
   own: string;
   shared: BoardName | undefined;
 }
@@ -81,9 +87,7 @@ export const SHARED_PREP_VALUES = {
 
 export type SharedPrepKey = keyof typeof SHARED_PREP_VALUES;
 
-export const SHARED_PREP_KEYS = Object.keys(SHARED_PREP_VALUES) as SharedPrepKey[];
-
-export interface SharedPrepSource {
+interface SharedPrepSource {
   entry: BoardName;
   isAssaySetup: boolean;
 }
@@ -103,7 +107,7 @@ export function sharedPrepSource(
 export const ownPrepValueName = (subject: string, key: SharedPrepKey): string =>
   joinValueName(subject, SHARED_PREP_VALUES[key].term.word);
 
-export const PREP_LINES = {
+const PREP_LINES = {
   strength: lowerLead(WORKING_STRENGTH.word),
   needed: lowerLead(VOLUME_NEEDED.word),
   transfer: 'transfer',
@@ -141,8 +145,6 @@ const INTERMEDIATE_LINES: ReadonlySet<PrepLine> = new Set([
 export const prepLineId = (run: DilutionRun, line: PrepLine): string => `${run.key}:prep:${line}`;
 
 export const prepRoundToId = (run: DilutionRun): string => `${run.key}:prep:roundTo`;
-
-const MASS_CONCENTRATION = dimensionKey({ mass: 1, volume: -1 });
 
 const dimensionOf = (unit: string) => dimensionKey(unitScale(unit)?.dimension ?? {});
 
@@ -336,13 +338,13 @@ function runNames(
   return takenName ? [...seriesInputs, ...lines] : [...seriesInputs, ...inputs, ...lines];
 }
 
-interface DiluentUse {
+interface DiluentTotals {
   choice: DiluentChoice;
   totals: string[];
 }
 
 function diluentNeedNames(
-  uses: ReadonlyMap<string, DiluentUse>,
+  uses: ReadonlyMap<string, DiluentTotals>,
   names: ReadonlyMap<string, BoardName>
 ): BoardName[] {
   return [...uses.values()].map(({ choice, totals }) => {
@@ -379,7 +381,7 @@ export function dilutionCalculationNames(
   const first = new Set(firstRuns(protocol, allRuns).values());
   const runs = allRuns.filter(run => isDilutionRun(run, board));
   const diluents = runDiluents(runs, protocol.diluent);
-  const uses = new Map<string, DiluentUse>();
+  const uses = new Map<string, DiluentTotals>();
   const runEntries = runs.flatMap(run => {
     const tag = tags.get(run.key);
     if (tag === undefined) return [];

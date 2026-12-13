@@ -25,10 +25,10 @@ import {
   TITER,
   TOTAL_NEEDED,
   VOLUME_PER_WELL,
-  WELLS,
   perLabwareKind,
   type SampleNoun,
   type Term,
+  SAMPLE_PLURALS,
 } from '../terms/termList';
 import { findTerm } from '../terms/termLookup';
 import { GENERAL, joinValueName, lowerLead } from '../values/valueNames';
@@ -59,7 +59,7 @@ interface VirusDose {
 }
 
 const needsCells = (noun: SampleNoun): CalculationGap => ({
-  problem: `Needs cells in these ${lowerLead(perLabwareKind(WELLS, noun).word)}`,
+  problem: `Needs cells in these ${SAMPLE_PLURALS[noun]}`,
 });
 
 function dosesOnPlates(protocol: Protocol, board: SolvedBoard): VirusDose[] {

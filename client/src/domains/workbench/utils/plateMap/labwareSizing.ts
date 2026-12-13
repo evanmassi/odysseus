@@ -11,7 +11,7 @@ export interface WellSize {
   density: WellDensity;
 }
 
-export interface ShapeMetrics {
+interface ShapeMetrics {
   width: number;
   height: number;
   textBox: readonly [left: number, top: number, width: number, height: number];

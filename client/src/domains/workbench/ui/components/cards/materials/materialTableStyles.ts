@@ -1,7 +1,8 @@
-import { ROW_HOVER_GLOW } from '@shared/ui/primitives/table/rowGlow';
+import { ROW_HOVER_GLOW, ROW_ZEBRA } from '@shared/ui/primitives/table/rowGlow';
 import {
   TABLE_HEADER_BAND,
   TABLE_HEADER_RULE,
+  TABLE_HEADER_TEXT,
 } from '@shared/ui/primitives/table/tableHeaderStyles';
 
 export const MATERIAL_TABLE =
@@ -9,8 +10,7 @@ export const MATERIAL_TABLE =
 
 export const MATERIAL_HEAD_ROW = `relative ${TABLE_HEADER_BAND} ${TABLE_HEADER_RULE} after:z-[2]`;
 
-const HEAD_LABEL =
-  'group/head whitespace-nowrap px-4 py-3 type-label text-label-2xs font-semibold text-primary/80 first:pl-5 dark:text-foreground/80';
+const HEAD_LABEL = `group/head whitespace-nowrap px-4 py-3 first:pl-5 ${TABLE_HEADER_TEXT}`;
 
 export const MATERIAL_HEAD_CELL = `${HEAD_LABEL} text-left`;
 
@@ -22,7 +22,7 @@ export const MATERIAL_CELL =
 export const isZebraRow = (index: number): boolean => index % 2 === 1;
 
 export const materialRowClass = (index: number): string =>
-  `group ${ROW_HOVER_GLOW.primary} ${isZebraRow(index) ? 'bg-[hsl(var(--foreground)/var(--alpha-zebra))]' : ''}`;
+  `group ${ROW_HOVER_GLOW.primary} ${isZebraRow(index) ? ROW_ZEBRA : ''}`;
 
 export const MATERIAL_NAME = 'font-semibold';
 

@@ -5,6 +5,7 @@ import { collectBoardNames } from '../formulas/boardNames';
 import { linkReferences } from '../formulas/referenceLinks';
 import { SHORT_NAME_FIELD } from '../materials/materialCatalog';
 import { linkPlateNames } from '../materials/renameFollowing';
+import { plateMapWith } from '../plateMap/fixtures/plateMaps';
 import {
   removeSeries,
   removeSeriesEverywhere,
@@ -65,18 +66,12 @@ function protocolWith(
     calculations: { items: [] },
     series: { s: structuredClone(series) },
     plateMaps: [
-      {
-        id: 'map',
+      plateMapWith({
         title: 'Assay plate',
         plates: [{ id: 'p', labware: '96', name: '' }],
         lines: [{ id: 'drug', name: '', role: 'auto', values: [{ id: 'x', text: 'Drug X' }] }],
         samples: cells,
-        otherLabware: [],
-        seriesDirections: {},
-        counts: {},
-        stain: {},
-        stainedIn: {},
-      },
+      }),
     ],
     flowCytometryPanels: [],
     notes: [],
@@ -559,13 +554,12 @@ describe('stock lookup', () => {
   });
 
   it('crosses mass and molar through the molecular weight', () => {
-    const weighed = material(
-      'Nivolumab',
+    const weighed = antibody(
       { 'stock-concentration': '10', 'molecular-weight': '150' },
       { 'stock-concentration': 'mg/mL', 'molecular-weight': 'kDa' }
     );
-    const stock = stockFor(weighed, 'Nivolumab', 'nM', false);
-    expect(stock.kind === 'ready' && Math.round(stock.inSeriesUnit)).toBe(66667);
+    const prep = prepFor(protocolWith(doseSeries, [weighed]));
+    expect(prep.kind === 'ready' && prep.stockText).toBe('2.16 µL');
   });
 
   it('reads a stock or weight saved without a unit in the unit Materials shows for it', () => {
@@ -580,8 +574,8 @@ describe('stock lookup', () => {
       { 'stock-concentration': '10', 'molecular-weight': '150' },
       { 'stock-concentration': 'mg/mL' }
     );
-    const stock = stockFor(weighed, 'Drug X', 'nM', false);
-    expect(stock.kind === 'ready' && Math.round(stock.inSeriesUnit)).toBe(66667);
+    const weighedPrep = prepFor(protocolWith(doseSeries, [weighed]));
+    expect(weighedPrep.kind === 'ready' && weighedPrep.stockText).toBe('2.16 µL');
   });
 
   it('asks again for a molecular weight saved in a unit that is not a weight per mole', () => {

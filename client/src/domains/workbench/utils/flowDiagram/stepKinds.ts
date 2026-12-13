@@ -1,5 +1,5 @@
 import { splitProse, type ProsePiece } from '../steps/stepTemplate';
-import { stepVerbBase } from '../steps/stepVerbs';
+import { stepVerbBase, type StepVerb } from '../steps/stepVerbs';
 
 export type StepKind = 'handle' | 'clean' | 'measure' | 'wait' | 'other';
 
@@ -31,15 +31,15 @@ export interface StepLook {
   picture: StepPicture;
 }
 
-export interface LeadVerb {
-  base: string;
+interface LeadVerb {
+  base: StepVerb | undefined;
   wordCount: number;
 }
 
-const look = (kind: StepKind, picture: StepPicture, verbs: readonly string[]) =>
+const look = (kind: StepKind, picture: StepPicture, verbs: readonly StepVerb[]) =>
   verbs.map(verb => [verb, { kind, picture }] as const);
 
-const VERB_LOOKS = new Map<string, StepLook>([
+const VERB_LOOKS = new Map<StepVerb, StepLook>([
   ...look('handle', 'tubePipette', [
     'add',
     'block',
@@ -78,7 +78,6 @@ const VERB_LOOKS = new Map<string, StepLook>([
   ...look('other', 'waterBath', ['heat', 'thaw', 'warm']),
   ...look('other', 'harvest', ['collect', 'harvest']),
   ...look('other', 'computer', ['set']),
-  ...look('other', 'neutral', ['bring', 'label', 'place', 'take']),
 ]);
 
 const FALLBACK: StepLook = { kind: 'other', picture: 'neutral' };
@@ -93,12 +92,10 @@ export function leadVerb(text: string): LeadVerb {
   const word = bareWord(words[skipped]);
   const hasParticle = PARTICLES.has(bareWord(words[skipped + 1]).toLowerCase());
   return {
-    base: stepVerbBase(word) ?? word.toLowerCase(),
+    base: stepVerbBase(word),
     wordCount: skipped + 1 + (hasParticle ? 1 : 0),
   };
 }
-
-export const isFlowDiagramVerb = (verb: string): boolean => VERB_LOOKS.has(verb);
 
 function waitPicture(text: string): StepPicture | undefined {
   if (/\b4\s?°C\b|fridge|refrigerat/i.test(text)) return 'fridge';
@@ -107,14 +104,14 @@ function waitPicture(text: string): StepPicture | undefined {
   return undefined;
 }
 
-export function stepLook(verb: string | undefined, text: string): StepLook {
+export function stepLook(verb: StepVerb | undefined, text: string): StepLook {
   const found = (verb ? VERB_LOOKS.get(verb) : undefined) ?? FALLBACK;
   if (/\bon ice\b/i.test(text)) return { ...found, picture: 'iceBucket' };
   const forWait = found.kind === 'wait' ? waitPicture(text) : undefined;
   return forWait ? { ...found, picture: forWait } : found;
 }
 
-const JOINED_ACTION = /(\b(?:and|then)\s+)([A-Za-z]+)/g;
+const JOINED_ACTION = /(\b(?:and|then)\s+)(?!set aside\b)([A-Za-z]+)/g;
 
 function joinedActions(text: string): ProsePiece[] {
   const pieces: ProsePiece[] = [];
@@ -122,7 +119,7 @@ function joinedActions(text: string): ProsePiece[] {
   for (const match of text.matchAll(JOINED_ACTION)) {
     const [, joiner, word] = match;
     const base = stepVerbBase(word);
-    if (!base || !isFlowDiagramVerb(base) || stepLook(base, '').kind === 'wait') continue;
+    if (!base || stepLook(base, '').kind === 'wait') continue;
     const start = (match.index ?? 0) + joiner.length;
     if (start > consumed) pieces.push({ kind: 'plain', text: text.slice(consumed, start) });
     pieces.push({ kind: 'verb', text: word });

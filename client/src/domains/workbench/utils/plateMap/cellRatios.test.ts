@@ -4,6 +4,7 @@ import { calculateBoard } from '../formulas/boardCalculation';
 import { formatRatio } from '../formulas/quantities';
 
 import { cellCount, ratioPartner, ratioRow } from './cellRatios';
+import { plateMapWith } from './fixtures/plateMaps';
 import { pointAmount, seriesSummary } from './plateSeries';
 import { setRatioPartner } from './wellEdits';
 
@@ -11,8 +12,7 @@ const empty = calculateBoard([]);
 const noSeries = {};
 
 const coCulture = (content: Partial<PlateMap> = {}) =>
-  ({
-    plates: [],
+  plateMapWith({
     lines: [
       { id: 't', name: '', role: 'auto', values: [{ id: 'tv', text: 'T cells' }] },
       { id: 'r', name: '', role: 'auto', values: [{ id: 'rv', text: 'Raji' }] },
@@ -27,13 +27,8 @@ const coCulture = (content: Partial<PlateMap> = {}) =>
         r: { valueId: 'rv', amount: '2e4', unit: 'cells' },
       },
     },
-    seriesDirections: {},
-    counts: {},
-    side: 'assay',
-    stain: {},
-    stainedIn: {},
     ...content,
-  }) as PlateMap;
+  });
 
 const lineOf = (plateMap: PlateMap, id: string) => {
   const line = plateMap.lines.find(candidate => candidate.id === id);

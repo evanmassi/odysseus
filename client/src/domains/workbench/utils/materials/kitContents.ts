@@ -1,4 +1,4 @@
-export interface KitPartTemplate {
+interface KitPartTemplate {
   name: string;
   group: string;
   type: string;

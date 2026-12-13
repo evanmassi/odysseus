@@ -2,8 +2,6 @@ import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
 import { blankProtocol } from '../protocolFile/blankProtocol';
 
-import { guessMaterial } from './materialGuesser';
-import { materialFromGuess, switchLot } from './materialItems';
 import {
   EMPTY_LAB_MEMORY,
   learnFromMaterials,
@@ -12,7 +10,9 @@ import {
   rememberName,
   materialKnowledge,
   toggleStartingField,
-} from './materialMemory';
+} from './labMemory';
+import { guessMaterial } from './materialGuesser';
+import { materialFromGuess, switchLot } from './materialItems';
 
 import type { MaterialItem, Protocol } from '@odysseus/shared-schemas';
 
