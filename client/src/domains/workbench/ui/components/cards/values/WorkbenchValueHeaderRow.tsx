@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useRef, type Ref } from 'react';
 
 import { withGreekLetters } from '@odysseus/shared-schemas';
 import { PaintBucket } from 'lucide-react';
@@ -9,7 +9,9 @@ import {
   TABLE_HEADER_RULE,
 } from '@shared/ui/primitives/table/tableHeaderStyles';
 
+import { useFocusReturn } from '../../../../hooks/useFocusReturn';
 import { useTypedText } from '../../../../hooks/useTypedText';
+import { focusItem } from '../../../../utils/dom/focusItem';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { termMeaning } from '../../../../utils/terms/termLookup';
 import { capsKeepingGreek } from '../../board/capsKeepingGreek';
@@ -52,10 +54,12 @@ const ORIGIN_MARK: Partial<
 function ColumnNameField({
   label,
   onRename,
+  onFinish,
   onClose,
 }: {
   label: string;
   onRename: (name: string) => void;
+  onFinish: () => void;
   onClose: () => void;
 }) {
   const draft = useTypedText(typed => {
@@ -75,7 +79,11 @@ function ColumnNameField({
       onChange={event => draft.type(event.target.value)}
       onBlur={finish}
       onKeyDown={event => {
-        if (event.key === 'Enter' || event.key === 'Escape') finish();
+        if (event.key !== 'Enter' && event.key !== 'Escape') return;
+        // PITFALL: Firefox sends the rest of this key press to the name that takes focus, which would open the box again.
+        event.preventDefault();
+        onFinish();
+        finish();
       }}
     />
   );
@@ -84,11 +92,15 @@ function ColumnNameField({
 function ColumnHeading({
   column,
   isEditing,
+  nameRef,
+  onFinish,
   onEdit,
   onRename,
 }: {
   column: ValueTableColumn;
   isEditing: boolean;
+  nameRef: Ref<HTMLButtonElement>;
+  onFinish: () => void;
   onEdit: (column: ValueTableColumn | undefined) => void;
   onRename: (name: string) => void;
 }) {
@@ -101,7 +113,12 @@ function ColumnHeading({
   }
   if (isEditing) {
     return (
-      <ColumnNameField label={column.label} onRename={onRename} onClose={() => onEdit(undefined)} />
+      <ColumnNameField
+        label={column.label}
+        onRename={onRename}
+        onFinish={onFinish}
+        onClose={() => onEdit(undefined)}
+      />
     );
   }
   if (mark) {
@@ -118,7 +135,9 @@ function ColumnHeading({
   return (
     <Tooltip content={hoverFor('Rename this value on every row')}>
       <button
+        ref={nameRef}
         type="button"
+        data-focus-name
         data-align="end"
         className="inline-edit type-label"
         onClick={() => onEdit(column)}
@@ -142,6 +161,7 @@ function ColumnFillButton({
     <Tooltip content={`Fill the ${count} empty with one value`}>
       <button
         type="button"
+        data-focus-name
         aria-label={`Fill the empty ${column.label}`}
         className="text-muted-foreground opacity-0 transition-opacity hover:text-primary focus-visible:opacity-100 group-hover/head:opacity-100"
         onClick={onStart}
@@ -160,6 +180,15 @@ export const WorkbenchValueHeaderRow = memo(function WorkbenchValueHeaderRow({
   fillingColumnKey,
   actions,
 }: WorkbenchValueHeaderRowProps) {
+  const { returnFocus, returnRef } = useFocusReturn();
+  const finishedFillKey = useRef<string>();
+
+  const landAfterFill = (columnKey: string) => (heading: HTMLTableCellElement | null) => {
+    if (!heading || finishedFillKey.current !== columnKey) return;
+    finishedFillKey.current = undefined;
+    focusItem(heading);
+  };
+
   return (
     <tr className={`relative ${TABLE_HEADER_BAND} ${TABLE_HEADER_RULE} after:z-[2]`}>
       <th
@@ -177,13 +206,20 @@ export const WorkbenchValueHeaderRow = memo(function WorkbenchValueHeaderRow({
               key={column.key}
               countIn={fill.countIn}
               unit={fill.unit}
+              onFinish={() => {
+                finishedFillKey.current = column.key;
+              }}
               onFill={(value, unit) => actions.onFillBlanks(groupKey, column, value, unit)}
               onClose={() => actions.onStartFill(groupKey, undefined)}
             />
           );
         }
         return (
-          <th key={column.key} className={`group/head ${VALUE_HEAD_CELL}`}>
+          <th
+            key={column.key}
+            ref={landAfterFill(column.key)}
+            className={`group/head ${VALUE_HEAD_CELL}`}
+          >
             <span className="inline-flex items-center gap-1.5">
               {canFill && (
                 <ColumnFillButton
@@ -195,6 +231,8 @@ export const WorkbenchValueHeaderRow = memo(function WorkbenchValueHeaderRow({
               <ColumnHeading
                 column={column}
                 isEditing={editingColumnKey === column.key}
+                nameRef={returnRef}
+                onFinish={returnFocus}
                 onEdit={next => actions.onEditColumn(groupKey, next)}
                 onRename={name => actions.onRenameColumn(groupKey, column, name)}
               />

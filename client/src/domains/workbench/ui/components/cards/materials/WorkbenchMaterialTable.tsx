@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { Fragment, useRef } from 'react';
 
 import { ScrollArea, type SelectOption } from '@shared/ui';
 
@@ -86,6 +86,7 @@ interface WorkbenchMaterialTableProps {
   memory: LabMemory;
   plateNames: readonly string[];
   openedInstancesId: string | undefined;
+  justMovedId: string | undefined;
   fieldMenu: MaterialFieldMenu;
   sectionActions: MaterialSectionActions;
 }
@@ -114,6 +115,7 @@ export function WorkbenchMaterialTable({
   memory,
   plateNames,
   openedInstancesId,
+  justMovedId,
   fieldMenu,
   sectionActions,
 }: WorkbenchMaterialTableProps) {
@@ -127,7 +129,6 @@ export function WorkbenchMaterialTable({
     part: { rail: TreeRailPlace; kit: MaterialItem } | undefined
   ) => (
     <WorkbenchMaterialRow
-      key={item.id}
       item={item}
       index={index}
       previous={previous}
@@ -140,6 +141,7 @@ export function WorkbenchMaterialTable({
       isNameTaken={takenNameIds.has(item.id)}
       swatch={swatchOf(item.name)}
       freshStamp={fresh.ids.has(item.id) ? fresh.stamp : undefined}
+      isJustMoved={item.id === justMovedId}
       editing={editing}
       actions={actions}
       instanceTargets={part ? NO_TARGETS : instanceTargets}
@@ -154,32 +156,59 @@ export function WorkbenchMaterialTable({
     />
   );
 
+  const instancesRow = (
+    item: MaterialItem,
+    span: number,
+    part?: { rail: TreeRailPlace | undefined; kit: MaterialItem }
+  ) =>
+    hasInstances(item) && (
+      <WorkbenchMaterialInstanceTable
+        item={item}
+        span={span}
+        memory={memory}
+        plateNames={plateNames}
+        isJustOpened={item.id === openedInstancesId}
+        justMovedId={item.instances.rows.find(row => row.id === justMovedId)?.id}
+        partRail={part?.rail}
+        partRailColor={part && swatchOf(part.kit.name)?.color}
+        actions={instanceActions}
+      />
+    );
+
   const kitPartsRow = (kit: MaterialItem) => {
     const parts = kitParts.get(kit.id) ?? NO_PARTS;
     if (!parts.length && !kitView.openIds.has(kit.id)) return undefined;
     const partColumns = materialFields(kit).filter(field => field.key === LOT_FIELD);
-    const partRows = parts.map((part, index) => [
-      rowOf(part, index, parts[index - 1], partColumns, {
-        rail: index === parts.length - 1 ? 'end' : 'middle',
-        kit,
-      }),
-      kitView.openPartIds.has(part.id) && (
-        <WorkbenchMaterialPartFields
-          key={`${part.id}-fields`}
-          part={part}
-          columns={materialColumns([part]).filter(column => column.key !== LOT_FIELD)}
-          span={partColumns.length + 4}
-          recipe={recipeOf(part)}
-          hasConjugateConflict={conflictingIds.has(part.id)}
-          editing={editing}
-          actions={actions}
-          kitActions={kitActions}
-        />
-      ),
-    ]);
+    const partSpan = partColumns.length + 4;
+    const partRows = parts.map((part, index) => {
+      const isLast = index === parts.length - 1;
+      const railBelow = isLast ? undefined : 'passing';
+      return (
+        <Fragment key={part.id}>
+          {rowOf(part, index, parts[index - 1], partColumns, {
+            rail: isLast ? 'end' : 'middle',
+            kit,
+          })}
+          {kitView.openPartIds.has(part.id) && (
+            <WorkbenchMaterialPartFields
+              part={part}
+              columns={materialColumns([part]).filter(column => column.key !== LOT_FIELD)}
+              span={partSpan}
+              partRail={railBelow}
+              partRailColor={swatchOf(kit.name)?.color}
+              recipe={recipeOf(part)}
+              hasConjugateConflict={conflictingIds.has(part.id)}
+              editing={editing}
+              actions={actions}
+              kitActions={kitActions}
+            />
+          )}
+          {instancesRow(part, partSpan, { rail: railBelow, kit })}
+        </Fragment>
+      );
+    });
     return (
       <WorkbenchMaterialKitParts
-        key={`${kit.id}-parts`}
         kit={kit}
         partCount={parts.length}
         hasRows={partRows.length > 0}
@@ -196,21 +225,13 @@ export function WorkbenchMaterialTable({
     );
   };
 
-  const rows = items.map((item, index) => [
-    rowOf(item, index, items[index - 1], columns, undefined),
-    hasInstances(item) && (
-      <WorkbenchMaterialInstanceTable
-        key={`${item.id}-sources`}
-        item={item}
-        span={columns.length + 4}
-        memory={memory}
-        plateNames={plateNames}
-        isJustOpened={item.id === openedInstancesId}
-        actions={instanceActions}
-      />
-    ),
-    kitPartsRow(item),
-  ]);
+  const rows = items.map((item, index) => (
+    <Fragment key={item.id}>
+      {rowOf(item, index, items[index - 1], columns, undefined)}
+      {instancesRow(item, columns.length + 4)}
+      {kitPartsRow(item)}
+    </Fragment>
+  ));
 
   return (
     <>

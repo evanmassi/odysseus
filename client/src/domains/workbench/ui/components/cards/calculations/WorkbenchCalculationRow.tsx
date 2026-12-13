@@ -41,6 +41,7 @@ export const WorkbenchCalculationRow = memo(function WorkbenchCalculationRow({
   const isWorkingShown = isShowingWorking || result?.status !== 'ok';
   return (
     <div
+      data-focus-item
       {...{ [CALCULATION_ROW_ATTRIBUTE]: calculationId }}
       className={`row-tools-host px-2 py-1 even:bg-[hsl(var(--foreground)/var(--alpha-zebra))] ${isOpen ? ROW_LIT_HOVER : ROW_HOVER_GLOW.primary}`}
       onDoubleClick={() => onOpen(calculationId)}
@@ -48,6 +49,7 @@ export const WorkbenchCalculationRow = memo(function WorkbenchCalculationRow({
       <span className="flex w-full items-baseline">
         <button
           type="button"
+          data-focus-name
           aria-expanded={isShowingWorking}
           className="flex min-w-0 flex-1 items-baseline gap-2 text-left"
           onClick={() => {

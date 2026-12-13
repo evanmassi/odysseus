@@ -135,6 +135,30 @@ describe('a dilution series edited in Values', () => {
   });
 });
 
+describe('a number a dilution reads from Assay setup', () => {
+  it('shows faded on the drug’s row, and becomes the drug’s own once typed over', async () => {
+    openPlateWithDrug();
+    act(() =>
+      getState().updateProtocol(draft => {
+        draft.values.items.push({ id: 'top', name: 'Top conc.', value: '300', unit: 'nM' });
+        draft.series['s'] = { top: '', unit: '', dilutionFactor: '3', materialId: 'm1' };
+      })
+    );
+    showValues();
+    const row = screen.getByRole('row', { name: /^Drug / });
+    fireEvent.click(within(row).getByRole('button', { name: '300 nM' }));
+    expect(amountBox()).toHaveValue('');
+    expect(amountBox()).toHaveAttribute('placeholder', '300');
+    fireEvent.change(amountBox(), { target: { value: '50' } });
+    fireEvent.keyDown(amountBox(), { key: 'Enter' });
+    expect(getState().protocol.series['s']).toMatchObject({ top: '50', unit: 'nM' });
+    expect(getState().protocol.values.items).toMatchObject([{ id: 'top', value: '300' }]);
+    await waitFor(() =>
+      expect(within(row).getByRole('button', { name: '50 nM' })).toBeInTheDocument()
+    );
+  });
+});
+
 describe('a value read from the steps', () => {
   beforeEach(() => {
     lookUpListed.mockClear();

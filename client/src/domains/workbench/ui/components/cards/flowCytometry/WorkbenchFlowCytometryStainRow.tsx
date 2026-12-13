@@ -115,7 +115,7 @@ export function WorkbenchFlowCytometryStainRow({
           const unit = reagentUnit(entry, material);
           const fallback = material && markerAmount(material);
           return (
-            <span key={entry.id} className="inline-flex items-center gap-1.5">
+            <span key={entry.id} data-focus-item className="inline-flex items-center gap-1.5">
               <span>{name}</span>
               <WorkbenchFlowCytometryStainingSelector
                 value={entry.staining}
@@ -166,7 +166,7 @@ export function WorkbenchFlowCytometryStainRow({
 
   return (
     <Fragment>
-      <tr className={HOVER_ROW}>
+      <tr data-focus-item className={HOVER_ROW}>
         <td className={FLOW_CYTOMETRY_CELL}>
           <WorkbenchFlowCytometryTextCell
             value={stain.name}

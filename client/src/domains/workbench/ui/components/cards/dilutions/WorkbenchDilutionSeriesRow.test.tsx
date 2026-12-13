@@ -32,7 +32,9 @@ function Series({
     <RestingTooltipProvider>
       <WorkbenchDilutionSeriesRow
         view={seriesRowView(run, board)}
+        topUnits={undefined}
         places={['Assay plate']}
+        assaySetupTitle="Assay setup"
         onChange={(field, value) => field === 'points' && setPoints(value)}
         onTopUnitChange={() => undefined}
       />

@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, type MutableRefObject } from 'react';
 
 import { withGreekLetters } from '@odysseus/shared-schemas';
 import { Plus } from 'lucide-react';
@@ -6,6 +6,7 @@ import { Plus } from 'lucide-react';
 import { Button, Tooltip } from '@shared/ui';
 import { ROW_HOVER_GLOW } from '@shared/ui/primitives/table/rowGlow';
 
+import { useFocusReturn } from '../../../../hooks/useFocusReturn';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { canAddToRow } from '../../../../utils/values/valueTable';
 import { WorkbenchTreeRail } from '../../board/WorkbenchTreeRail';
@@ -15,6 +16,7 @@ import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
 import { NEEDED_TEXT, stickyBackground, VALUE_CELL, VALUE_NAME_CELL } from './valueTableStyles';
 import { WorkbenchValueCell, type ValueCellView } from './WorkbenchValueCell';
 
+import type { ValueLanding } from './WorkbenchValueItem';
 import type {
   ValueRowStatus,
   ValueCell,
@@ -52,6 +54,7 @@ interface WorkbenchValueTableRowProps {
   fillOffer: FillOffer | undefined;
   isEditingName: boolean;
   isAdding: boolean;
+  landingRef: MutableRefObject<ValueLanding | undefined>;
   actions: ValueRowActions;
 }
 
@@ -70,12 +73,14 @@ export const WorkbenchValueTableRow = memo(function WorkbenchValueTableRow({
   fillOffer,
   isEditingName,
   isAdding,
+  landingRef,
   actions,
 }: WorkbenchValueTableRowProps) {
   const cellByColumn = new Map(row.cells.map(cell => [cell.columnKey, cell]));
   const canAdd = canAddToRow(row);
   const isNameEditable = row.valueRow !== undefined && row.status !== 'removed';
   const note = STATUS_NOTE[row.status];
+  const { returnFocus, returnRef } = useFocusReturn();
 
   const nameContent = (
     <span className="flex items-center gap-2">
@@ -95,13 +100,19 @@ export const WorkbenchValueTableRow = memo(function WorkbenchValueTableRow({
             actions.onEditName(undefined);
           }}
           onKeyDown={event => {
-            if (event.key === 'Enter' || event.key === 'Escape') actions.onEditName(undefined);
+            if (event.key !== 'Enter' && event.key !== 'Escape') return;
+            // PITFALL: Firefox sends the rest of this key press to the name that takes focus, which would open the box again.
+            event.preventDefault();
+            returnFocus();
+            actions.onEditName(undefined);
           }}
         />
       ) : isNameEditable ? (
         <Tooltip content={row.material ? 'Renames it in Materials too' : undefined}>
           <button
+            ref={returnRef}
             type="button"
+            data-focus-name
             className="inline-edit text-left font-semibold text-foreground"
             onClick={() => actions.onEditName(row.id)}
           >
@@ -121,9 +132,11 @@ export const WorkbenchValueTableRow = memo(function WorkbenchValueTableRow({
 
   return (
     <tr
+      data-focus-item
       className={`group ${ROW_HOVER_GLOW.primary} ${isZebra ? 'bg-[hsl(var(--foreground)/var(--alpha-zebra))]' : ''}`}
     >
       <td
+        data-cell={!isEditingName || undefined}
         className={`${VALUE_NAME_CELL} ${row.isSubRow ? 'pl-10' : 'pl-5'}`}
         style={isNameCovering ? { background: stickyBackground(isZebra) } : undefined}
       >
@@ -136,7 +149,7 @@ export const WorkbenchValueTableRow = memo(function WorkbenchValueTableRow({
         const cell = cellByColumn.get(column.key);
         if (cell?.linkedTo.kind === 'need') {
           return (
-            <td key={column.key} className={VALUE_CELL}>
+            <td key={column.key} data-cell className={VALUE_CELL}>
               <Tooltip
                 content={wellTooltipContent([...views[cell.id].hoverLines, 'Click to add it'])}
               >
@@ -157,6 +170,8 @@ export const WorkbenchValueTableRow = memo(function WorkbenchValueTableRow({
           return (
             <WorkbenchValueCell
               key={column.key}
+              cellId={cell.id}
+              landingRef={landingRef}
               view={views[cell.id]}
               isEditing={editingCellId === cell.id}
               fillCount={fillOffer?.cellId === cell.id ? fillOffer.count : 0}
@@ -171,7 +186,7 @@ export const WorkbenchValueTableRow = memo(function WorkbenchValueTableRow({
         }
         const canFill = row.addableColumns.includes(column.key);
         return (
-          <td key={column.key} className={`${VALUE_CELL} text-muted-foreground/40`}>
+          <td key={column.key} data-cell className={`${VALUE_CELL} text-muted-foreground/40`}>
             {canFill ? (
               <Tooltip content={`Add ${column.label} for ${row.shownName}`}>
                 <button

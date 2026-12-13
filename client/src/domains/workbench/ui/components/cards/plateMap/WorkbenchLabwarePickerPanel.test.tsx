@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
@@ -8,35 +8,48 @@ import { WorkbenchLabwarePickerPanel } from './WorkbenchLabwarePickerPanel';
 
 import type { ShownPlateMap } from '../../../../utils/plateMap/shownPlateMap';
 
-const card: ShownPlateMap = {
+const withPlates = (count: number): ShownPlateMap => ({
   ...newPlateMap(),
   id: 'map',
-  plates: [
-    { id: 'p1', labware: '96', name: '' },
-    { id: 'p2', labware: '96', name: '' },
-  ],
+  plates: Array.from({ length: count }, (_, at) => ({
+    id: `p${at + 1}`,
+    labware: '96' as const,
+    name: '',
+  })),
   side: 'assay',
   activeTabId: 'p1',
   showsReplicatesAsOne: false,
-};
+});
+
+const card = withPlates(2);
 
 const onCountChange = vi.fn();
 const onClose = vi.fn();
 
 function OpenSelector() {
   const anchorRef = useRef<HTMLButtonElement>(null);
+  const [isOpen, setIsOpen] = useState(true);
+  const [shown, setShown] = useState(card);
   return (
     <>
       <button ref={anchorRef} type="button">
         Add labware
       </button>
       <p>Elsewhere</p>
-      <WorkbenchLabwarePickerPanel
-        card={card}
-        anchorRef={anchorRef}
-        onCountChange={onCountChange}
-        onClose={onClose}
-      />
+      {isOpen && (
+        <WorkbenchLabwarePickerPanel
+          card={shown}
+          anchorRef={anchorRef}
+          onCountChange={(type, count) => {
+            onCountChange(type, count);
+            if (count > shown.plates.length) setShown(withPlates(count));
+          }}
+          onClose={() => {
+            onClose();
+            setIsOpen(false);
+          }}
+        />
+      )}
     </>
   );
 }
@@ -75,6 +88,14 @@ describe('leaving a labware count box', () => {
     leave(box);
     expect(onCountChange.mock.calls).toEqual([['96', 1]]);
     expect(box).toHaveValue('2');
+  });
+
+  it('stays in the box on Enter, with the new count', () => {
+    fireEvent.keyDown(typeCount('5'), { key: 'Enter' });
+    expect(onCountChange.mock.calls).toEqual([['96', 5]]);
+    const box = screen.getByRole('textbox', { name: 'Count of 96-well plate' });
+    expect(box).toHaveFocus();
+    expect(box).toHaveValue('5');
   });
 
   it('keeps a typed count when a click elsewhere closes the list', () => {

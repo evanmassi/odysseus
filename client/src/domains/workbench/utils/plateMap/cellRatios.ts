@@ -6,6 +6,7 @@ import {
   type Protocol,
 } from '@odysseus/shared-schemas';
 
+import { STARTS_WITH_NUMBER } from '../dilutions/seriesNumbers';
 import {
   formatCount,
   MOI_NOTATION,
@@ -23,10 +24,12 @@ import type { SolvedBoard } from '../formulas/boardCalculation';
 const isCellCountUnit = (unit: string) =>
   UNIT_REGISTRY.some(entry => entry.id === unit && entry.kind === 'cell-count');
 
-const STARTS_WITH_NUMBER = /^\s*[-+]?\.?\d/;
-
-export const hasNamedSeriesTop = (seriesById: Protocol['series']): boolean =>
-  Object.values(seriesById).some(series => 'top' in series && !STARTS_WITH_NUMBER.test(series.top));
+export const readsSeriesFromBoard = (seriesById: Protocol['series']): boolean =>
+  Object.values(seriesById).some(
+    series =>
+      'top' in series &&
+      [series.top, series.dilutionFactor].some(text => !STARTS_WITH_NUMBER.test(text))
+  );
 
 function typedCount(
   card: PlateMap,

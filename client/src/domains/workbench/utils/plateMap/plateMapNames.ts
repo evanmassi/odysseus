@@ -12,7 +12,7 @@ import {
 } from '@odysseus/shared-schemas';
 
 import { cachedPerCard } from '../cards/cachedPerCard';
-import { dimensionKey, MOI_NOTATION, PAIR_NOTATION, RATIO_NOTATION } from '../formulas/quantities';
+import { dimensionKey, MOI_NOTATION, PAIR_NOTATION } from '../formulas/quantities';
 import {
   CELLS_PER_WELL,
   FINAL_CONCENTRATION,
@@ -20,7 +20,6 @@ import {
   MOI,
   perLabwareKind,
   type SampleNoun,
-  TOP_AMOUNT,
   TOP_CONCENTRATION,
   TOP_DILUTION,
   VOLUME_PER_WELL,
@@ -28,6 +27,7 @@ import {
   WELLS_USED,
   type Term,
 } from '../terms/termList';
+import { isConcentrationUnit, seriesTopTerm } from '../terms/termLookup';
 import { lowerLead, upperLead } from '../values/valueNames';
 
 import {
@@ -38,8 +38,10 @@ import {
   type LabwareType,
 } from './labwareCatalog';
 import { labwareTitle } from './plateMapTabs';
-import { stepSeriesUnit } from './plateSeries';
+import { seriesUnit } from './plateSeries';
 import { colorLineAt } from './wellContents';
+
+import type { SolvedBoard } from '../formulas/boardCalculation';
 
 export interface PlateMapCount {
   name: string;
@@ -71,34 +73,21 @@ export interface PlateAmount {
   painted?: LineValue;
 }
 
-const CONCENTRATION_DIMENSIONS = new Set(
-  [
-    { mass: 1, volume: -1 },
-    { amount: 1, volume: -1 },
-    { count: 1, volume: -1 },
-  ].map(dimensionKey)
-);
 const PER_LABWARE_KIND_TERMS = new Map([
   [dimensionKey({ volume: 1 }), VOLUME_PER_WELL],
   [dimensionKey({ count: 1 }), CELLS_PER_WELL],
   [dimensionKey({ mass: 1 }), MASS_PER_WELL],
 ]);
 
-export const seriesTopTerm = (unit: string): Term =>
-  unit === RATIO_NOTATION
-    ? TOP_DILUTION
-    : CONCENTRATION_DIMENSIONS.has(dimensionKey(unitScale(unit)?.dimension ?? {}))
-      ? TOP_CONCENTRATION
-      : TOP_AMOUNT;
-
 const LEGEND_WORDS = new Map<Term, string>([
   [TOP_CONCENTRATION, 'conc.'],
   [TOP_DILUTION, 'dil.'],
 ]);
 
-export const seriesLegendWord = (series: ProtocolSeries): string =>
-  ('top' in series ? LEGEND_WORDS.get(seriesTopTerm(stepSeriesUnit(series))) : undefined) ??
+export const seriesLegendWord = (series: ProtocolSeries, board: SolvedBoard): string =>
+  ('top' in series ? LEGEND_WORDS.get(seriesTopTerm(seriesUnit(series, board))) : undefined) ??
   'amount';
+
 const keysHolding = (card: PlateMap, line: PlateLine, value: LineValue) =>
   Object.keys(card.samples).filter(key => card.samples[key][line.id]?.valueId === value.id);
 
@@ -205,9 +194,8 @@ function amountTerm(
 ): { term: Term; noun?: SampleNoun } | undefined {
   if (unit === PAIR_NOTATION) return undefined;
   if (unit === MOI_NOTATION) return { term: MOI };
-  const key = dimensionKey(unitScale(unit)?.dimension ?? {});
-  if (CONCENTRATION_DIMENSIONS.has(key)) return { term: FINAL_CONCENTRATION };
-  const term = PER_LABWARE_KIND_TERMS.get(key);
+  if (isConcentrationUnit(unit)) return { term: FINAL_CONCENTRATION };
+  const term = PER_LABWARE_KIND_TERMS.get(dimensionKey(unitScale(unit)?.dimension ?? {}));
   return term && { term, noun: labwareKind };
 }
 

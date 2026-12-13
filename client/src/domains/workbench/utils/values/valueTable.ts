@@ -6,9 +6,10 @@ import {
 } from '@odysseus/shared-schemas';
 
 import { sharedPrepSource } from '../dilutions/dilutionCalculations';
-import { dilutionRuns, runTags } from '../dilutions/dilutionRuns';
+import { dilutionRuns, firstRuns, runTags, type DilutionRun } from '../dilutions/dilutionRuns';
 import { STOCK_FIELD } from '../dilutions/dilutionStock';
-import { seriesNumbers } from '../dilutions/seriesNumbers';
+import { isSameNumber } from '../dilutions/seriesMatching';
+import { seriesNumbers, type SeriesNumber } from '../dilutions/seriesNumbers';
 import { nameKey } from '../formulas/boardCalculation';
 import { calculationAnswerText } from '../formulas/nameDisplay';
 import { FOLD_UNIT } from '../formulas/quantities';
@@ -64,6 +65,7 @@ import { namedTarget, plateMaterialOf } from '../materials/plateLinks';
 import { isOneOfSeveralPlates, PLATE_TOTAL_LEAD, plateCountName } from '../plateMap/plateMapNames';
 import { labwareTitle } from '../plateMap/plateMapTabs';
 import { plateSwatches, type PlateSwatch } from '../plateMap/plateSwatches';
+import { ownSeriesValue } from '../plateMap/seriesValues';
 import {
   DILUTION_VOLUME_PER_WELL,
   MIX_CONCENTRATION,
@@ -326,6 +328,35 @@ function dilutionVolumeCell(
     neededFor: NOT_NEEDED,
     origin: 'worked',
     linkedTo: { kind: 'worked' },
+  };
+}
+
+function seriesCell(number: SeriesNumber, run: DilutionRun, assaySetupTitle: string): ValueCell {
+  const { value, unit, counted, isInherited } = number;
+  const isTypedOver = !isInherited && counted !== undefined && String(counted) !== value;
+  return {
+    id: number.id,
+    nameId: number.id,
+    columnKey: columnKey(number.term.word),
+    label: number.term.word,
+    fullName: number.name,
+    value: isInherited ? '' : value,
+    ...(isInherited && { workedValue: value }),
+    unit,
+    units: number.field === 'top' && !isInherited ? undefined : [],
+    isEditable: true,
+    canRemove: false,
+    note: isInherited
+      ? `Every dilution's, set in ${assaySetupTitle}`
+      : isTypedOver
+        ? `Typed in; ${run.places.join(', ')} counts ${counted}`
+        : '',
+    neededFor: NOT_NEEDED,
+    origin: 'dilutions',
+    linkedTo: {
+      kind: 'saved',
+      source: { kind: 'series', seriesIds: run.seriesIds, field: number.field },
+    },
   };
 }
 
@@ -795,7 +826,10 @@ export function buildValueTable(
   }
 
   const runs = dilutionRuns(protocol);
-  const runTagsByKey = runTags(runs);
+  const runTagsByKey = runTags(protocol.series, runs);
+  const ownersByFirstRun = new Map(
+    [...firstRuns(protocol, runs)].map(([owner, run]) => [run, owner])
+  );
   const inheritedVolumeIds = new Set<string>();
   for (const run of runs) {
     const tag = runTagsByKey.get(run.key);
@@ -822,29 +856,22 @@ export function buildValueTable(
         owner.cells.push(inherited);
       }
     }
-    for (const number of seriesNumbers(run, tag)) {
-      const isCount = number.field === 'points' || number.field === 'replicates';
-      const isTypedOver =
-        isCount && number.counted !== undefined && String(number.counted) !== number.value;
-      target.cells.push({
-        id: number.id,
-        nameId: number.id,
-        columnKey: columnKey(number.term.word),
-        label: number.term.word,
-        fullName: number.name,
-        value: number.value,
-        unit: number.unit,
-        units: number.field === 'top' ? undefined : [],
-        isEditable: true,
-        canRemove: false,
-        note: isTypedOver ? `Typed in; ${run.places.join(', ')} counts ${number.counted}` : '',
-        neededFor: NOT_NEEDED,
-        origin: 'dilutions',
-        linkedTo: {
-          kind: 'saved',
-          source: { kind: 'series', seriesIds: run.seriesIds, field: number.field },
-        },
-      });
+    const seriesOwner = ownersByFirstRun.get(run);
+    for (const number of seriesNumbers(run, tag, board.kinds)) {
+      const cell = seriesCell(number, run, assaySetupTitleOf(protocol));
+      const own =
+        seriesOwner === undefined
+          ? undefined
+          : ownSeriesValue(board.kinds, seriesOwner, run.series, number.field);
+      const ownCell = own && owner.cells.find(candidate => candidate.nameId === own.id);
+      const isOwnBlank = !own?.value.trim();
+      if (!own || !isSameNumber(number.field, own, number)) {
+        if (ownCell && isOwnBlank) owner.cells.splice(owner.cells.indexOf(ownCell), 1);
+        target.cells.push(cell);
+      } else if (ownCell && !isOwnBlank) {
+        ownCell.canRemove = false;
+        ownCell.note = cell.note;
+      }
     }
   }
 

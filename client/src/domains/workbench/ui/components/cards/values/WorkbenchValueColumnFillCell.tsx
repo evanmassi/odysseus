@@ -11,6 +11,7 @@ import { VALUE_HEAD_CELL } from './valueTableStyles';
 interface WorkbenchValueColumnFillCellProps {
   countIn: (unit: string) => number;
   unit: string;
+  onFinish: () => void;
   onFill: (value: string, unit: string) => void;
   onClose: () => void;
 }
@@ -18,6 +19,7 @@ interface WorkbenchValueColumnFillCellProps {
 export function WorkbenchValueColumnFillCell({
   countIn,
   unit: startingUnit,
+  onFinish,
   onFill,
   onClose,
 }: WorkbenchValueColumnFillCellProps) {
@@ -39,9 +41,11 @@ export function WorkbenchValueColumnFillCell({
     if (event.key === 'Escape') {
       event.preventDefault();
       draft.discard();
+      onFinish();
       onClose();
     } else if (event.key === 'Enter') {
       event.preventDefault();
+      if (!isInvalid) onFinish();
       finish();
     }
   };

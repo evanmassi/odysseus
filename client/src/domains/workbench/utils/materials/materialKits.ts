@@ -19,8 +19,11 @@ export const kitTargetsOf = (
     .filter(isKit)
     .map(kit => ({ value: kit.id, label: `${kit.name} · ${KIT_PARTS_LABEL}` }));
 
+const hasOwnLot = (part: MaterialItem): boolean =>
+  !!part.instances?.rows.length || !!(part.values[LOT_FIELD] ?? '').trim();
+
 export const inheritedKitLot = (part: MaterialItem, kit: MaterialItem | undefined): string =>
-  (part.values[LOT_FIELD] ?? '').trim() ? '' : (kit?.values[LOT_FIELD] ?? '').trim();
+  hasOwnLot(part) ? '' : (kit?.values[LOT_FIELD] ?? '').trim();
 
 export function moveIntoKit(draft: Pick<Protocol, 'materials'>, itemId: string, kitId: string) {
   const { items } = draft.materials;

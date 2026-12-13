@@ -11,6 +11,7 @@ import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { prepLineId } from '../../../../utils/dilutions/dilutionCalculations';
 import { dilutionPrep } from '../../../../utils/dilutions/dilutionPrep';
 import { dilutionRuns, isDilutionRun } from '../../../../utils/dilutions/dilutionRuns';
+import { focusItem } from '../../../../utils/dom/focusItem';
 import {
   type SolvedBoard,
   type CalculationResult,
@@ -105,7 +106,7 @@ function prepWarnings(
   board: SolvedBoard
 ) {
   const byLine = new Map<string, string[]>();
-  for (const run of dilutionRuns(protocol).filter(isDilutionRun)) {
+  for (const run of dilutionRuns(protocol).filter(each => isDilutionRun(each, board))) {
     const prep = dilutionPrep(run, protocol, board, '');
     if (prep.kind !== 'ready') continue;
     for (const warning of prep.warnings) {
@@ -125,13 +126,15 @@ export function WorkbenchCalculationsPanel() {
   const [openId, setOpenId] = useState<string>();
   const [typed, setTyped] = useState('');
   const columnsRef = useRef<HTMLDivElement>(null);
-  const openRowBox = useCallback(
+  const openRow = useCallback(
     () =>
-      columnsRef.current
-        ?.querySelector(`[${CALCULATION_ROW_ATTRIBUTE}="${openId}"]`)
-        ?.getBoundingClientRect(),
+      columnsRef.current?.querySelector<HTMLElement>(
+        `[${CALCULATION_ROW_ATTRIBUTE}="${openId}"]`
+      ) ?? null,
     [openId]
   );
+  const openRowBox = useCallback(() => openRow()?.getBoundingClientRect(), [openRow]);
+  const landOnOpenRow = () => focusItem(openRow(), { preventScroll: true });
 
   const materials = useMemo(
     () => protocol.materials.items.filter(item => item.name.trim()),
@@ -418,10 +421,14 @@ export function WorkbenchCalculationsPanel() {
             )
           }
           onRemove={() => {
+            landOnOpenRow();
             edit(draft => removeCalculation(draft, open.calculation.id));
             setOpenId(undefined);
           }}
-          onClose={() => setOpenId(undefined)}
+          onClose={() => {
+            landOnOpenRow();
+            setOpenId(undefined);
+          }}
         />
       )}
       <div ref={columnsRef} className="flex items-start gap-x-6">

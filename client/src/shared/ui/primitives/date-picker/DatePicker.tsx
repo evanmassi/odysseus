@@ -236,6 +236,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
       onChange?.('');
       setIsEditing(false);
       setActiveSegment(null);
+      triggerRef.current?.focus();
     },
     [onChange]
   );
@@ -451,7 +452,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
           if (!isEditing) startEditing('month');
         }}
         onKeyDown={e => {
-          if (isEditing) return;
+          if (isEditing || e.target !== e.currentTarget) return;
           if (/^\d$/.test(e.key)) {
             e.preventDefault();
             startEditing('month');

@@ -10,10 +10,10 @@ import { wellValueSuggestions } from '../../../../utils/plateMap/wellValueSugges
 import { upperLead } from '../../../../utils/values/valueNames';
 import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 import { WorkbenchMaterialSelector } from '../../board/WorkbenchMaterialSelector';
+import { WorkbenchNameField } from '../../board/WorkbenchNameField';
 
 import { useRecoloring } from './useRecoloring';
 import { WorkbenchColorSwatchList } from './WorkbenchColorSwatchList';
-import { WorkbenchPlateNameField } from './WorkbenchPlateNameField';
 import { WorkbenchPlateSuggestionList } from './WorkbenchPlateSuggestionList';
 
 import type { RatioRow } from '../../../../utils/plateMap/cellRatios';
@@ -145,7 +145,7 @@ export function WorkbenchWellLineRow({
   return (
     <div role="presentation" className="flex flex-col gap-1" onKeyDown={recoloring.closeOnEscape}>
       <span className="pl-7">
-        <WorkbenchPlateNameField
+        <WorkbenchNameField
           name={lineName}
           shown={lineName || <span className="italic">Name this line</span>}
           label="Line name"

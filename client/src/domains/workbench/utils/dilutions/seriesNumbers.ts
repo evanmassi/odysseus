@@ -1,14 +1,15 @@
 import { readReference } from '../formulas/nameReferences';
 import { DILUTION_FACTOR_NOTATION, isUnreadableAmount, readNumber } from '../formulas/quantities';
 import { LARGEST_PLATE_WELLS } from '../plateMap/labwareCatalog';
-import { seriesTopTerm } from '../plateMap/plateMapNames';
 import {
   dilutionFactorOf,
   namedUnit,
   readSeriesPart,
-  stepSeriesUnit,
+  seriesUnit,
+  typedAmount,
   type StepSeries,
 } from '../plateMap/plateSeries';
+import { inheritedSeriesValue } from '../plateMap/seriesValues';
 import {
   DILUTION_FACTOR,
   POINTS,
@@ -16,11 +17,11 @@ import {
   TOP_CONCENTRATION,
   type Term,
 } from '../terms/termList';
-import { readTypedAmount } from '../units/textAmounts';
+import { seriesTopTerm } from '../terms/termLookup';
 import { lowerLead } from '../values/valueNames';
 
 import type { DilutionRun } from './dilutionRuns';
-import type { SolvedBoard } from '../formulas/boardCalculation';
+import type { KindIndex, SolvedBoard } from '../formulas/boardCalculation';
 
 export type SeriesField = 'top' | 'dilutionFactor' | 'points' | 'replicates';
 
@@ -34,9 +35,17 @@ export interface SeriesNumber {
   value: string;
   unit: string;
   counted: number | undefined;
+  isInherited: boolean;
 }
 
-const STARTS_WITH_NUMBER = /^\s*[-+]?\.?\d/;
+export const SERIES_FIELDS: readonly SeriesField[] = [
+  'top',
+  'dilutionFactor',
+  'points',
+  'replicates',
+];
+
+export const STARTS_WITH_NUMBER = /^\s*[-+]?\.?\d/;
 
 export const seriesNumberId = (run: DilutionRun, field: SeriesField): string =>
   `series:${run.key}:${field}`;
@@ -56,55 +65,71 @@ export const typedCount = (text: string | undefined): number | undefined => {
     : undefined;
 };
 
-export function runCounts(run: DilutionRun): Record<CountField, number | undefined> {
+const inheritedIn = (run: DilutionRun, field: SeriesField, kinds: KindIndex) =>
+  run.series[field]?.trim() ? undefined : inheritedSeriesValue(kinds, run.series, field);
+
+const inheritedCount = (run: DilutionRun, field: CountField, kinds: KindIndex) =>
+  typedCount(inheritedIn(run, field, kinds)?.value);
+
+export function runCounts(
+  run: DilutionRun,
+  kinds: KindIndex
+): Record<CountField, number | undefined> {
   const counted = plateCounts(run);
-  return {
-    points: typedCount(run.series.points) ?? counted.points,
-    replicates: typedCount(run.series.replicates) ?? counted.replicates,
-  };
+  const countOf = (field: CountField) =>
+    typedCount(run.series[field]) ?? inheritedCount(run, field, kinds) ?? counted[field];
+  return { points: countOf('points'), replicates: countOf('replicates') };
 }
 
-export function seriesNumbers(run: DilutionRun, tag: string): SeriesNumber[] {
+export function seriesNumbers(run: DilutionRun, tag: string, kinds: KindIndex): SeriesNumber[] {
   const { series, subject } = run;
-  const named = (term: Term) => `${subject} ${lowerLead(term.word)}${tag}`;
   const numbers: SeriesNumber[] = [];
-  if (STARTS_WITH_NUMBER.test(series.top)) {
-    const term = seriesTopTerm(stepSeriesUnit(series));
+  const add = (
+    term: Term,
+    number: Pick<SeriesNumber, 'field' | 'value' | 'unit' | 'counted' | 'isInherited'>
+  ) =>
     numbers.push({
-      field: 'top',
-      id: seriesNumberId(run, 'top'),
+      ...number,
+      id: seriesNumberId(run, number.field),
       term,
-      name: named(term),
-      value: readTypedAmount(series.top)?.value ?? series.top.trim(),
-      unit: stepSeriesUnit(series),
+      name: `${subject} ${lowerLead(term.word)}${tag}`,
+    });
+  const inheritedTop = inheritedIn(run, 'top', kinds);
+  const top = STARTS_WITH_NUMBER.test(series.top)
+    ? typedAmount(series.top, series.unit)
+    : inheritedTop;
+  if (top) {
+    add(seriesTopTerm(top.unit), {
+      field: 'top',
+      value: top.value,
+      unit: top.unit,
       counted: undefined,
+      isInherited: !!inheritedTop,
     });
   }
-  if (STARTS_WITH_NUMBER.test(series.dilutionFactor)) {
-    numbers.push({
+  const inheritedFactor = inheritedIn(run, 'dilutionFactor', kinds);
+  const dilutionFactor = inheritedFactor?.value ?? series.dilutionFactor;
+  if (STARTS_WITH_NUMBER.test(dilutionFactor)) {
+    add(DILUTION_FACTOR, {
       field: 'dilutionFactor',
-      id: seriesNumberId(run, 'dilutionFactor'),
-      term: DILUTION_FACTOR,
-      name: named(DILUTION_FACTOR),
-      value: String(dilutionFactorOf(series.dilutionFactor)),
+      value: String(dilutionFactorOf(dilutionFactor)),
       unit: DILUTION_FACTOR_NOTATION,
       counted: undefined,
+      isInherited: !!inheritedFactor,
     });
   }
   const counted = plateCounts(run);
-  const counts = runCounts(run);
+  const counts = runCounts(run, kinds);
   for (const [field, term] of [
     ['points', POINTS],
     ['replicates', REPLICATES],
   ] as const) {
-    numbers.push({
+    add(term, {
       field,
-      id: seriesNumberId(run, field),
-      term,
-      name: named(term),
       value: counts[field] === undefined ? '' : String(counts[field]),
       unit: '',
       counted: counted[field],
+      isInherited: inheritedCount(run, field, kinds) !== undefined,
     });
   }
   return numbers;
@@ -114,14 +139,17 @@ export const isTypedCount = (run: DilutionRun, field: CountField): boolean =>
   typedCount(run.series[field]) !== undefined;
 
 export function seriesTopWord(series: StepSeries, board: SolvedBoard): string {
-  const topUnit = namedUnit(board, series.top);
-  const unit = topUnit ? topUnit : stepSeriesUnit(series);
-  const hasTop = topUnit !== undefined || STARTS_WITH_NUMBER.test(series.top);
+  const unit = seriesUnit(series, board);
+  const hasTop =
+    namedUnit(board, series.top) !== undefined ||
+    STARTS_WITH_NUMBER.test(series.top) ||
+    inheritedSeriesValue(board.kinds, series, 'top') !== undefined;
   return (unit || hasTop ? seriesTopTerm(unit) : TOP_CONCENTRATION).word;
 }
 
 export interface SeriesCountView {
   value: string;
+  inherited: string;
   counted: number | undefined;
   isUnreadable: boolean;
 }
@@ -129,20 +157,26 @@ export interface SeriesCountView {
 export interface SeriesRowView {
   topWord: string;
   top: string;
+  inheritedTop: string;
   isTopUnreadable: boolean;
   unit: string;
   dilutionFactor: string;
+  inheritedDilutionFactor: string;
   counts: Record<CountField, SeriesCountView>;
 }
 
 export function seriesRowView(run: DilutionRun, board: SolvedBoard): SeriesRowView {
   const { series } = run;
-  const topRead = readSeriesPart(board, series.top);
+  const isTopNamed = readSeriesPart(board, series.top).isName;
+  const typedTop = typedAmount(series.top, series.unit);
   const counted = plateCounts(run);
+  const inheritedText = (field: SeriesField) =>
+    inheritedSeriesValue(board.kinds, series, field)?.value.trim() ?? '';
   const countView = (field: CountField): SeriesCountView => {
     const value = series[field] ?? '';
     return {
       value,
+      inherited: inheritedText(field),
       counted: counted[field],
       isUnreadable: !!value.trim() && !isTypedCount(run, field),
     };
@@ -150,9 +184,11 @@ export function seriesRowView(run: DilutionRun, board: SolvedBoard): SeriesRowVi
   return {
     topWord: seriesTopWord(series, board),
     top: readReference(series.top).name,
-    isTopUnreadable: !topRead.isName && isUnreadableAmount(topRead.text, series.unit),
-    unit: series.unit,
+    inheritedTop: inheritedText('top'),
+    isTopUnreadable: !isTopNamed && isUnreadableAmount(typedTop.value, typedTop.unit),
+    unit: seriesUnit(series, board),
     dilutionFactor: readReference(series.dilutionFactor).name,
+    inheritedDilutionFactor: inheritedText('dilutionFactor'),
     counts: { points: countView('points'), replicates: countView('replicates') },
   };
 }

@@ -13,6 +13,7 @@ import { listsAnswered, lookUpListed } from '../../../../utils/materials/fixture
 import {
   ANTIBODY_GROUP,
   KITS_GROUP,
+  LOT_FIELD,
   RECIPE_FIELD,
 } from '../../../../utils/materials/materialCatalog';
 import { EMPTY_LAB_MEMORY } from '../../../../utils/materials/materialMemory';
@@ -176,12 +177,19 @@ describe('moving a material beside a kit', () => {
     return within(choices);
   };
 
-  it('offers the kit’s parts and its lots once each, and no list inside a kit part', () => {
+  it('offers the kit’s parts, its lots and the lots of each part once', () => {
     const choices = openMoves().getAllByRole('option');
     expect(choices.map(option => option.textContent)).toEqual([
       'Annexin V kit · Parts',
       'Annexin V kit · Lots',
+      'Binding buffer · Lots',
     ]);
+  });
+
+  it('makes it one of the part’s lots when those are chosen', () => {
+    fireEvent.click(openMoves().getByRole('option', { name: 'Binding buffer · Lots' }));
+    expect(itemOf('loose')).toBeUndefined();
+    expect(screen.getByRole('textbox', { name: 'Name in Lots' })).toHaveValue('Annexin V 24A11');
   });
 
   it('makes it one of the kit’s lots when Lots is chosen', () => {
@@ -194,6 +202,62 @@ describe('moving a material beside a kit', () => {
     fireEvent.click(openMoves().getByRole('option', { name: 'Annexin V kit · Parts' }));
     expect(itemOf('loose')?.kitId).toBe('kit');
     expect(itemOf('kit')?.instances).toBeUndefined();
+  });
+});
+
+describe('the lots of a kit part', () => {
+  beforeEach(() => {
+    Element.prototype.animate = vi.fn();
+  });
+
+  const kit = () =>
+    material('kit', 'Annexin V kit', {
+      group: KITS_GROUP,
+      type: 'Assay kit',
+      shownFields: [LOT_FIELD],
+      values: { [LOT_FIELD]: 'K1234' },
+    });
+  const lots = (...names: string[]): MaterialItem['instances'] => ({
+    label: 'Lots',
+    shownFields: [],
+    customFields: [],
+    rows: names.map(name => ({ id: name, name, values: {}, units: {} })),
+  });
+  const addBoxes = () => screen.queryAllByRole('textbox', { name: 'Add to Lots' });
+
+  it('open under the part, ready to type, when Add Lots is pressed', () => {
+    openMaterials([
+      kit(),
+      material('buffer', 'Binding buffer', { kitId: 'kit' }),
+      material('dye', 'Annexin V dye', { kitId: 'kit' }),
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Add Lots to Binding buffer' }));
+    const [box] = addBoxes();
+    expect(box).toHaveFocus();
+    fireEvent.change(box, { target: { value: 'L-77' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(itemOf('buffer')?.instances?.rows.map(row => row.name)).toEqual(['L-77']);
+    expect(screen.getByRole('textbox', { name: 'Name in Lots' })).toHaveValue('L-77');
+  });
+
+  it('stay in view when a material that has them becomes a part', () => {
+    openMaterials([kit(), material('buffer', 'Binding buffer', { instances: lots('L-77') })]);
+    fireEvent.click(screen.getByRole('button', { name: 'Add a part to Annexin V kit' }));
+    const box = screen.getByRole('textbox', { name: 'Add a part to Annexin V kit' });
+    fireEvent.change(box, { target: { value: 'Binding buffer' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(itemOf('buffer')?.kitId).toBe('kit');
+    expect(screen.getByRole('textbox', { name: 'Name in Lots' })).toHaveValue('L-77');
+  });
+
+  it('fold away with the parts of the kit', () => {
+    openMaterials([
+      kit(),
+      material('buffer', 'Binding buffer', { kitId: 'kit', instances: lots('L-77') }),
+    ]);
+    expect(addBoxes()).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Parts' }));
+    expect(addBoxes()).toHaveLength(0);
   });
 });
 

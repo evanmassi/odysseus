@@ -11,7 +11,7 @@ import {
   fieldKey,
   isPlaceholder,
 } from './materialCatalog';
-import { findNamed, listedMaterials, looseMaterials, nameWithoutNotes } from './materialLookup';
+import { findNamed, listedMaterials, nameWithoutNotes } from './materialLookup';
 
 import type { FieldChoice } from './materialSectionFields';
 import type {
@@ -91,7 +91,7 @@ export function instanceListName(material: MaterialItem): string {
 export const instanceTargetsOf = (
   protocol: Pick<Protocol, 'materials'>
 ): Array<{ value: string; label: string }> =>
-  looseMaterials(protocol.materials.items)
+  listedMaterials(protocol)
     .filter(canListInstances)
     .map(item => ({ value: item.id, label: `${item.name} · ${instanceListName(item)}` }));
 
@@ -319,11 +319,15 @@ export function materialIdsInUse(protocol: Protocol): string[] {
   return [...new Set(ids)].sort();
 }
 
-export function moveIntoInstances(draft: Protocol, itemId: string, targetId: string): void {
+export function moveIntoInstances(
+  draft: Protocol,
+  itemId: string,
+  targetId: string
+): string | undefined {
   const target = listedMaterials(draft).find(candidate => candidate.id === targetId);
   const item = draft.materials.items.find(candidate => candidate.id === itemId);
-  if (!target || !hasInstances(target) || !item || itemId === targetId) return;
-  if (materialIdsInUse(draft).includes(itemId)) return;
+  if (!target || !hasInstances(target) || !item || itemId === targetId) return undefined;
+  if (materialIdsInUse(draft).includes(itemId)) return undefined;
   const instanceKeys = new Set(instanceFields(target).map(field => field.key));
   const carried = Object.entries(item.values).flatMap(([key, value]) => {
     const instanceKey = instanceKeys.has(key) ? key : INSTANCE_KEY_OF_MATERIAL_KEY[key];
@@ -332,8 +336,9 @@ export function moveIntoInstances(draft: Protocol, itemId: string, targetId: str
       : [];
   });
   draft.materials.items = draft.materials.items.filter(candidate => candidate.id !== itemId);
-  if (findNamed(target.instances.rows, item.name, row => row.name)) return;
-  addInstance(target, nameWithoutNotes(item.name), {
+  const listed = findNamed(target.instances.rows, item.name, row => row.name);
+  if (listed) return listed.id;
+  const moved = addInstance(target, nameWithoutNotes(item.name), {
     values: Object.fromEntries(
       carried.map(([key, instanceKey]) => [instanceKey, item.values[key]])
     ),
@@ -343,4 +348,5 @@ export function moveIntoInstances(draft: Protocol, itemId: string, targetId: str
       )
     ),
   });
+  return moved.id;
 }

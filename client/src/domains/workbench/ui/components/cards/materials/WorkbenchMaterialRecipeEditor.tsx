@@ -45,7 +45,7 @@ export function WorkbenchMaterialRecipeEditor({
   return (
     <div className="flex min-w-80 flex-col gap-1.5 whitespace-normal py-1">
       {lines.map(({ entry, ingredient }) => (
-        <div key={entry.id} className="flex items-center gap-2">
+        <div key={entry.id} data-focus-item className="flex items-center gap-2">
           <span className="min-w-0 flex-1 truncate">
             {ingredient ? (
               ingredient.name.trim()

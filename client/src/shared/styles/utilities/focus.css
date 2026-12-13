@@ -1,15 +1,4 @@
-/**
- * Focus Ring System
- *
- * Global focus-visible styles with data-focus attribute opt-out.
- */
-
 @layer components {
-  /* data-focus (any value) opts an element out of the global ring — it provides its
-     own focus feedback (e.g. grid cells/tubes). .input-field-error and the inline-edit
-     fields are excluded so their own error or editing styling shows through. */
-
-  /* Contrast ring + colored outer ring + neon glow */
   button:not([data-focus]):focus-visible,
   a:not([data-focus]):focus-visible,
   input:not([data-focus]):not(.input-field-error):not(.inline-edit-field):not(
@@ -19,14 +8,37 @@
   textarea:not([data-focus]):not(.input-field-error):focus-visible,
   [role='button']:not([data-focus]):focus-visible,
   [role='menuitem']:not([data-focus]):focus-visible,
+  [data-focus-item]:focus-visible,
   [tabindex]:not([tabindex='-1']):not([data-focus]):not(.inline-edit-field):focus-visible {
     outline: 1px solid hsl(var(--focus-ring-contrast));
     outline-offset: var(--focus-ring-offset);
     box-shadow: var(--focus-ring-shadow);
   }
 
-  /* auth-input-container manages focus via :focus-within; !important beats the global
-     rule's :not()-inflated specificity. */
+  td[data-cell]:focus-visible {
+    outline: 1px solid hsl(var(--primary));
+    outline-offset: -1px;
+    box-shadow: none;
+  }
+
+  tr[data-focus-item]:focus-visible {
+    position: relative;
+    z-index: 2;
+    outline: none;
+    box-shadow: none;
+  }
+
+  /* PITFALL: the row's own outline is painted beneath its pinned cells, so the ring is a layer above them. */
+  tr[data-focus-item]:focus-visible::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 var(--row-ring-start, 0);
+    z-index: 2;
+    border: 1px solid hsl(var(--primary));
+    pointer-events: none;
+  }
+
+  /* PITFALL: without !important these lose to the global ring, whose :not() chain makes it more specific. */
   .auth-input-container input:focus-visible,
   .auth-input-container select:focus-visible,
   .auth-input-container textarea:focus-visible,

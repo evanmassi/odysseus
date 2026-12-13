@@ -38,7 +38,7 @@ export function WorkbenchMaterialSetAsideSection({
   const rows = items.map((item, index) => {
     const used = usage.get(item.id) ?? '';
     return (
-      <tr key={item.id} className={materialRowClass(index)}>
+      <tr key={item.id} data-focus-item className={materialRowClass(index)}>
         <td className={`${MATERIAL_CELL} text-muted-foreground line-through`}>{item.name}</td>
         <td className={`${MATERIAL_CELL} ${MATERIAL_MUTED} line-through`}>
           {item.group === UNSORTED_GROUP ? 'Unsorted' : item.type}

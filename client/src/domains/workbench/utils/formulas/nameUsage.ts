@@ -1,8 +1,11 @@
 import { defaultCardTitle } from '../cards/cardTypes';
 import { diluentChoice, runDiluents } from '../dilutions/dilutionDiluents';
-import { dilutionRuns, isDilutionRun } from '../dilutions/dilutionRuns';
+import { dilutionRuns, firstRuns, isDilutionRun } from '../dilutions/dilutionRuns';
+import { SERIES_FIELDS } from '../dilutions/seriesNumbers';
 import { recipesUsing } from '../materials/materialRecipe';
+import { linkOwner } from '../materials/plateLinks';
 import { materialWellCounts } from '../plateMap/plateMapNames';
+import { inheritedSeriesValue, ownSeriesValue } from '../plateMap/seriesValues';
 import { plateStains } from '../plateMap/stainSide';
 import { stepLabels } from '../steps/stepNumbering';
 
@@ -130,15 +133,26 @@ export function nameUsage(
     }
   }
   const runs = dilutionRuns(protocol);
-  const diluents = runDiluents(runs.filter(isDilutionRun), protocol.diluent);
+  const diluents = runDiluents(
+    runs.filter(run => isDilutionRun(run, board)),
+    protocol.diluent
+  );
+  const firstByOwner = firstRuns(protocol, runs);
   for (const run of runs) {
     const diluent = diluents.get(run.key);
+    const owner = linkOwner(protocol, run, run.subject);
+    const valuesRead = SERIES_FIELDS.map(field =>
+      run.series[field]?.trim()
+        ? firstByOwner.get(owner) === run && ownSeriesValue(board.kinds, owner, run.series, field)
+        : inheritedSeriesValue(board.kinds, run.series, field)
+    );
     const owners = new Set([
       ...(run.links ?? []).map(link => link.materialId),
       run.series.materialId,
       diluent && diluentChoice(protocol, diluent).material?.id,
       quotedOwnerOf(run.series.top),
       quotedOwnerOf(run.series.dilutionFactor),
+      ...valuesRead.map(entry => (entry ? entry.id : undefined)),
     ]);
     for (const owner of owners) {
       const use = usageOf(owner);

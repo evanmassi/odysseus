@@ -243,7 +243,7 @@ function autoFormatted(quantity: Quantity): FormattedQuantity {
 
 export const autoFormat = (quantity: Quantity): string => autoFormatted(quantity).text;
 
-export const isNotation = (unit: string) => unit === RATIO_NOTATION || unit === PAIR_NOTATION;
+const isNotation = (unit: string) => unit === RATIO_NOTATION || unit === PAIR_NOTATION;
 
 const misfit = (error: string): FormattedQuantity => ({ text: '?', unrounded: '?', error });
 

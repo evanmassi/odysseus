@@ -4,6 +4,7 @@ import { Archive, ChevronDown, ChevronRight, ListPlus, PackagePlus } from 'lucid
 
 import { Button, Select, Tooltip, type SelectOption } from '@shared/ui';
 
+import { focusItem } from '../../../../utils/dom/focusItem';
 import { flashFresh } from '../../../../utils/dom/freshFlash';
 import { canListInstances, instanceListOf } from '../../../../utils/materials/instanceLists';
 import { UNSORTED_GROUP, materialFields } from '../../../../utils/materials/materialCatalog';
@@ -79,6 +80,7 @@ interface WorkbenchMaterialRowProps {
   isNameTaken: boolean;
   swatch: PlateSwatch | undefined;
   freshStamp: number | undefined;
+  isJustMoved: boolean;
   editing: MaterialCellEditing;
   actions: MaterialRowActions;
   instanceTargets: readonly SelectOption[];
@@ -130,6 +132,7 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
   isNameTaken,
   swatch,
   freshStamp,
+  isJustMoved,
   editing,
   actions,
   instanceTargets,
@@ -164,6 +167,8 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
       : `Move it ${moveHint}${canGoInList ? '; matching fields come along' : ''}`;
   const rowRef = useRef<HTMLTableRowElement>(null);
   const listLabel = instanceListOf(item).label;
+  const hasListBelow = !!item.instances?.rows.length || hasParts;
+  const hasRail = partRail !== undefined || hasListBelow;
   const fields = materialFields(item);
   const fillDown = (key: string) => () => {
     if (previous && key !== 'name') actions.fillDown(item, previous, key);
@@ -173,9 +178,14 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
     if (freshStamp) flashFresh(rowRef.current);
   }, [freshStamp]);
 
+  useEffect(() => {
+    if (isJustMoved) focusItem(rowRef.current);
+  }, [isJustMoved]);
+
   return (
     <tr
       ref={rowRef}
+      data-focus-item
       className={materialRowClass(index)}
       data-zebra={isZebraRow(index) || undefined}
     >
@@ -184,11 +194,18 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
         editing={editing}
         className={`${MATERIAL_PINNED_NAME} ${MATERIAL_NAME}`}
         lead={
-          partRail ? (
-            <WorkbenchTreeRail place={partRail} color={partRailColor} left={-TREE_BRANCH_INDENT} />
-          ) : !!item.instances?.rows.length || hasParts ? (
-            <WorkbenchTreeRail place="start" color={swatch?.color} />
-          ) : undefined
+          hasRail && (
+            <>
+              {partRail && (
+                <WorkbenchTreeRail
+                  place={partRail}
+                  color={partRailColor}
+                  left={-TREE_BRANCH_INDENT}
+                />
+              )}
+              {hasListBelow && <WorkbenchTreeRail place="start" color={swatch?.color} />}
+            </>
+          )
         }
         display={
           <span className="flex items-center gap-2">
@@ -252,7 +269,7 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
         )}
         {usage || <span className={`italic ${MATERIAL_WARNING_TEXT}`}>Not used</span>}
       </td>
-      <td className={MATERIAL_PINNED_ACTIONS}>
+      <td className={`${MATERIAL_PINNED_ACTIONS} ${isPartOpen === undefined ? '' : '!text-left'}`}>
         {isPartOpen !== undefined && (
           <Tooltip content={isPartOpen ? 'Hide fields' : 'Show all fields'}>
             <Button

@@ -7,6 +7,7 @@ import { Button, DatePicker, Select, Tooltip } from '@shared/ui';
 
 import { usePlateSwatches } from '../../../../hooks/usePlateSwatches';
 import { useTypedText } from '../../../../hooks/useTypedText';
+import { focusItem } from '../../../../utils/dom/focusItem';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { formatNumberIn, readNumber } from '../../../../utils/formulas/quantities';
 import { workedCountsByKey, type WorkedCount } from '../../../../utils/materials/cellCounts';
@@ -29,9 +30,14 @@ import {
 import { capsKeepingGreek } from '../../board/capsKeepingGreek';
 import { META_LABEL } from '../../board/metaLabelClass';
 import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
-import { TREE_BRANCH_INDENT, TREE_RAIL_X, WorkbenchTreeRail } from '../../board/WorkbenchTreeRail';
+import { WorkbenchNameField } from '../../board/WorkbenchNameField';
+import {
+  TREE_BRANCH_INDENT,
+  TREE_RAIL_X,
+  WorkbenchTreeRail,
+  type TreeRailPlace,
+} from '../../board/WorkbenchTreeRail';
 import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
-import { WorkbenchPlateNameField } from '../plateMap/WorkbenchPlateNameField';
 import { WorkbenchPlateSuggestionList } from '../plateMap/WorkbenchPlateSuggestionList';
 
 import { choiceOptions, unitOptions } from './materialSelectOptions';
@@ -72,6 +78,9 @@ interface WorkbenchMaterialInstanceTableProps {
   memory: LabMemory;
   plateNames: readonly string[];
   isJustOpened: boolean;
+  partRail?: TreeRailPlace;
+  partRailColor?: string;
+  justMovedId: string | undefined;
   actions: InstanceTableActions;
 }
 
@@ -220,6 +229,9 @@ export const WorkbenchMaterialInstanceTable = memo(function WorkbenchMaterialIns
   memory,
   plateNames,
   isJustOpened,
+  partRail,
+  partRailColor,
+  justMovedId,
   actions,
 }: WorkbenchMaterialInstanceTableProps) {
   const [draft, setDraft] = useState('');
@@ -242,11 +254,17 @@ export const WorkbenchMaterialInstanceTable = memo(function WorkbenchMaterialIns
 
   return (
     <tr>
-      <td colSpan={span} className="pb-3 pr-4" style={{ paddingLeft: TREE_RAIL_X }}>
+      <td
+        data-focus-item
+        colSpan={span}
+        className="relative pb-3 pr-4"
+        style={{ paddingLeft: TREE_RAIL_X }}
+      >
+        {partRail && <WorkbenchTreeRail place={partRail} color={partRailColor} left={RAIL_LEFT} />}
         <div className="w-max" style={{ paddingLeft: TREE_BRANCH_INDENT }}>
           <div className="relative flex items-center gap-2 pb-0.5 pt-1">
             {hasRows && <WorkbenchTreeRail place="passing" color={railColor} left={RAIL_LEFT} />}
-            <WorkbenchPlateNameField
+            <WorkbenchNameField
               name={instances.label}
               shown={capsKeepingGreek(instances.label)}
               label="Name of this list"
@@ -307,7 +325,11 @@ export const WorkbenchMaterialInstanceTable = memo(function WorkbenchMaterialIns
                       />
                     );
                     return (
-                      <th key={column.key} className={isNumber ? NUMBER_HEAD_CELL : HEAD_CELL}>
+                      <th
+                        key={column.key}
+                        data-focus-item
+                        className={isNumber ? NUMBER_HEAD_CELL : HEAD_CELL}
+                      >
                         {isNumber && hideButton}
                         {capsKeepingGreek(column.label)}
                         {!isNumber && hideButton}
@@ -327,7 +349,12 @@ export const WorkbenchMaterialInstanceTable = memo(function WorkbenchMaterialIns
                 {instances.rows.map((instance, index) => {
                   const workedOut = workedCountsByKey(instance.values);
                   return (
-                    <tr key={instance.id} className="group">
+                    <tr
+                      key={instance.id}
+                      ref={instance.id === justMovedId ? focusItem : undefined}
+                      data-focus-item
+                      className="group [--row-ring-start:-5px]"
+                    >
                       <td className={`${CELL} ${MATERIAL_PINNED_NAME}`}>
                         <WorkbenchTreeRail
                           place={index === instances.rows.length - 1 ? 'end' : 'middle'}

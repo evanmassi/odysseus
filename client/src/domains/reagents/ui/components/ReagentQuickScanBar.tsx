@@ -1,10 +1,3 @@
-/**
- * Reagent Quick Scan Bar
- *
- * Toolbar scan box that resolves a barcode and offers the actions to take next. A lot label
- * opens the transaction against that lot rather than letting FEFO pick.
- */
-
 import { useState, useCallback, useRef } from 'react';
 
 import { formatQuantity } from '@odysseus/shared-schemas';
@@ -43,7 +36,6 @@ export function ReagentQuickScanBar({
   const [showLinkDialog, setShowLinkDialog] = useState(false);
   const [unresolvedBarcode, setUnresolvedBarcode] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
-  const triggerRef = useRef<HTMLDivElement>(null);
   const { resolve, isResolving } = useBarcodeResolver();
   const addBarcodeMutation = useAddReagentBarcodeMutation();
 
@@ -102,8 +94,7 @@ export function ReagentQuickScanBar({
 
   return (
     <>
-      {/* The menu is absolutely positioned, so this has to be its containing block. */}
-      <div ref={triggerRef} className="relative w-48">
+      <div className="relative w-48">
         <SearchInput
           ref={inputRef}
           value={scanValue}
@@ -121,9 +112,8 @@ export function ReagentQuickScanBar({
           onClose={() => {
             setShowActions(false);
             setScanValue('');
-            setResolvedMatch(null);
           }}
-          triggerRef={triggerRef as React.RefObject<HTMLElement>}
+          triggerRef={inputRef}
           align="start"
           className="w-52"
         >

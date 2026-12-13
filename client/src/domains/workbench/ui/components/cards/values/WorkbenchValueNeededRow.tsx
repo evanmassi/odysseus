@@ -14,9 +14,11 @@ const CELL = 'px-2 py-1.5 align-middle';
 export function WorkbenchValueNeededRow({ name, neededNote, onAdd }: WorkbenchValueNeededRowProps) {
   return (
     <Tooltip content={`${neededNote}. Click to add it.`}>
-      <tr className={`group ${ROW_HOVER_GLOW.primary}`}>
-        <td className={`${CELL} text-body-sm text-muted-foreground`}>{name}</td>
-        <td className={`${CELL} text-right`}>
+      <tr data-focus-item className={`group ${ROW_HOVER_GLOW.primary}`}>
+        <td data-cell className={`${CELL} text-body-sm text-muted-foreground`}>
+          {name}
+        </td>
+        <td data-cell className={`${CELL} text-right`}>
           <button
             type="button"
             data-align="end"

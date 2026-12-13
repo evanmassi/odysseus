@@ -8,7 +8,12 @@ import { DILUTION_FACTOR } from '../terms/termList';
 import { readTypedAmount } from '../units/textAmounts';
 import { lowerLead } from '../values/valueNames';
 
-import { pointAmount, type SeriesDirection } from './plateSeries';
+import {
+  pointAmount,
+  seriesDilutionFactor,
+  typedAmount,
+  type SeriesDirection,
+} from './plateSeries';
 
 import type { PlateMapSheet } from './plateMapTabs';
 import type { SeriesField } from '../dilutions/seriesNumbers';
@@ -44,7 +49,9 @@ export function setSeriesNumber(
 
 export function setSeriesTopUnit(draft: Protocol, seriesId: string, unit: string): void {
   const series = draft.series[seriesId];
-  if (series && 'top' in series) series.unit = unit;
+  if (!series || !('top' in series)) return;
+  series.top = typedAmount(series.top, unit).value;
+  series.unit = unit;
 }
 
 export interface SeriesForm {
@@ -165,6 +172,15 @@ function seriesShape(form: SeriesForm): ProtocolSeries {
     unit: typed?.unit ?? form.unit,
     dilutionFactor: form.dilutionFactor.trim(),
   };
+}
+
+export function hasTopAndFactor(form: SeriesForm, board: SolvedBoard): boolean {
+  const series = seriesShape(form);
+  return (
+    'top' in series &&
+    !!pointAmount(series, 0, board).amount &&
+    seriesDilutionFactor(series, board) > 0
+  );
 }
 
 const plannedPoints = (series: ProtocolSeries | undefined): number | undefined =>

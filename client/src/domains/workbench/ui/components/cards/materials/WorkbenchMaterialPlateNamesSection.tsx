@@ -113,7 +113,7 @@ export function WorkbenchMaterialPlateNamesSection({
         <table className={MATERIAL_TABLE}>
           <tbody>
             {offers.map((offer, index) => (
-              <tr key={offer.key} className={`${materialRowClass(index)} italic`}>
+              <tr key={offer.key} data-focus-item className={`${materialRowClass(index)} italic`}>
                 <td className={`${MATERIAL_CELL} text-muted-foreground`}>
                   <span className="flex items-center gap-2">
                     <WorkbenchIndicatorSwatch swatch={swatchOf(offer.name)} />

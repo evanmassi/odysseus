@@ -9,7 +9,8 @@ import { placeBeside, usePanelPosition } from '../../../../hooks/usePanelPositio
 import { useWorkbenchData } from '../../../../hooks/useWorkbenchSlice';
 import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
-import { dilutionRuns } from '../../../../utils/dilutions/dilutionRuns';
+import { dilutionRuns, firstRuns } from '../../../../utils/dilutions/dilutionRuns';
+import { startingSeries } from '../../../../utils/dilutions/seriesMatching';
 import { runCounts } from '../../../../utils/dilutions/seriesNumbers';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { createId } from '../../../../utils/ids/createId';
@@ -28,14 +29,15 @@ import {
   learnedInstanceFields,
   startingInstanceFieldsOf,
 } from '../../../../utils/materials/materialMemory';
-import { namedTarget } from '../../../../utils/materials/plateLinks';
+import { linkOwner, namedTarget } from '../../../../utils/materials/plateLinks';
 import { nameChangeOf } from '../../../../utils/materials/renameFollowing';
 import { ratioRow } from '../../../../utils/plateMap/cellRatios';
 import { MIXED_LABWARE_WORDS, wordsForTypes } from '../../../../utils/plateMap/labwareCatalog';
 import { indicatorKindOf, shownColorOf } from '../../../../utils/plateMap/plateLayers';
-import { seriesSummary } from '../../../../utils/plateMap/plateSeries';
+import { seriesSummary, type StepSeries } from '../../../../utils/plateMap/plateSeries';
 import {
   dilutionLineOf,
+  hasTopAndFactor,
   lineUnitOf,
   paintSeries,
   removeSeries,
@@ -47,6 +49,11 @@ import {
   type SeriesFit,
   type SeriesForm,
 } from '../../../../utils/plateMap/seriesEdits';
+import {
+  inheritedSeriesValue,
+  ownSeriesValue,
+  withOwnTop,
+} from '../../../../utils/plateMap/seriesValues';
 import {
   lineNamed,
   linesOffWells,
@@ -286,21 +293,43 @@ export function WorkbenchWellEditorPanel({
     );
   };
 
+  const startingSeriesFor = ({ heldValues, amount, unit }: WellRow, lineId: string) => {
+    const [held, ...others] = heldValues;
+    const starting =
+      held && !others.length
+        ? startingSeries(protocol, board, linkOwner(protocol, held, held.text))
+        : undefined;
+    const typed = { top: amount, unit: unit || lineUnitOf(card, seriesById, lineId) };
+    return starting && (starting.top ? starting : { ...starting, ...typed });
+  };
+
   const changeSeries = (change: Partial<SeriesForm>) => {
     if (!openSeries) return;
-    const next = { ...openSeries, ...change };
+    const next = { ...openSeries, ...change, ...withOwnTop(openSeries, change, board.kinds) };
     let { seriesId } = next;
-    const write = (draft: PlateMap, protocol: Protocol) => {
-      seriesId = writeSeries(draft, protocol.series, sheet, keys, next);
-    };
     const target = rows.find(candidate => candidate.lineId === next.lineId);
+    const starting: StepSeries | undefined =
+      target && seriesId === undefined ? startingSeriesFor(target.row, target.lineId) : undefined;
+    const write = (draft: PlateMap, protocolDraft: Protocol) => {
+      if (starting) {
+        seriesId = createId();
+        protocolDraft.series[seriesId] = starting;
+      }
+      seriesId = writeSeries(draft, protocolDraft.series, sheet, keys, { ...next, seriesId });
+    };
     if (target) writeRow(target, write);
     else updatePlateMap(write);
     setOpenSeries({ ...next, seriesId });
   };
 
+  const finishSeries = () => {
+    const isOnWells = openSeries?.seriesId !== undefined;
+    if (openSeries && !isOnWells && hasTopAndFactor(openSeries, board)) changeSeries({});
+    setOpenSeries(undefined);
+  };
+
   const existingSeries = runs.map(run => {
-    const points = runCounts(run).points;
+    const points = runCounts(run, board.kinds).points;
     return {
       value: run.key,
       label: [
@@ -324,6 +353,10 @@ export function WorkbenchWellEditorPanel({
       'top' in series
         ? protocol.materials.items.find(item => item.id === series.materialId)
         : undefined;
+    const holdsReplicates = [...firstRuns(protocol, runs)].some(
+      ([owner, run]) =>
+        run.key === seriesId && ownSeriesValue(board.kinds, owner, run.series, 'replicates')
+    );
     const label = rowText.trim() ? rowText.trim() : (material?.name.trim() ?? '');
     const write = (draft: PlateMap, protocolDraft: Protocol) => {
       const isMoving = lineId !== rowLineId;
@@ -332,7 +365,7 @@ export function WorkbenchWellEditorPanel({
       }
       if (label) setWellsText(draft, keyList, lineId, label);
       const target = protocolDraft.series[seriesId];
-      if (target && 'top' in target) delete target.replicates;
+      if (target && 'top' in target && !holdsReplicates) delete target.replicates;
       paintSeries(draft, protocolDraft.series, sheet, keys, lineId, seriesId, direction);
     };
     const row = rows.find(candidate => candidate.lineId === rowLineId);
@@ -354,9 +387,10 @@ export function WorkbenchWellEditorPanel({
 
   const chooseFit = (keepsPlanned: boolean) => {
     const seriesId = openSeries?.seriesId;
-    if (!keepsPlanned && seriesId) {
+    if (!keepsPlanned && seriesId && fit) {
+      const isInherited = !!inheritedSeriesValue(board.kinds, openSeries, 'points');
       updatePlateMap((_draft, protocolDraft) =>
-        setSeriesNumber(protocolDraft, seriesId, 'points', '')
+        setSeriesNumber(protocolDraft, seriesId, 'points', isInherited ? String(fit.fits) : '')
       );
     }
     setFit(undefined);
@@ -390,7 +424,14 @@ export function WorkbenchWellEditorPanel({
         <Button variant="ghost" size="sm" onClick={onClear}>
           Clear
         </Button>
-        <Button variant="secondary" size="sm" onClick={onClose}>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            finishSeries();
+            onClose();
+          }}
+        >
           Done
         </Button>
       </div>
@@ -408,7 +449,7 @@ export function WorkbenchWellEditorPanel({
         const picked = instancePickOf(row);
         const swatch = swatchOf(row, lineId);
         return (
-          <div key={rowKeyOf(lineId)} className="flex flex-col gap-2">
+          <div key={rowKeyOf(lineId)} data-focus-item className="flex flex-col gap-2">
             <WorkbenchWellLineRow
               words={words}
               knownNames={knownNames}
@@ -486,7 +527,7 @@ export function WorkbenchWellEditorPanel({
                   seriesFormFor(
                     lineId,
                     row.seriesId,
-                    series,
+                    series ?? startingSeriesFor(row, lineId),
                     card.seriesDirections[row.seriesId ?? ''] ?? 'right',
                     {
                       amount: row.amount,
@@ -514,7 +555,7 @@ export function WorkbenchWellEditorPanel({
                   board={board}
                   firstFieldRef={focusOnMount}
                   onChange={changeSeries}
-                  onDone={() => setOpenSeries(undefined)}
+                  onDone={finishSeries}
                   onRemove={
                     form.seriesId === undefined
                       ? undefined

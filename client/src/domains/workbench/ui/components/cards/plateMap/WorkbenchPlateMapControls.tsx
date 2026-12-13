@@ -104,6 +104,7 @@ export function WorkbenchPlateMapControls({
           ) : (
             <span
               key={tab.id}
+              data-focus-item
               role="presentation"
               onDoubleClick={() => setRenamingId(tab.id)}
               onKeyDown={event => {

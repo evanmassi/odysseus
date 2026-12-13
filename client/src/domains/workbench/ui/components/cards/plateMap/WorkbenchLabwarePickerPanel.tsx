@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 
 import { Input } from '@shared/ui';
 
+import { useTypedText } from '../../../../hooks/useTypedText';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import {
   LABWARE_TABS_NOTE,
@@ -29,6 +30,32 @@ const MARGIN = 8;
 const WHOLE_NUMBER = /^\d+$/;
 const STEP_BUTTON =
   'inline-flex h-7 w-7 items-center justify-center border border-line-soft text-foreground hover:border-primary/60 disabled:opacity-35';
+
+interface LabwareCountFieldProps {
+  label: string;
+  count: number;
+  onCountChange: (count: number) => void;
+}
+
+function LabwareCountField({ label, count, onCountChange }: LabwareCountFieldProps) {
+  const countBox = useTypedText(typed => {
+    if (WHOLE_NUMBER.test(typed.trim()) && Number(typed) !== count) onCountChange(Number(typed));
+  });
+  return (
+    <input
+      value={countBox.typed ?? count}
+      inputMode="numeric"
+      aria-label={`Count of ${label}`}
+      className="h-7 w-10 border border-line-soft bg-transparent text-center font-mono text-data-sm text-foreground outline-none focus:border-primary/60"
+      onChange={event => countBox.type(event.target.value)}
+      onBlur={countBox.finish}
+      onKeyDown={event => {
+        if (event.key === 'Enter') countBox.finish();
+        if (event.key === 'Escape') countBox.discard();
+      }}
+    />
+  );
+}
 
 export function WorkbenchLabwarePickerPanel({
   card,
@@ -61,8 +88,6 @@ export function WorkbenchLabwarePickerPanel({
     const closeOutside = (event: PointerEvent) => {
       const target = event.target as Node;
       if ([pickerRef, anchorRef].some(ref => ref.current?.contains(target))) return;
-      // PITFALL: closing removes a count box still being typed in without a blur, which would drop its number.
-      (document.activeElement as HTMLElement | null)?.blur();
       onClose();
     };
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -77,14 +102,6 @@ export function WorkbenchLabwarePickerPanel({
       document.removeEventListener('keydown', closeOnEscape);
     };
   }, [anchorRef, onClose]);
-
-  const finishCount = (type: LabwareType, count: number, box: HTMLInputElement) => {
-    const typedCount = box.value.trim();
-    box.value = String(count);
-    if (WHOLE_NUMBER.test(typedCount) && Number(typedCount) !== count) {
-      onCountChange(type, Number(typedCount));
-    }
-  };
 
   return createPortal(
     <div
@@ -133,17 +150,10 @@ export function WorkbenchLabwarePickerPanel({
                       >
                         <Minus className="h-3.5 w-3.5" />
                       </button>
-                      <input
-                        key={`${type}:${count}`}
-                        defaultValue={count}
-                        inputMode="numeric"
-                        aria-label={`Count of ${label}`}
-                        className="h-7 w-10 border border-line-soft bg-transparent text-center font-mono text-data-sm text-foreground outline-none focus:border-primary/60"
-                        onBlur={event => finishCount(type, count, event.currentTarget)}
-                        onKeyDown={event => {
-                          if (event.key === 'Enter') event.currentTarget.blur();
-                          if (event.key === 'Escape') event.currentTarget.value = String(count);
-                        }}
+                      <LabwareCountField
+                        label={label}
+                        count={count}
+                        onCountChange={next => onCountChange(type, next)}
                       />
                       <button
                         type="button"

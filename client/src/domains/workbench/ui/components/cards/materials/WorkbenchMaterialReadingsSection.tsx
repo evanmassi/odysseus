@@ -40,7 +40,7 @@ export function WorkbenchMaterialReadingsSection({
         <table className={MATERIAL_TABLE}>
           <tbody>
             {readings.map((reading, index) => (
-              <tr key={reading.key} className={`${materialRowClass(index)} italic`}>
+              <tr key={reading.key} data-focus-item className={`${materialRowClass(index)} italic`}>
                 <td className={`${MATERIAL_CELL} text-muted-foreground`}>{reading.name}</td>
                 <td className={`${MATERIAL_CELL} ${MATERIAL_MUTED}`}>
                   {reading.isOnBoard ? 'Already here' : guessType(reading.name)}

@@ -1,5 +1,7 @@
 import { useCallback, useRef } from 'react';
 
+import { focusQuietly } from '../utils/dom/focusItem';
+
 export function useFocusReturn() {
   const isReturning = useRef(false);
 
@@ -10,7 +12,7 @@ export function useFocusReturn() {
   const returnRef = useCallback((element: HTMLElement | null) => {
     if (!element || !isReturning.current) return;
     isReturning.current = false;
-    element.focus();
+    focusQuietly(element);
   }, []);
 
   return { returnFocus, returnRef };

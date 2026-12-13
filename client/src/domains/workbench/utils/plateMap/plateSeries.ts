@@ -1,11 +1,10 @@
 import { findReferenced, quantityOfName, type SolvedBoard } from '../formulas/boardCalculation';
-import { readReference } from '../formulas/nameReferences';
+import { readReference, referenceText } from '../formulas/nameReferences';
 import {
   AUTO_UNIT,
   autoUnit,
   displayValue,
   formatRatio,
-  isNotation,
   MOI_NOTATION,
   numbersInText,
   PAIR_NOTATION,
@@ -16,6 +15,8 @@ import {
   unroundedValue,
 } from '../formulas/quantities';
 import { amountUnit, readTypedAmount } from '../units/textAmounts';
+
+import { inheritedSeriesValue } from './seriesValues';
 
 import type { PlateLine, PlateMap, Protocol, ProtocolSeries } from '@odysseus/shared-schemas';
 
@@ -68,6 +69,16 @@ export function namedUnit(board: SolvedBoard, text: string): string | undefined 
   return quantity && (autoUnit(quantity) ?? '');
 }
 
+function seriesText(
+  series: StepSeries,
+  field: 'top' | 'dilutionFactor',
+  board: SolvedBoard
+): string {
+  if (series[field].trim()) return series[field];
+  const inherited = inheritedSeriesValue(board.kinds, series, field);
+  return inherited ? referenceText(inherited) : '';
+}
+
 export const readsSeriesAlike = (
   seriesList: readonly ProtocolSeries[],
   a: SolvedBoard,
@@ -77,15 +88,15 @@ export const readsSeriesAlike = (
   seriesList.every(
     series =>
       'typedValues' in series ||
-      [series.top, series.dilutionFactor].every(text => {
-        const before = readSeriesPart(a, text);
-        const after = readSeriesPart(b, text);
+      (['top', 'dilutionFactor'] as const).every(field => {
+        const before = readSeriesPart(a, seriesText(series, field, a));
+        const after = readSeriesPart(b, seriesText(series, field, b));
         return before.unrounded === after.unrounded && before.isName === after.isName;
       })
   );
 
 export const seriesDilutionFactor = (series: StepSeries, board: SolvedBoard): number =>
-  dilutionFactorOf(readSeriesPart(board, series.dilutionFactor).unrounded);
+  dilutionFactorOf(readSeriesPart(board, seriesText(series, 'dilutionFactor', board)).unrounded);
 
 export type SeriesDirection = PlateMap['seriesDirections'][string];
 
@@ -105,22 +116,26 @@ function withoutUnit(shown: string, unit: string): string | undefined {
     : undefined;
 }
 
+export const typedAmount = (text: string, unit: string): { value: string; unit: string } =>
+  readTypedAmount(text) ?? { value: text.trim(), unit };
+
 function topAmount(series: StepSeries, board: SolvedBoard) {
-  const { text, unrounded, isName } = readSeriesPart(board, series.top);
+  const top = seriesText(series, 'top', board);
+  const { text, unrounded, isName } = readSeriesPart(board, top);
   if (!isName) {
-    const typed = series.unit ? undefined : readTypedAmount(text);
-    return typed
-      ? { text: typed.value, unrounded: typed.value, unit: typed.unit }
-      : { text, unrounded, unit: series.unit };
+    const { value, unit } = typedAmount(text, series.unit);
+    return { text: value, unrounded: value, unit };
   }
-  if (isNotation(series.unit)) return { text, unrounded, unit: series.unit };
-  const unit = namedUnit(board, series.top) ?? '';
+  const unit = namedUnit(board, top) ?? '';
   const bareText = withoutUnit(text, unit);
   const bareUnrounded = withoutUnit(unrounded, unit);
   return bareText !== undefined && bareUnrounded !== undefined
     ? { text: bareText, unrounded: bareUnrounded, unit }
     : { text, unrounded, unit: '' };
 }
+
+export const seriesUnit = (series: StepSeries, board: SolvedBoard): string =>
+  topAmount(series, board).unit;
 
 function readTop(series: StepSeries, board: SolvedBoard) {
   const { text, unrounded, unit } = topAmount(series, board);
@@ -178,7 +193,7 @@ export function seriesSummary(
   if ('typedValues' in series)
     return [series.typedValues.join(', '), arrow].filter(Boolean).join(' ');
   const top = pointAmount(series, 0, board);
-  const dilutionFactor = readSeriesPart(board, series.dilutionFactor).text;
+  const dilutionFactor = readSeriesPart(board, seriesText(series, 'dilutionFactor', board)).text;
   if (top.unit === PAIR_NOTATION) {
     return [
       top.amount,
@@ -196,9 +211,6 @@ export function seriesSummary(
     .filter(Boolean)
     .join(', ');
 }
-
-export const stepSeriesUnit = (series: StepSeries): string =>
-  series.unit || (readTypedAmount(series.top)?.unit ?? '');
 
 export function seriesTop(
   series: StepSeries,

@@ -6,12 +6,17 @@ mechanical sweeps. Baseline before any fix: typecheck, lint, 104 test files / 85
 ## Resume here
 
 - **Done and pushed:** group A (`4e2b6480`), group B (`6566b076`), group C (`4a63b311`), group D with E7 (`9ffca46a`,
-  protocol file v22) and group F with E1 and E3 (the commit after it, 2026-12-13) on `feature/workbench`. Gate after F:
+  protocol file v22) and group F with E1 and E3 (`923b7be1`, 2026-12-13) on `feature/workbench`. Gate after F:
   typecheck, lint and 190 test files / 1720 tests for the whole client, and a production build. Evan's four protocols
   were converted to v22 (v21 copies in `Old versions/Version 21`) with every name and answer unchanged.
-- **Next:** Evan looks over "Waiting on Evan" under group F, then F62–F67, then G (cleanups, folder by folder). E
-  decisions are asked as they come up; E1 and E3 were settled with F, E4 by A8, E7 by D.
+- **Also done and pushed:** everything under "Settled after F" below (the commit after F, 2026-12-13): Evan's answers to what was waiting, F62–F70 and the
+  arrow keys. Gate: typecheck, lint and 199 test files / 1854 tests; his four protocols checked old against new, 1,221
+  names, answers, wells and Values cells with none different.
+- **Next:** G (cleanups, folder by folder; nothing on screen changes). Its names still need Evan's OK unless listed as
+  decided. E decisions are asked as they come up; E1 and E3 were settled with F, E4 by
+  A8, E7 by D.
 - **Worktree gotchas:** quote the whole junction command (`cmd //c "mklink /J …"`; unquoted, Git Bash rewrites `/J`).
+  To unlink one, use PowerShell's `[IO.Directory]::Delete($path, $false)`; `rmdir` through Git Bash loses its quotes.
   `tsc` in a worktree reads the main checkout's shared-schemas through `node_modules`, so a schema change needs a
   temporary tsconfig whose path points at `../packages/shared-schemas/src/index.ts`.
 - **Agents can only write inside their own worktree.** One handed a C task "to build in the integration worktree"
@@ -349,47 +354,44 @@ this computer" sits in Settings > Security, not the header menu; when the browse
 work, the inventory's offline copy is cleared to make some, and if that isn't enough the workbench warns once. Two tabs
 of one account now share what lab memory learns. Nothing saved under the old browser keys is read (Evan: all test data).
 
-### Waiting on Evan
+### Settled after F
 
-Built one way, easy to change:
+Evan's answers (2026-12-13), all built:
 
-1. Arrow keys on other labware step from the last tube to the first flask (the other way: stop at the end of each kind).
-2. Pasting several lines into one step joins them ("Paste protocol" is the one that splits).
-3. A wait label too long for its gap wraps inside it (the other way: a wider gap, fewer boxes per row).
-4. The "i" beside a card title moved right, clear of the rename pencil.
-5. A reagent's own mix is pulled as "Fc block to pull", without "mix"; if one of Evan's values already has the short name,
-   Flow's stays spelled out in full.
-6. In the flow diagram Enter opens the step and Space marks the place (Enter used to mark it).
-7. Values: Tab now also stops on a number's unit and on the × that removes it.
-8. Logging out in one tab logs out the others; a logged-out tab left open keeps its protocol for itself.
+- **The keyboard stays with the thing you just worked on.** Enter or Escape stays on the cell; "Move to…" lands on the
+  value or material in its new place; removing lands on the next item, else the one before, else what the list hangs
+  from. Never in a text box, where Ctrl+Z wouldn't undo the removal. One hook on the page does it for every card.
+- **Arrow keys** move between closed cells in Values and Materials, across sections and kit parts. Enter opens a cell;
+  an open cell keeps its arrows.
+- **A kit part's lots** show under the part like any material's, and "Move to…" offers them. A part with its own lots no
+  longer shows the kit's.
+- **Set once, matches everywhere.** A drug's top, dil. factor, points and replicates already in Values come filled in on
+  its dilution, unit included, whichever was made first, and either place edits both. The same numbers with no drug in
+  their name sit in Assay setup and fill, faded, every dilution without its own. General points and replicates go ahead
+  of the plate's count. A second dilution of the same drug starts empty.
+- **Name:** the shared rename box is `WorkbenchNameField` in `board/` (fields are named for what they hold, as in the
+  rest of the app; no component is named "Inline").
+- **Kept as built:** arrow keys stepping from tubes to flasks; pasted lines joining one step; long wait labels wrapping;
+  the "i" beside card titles; "Fc block to pull"; Enter opening a step in the flow diagram; Tab stopping on units and ×s;
+  logging out in every tab.
+- **For G:** `useMaterialMemoryStore` becomes `useLabMemoryStore`, matching the screen, the file and the types.
 
-To choose:
+Found and fixed:
 
-- **After "Move to…"** the button leaves with the value, so the cursor is lost. On the value in its new row (recommended),
-  or on the next unsorted value's "Move to…"?
-- **After Enter or Escape in a Values or Materials cell:** back on the cell (recommended), or nowhere as now?
-- **After removing something:** on the next item, or the one before if it was last (recommended)?
-- **A lot list on a kit part:** "Add lots" shows on kit parts, but the list never does. Show the list under the part
-  (recommended), or hide the button?
-- **Name:** `WorkbenchPlateNameField` now serves plates, materials, lots and card titles. `WorkbenchInlineNameField`?
+- **F62** A top named in Values used the unit left on the dilution instead of the value's own: 300 nM could read as
+  1:300, and the stock showed "?".
+- **F63** An MOI named in Values left a problem row in Dilutions, and a 300 nM top on a dilution once set to MOI hid it.
+  Same cause as F62.
+- **F64–F66** Focus after Enter in a labware count, "Clear date" by keyboard, Escape in the Supplies and Reagents scan
+  menus.
+- **F67** "Buffer only Surface mix buffer to pull": the number is right and the wording stays.
+- **F68** A reagent named exactly "Buffer" hid the mix's own buffer ("Not worked out yet"). The mix's line is then
+  "buffer to add".
+- **F69** A material with lots that became a kit part lost its lots from view.
+- **F70** Enter at the end of a step left the keyboard nowhere.
 
-Not confirmed by hand: the Menu key on the wells, and dragging the page tabs sideways with many pages open.
-
-New names to look over: `storeInBrowser`, `RecoveryCopyService`, `WorkbenchAccountService`, `useWorkbenchAccount`,
-`useWorkbenchAccountStore`, `WorkbenchClearComputerButton`, `openLabMemory`, `resetLabMemory`, `labMemoryKey`,
-`protocolFileName`, `withTypedSigns`, `withTimesSigns`, `whileProtocolStaysOpen`, `openedRevision`, `useFocusReturn`,
-`useRecoloring`, `isFinishingEdit`, `openOnEnter`, `ignoreNextClick`, `isTabbingOut`, `selectionBox`, `alphabeticLabel`,
-`pasteIntoEditor`, `dropIntoEditor`, `moveFromBlank`, `withoutLifted`, `unrounded`, `looseMaterials`, `bestDetectorId`,
-`newMarkerDetectorId`, `nameSaidOnce`, `distinctNames`.
-
-### Still open
-
-- **F62** Dilutions: with a top named in Values, the stock to take may say the top has no unit. _Read._
-- **F63** An MOI named in Values still shows its series in Dilutions as a problem row; a typed MOI doesn't. _Read._
-- **F64** Enter in a labware count box leaves focus nowhere. _Noticed._
-- **F65** The shared date picker's "Clear date" can't be pressed with Enter or Space. _Noticed._
-- **F66** The Supplies and Reagents scan-bar menus lose focus on Escape. _Noticed._
-- **F67** A stain named "Buffer only" gives "Buffer only Surface mix buffer to pull". _Noticed._
+Left as is: a virus or cell dilution with no unit picked still shows a general 300 nM faded; a lot's dilution reads Assay
+setup, not its drug's row; a half-width Materials card with long names leaves about 40 px between its fixed columns.
 
 ### The list
 
@@ -494,7 +496,8 @@ Done one folder at a time after the fixes, with typecheck, lint and tests after 
     logic (×2)
   - small: `APP_ROOT_ID` (×3); `MASS_CONCENTRATION`, `STARTS_WITH_NUMBER` and `toPrecision(3)` formatting duplicated
 - **Moves and renames:**
-  - plate-map pieces used by other cards (IndicatorSwatch with 8 users, PlateNameField, PlateSuggestionList,
+  - `useMaterialMemoryStore` → `useLabMemoryStore`, `materialMemoryStore.ts` → `labMemoryStore.ts` (decided 2026-12-13)
+  - plate-map pieces used by other cards (IndicatorSwatch with 8 users, PlateSuggestionList,
     wellTooltipContent) → `board/`
   - the quote chip, suggestion list and `referenceOptions` → out of `procedure/`, since Notes uses them
   - `cachedPerCard` → `cachedPerObject`

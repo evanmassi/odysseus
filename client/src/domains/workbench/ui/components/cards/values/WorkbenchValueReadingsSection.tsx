@@ -34,6 +34,7 @@ export function WorkbenchValueReadingsSection({
           {readings.map(reading => (
             <tr
               key={reading.key}
+              data-focus-item
               className={`group italic ${ROW_HOVER_GLOW.primary} even:bg-[hsl(var(--foreground)/var(--alpha-zebra))]`}
             >
               <td className={`${CELL} text-body-sm text-muted-foreground`}>

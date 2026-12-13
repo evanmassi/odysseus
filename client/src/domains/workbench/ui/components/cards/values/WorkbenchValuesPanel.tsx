@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { withGreekLetters, normalizeMaterialKey } from '@odysseus/shared-schemas';
 import { Plus } from 'lucide-react';
@@ -6,6 +6,7 @@ import { Plus } from 'lucide-react';
 import { Button, PanelEmptyState } from '@shared/ui';
 import { ConfirmDialog } from '@shared/ui/components/overlays/ConfirmDialog';
 
+import { useCellKeyboard } from '../../../../hooks/useCellKeyboard';
 import { useMaterialKnowledge } from '../../../../hooks/useMaterialKnowledge';
 import { useStableActions } from '../../../../hooks/useStableActions';
 import { useStructuralSharing } from '../../../../hooks/useStructuralSharing';
@@ -75,6 +76,7 @@ import {
   WorkbenchValueItem,
   type GeneralValueActions,
   type ValueItemField,
+  type ValueLanding,
   type ValueMoveTarget,
   type ValueRowData,
 } from './WorkbenchValueItem';
@@ -202,7 +204,12 @@ export function WorkbenchValuesPanel() {
   const [fillOfferCellId, setFillOfferCellId] = useState<string>();
   const [addingRowId, setAddingRowId] = useState<string>();
   const [removingPlateRow, setRemovingPlateRow] = useState<PlateValueRow>();
-  const movedItemRef = useRef<string>();
+  const landingRef = useRef<ValueLanding>();
+  const { onKeyDown } = useCellKeyboard();
+
+  useEffect(() => {
+    landingRef.current = undefined;
+  });
 
   const materials = useMemo(() => materialsById(protocol), [protocol]);
   const plateOffers = useWorkbenchData(state => plateNameOffers(state.protocol));
@@ -539,6 +546,7 @@ export function WorkbenchValuesPanel() {
       const target = moveTargetsByKey.get(targetKey);
       if (!target) return;
       setGeneralEdit(undefined);
+      landingRef.current = { itemId, place: 'value' };
       edit(draft => moveValueToRow(draft, itemId, target));
     },
     onRename: (itemId, name) => edit(draft => renameValue(draft, itemId, name)),
@@ -546,7 +554,8 @@ export function WorkbenchValuesPanel() {
     onUnitChange: (itemId, unit) => edit(draft => setValueUnit(draft, itemId, unit)),
     onRemove: itemId => remove(draft => removeValue(draft, itemId)),
     onKind: (itemId, term) => {
-      if (isAssaySetting(term?.key) !== isInSetupNow(itemId)) movedItemRef.current = itemId;
+      if (isAssaySetting(term?.key) !== isInSetupNow(itemId))
+        landingRef.current = { itemId, place: 'kind' };
       edit(draft => setLooseTerm(draft, itemId, term));
     },
   });
@@ -557,13 +566,13 @@ export function WorkbenchValuesPanel() {
       rows={unsortedRows}
       editing={generalEdit}
       actions={generalActions}
-      movedItemRef={movedItemRef}
+      landingRef={landingRef}
       moveTargets={moveTargets}
     />
   );
 
   return (
-    <div className="px-2 pb-3 pt-1">
+    <div role="presentation" className="px-2 pb-3 pt-1" onKeyDown={onKeyDown}>
       <div className="mb-6 px-2 pt-2">
         <WorkbenchValueAddField
           variant="bar"
@@ -619,7 +628,7 @@ export function WorkbenchValuesPanel() {
             row={row}
             editingCell={generalEdit?.itemId === row.id ? generalEdit.cell : undefined}
             actions={generalActions}
-            movedItemRef={movedItemRef}
+            landingRef={landingRef}
           />
         ))}
         {generalNeeds.map(need => (
@@ -656,6 +665,7 @@ export function WorkbenchValuesPanel() {
             fillingColumnKey={columnFill?.groupKey === group.key ? columnFill.columnKey : undefined}
             fillOffer={shownFillOffer}
             addingRowId={addingRowId}
+            landingRef={landingRef}
             actions={rowActions}
             columnActions={columnActions}
             renderAdder={row => renderAdder(group, row)}

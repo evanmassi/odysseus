@@ -33,7 +33,11 @@ import {
   startSeries,
 } from '../../../../utils/plateMap/seriesEdits';
 import { assaySetupTitleOf } from '../../../../utils/values/valueNames';
-import { writeValueSource, writeValueSourceUnit } from '../../../../utils/values/valueSources';
+import {
+  seriesTopUnits,
+  writeValueSource,
+  writeValueSourceUnit,
+} from '../../../../utils/values/valueSources';
 import { CARD_ICONS } from '../../board/cardIcons';
 import { materialPickOption } from '../../board/materialPickOption';
 import { WorkbenchMaterialSelector } from '../../board/WorkbenchMaterialSelector';
@@ -83,7 +87,10 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
   const memory = useMaterialMemoryStore(state => state.memory);
   const swatchOf = usePlateSwatches();
-  const runs = useMemo(() => dilutionRuns(protocol).filter(isDilutionRun), [protocol]);
+  const runs = useMemo(
+    () => dilutionRuns(protocol).filter(run => isDilutionRun(run, board)),
+    [protocol, board]
+  );
   const unlistedSubjects = useMemo(
     () =>
       runs
@@ -283,7 +290,9 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
               )
             }
             seriesRow={seriesRowView(run, board)}
+            topUnits={seriesTopUnits(protocol, run.series)}
             plateNames={run.places}
+            assaySetupTitle={assaySetupTitle}
             isPainted={run.members.length > 0}
             onSeriesChange={(field, value) =>
               updateProtocol(draft =>

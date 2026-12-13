@@ -21,6 +21,7 @@ function StepField({ text }: { text: string }) {
         onTextChange={changeText}
         onShiftLevel={shiftLevel}
         onAddStepBelow={vi.fn()}
+        onFinish={vi.fn()}
         onLeave={vi.fn()}
       />
     </div>

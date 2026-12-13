@@ -1,11 +1,3 @@
-/**
- * Supply Quick Scan Bar
- *
- * Barcode scan input in the toolbar that resolves a barcode and shows a quick action dropdown
- * for immediate item viewing or transaction recording. Resolution is lab-wide, so a scan that
- * lands in another catalog is named rather than offered for linking to a supply.
- */
-
 import { useState, useCallback, useRef } from 'react';
 
 import { pluralizeUnit } from '@odysseus/shared-schemas';
@@ -40,7 +32,6 @@ export function SupplyQuickScanBar({
   const [showLinkDialog, setShowLinkDialog] = useState(false);
   const [unresolvedBarcode, setUnresolvedBarcode] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
-  const triggerRef = useRef<HTMLDivElement>(null);
   const { resolve, isResolving } = useBarcodeResolver();
   const addBarcodeMutation = useAddSupplyBarcodeMutation();
 
@@ -98,8 +89,7 @@ export function SupplyQuickScanBar({
 
   return (
     <>
-      {/* The menu is absolutely positioned, so this has to be its containing block. */}
-      <div ref={triggerRef} className="relative w-48">
+      <div className="relative w-48">
         <SearchInput
           ref={inputRef}
           value={scanValue}
@@ -117,9 +107,8 @@ export function SupplyQuickScanBar({
           onClose={() => {
             setShowActions(false);
             setScanValue('');
-            setResolvedMatch(null);
           }}
-          triggerRef={triggerRef as React.RefObject<HTMLElement>}
+          triggerRef={inputRef}
           align="start"
           className="w-48"
         >

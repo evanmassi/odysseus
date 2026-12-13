@@ -1,9 +1,13 @@
+import { useEffect, useRef, type MutableRefObject } from 'react';
+
 import { X } from 'lucide-react';
 
 import { Tooltip } from '@shared/ui';
 
 import { useFocusLeave } from '../../../../hooks/useFocusLeave';
+import { useFocusReturn } from '../../../../hooks/useFocusReturn';
 import { useTypedText } from '../../../../hooks/useTypedText';
+import { focusItem } from '../../../../utils/dom/focusItem';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { isFinishingEdit } from '../../../../utils/dom/isFinishingEdit';
 import { isTabbingOut } from '../../../../utils/dom/tabStops';
@@ -14,6 +18,8 @@ import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 import { wellTooltipContent } from '../plateMap/wellTooltipContent';
 
 import { NEEDED_TEXT, VALUE_CELL } from './valueTableStyles';
+
+import type { ValueLanding } from './WorkbenchValueItem';
 
 export interface ValueCellView {
   name: string;
@@ -32,6 +38,8 @@ export interface ValueCellView {
 }
 
 interface WorkbenchValueCellProps {
+  cellId: string;
+  landingRef: MutableRefObject<ValueLanding | undefined>;
   view: ValueCellView;
   isEditing: boolean;
   fillCount: number;
@@ -44,6 +52,8 @@ interface WorkbenchValueCellProps {
 }
 
 export function WorkbenchValueCell({
+  cellId,
+  landingRef,
   view,
   isEditing,
   fillCount,
@@ -60,6 +70,15 @@ export function WorkbenchValueCell({
     onEdit(false);
   };
   const leave = useFocusLeave(finish);
+  const { returnFocus, returnRef } = useFocusReturn();
+  const cellRef = useRef<HTMLTableCellElement>(null);
+
+  useEffect(() => {
+    if (landingRef.current?.itemId !== cellId) return;
+    landingRef.current = undefined;
+    focusItem(cellRef.current);
+  }, [landingRef, cellId]);
+
   const value = draft.typed ?? view.value;
   const isInvalid = view.isEditable && isUnreadableAmount(value, view.unit);
   const tone =
@@ -77,6 +96,7 @@ export function WorkbenchValueCell({
     if (event.defaultPrevented) return;
     if (isFinishingEdit(event)) {
       event.preventDefault();
+      returnFocus();
       finish();
     } else if (isTabbingOut(event)) {
       draft.finish();
@@ -86,6 +106,9 @@ export function WorkbenchValueCell({
 
   return (
     <td
+      ref={cellRef}
+      data-focus-item
+      data-cell={!isEditing || undefined}
       className={`${VALUE_CELL}${tone}`}
       onKeyDown={isEditing ? handleKeyDown : undefined}
       onBlur={isEditing ? leave.onBlur : undefined}
@@ -135,7 +158,9 @@ export function WorkbenchValueCell({
           )}
           <Tooltip content={wellTooltipContent(view.hoverLines)}>
             <button
+              ref={returnRef}
               type="button"
+              data-focus-name
               disabled={!view.isEditable}
               data-align="end"
               className="inline-edit font-mono text-data-sm"

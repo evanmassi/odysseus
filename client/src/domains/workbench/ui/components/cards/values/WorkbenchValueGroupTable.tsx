@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type MutableRefObject, type ReactNode } from 'react';
 
 import { ScrollArea } from '@shared/ui';
 
@@ -15,6 +15,7 @@ import {
 } from './WorkbenchValueTableRow';
 
 import type { ValueCellView } from './WorkbenchValueCell';
+import type { ValueLanding } from './WorkbenchValueItem';
 import type { ValueTableGroup, ValueTableRow } from '../../../../utils/values/valueTable';
 
 interface WorkbenchValueGroupTableProps {
@@ -26,6 +27,7 @@ interface WorkbenchValueGroupTableProps {
   fillingColumnKey: string | undefined;
   fillOffer: FillOffer | undefined;
   addingRowId: string | undefined;
+  landingRef: MutableRefObject<ValueLanding | undefined>;
   actions: ValueRowActions;
   columnActions: ValueColumnActions;
   renderAdder: (row: ValueTableRow) => ReactNode;
@@ -42,6 +44,7 @@ export function WorkbenchValueGroupTable({
   fillingColumnKey,
   fillOffer,
   addingRowId,
+  landingRef,
   actions,
   columnActions,
   renderAdder,
@@ -101,12 +104,13 @@ export function WorkbenchValueGroupTable({
                 }
                 isEditingName={editingNameRowId === row.id}
                 isAdding={addingRowId === row.id}
+                landingRef={landingRef}
                 actions={actions}
               />,
               ...(addingRowId === row.id
                 ? [
                     <tr key={`${row.material?.id ?? row.id}:add`}>
-                      <td colSpan={span} className="relative pb-2 pl-5 pr-3">
+                      <td data-focus-item colSpan={span} className="relative pb-2 pl-5 pr-3">
                         {(row.rail.place === 'start' || row.rail.place === 'middle') && (
                           <WorkbenchTreeRail place="passing" color={row.rail.color} />
                         )}

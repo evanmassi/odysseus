@@ -82,7 +82,7 @@ export function WorkbenchMaterialKitParts({
 
   return (
     <tr>
-      <td colSpan={span} className="pb-3 pr-4" style={{ paddingLeft: TREE_RAIL_X }}>
+      <td data-focus-item colSpan={span} className="pb-3 pr-4" style={{ paddingLeft: TREE_RAIL_X }}>
         <div className="w-max" style={{ paddingLeft: TREE_BRANCH_INDENT }}>
           <div className="relative flex items-center gap-2 pb-0.5 pt-1">
             {partCount > 0 && !isFolded && (
@@ -90,6 +90,7 @@ export function WorkbenchMaterialKitParts({
             )}
             <button
               type="button"
+              data-focus-name
               aria-expanded={!isFolded}
               className={`inline-flex items-center gap-1 ${META_LABEL} hover:text-foreground`}
               onClick={() => actions.toggleFold(kit.id)}
@@ -169,6 +170,9 @@ export function WorkbenchMaterialKitParts({
                             index === 0 ? `${HEAD_CELL} ${MATERIAL_PINNED_NAME}` : HEAD_CELL
                           }
                         >
+                          {index === 0 && (
+                            <WorkbenchTreeRail place="passing" color={railColor} left={RAIL_LEFT} />
+                          )}
                           {heading}
                         </th>
                       ))}

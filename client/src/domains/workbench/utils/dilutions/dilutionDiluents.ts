@@ -49,7 +49,7 @@ export function diluentUses(
   protocol: Pick<Protocol, 'diluent' | 'materials' | 'plateMaps' | 'series'>,
   board: SolvedBoard
 ): DiluentUse[] {
-  const runs = dilutionRuns(protocol).filter(isDilutionRun);
+  const runs = dilutionRuns(protocol).filter(run => isDilutionRun(run, board));
   const diluents = runDiluents(runs, protocol.diluent);
   const byMaterial = new Map<string, DiluentUse>();
   for (const run of runs) {

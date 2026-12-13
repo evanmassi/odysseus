@@ -283,6 +283,10 @@ Status per concept: **to settle** (a real choice), **keep** (one word already, j
   dilution not drug"). The Dilutions card's top row labels it plain **Vol./well**, since the card
   says the rest. "Dilution volume per well", "Dilution vol/well" and "Dilution volume/well" are
   accepted. Cells and recipes never read it; they keep their own Vol./well.
+- **Added 2026-12-13:** plain Top conc. (Top dil., Top amount), Dil. factor, Points and Replicates, with no drug in the
+  name, are Assay setup values too, shared by every dilution without its own.
+- **Pick (2026-12-13): buffer to add** for a mix's own buffer ("Full stain Surface mix buffer to add"), only when a
+  reagent in it is itself named Buffer; otherwise it stays "buffer to pull". The mix sheet already says "to add".
 
 **A4. Extra on top of what the wells use (dead volume, as a %)** — to settle
 

@@ -773,6 +773,12 @@ plan's Resume here, with the sweep that found this and the rest).
   (`removeSeriesEverywhere`). The settings boxes moved into `WorkbenchDilutionSetting`, shared by
   both rows. The v17 converter also moves prep references to the series key; it was re-run from the
   v16 originals, moving 5 references in Evan's Nov 5 procedure step.
+- **Set once, matches everywhere (2026-12-13, no file change; Evan's rule):** a drug's Top conc. (or dil., or amount),
+  Dil. factor, Points and Replicates saved in its Values row and the ones on its first-made dilution are one number:
+  the store keeps them equal after every edit, the side just edited wins (`matchSeriesToValues`, in the reference
+  pass), and Values shows one cell. The same kinds in Assay setup are read live by every dilution whose box is blank
+  (`inheritedSeriesValue`), shown faded, before the plate's counts. A top that names a value always uses that value's
+  unit (`seriesUnit`), and Dilutions' unit box edits it there.
 - **8c as built (2026-11-27, file version 18):** plates share a prep by pointing at the same series:
   `dilutionRuns` groups by series id and `sameSourceKey` is gone. The conversion merged the series
   pooling had joined (each of Evan's Nov 5 drugs had a second series from duplicating the P1 tab;

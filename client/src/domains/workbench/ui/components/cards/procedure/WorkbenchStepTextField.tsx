@@ -40,6 +40,7 @@ interface WorkbenchStepTextFieldProps {
   onTextChange: (text: string) => void;
   onShiftLevel: (shift: 1 | -1) => void;
   onAddStepBelow: () => void;
+  onFinish: () => void;
   onLeave: () => void;
 }
 
@@ -56,6 +57,7 @@ export function WorkbenchStepTextField({
   onTextChange,
   onShiftLevel,
   onAddStepBelow,
+  onFinish,
   onLeave,
 }: WorkbenchStepTextFieldProps) {
   const board = useWorkbenchStore(state => state.board);
@@ -173,8 +175,12 @@ export function WorkbenchStepTextField({
     }
     if (event.key === 'Enter') {
       event.preventDefault();
-      if (event.shiftKey) onAddStepBelow();
-      else event.currentTarget.blur();
+      if (event.shiftKey) {
+        onAddStepBelow();
+        return;
+      }
+      onFinish();
+      event.currentTarget.blur();
     }
   };
 

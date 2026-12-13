@@ -484,6 +484,29 @@ describe('names of a stain, step and reagent that repeat each other', () => {
     expect(names).toContain('Surface stain mix CD3 BV421 to pull');
   });
 
+  it.each([
+    ['Full stain', 'Full stain Surface mix buffer to add', '40 µL'],
+    ['Master mix', 'Master mix Surface buffer to add', '40 µL'],
+  ])(
+    'still works out the buffer of %s when a reagent in it is named Buffer',
+    (stain, bufferName, amount) => {
+      const reagent = { ...fcBlock, id: 'reagent', name: 'Buffer' };
+      const opened = produce(
+        stained([named(stain, ['cd3'], [own('b', 'Surface', '9.5', reagent.id)])]),
+        draft => {
+          draft.materials.items.push(reagent);
+        }
+      );
+      const board = boardOf(opened);
+      const names = flowNames(opened).map(nameKey);
+      expect(answer(board, bufferName)).toBe(amount);
+      expect(answer(board, `${bufferName} vol./well`)).toBe(amount);
+      expect(answer(board, `${stain} Surface Buffer vol./well`)).toBe('9.5 µL');
+      expect(answer(board, bufferName.replace('buffer to add', 'Buffer to pull'))).toBe('9.5 µL');
+      expect(new Set(names).size).toBe(names.length);
+    }
+  );
+
   it('spells names out in full where shorter ones would be the same', () => {
     const bothSteps = stained([named('Fc block + Surface', ['cd3'], [own('fc', 'Fc block', '5')])]);
     expect(flowNames(bothSteps)).toEqual(

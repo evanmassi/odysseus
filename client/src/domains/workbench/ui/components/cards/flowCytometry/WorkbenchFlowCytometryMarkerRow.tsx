@@ -154,6 +154,7 @@ export function WorkbenchFlowCytometryMarkerRow({
 
   const mainRow = (
     <tr
+      data-focus-item
       className={tone ? `group ${LIT_ROW}` : HOVER_ROW}
       style={tone ? ({ '--row-tone': tone } as CSSProperties) : undefined}
     >
@@ -295,6 +296,7 @@ export function WorkbenchFlowCytometryMarkerRow({
           />
         ))}
         <td
+          data-focus-item
           colSpan={NAME_COLUMN_COUNT}
           className={`${FLOW_CYTOMETRY_CELL} relative`}
           onKeyDown={event => {

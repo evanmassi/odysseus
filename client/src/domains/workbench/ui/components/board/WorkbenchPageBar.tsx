@@ -124,6 +124,7 @@ export function WorkbenchPageBar() {
             ) : (
               <span
                 key={page.id}
+                data-focus-item
                 role="presentation"
                 className="group flex"
                 onDoubleClick={() => startRename(page.id, page.name)}

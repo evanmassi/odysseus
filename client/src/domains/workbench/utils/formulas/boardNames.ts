@@ -15,7 +15,7 @@ import { setAsideIdsOf, shortNameOf } from '../materials/materialLookup';
 import { recipeCalculationNames } from '../materials/materialRecipeCalculations';
 import { moiCalculationNames } from '../materials/moiCalculations';
 import { linkOwner, ownerNamed } from '../materials/plateLinks';
-import { hasNamedSeriesTop } from '../plateMap/cellRatios';
+import { readsSeriesFromBoard } from '../plateMap/cellRatios';
 import {
   isOneOfSeveralPlates,
   materialSampleCounts,
@@ -229,7 +229,7 @@ const NO_NAMES = calculateBoard([]);
 
 export function collectBoardNames(protocol: Protocol): BoardName[] {
   const first = boardNamesReading(protocol, NO_NAMES);
-  return hasNamedSeriesTop(protocol.series)
+  return readsSeriesFromBoard(protocol.series)
     ? boardNamesReading(protocol, calculateBoard(first))
     : first;
 }
@@ -260,7 +260,7 @@ function boardNamesReading(protocol: Protocol, board: SolvedBoard): BoardName[] 
   const generated = [
     ...ownNames,
     ...recipeCalculationNames(protocol, ownNames),
-    ...dilutionCalculationNames(protocol, ownNames),
+    ...dilutionCalculationNames(protocol, ownNames, board),
     ...cellCalculationNames(protocol, ownNames, board),
   ];
   const withMoi = [...generated, ...moiCalculationNames(protocol, generated, board)];

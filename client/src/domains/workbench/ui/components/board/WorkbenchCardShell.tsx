@@ -11,7 +11,6 @@ import { useWorkbenchStore } from '../../../stores/workbenchStore';
 import { CARD_TYPES, defaultCardTitle } from '../../../utils/cards/cardTypes';
 import { renamePlateMap } from '../../../utils/plateMap/plateMapEdits';
 import { labwareKinds, labwareTitle } from '../../../utils/plateMap/plateMapTabs';
-import { WorkbenchPlateNameField } from '../cards/plateMap/WorkbenchPlateNameField';
 
 import { capsKeepingGreek } from './capsKeepingGreek';
 import { CARD_HEADER_BUTTON } from './cardHeaderStyles';
@@ -19,6 +18,7 @@ import { CARD_ICONS } from './cardIcons';
 import { CARD_HEADER_CONTROLS, CARD_PANELS } from './cardPanels';
 import { WorkbenchCardPendingPanel } from './WorkbenchCardPendingPanel';
 import { WorkbenchCardUsageTip } from './WorkbenchCardUsageTip';
+import { WorkbenchNameField } from './WorkbenchNameField';
 
 import type { ProtocolCard } from '@odysseus/shared-schemas';
 
@@ -126,7 +126,7 @@ export const WorkbenchCardShell = memo(function WorkbenchCardShell({
           </button>
           <Icon aria-hidden className="h-4 w-4 flex-none text-primary" />
           <span className="flex min-w-0 flex-1 items-center gap-6">
-            <WorkbenchPlateNameField
+            <WorkbenchNameField
               name={shownTitle}
               shown={
                 <>

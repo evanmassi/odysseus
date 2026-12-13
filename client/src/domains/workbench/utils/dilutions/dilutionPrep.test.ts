@@ -527,17 +527,15 @@ describe('dilution prep as calculations', () => {
     });
   });
 
-  it('stops a prep when a Values entry takes the name of one of its series numbers', () => {
+  it('keeps its own number when a Values entry takes the name of one of its series numbers', () => {
     const protocol = protocolWith(
       doseSeries,
       [drugStock],
       [...SHARED_PREP.slice(0, 2), { name: 'Drug X dil. factor', value: '10', unit: '' }]
     );
-    expect(prepFor(protocol)).toMatchObject({
-      kind: 'problem',
-      problem: 'Rename "Drug X dil. factor": the Drug X dilution prep needs that name.',
-    });
-    expect(resultOf(protocol, 'drug x transfer')).toMatchObject({ status: 'error' });
+    const prep = prepFor(protocol);
+    expect(prep.kind === 'ready' && prep.summary).toBe('300 nM · 1:3 · 4 points');
+    expect(resultOf(protocol, 'drug x transfer')).toBe('30 µL');
   });
 });
 
@@ -600,7 +598,7 @@ describe('stock lookup', () => {
     expect(prep.kind === 'ready' && [prep.stock.kind, prep.stockText]).toEqual(['ask', undefined]);
   });
 
-  it('makes a stock line that is not a volume a problem', () => {
+  it('makes the top named in Values from the stock by its own unit, not one left on the dilution', () => {
     const weighed = antibody(
       { 'stock-concentration': '10', 'molecular-weight': '150' },
       { 'stock-concentration': 'mg/mL', 'molecular-weight': 'kDa' }
@@ -610,12 +608,9 @@ describe('stock lookup', () => {
       [weighed],
       [...SHARED_PREP, { name: 'Highest dose', value: '0.045', unit: 'mg/mL' }]
     );
-    expect(resultOf(linkedTop, 'drug x stock to take')).toMatchObject({
-      status: 'error',
-      message: expect.stringContaining('not a volume'),
-    });
+    expect(resultOf(linkedTop, 'drug x stock to take')).toBe('2.16 µL');
     const prep = prepFor(linkedTop);
-    expect(prep.kind === 'ready' && prep.stockText).toBeUndefined();
+    expect(prep.kind === 'ready' && prep.stockText).toBe('2.16 µL');
   });
 });
 
@@ -934,7 +929,8 @@ describe('typed points and replicates', () => {
 
   it('takes only whole counts, up to the most wells a plate holds', () => {
     const counted = (points: string) =>
-      runCounts(dilutionRuns(typed({ points, replicates: '3' }))[0]).points;
+      runCounts(dilutionRuns(typed({ points, replicates: '3' }))[0], calculateBoard([]).kinds)
+        .points;
     expect(['4', '384', '2.5', '1e7', '385', '0'].map(counted)).toEqual([
       4,
       384,

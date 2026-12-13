@@ -1,6 +1,7 @@
 import { produce } from 'immer';
 import { create } from 'zustand';
 
+import { completeOwnTops, matchSeriesToValues } from '../utils/dilutions/seriesMatching';
 import { calculateBoard, type SolvedBoard } from '../utils/formulas/boardCalculation';
 import { collectBoardNames } from '../utils/formulas/boardNames';
 import { linkReferences } from '../utils/formulas/referenceLinks';
@@ -66,11 +67,18 @@ const namesById = (board: SolvedBoard, known: ReadonlyMap<string, string> = new 
   return names;
 };
 
-function reconcile(protocol: Protocol, previousNames: ReadonlyMap<string, string>) {
+function reconcile(
+  protocol: Protocol,
+  before: Protocol,
+  previousNames: ReadonlyMap<string, string>
+) {
   let next = protocol;
   let board = calculate(next);
   for (let pass = 0; pass < LINK_PASSES; pass++) {
-    const linked = produce(next, draft => linkReferences(draft, board));
+    const linked = produce(next, draft => {
+      linkReferences(draft, board);
+      matchSeriesToValues(draft, before, board);
+    });
     if (linked === next) break;
     next = linked;
     board = calculate(next);
@@ -79,7 +87,7 @@ function reconcile(protocol: Protocol, previousNames: ReadonlyMap<string, string
 }
 
 const freshDocument = (protocol: Protocol) => ({
-  ...reconcile(protocol, new Map()),
+  ...reconcile(protocol, protocol, new Map()),
   activePageId: protocol.pages[0].id,
 });
 
@@ -132,8 +140,9 @@ export const useWorkbenchStore = create<WorkbenchState>(set => ({
 
   updateProtocol: recipe =>
     set(state => {
-      const edited = produce(state.protocol, recipe);
-      if (edited === state.protocol) return {};
+      const typed = produce(state.protocol, recipe);
+      if (typed === state.protocol) return {};
+      const edited = produce(typed, draft => completeOwnTops(draft, state.protocol, state.board));
       const changed = haveSamePlateMaps(state.protocol, edited)
         ? edited
         : produce(edited, draft => {
@@ -141,7 +150,7 @@ export const useWorkbenchStore = create<WorkbenchState>(set => ({
             forgetStainsOfEmptiedWells(draft, state.protocol);
             forgetSeriesOfEmptiedWells(draft, state.protocol);
           });
-      const reconciled = reconcile(changed, state.knownNames);
+      const reconciled = reconcile(changed, state.protocol, state.knownNames);
       const now = Date.now();
       const isSameStep = now - lastEditAt < SAME_STEP_WITHIN_MS && state.past.length > 0;
       lastEditAt = now;

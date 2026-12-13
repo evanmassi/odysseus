@@ -2,13 +2,13 @@ import { useState } from 'react';
 
 import { act, createEvent, fireEvent, render, screen } from '@testing-library/react';
 
-import { WorkbenchPlateNameField } from './WorkbenchPlateNameField';
+import { WorkbenchNameField } from './WorkbenchNameField';
 
 function LineName({ offers }: { offers?: string[] }) {
   const [name, setName] = useState('Drug');
   return (
     <>
-      <WorkbenchPlateNameField
+      <WorkbenchNameField
         name={name}
         shown={name}
         label="Line name"

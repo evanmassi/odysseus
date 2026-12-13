@@ -2,12 +2,11 @@ import { useRef, useState, type ReactNode } from 'react';
 
 import { normalizeMaterialKey, withGreekLetters } from '@odysseus/shared-schemas';
 
-import { useFocusReturn } from '../../../../hooks/useFocusReturn';
-import { focusOnMount } from '../../../../utils/dom/focusOnMount';
+import { useFocusReturn } from '../../../hooks/useFocusReturn';
+import { focusOnMount } from '../../../utils/dom/focusOnMount';
+import { WorkbenchPlateSuggestionList } from '../cards/plateMap/WorkbenchPlateSuggestionList';
 
-import { WorkbenchPlateSuggestionList } from './WorkbenchPlateSuggestionList';
-
-interface WorkbenchPlateNameFieldProps {
+interface WorkbenchNameFieldProps {
   name: string;
   shown: ReactNode;
   label: string;
@@ -23,7 +22,7 @@ const MIN_FIELD_CH = 14;
 const FIELD_ROOM_CH = 4;
 const OFFER_LIMIT = 6;
 
-export function WorkbenchPlateNameField({
+export function WorkbenchNameField({
   name,
   shown,
   label,
@@ -33,7 +32,7 @@ export function WorkbenchPlateNameField({
   offers = [],
   offersLabel,
   onRename,
-}: WorkbenchPlateNameFieldProps) {
+}: WorkbenchNameFieldProps) {
   const [typed, setTyped] = useState<string>();
   const isFinishedRef = useRef(false);
   const { returnFocus, returnRef } = useFocusReturn();
@@ -56,6 +55,7 @@ export function WorkbenchPlateNameField({
       <button
         ref={returnRef}
         type="button"
+        data-focus-name
         className={`inline-edit text-left ${className}`}
         onClick={() => {
           isFinishedRef.current = false;

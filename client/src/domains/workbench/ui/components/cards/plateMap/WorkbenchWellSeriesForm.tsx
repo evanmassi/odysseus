@@ -7,6 +7,8 @@ import { Button, Input, Select, Tooltip, type SelectOption } from '@shared/ui';
 import { seriesTopWord } from '../../../../utils/dilutions/seriesNumbers';
 import { nameKey, type SolvedBoard } from '../../../../utils/formulas/boardCalculation';
 import { describeName } from '../../../../utils/formulas/nameDisplay';
+import { seriesUnit } from '../../../../utils/plateMap/plateSeries';
+import { inheritedSeriesValue } from '../../../../utils/plateMap/seriesValues';
 import { DILUTION_FACTOR } from '../../../../utils/terms/termList';
 import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 import { WorkbenchSetting, WorkbenchSettingLabel } from '../../board/WorkbenchSetting';
@@ -122,6 +124,9 @@ export function WorkbenchWellSeriesForm({
 }: WorkbenchWellSeriesFormProps) {
   const topLink = linkedText(board, form.top);
   const topWord = seriesTopWord(form, board);
+  const topUnit = seriesUnit(form, board);
+  const inheritedTop = inheritedSeriesValue(board.kinds, form, 'top');
+  const inheritedFactor = inheritedSeriesValue(board.kinds, form, 'dilutionFactor');
   const dilutionFactorLink = linkedText(board, form.dilutionFactor);
 
   const suggestionsFor = (part: 'top' | 'dilutionFactor') => {
@@ -199,9 +204,9 @@ export function WorkbenchWellSeriesForm({
                 size="sm"
                 fitsText
                 value={form.top}
-                unit={topLink ? '' : form.unit}
+                unit={topLink ? '' : topUnit}
                 unitOptions={topLink ? [] : undefined}
-                placeholder="10, or a value's name"
+                placeholder={inheritedTop?.value ?? "10, or a value's name"}
                 label={topWord}
                 inputRef={firstFieldRef}
                 onValueChange={top => onChange({ top })}
@@ -217,7 +222,7 @@ export function WorkbenchWellSeriesForm({
                   fullWidth
                   value={form.dilutionFactor}
                   aria-label={`${DILUTION_FACTOR.word}, 1 in`}
-                  placeholder="3"
+                  placeholder={inheritedFactor?.value ?? '3'}
                   spellCheck={false}
                   autoComplete="off"
                   onValueChange={dilutionFactor => onChange({ dilutionFactor })}
@@ -264,7 +269,7 @@ export function WorkbenchWellSeriesForm({
           {form.isList ? 'Use Top and Dil. factor instead' : 'Type each value instead'}
         </button>
       </div>
-      {!form.isList && !form.unit && !topLink && (
+      {!form.isList && !topUnit && !topLink && (
         <SeriesNotice>{`No unit yet: ${words.plural} show bare numbers.`}</SeriesNotice>
       )}
       {isUnnamed && <SeriesNotice>Name what&apos;s being diluted, above.</SeriesNotice>}

@@ -37,7 +37,9 @@ interface WorkbenchDilutionSeriesSectionProps {
   onRoundToChange: (value: string) => void;
   onStockSave: (value: string, unit: string) => void;
   seriesRow: SeriesRowView;
+  topUnits: readonly string[] | undefined;
   plateNames: readonly string[];
+  assaySetupTitle: string;
   isPainted: boolean;
   onSeriesChange: (field: SeriesField, value: string) => void;
   onTopUnitChange: (unit: string) => void;
@@ -61,7 +63,9 @@ export function WorkbenchDilutionSeriesSection({
   onRoundToChange,
   onStockSave,
   seriesRow,
+  topUnits,
   plateNames,
+  assaySetupTitle,
   isPainted,
   onSeriesChange,
   onTopUnitChange,
@@ -87,6 +91,7 @@ export function WorkbenchDilutionSeriesSection({
 
   return (
     <section
+      data-focus-item
       className="group/series flex flex-col gap-2 border-l-[3px] pb-1 pl-3"
       style={{ borderLeftColor: rail }}
     >
@@ -130,7 +135,9 @@ export function WorkbenchDilutionSeriesSection({
       </div>
       <WorkbenchDilutionSeriesRow
         view={seriesRow}
+        topUnits={topUnits}
         places={plateNames}
+        assaySetupTitle={assaySetupTitle}
         onChange={onSeriesChange}
         onTopUnitChange={onTopUnitChange}
       />

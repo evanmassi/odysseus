@@ -66,6 +66,7 @@ export function linkReferences(draft: Protocol, board: SolvedBoard): void {
     if (!('top' in series)) continue;
     series.top = linkedWhole(series.top, board, NUMBER_KINDS);
     series.dilutionFactor = linkedWhole(series.dilutionFactor, board, NUMBER_KINDS);
+    if (readReference(series.top).id !== undefined) series.unit = '';
   }
   draft.diluent = linkedWhole(draft.diluent, board, MATERIAL_KINDS);
   linkSeriesMaterials(draft);

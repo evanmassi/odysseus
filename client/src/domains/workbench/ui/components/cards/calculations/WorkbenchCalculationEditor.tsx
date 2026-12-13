@@ -183,7 +183,10 @@ export function WorkbenchCalculationEditor({
                 write({ name: event.target.value });
               }}
               onKeyDown={event => {
-                if (event.key === 'Enter') onClose();
+                if (event.key !== 'Enter') return;
+                // PITFALL: Firefox sends the rest of this key press to the row that takes focus, which would press it.
+                event.preventDefault();
+                onClose();
               }}
               onBlur={() => {
                 const converted = withGreekLetters(name);

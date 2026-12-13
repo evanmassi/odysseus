@@ -208,7 +208,7 @@ export function dilutionPrep(
   const roundToSetting = roundToOf(board.kinds, run);
   const dilutionFactor = seriesDilutionFactor(run.series, board);
   const top = seriesTop(run.series, board);
-  const counts = runCounts(run);
+  const counts = runCounts(run, board.kinds);
   const plate = plateCounts(run);
   const pointCount = counts.points;
   const unit = top?.unit ?? '';

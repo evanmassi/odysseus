@@ -51,6 +51,7 @@ export const WorkbenchStepSectionRow = memo(function WorkbenchStepSectionRow({
 
   return (
     <div
+      data-focus-item
       {...{ [STEP_ROW_ATTRIBUTE]: section.id }}
       className={`group/step row-tools-host relative mb-1.5 flex items-center gap-3 px-1.5 pb-2 pt-1 ${dragStyle}`}
     >

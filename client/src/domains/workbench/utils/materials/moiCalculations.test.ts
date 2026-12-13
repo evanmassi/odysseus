@@ -204,7 +204,7 @@ describe('virus dosed by MOI', () => {
       answer(board, 'Lenti-GFP vol./well at MOI 5'),
       answer(board, 'Lenti-GFP total needed'),
     ]).toEqual(['2 µL', '1 µL', '3 µL']);
-    expect(dilutionRuns(protocol).map(run => [run.key, isDilutionRun(run)])).toEqual([
+    expect(dilutionRuns(protocol).map(run => [run.key, isDilutionRun(run, board)])).toEqual([
       ['s', false],
     ]);
   });

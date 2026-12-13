@@ -6,6 +6,7 @@ import { Tooltip } from '@shared/ui';
 
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { DILUTION_FACTOR, POINTS, REPLICATES } from '../../../../utils/terms/termList';
+import { unitChoices } from '../../../../utils/values/valueUnits';
 import { CARD_ICONS } from '../../board/cardIcons';
 import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 import { WorkbenchSetting, WorkbenchSettingInput } from '../../board/WorkbenchSetting';
@@ -19,7 +20,9 @@ import type {
 
 interface WorkbenchDilutionSeriesRowProps {
   view: SeriesRowView;
+  topUnits: readonly string[] | undefined;
   places: readonly string[];
+  assaySetupTitle: string;
   onChange: (field: SeriesField, value: string) => void;
   onTopUnitChange: (unit: string) => void;
 }
@@ -29,18 +32,27 @@ interface CountSettingProps {
   unit?: string;
   count: SeriesCountView;
   places: readonly string[];
+  assaySetupTitle: string;
   onChange: (value: string) => void;
 }
 
 const PlateCountIcon = CARD_ICONS.plateMap;
 
-function CountSetting({ label, unit, count, places, onChange }: CountSettingProps) {
+function CountSetting({
+  label,
+  unit,
+  count,
+  places,
+  assaySetupTitle,
+  onChange,
+}: CountSettingProps) {
   const [typed, setTyped] = useState<string>();
-  const { value, counted, isUnreadable } = count;
+  const { value, inherited, counted, isUnreadable } = count;
   const where = places.join(', ') || 'the plate';
+  const shownWhenClear = inherited || (counted === undefined ? '' : String(counted));
   const isTypedOver = !!value.trim();
 
-  if (counted !== undefined && typed === undefined && !isTypedOver) {
+  if (counted !== undefined && !inherited && typed === undefined && !isTypedOver) {
     return (
       <WorkbenchSetting label={label} unit={unit}>
         <Tooltip content={`Counted from ${where} · click to type over it`}>
@@ -62,7 +74,7 @@ function CountSetting({ label, unit, count, places, onChange }: CountSettingProp
       <WorkbenchSettingInput
         label={label}
         value={typed ?? value}
-        placeholder={counted === undefined ? 'needed' : String(counted)}
+        placeholder={shownWhenClear || 'needed'}
         isInvalid={isUnreadable}
         inputRef={typed === undefined ? undefined : focusOnMount}
         onChange={next => {
@@ -72,11 +84,13 @@ function CountSetting({ label, unit, count, places, onChange }: CountSettingProp
         onFocus={() => setTyped(typed ?? value)}
         onBlur={() => setTyped(undefined)}
       />
-      {counted !== undefined && isTypedOver && (
-        <Tooltip content={`Typed in · ${where} counts ${counted} · use that`}>
+      {shownWhenClear && isTypedOver && (
+        <Tooltip
+          content={`Typed in · ${inherited ? `${assaySetupTitle} says` : `${where} counts`} ${shownWhenClear} · use that`}
+        >
           <button
             type="button"
-            aria-label={`Use the ${label.toLowerCase()} counted from ${where}`}
+            aria-label={`Use the ${label.toLowerCase()} ${inherited ? `set in ${assaySetupTitle}` : `counted from ${where}`}`}
             className="text-info-text hover:text-foreground"
             onClick={() => onChange('')}
           >
@@ -90,7 +104,9 @@ function CountSetting({ label, unit, count, places, onChange }: CountSettingProp
 
 export function WorkbenchDilutionSeriesRow({
   view,
+  topUnits,
   places,
+  assaySetupTitle,
   onChange,
   onTopUnitChange,
 }: WorkbenchDilutionSeriesRowProps) {
@@ -100,6 +116,7 @@ export function WorkbenchDilutionSeriesRow({
       unit={unit}
       count={view.counts[field]}
       places={places}
+      assaySetupTitle={assaySetupTitle}
       onChange={value => onChange(field, value)}
     />
   );
@@ -110,7 +127,8 @@ export function WorkbenchDilutionSeriesRow({
           size="xs"
           value={view.top}
           unit={view.unit}
-          placeholder="0"
+          unitOptions={topUnits && unitChoices(topUnits)}
+          placeholder={view.inheritedTop || '0'}
           label={view.topWord}
           isInvalid={view.isTopUnreadable}
           onValueChange={value => onChange('top', value)}
@@ -122,6 +140,7 @@ export function WorkbenchDilutionSeriesRow({
         <WorkbenchSettingInput
           label={DILUTION_FACTOR.word}
           value={view.dilutionFactor}
+          placeholder={view.inheritedDilutionFactor}
           onChange={value => onChange('dilutionFactor', value)}
         />
       </WorkbenchSetting>

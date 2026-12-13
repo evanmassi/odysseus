@@ -42,7 +42,12 @@ export interface RoutedValue {
   fullName: string;
 }
 
-type UsedNames = ReadonlyMap<string, Pick<BoardName, 'id'>>;
+type UsedNames = ReadonlyMap<string, Pick<BoardName, 'id'> & { isInherited?: boolean }>;
+
+function nameUser(usedNames: UsedNames, fullName: string) {
+  const entry = usedNames.get(nameKey(fullName));
+  return entry?.isInherited ? undefined : entry;
+}
 
 export interface ValueLineGuess {
   full: string;
@@ -178,7 +183,7 @@ export function rowValueGuess(
   if (!parsed) return undefined;
   const line = settledLine(parsed);
   const full = ownerName ? joinValueName(ownerName, line.name) : line.name;
-  return { full, shown: shownAmount(line), place: '', isTaken: usedNames.has(nameKey(full)) };
+  return { full, shown: shownAmount(line), place: '', isTaken: !!nameUser(usedNames, full) };
 }
 
 export function routedValueGuess(
@@ -186,7 +191,7 @@ export function routedValueGuess(
   usedNames: UsedNames
 ): ValueLineGuess {
   const shown = shownAmount(line);
-  const usedBy = usedNames.get(nameKey(fullName));
+  const usedBy = nameUser(usedNames, fullName);
   if (destination.kind === 'field') {
     const ownId = materialValueId(destination.materialId, destination.field.key);
     const replaces = destination.current && line.value ? `, replacing ${destination.current}` : '';

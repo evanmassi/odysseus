@@ -1,6 +1,7 @@
 import { prepRoundToId } from '../dilutions/dilutionCalculations';
 import { dilutionRuns } from '../dilutions/dilutionRuns';
-import { seriesNumberId, type SeriesField } from '../dilutions/seriesNumbers';
+import { SERIES_FIELDS, seriesNumberId, type SeriesField } from '../dilutions/seriesNumbers';
+import { readReference } from '../formulas/nameReferences';
 import {
   CELL_COUNT_FIELDS,
   INSTANCE_VALUE_FIELDS,
@@ -24,6 +25,7 @@ import { materialsById, setValueAmount, setValueUnit } from './valueEdits';
 import { fieldPlace } from './valueUnits';
 
 import type { CountSubject } from '../materials/cellCounts';
+import type { StepSeries } from '../plateMap/plateSeries';
 import type { FieldDefinition, Protocol } from '@odysseus/shared-schemas';
 
 type SavedNumbers = Pick<Protocol, 'materials' | 'values' | 'plateMaps' | 'series'>;
@@ -79,8 +81,6 @@ function materialSourceOf(protocol: SavedNumbers, id: string): ValueSource | und
   }
   return undefined;
 }
-
-const SERIES_FIELDS: readonly SeriesField[] = ['top', 'dilutionFactor', 'points', 'replicates'];
 
 export function valueSourceOf(protocol: SavedNumbers, id: string): ValueSource | undefined {
   if (protocol.values.items.some(item => item.id === id && 'name' in item)) {
@@ -154,13 +154,35 @@ export function valueSourceUnits(
     : undefined;
 }
 
+export function seriesTopUnits(
+  protocol: SavedNumbers,
+  series: Pick<StepSeries, 'top'>
+): readonly string[] | undefined {
+  const { id } = readReference(series.top);
+  if (id === undefined) return undefined;
+  const source = valueSourceOf(protocol, id);
+  return source ? valueSourceUnits(protocol, source) : [];
+}
+
+function writeSeriesTopUnit(draft: Protocol, seriesId: string, unit: string): void {
+  const series = draft.series[seriesId];
+  if (!series || !('top' in series)) return;
+  const { id } = readReference(series.top);
+  if (id === undefined) {
+    setSeriesTopUnit(draft, seriesId, unit);
+    return;
+  }
+  const named = valueSourceOf(draft, id);
+  if (named) writeValueSourceUnit(draft, named, unit);
+}
+
 export function writeValueSourceUnit(draft: Protocol, source: ValueSource, unit: string): void {
   if (source.kind === 'item') setValueUnit(draft, source.itemId, unit);
   else if (source.kind === 'plate') setPlateRowUnit(draft, source.row, unit);
   else if (source.kind === 'recipe') {
     editRecipeEntry(draft, source.materialId, source.entryId, { unit });
   } else if (source.kind === 'series' && source.field === 'top') {
-    for (const seriesId of source.seriesIds) setSeriesTopUnit(draft, seriesId, unit);
+    for (const seriesId of source.seriesIds) writeSeriesTopUnit(draft, seriesId, unit);
   } else if (source.kind === 'material' || source.kind === 'instance') {
     const owner = sourceOwner(draft, source);
     if (owner && fieldPlace(owner, source.field).units.includes(unit)) {

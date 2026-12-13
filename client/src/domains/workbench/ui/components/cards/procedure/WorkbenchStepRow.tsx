@@ -6,6 +6,7 @@ import { IndentDecrease, IndentIncrease, ListPlus } from 'lucide-react';
 import { Checkbox } from '@shared/ui';
 import { ROW_HOVER_GLOW } from '@shared/ui/primitives/table/rowGlow';
 
+import { useFocusReturn } from '../../../../hooks/useFocusReturn';
 import { DEEPEST_STEP_LEVEL, shiftStepLevel } from '../../../../utils/steps/stepOrder';
 import { isInInsertTray } from '../../tray/trayFocus';
 import { WorkbenchTrayToggleButton } from '../../tray/WorkbenchTrayToggleButton';
@@ -73,6 +74,7 @@ export const WorkbenchStepRow = memo(function WorkbenchStepRow({
   const rowRef = useRef<HTMLDivElement>(null);
   const meanwhileId = useId();
   const isSubStep = step.level > 1;
+  const { returnFocus, returnRef } = useFocusReturn();
 
   const updateStep = (recipe: (draft: OutlineStep) => void) =>
     updatePage(page => {
@@ -88,6 +90,7 @@ export const WorkbenchStepRow = memo(function WorkbenchStepRow({
   return (
     <div
       ref={rowRef}
+      data-focus-item
       {...{ [STEP_ROW_ATTRIBUTE]: step.id }}
       className={`group/step row-tools-host relative flex items-baseline gap-2.5 px-1.5 ${LEVEL_SIZING[step.level]} ${isEditing ? 'bg-primary/[0.04]' : ''} ${dragStyle || ROW_HOVER_GLOW.primary}`}
       onBlur={event => {
@@ -113,6 +116,7 @@ export const WorkbenchStepRow = memo(function WorkbenchStepRow({
               }
               onShiftLevel={shiftLevel}
               onAddStepBelow={() => onAddStepBelow(step.id)}
+              onFinish={returnFocus}
               onLeave={onEndEdit}
             />
             {/* PITFALL: mousedown here would blur the editor and end editing before the checkbox click lands. */}
@@ -171,6 +175,8 @@ export const WorkbenchStepRow = memo(function WorkbenchStepRow({
           </>
         ) : (
           <div
+            ref={returnRef}
+            data-focus-name
             role="button"
             tabIndex={0}
             className="inline-edit-host cursor-text leading-normal"

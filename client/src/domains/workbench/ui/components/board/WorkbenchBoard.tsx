@@ -95,7 +95,7 @@ export function WorkbenchBoard() {
           onResizeStop={commitLayout}
         >
           {pageCards.map(card => (
-            <div key={card.id} {...{ [CARD_ID_ATTRIBUTE]: card.id }}>
+            <div key={card.id} data-focus-item {...{ [CARD_ID_ATTRIBUTE]: card.id }}>
               <WorkbenchCardShell card={card} />
             </div>
           ))}

@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { ConsolePanel, Divider, ScrollArea } from '@shared/ui';
 import { ConfirmDialog } from '@shared/ui/components/overlays/ConfirmDialog';
 
+import { useFocusAfterRemoval } from '../../../hooks/useFocusAfterRemoval';
 import { useLabMemoryFileActions } from '../../../hooks/useLabMemoryFileActions';
 import { useProtocolFileActions } from '../../../hooks/useProtocolFileActions';
 import { useUndoShortcuts } from '../../../hooks/useUndoShortcuts';
@@ -34,10 +35,11 @@ function WorkbenchShell() {
   const { recentFiles, openFromPicker, openHandle, openUpload, startNew, save } =
     useProtocolFileActions(confirmDiscard);
   const { saveLabMemory, loadLabMemory } = useLabMemoryFileActions();
+  const shellRef = useFocusAfterRemoval<HTMLDivElement>();
   useUndoShortcuts();
 
   return (
-    <div className="flex min-h-0 flex-1 gap-4 px-4 pb-4 pt-3">
+    <div ref={shellRef} className="flex min-h-0 flex-1 gap-4 px-4 pb-4 pt-3">
       <ScrollArea className="w-56 flex-none">
         <ConsolePanel intensity="soft" className="py-3">
           <WorkbenchCardRail />

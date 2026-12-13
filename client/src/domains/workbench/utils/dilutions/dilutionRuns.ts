@@ -8,9 +8,11 @@ import {
 
 import { cachedPerCardWith } from '../cards/cachedPerCard';
 import { MOI_NOTATION } from '../formulas/quantities';
+import { linkOwner } from '../materials/plateLinks';
 import { plateNameOf, labwareTitle } from '../plateMap/plateMapTabs';
+import { seriesUnit, type StepSeries } from '../plateMap/plateSeries';
 
-import type { StepSeries } from '../plateMap/plateSeries';
+import type { SolvedBoard } from '../formulas/boardCalculation';
 
 export interface SeriesRef {
   plateId: string;
@@ -136,12 +138,33 @@ export function dilutionRuns(
   return [...runs, ...unpaintedRuns(protocol, painted)];
 }
 
-export const isDilutionRun = (run: DilutionRun): boolean => run.series.unit !== MOI_NOTATION;
+export const isDilutionRun = (run: DilutionRun, board: SolvedBoard): boolean =>
+  seriesUnit(run.series, board) !== MOI_NOTATION;
 
-export function runTags(runs: readonly DilutionRun[]): Map<string, string> {
+function inOrderMade(seriesById: Protocol['series'], runs: readonly DilutionRun[]): DilutionRun[] {
+  const made = new Map(Object.keys(seriesById).map((seriesId, at) => [seriesId, at]));
+  return [...runs].sort((a, b) => (made.get(a.key) ?? 0) - (made.get(b.key) ?? 0));
+}
+
+export function firstRuns(
+  protocol: Pick<Protocol, 'materials' | 'series'>,
+  runs: readonly DilutionRun[]
+): Map<string, DilutionRun> {
+  const firstByOwner = new Map<string, DilutionRun>();
+  for (const run of inOrderMade(protocol.series, runs)) {
+    const owner = linkOwner(protocol, run, run.subject);
+    if (run.subject && !firstByOwner.has(owner)) firstByOwner.set(owner, run);
+  }
+  return firstByOwner;
+}
+
+export function runTags(
+  seriesById: Protocol['series'],
+  runs: readonly DilutionRun[]
+): Map<string, string> {
   const seen = new Map<string, number>();
   return new Map(
-    runs
+    inOrderMade(seriesById, runs)
       .filter(run => run.subject)
       .map(run => {
         const subjectKey = normalizeMaterialKey(run.subject);

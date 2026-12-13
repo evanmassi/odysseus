@@ -50,15 +50,19 @@ const section = (prep: DilutionPrep) => (
       seriesRow={{
         topWord: 'Top conc.',
         top: '300',
+        inheritedTop: '',
         isTopUnreadable: false,
         unit: 'nM',
         dilutionFactor: '3',
+        inheritedDilutionFactor: '',
         counts: {
-          points: { value: '4', counted: undefined, isUnreadable: false },
-          replicates: { value: '3', counted: undefined, isUnreadable: false },
+          points: { value: '4', inherited: '', counted: undefined, isUnreadable: false },
+          replicates: { value: '3', inherited: '', counted: undefined, isUnreadable: false },
         },
       }}
+      topUnits={undefined}
       plateNames={[]}
+      assaySetupTitle="Assay setup"
       isPainted={false}
       onSeriesChange={() => undefined}
       onTopUnitChange={() => undefined}

@@ -4,6 +4,11 @@ import { withGreekLetters } from '@odysseus/shared-schemas';
 
 import { columnLabel } from '../../../../utils/materials/materialCatalog';
 import { capsKeepingGreek } from '../../board/capsKeepingGreek';
+import {
+  TREE_BRANCH_INDENT,
+  WorkbenchTreeRail,
+  type TreeRailPlace,
+} from '../../board/WorkbenchTreeRail';
 
 import { MATERIAL_PINNED_END } from './materialTableStyles';
 import { WorkbenchMaterialAddFieldButton } from './WorkbenchMaterialAddFieldButton';
@@ -20,6 +25,8 @@ interface WorkbenchMaterialPartFieldsProps {
   part: MaterialItem;
   columns: readonly FieldDefinition[];
   span: number;
+  partRail: TreeRailPlace | undefined;
+  partRailColor: string | undefined;
   recipe: readonly RecipeLine[];
   hasConjugateConflict: boolean;
   editing: MaterialCellEditing;
@@ -34,6 +41,8 @@ export function WorkbenchMaterialPartFields({
   part,
   columns,
   span,
+  partRail,
+  partRailColor,
   recipe,
   hasConjugateConflict,
   editing,
@@ -45,7 +54,10 @@ export function WorkbenchMaterialPartFields({
 
   return (
     <tr>
-      <td colSpan={span} className="pb-2 pl-10 pr-4">
+      <td colSpan={span} className="relative pb-2 pl-10 pr-4">
+        {partRail && (
+          <WorkbenchTreeRail place={partRail} color={partRailColor} left={-TREE_BRANCH_INDENT} />
+        )}
         <div className="relative w-max">
           <WorkbenchMaterialFieldSelector
             isOpen={fieldQuery !== undefined}

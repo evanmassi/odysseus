@@ -1,4 +1,4 @@
-import { UNIT_REGISTRY, type SavedTerm, type UnitKind } from '@odysseus/shared-schemas';
+import { UNIT_REGISTRY, unitScale, type SavedTerm, type UnitKind } from '@odysseus/shared-schemas';
 
 import {
   kindKey,
@@ -7,6 +7,7 @@ import {
   type CalculationGap,
   type KindIndex,
 } from '../formulas/boardCalculation';
+import { dimensionKey, RATIO_NOTATION } from '../formulas/quantities';
 import { lowerLead } from '../values/valueNames';
 
 import {
@@ -18,6 +19,9 @@ import {
   perLabwareKind,
   SAMPLE_NOUNS,
   TERMS,
+  TOP_AMOUNT,
+  TOP_CONCENTRATION,
+  TOP_DILUTION,
   TOTAL_WELL_VOLUME,
   WELLS,
   type SampleNoun,
@@ -51,6 +55,22 @@ export const isSpellingOf = (label: string, word: string): boolean =>
 
 const spellingsOnEveryLabware = (term: Term): readonly string[] =>
   formsOnEveryLabware(term).flatMap(recognizedSpellingsOf);
+
+const CONCENTRATION_DIMENSIONS = new Set(
+  [
+    { mass: 1, volume: -1 },
+    { amount: 1, volume: -1 },
+    { count: 1, volume: -1 },
+  ].map(dimensionKey)
+);
+
+export const isConcentrationUnit = (unit: string): boolean =>
+  CONCENTRATION_DIMENSIONS.has(dimensionKey(unitScale(unit)?.dimension ?? {}));
+
+export function seriesTopTerm(unit: string): Term {
+  if (unit === RATIO_NOTATION) return TOP_DILUTION;
+  return isConcentrationUnit(unit) ? TOP_CONCENTRATION : TOP_AMOUNT;
+}
 
 const ASSAY_SETUP_KEYS = new Set(ASSAY_SETUP_TERMS.map(term => term.key));
 

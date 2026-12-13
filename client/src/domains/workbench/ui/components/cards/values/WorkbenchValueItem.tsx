@@ -6,6 +6,7 @@ import { Button, DropdownMenu, MenuItem, Tooltip } from '@shared/ui';
 import { ROW_HOVER_GLOW } from '@shared/ui/primitives/table/rowGlow';
 
 import { useFocusLeave } from '../../../../hooks/useFocusLeave';
+import { focusQuietly } from '../../../../utils/dom/focusItem';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { isFinishingEdit } from '../../../../utils/dom/isFinishingEdit';
 import { isTabbingOut } from '../../../../utils/dom/tabStops';
@@ -20,6 +21,11 @@ import { wellTooltipContent } from '../plateMap/wellTooltipContent';
 import { NEEDED_TEXT } from './valueTableStyles';
 
 export type ValueItemField = 'name' | 'value';
+
+export interface ValueLanding {
+  itemId: string;
+  place: ValueItemField | 'kind';
+}
 
 export interface ValueRowData {
   id: string;
@@ -56,7 +62,7 @@ interface WorkbenchValueItemProps {
   row: ValueRowData;
   editingCell: ValueItemField | undefined;
   actions: GeneralValueActions;
-  movedItemRef: MutableRefObject<string | undefined>;
+  landingRef: MutableRefObject<ValueLanding | undefined>;
   moveTargets?: readonly ValueMoveTarget[];
 }
 
@@ -75,19 +81,23 @@ export const WorkbenchValueItem = memo(function WorkbenchValueItem({
   row,
   editingCell,
   actions,
-  movedItemRef,
+  landingRef,
   moveTargets = [],
 }: WorkbenchValueItemProps) {
+  const nameRef = useRef<HTMLButtonElement>(null);
+  const valueRef = useRef<HTMLButtonElement>(null);
   const moveRef = useRef<HTMLButtonElement>(null);
   const kindRef = useRef<HTMLButtonElement>(null);
   const [isMoveMenuOpen, setIsMoveMenuOpen] = useState(false);
   const [isKindMenuOpen, setIsKindMenuOpen] = useState(false);
 
   useEffect(() => {
-    if (movedItemRef.current !== row.id) return;
-    movedItemRef.current = undefined;
-    kindRef.current?.focus();
-  }, [movedItemRef, row.id]);
+    const landing = landingRef.current;
+    if (landing?.itemId !== row.id) return;
+    landingRef.current = undefined;
+    const button = { name: nameRef, value: valueRef, kind: kindRef }[landing.place].current;
+    if (button) focusQuietly(button);
+  });
 
   const isInvalid = isUnreadableAmount(row.value, row.unit);
   const usage = usageTitle(row.usage);
@@ -98,6 +108,7 @@ export const WorkbenchValueItem = memo(function WorkbenchValueItem({
     if (event.defaultPrevented || !editingCell) return;
     if (isFinishingEdit(event)) {
       event.preventDefault();
+      landingRef.current = { itemId: row.id, place: editingCell };
       actions.onEdit(row.id, undefined);
     } else if (
       isTabbingOut(event) &&
@@ -109,16 +120,24 @@ export const WorkbenchValueItem = memo(function WorkbenchValueItem({
 
   const leave = useFocusLeave(() => actions.onEdit(row.id, undefined));
 
+  // PITFALL: a box opening in the row would show the row's hover text, which takes the first Escape for itself.
+  const handleFocus = (event: React.FocusEvent) => {
+    leave.onFocus();
+    if (editingCell) event.stopPropagation();
+  };
+
   return (
     <Tooltip content={title}>
       <tr
+        data-focus-item
         className={`group ${ROW_HOVER_GLOW.primary} even:bg-[hsl(var(--foreground)/var(--alpha-zebra))] ${row.isNameTaken || row.kindNote || isInvalid ? 'text-danger-text' : ''}`}
       >
         <td
+          data-cell={editingCell !== 'name' || undefined}
           className={CELL}
           onKeyDown={editingCell === 'name' ? handleKeyDown : undefined}
           onBlur={leave.onBlur}
-          onFocus={leave.onFocus}
+          onFocus={handleFocus}
         >
           {editingCell === 'name' ? (
             <input
@@ -136,7 +155,9 @@ export const WorkbenchValueItem = memo(function WorkbenchValueItem({
             />
           ) : (
             <button
+              ref={nameRef}
               type="button"
+              data-focus-name
               className="inline-edit text-left text-body-sm text-foreground"
               onClick={() => actions.onEdit(row.id, 'name')}
             >
@@ -149,10 +170,11 @@ export const WorkbenchValueItem = memo(function WorkbenchValueItem({
           )}
         </td>
         <td
-          className={`${CELL} text-right`}
+          data-cell={editingCell !== 'value' || undefined}
+          className={`${CELL} whitespace-nowrap text-right`}
           onKeyDown={editingCell === 'value' ? handleKeyDown : undefined}
           onBlur={leave.onBlur}
-          onFocus={leave.onFocus}
+          onFocus={handleFocus}
         >
           {editingCell === 'value' ? (
             <WorkbenchAmountField
@@ -167,6 +189,7 @@ export const WorkbenchValueItem = memo(function WorkbenchValueItem({
             />
           ) : (
             <button
+              ref={valueRef}
               type="button"
               data-align="end"
               className="inline-edit font-mono text-data-sm"

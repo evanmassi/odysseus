@@ -56,6 +56,7 @@ export function WorkbenchAmountField({
   onUnitChange,
 }: WorkbenchAmountFieldProps) {
   const [first, second = ''] = value.split(':');
+  const [firstHint, secondHint] = placeholder?.includes(':') ? placeholder.split(':') : ['10', '1'];
   const hasOneToPrefix = showsOneToPrefix(unit);
   const numberBox = ({ width, shown, hint, name, textChars, onChange, ref }: NumberBox) => (
     <span className={width}>
@@ -87,7 +88,7 @@ export function WorkbenchAmountField({
           {numberBox({
             width: `flex-none ${WIDTHS[size].ratioPart}`,
             shown: first,
-            hint: '10',
+            hint: firstHint,
             name: `${label}, first part`,
             onChange: typed => onValueChange(`${typed}:${second}`),
             ref: inputRef,
@@ -96,7 +97,7 @@ export function WorkbenchAmountField({
           {numberBox({
             width: `flex-none ${WIDTHS[size].ratioPart}`,
             shown: second,
-            hint: '1',
+            hint: secondHint,
             name: `${label}, second part`,
             onChange: typed => onValueChange(`${first}:${typed}`),
           })}

@@ -6,13 +6,16 @@ import {
   type BoardName,
   type CalculationGap,
   type KindIndex,
+  type SolvedBoard,
   type WorkedOutGroup,
 } from '../formulas/boardCalculation';
+import { referenceText } from '../formulas/nameReferences';
 import { dimensionKey, FOLD_UNIT, RATIO_NOTATION, readNumber } from '../formulas/quantities';
 import { fieldName, materialFields } from '../materials/materialCatalog';
 import { displayNameOf } from '../materials/materialLookup';
 import { linkOwner } from '../materials/plateLinks';
-import { stepSeriesUnit } from '../plateMap/plateSeries';
+import { seriesUnit } from '../plateMap/plateSeries';
+import { ownSeriesValue } from '../plateMap/seriesValues';
 import { boardKind } from '../terms/savedTerms';
 import {
   DILUENT_IN_TOP,
@@ -32,7 +35,7 @@ import { findTerm, totalWellVolumeGap } from '../terms/termLookup';
 import { assaySetupTitleOf, GENERAL, joinValueName, lowerLead } from '../values/valueNames';
 
 import { diluentChoice, diluentNeedId, runDiluents, type DiluentChoice } from './dilutionDiluents';
-import { dilutionRuns, isDilutionRun, runTags, type DilutionRun } from './dilutionRuns';
+import { dilutionRuns, firstRuns, isDilutionRun, runTags, type DilutionRun } from './dilutionRuns';
 import { runMaterial, STOCK_FIELD, stockFor, WEIGHT_FIELD } from './dilutionStock';
 import { isTypedCount, seriesNumbers, type SeriesField } from './seriesNumbers';
 
@@ -155,12 +158,12 @@ type StockSource =
 function stockSource(
   protocol: Protocol,
   run: DilutionRun,
+  topUnit: string,
   names: ReadonlyMap<string, BoardName>
 ): StockSource {
-  const seriesUnit = stepSeriesUnit(run.series);
-  const isRatio = seriesUnit === RATIO_NOTATION;
+  const isRatio = topUnit === RATIO_NOTATION;
   const material = runMaterial(protocol, run);
-  const reading = stockFor(material, run.subject, seriesUnit, isRatio);
+  const reading = stockFor(material, run.subject, topUnit, isRatio);
   if (reading.kind === 'undiluted')
     return { formula: (volume, working) => `${volume} × ${working}` };
   if (reading.kind !== 'ready') return { problem: reading.issue };
@@ -171,7 +174,7 @@ function stockSource(
     };
   }
   const stockKind = dimensionOf(reading.unit);
-  const seriesKind = dimensionOf(seriesUnit);
+  const seriesKind = dimensionOf(topUnit);
   if (stockKind === seriesKind)
     return { formula: (volume, working) => `${volume} × ${working} ÷ ${stock}` };
   const weight = fieldNameOf(material, WEIGHT_FIELD);
@@ -198,12 +201,18 @@ function missingSharedValue(
   return wellVolume ? undefined : totalWellVolumeGap(assaySetupTitle);
 }
 
+interface RunNaming {
+  tag: string;
+  isFirst: boolean;
+  names: ReadonlyMap<string, BoardName>;
+  kinds: KindIndex;
+  board: SolvedBoard;
+}
+
 function runNames(
   protocol: Protocol,
   run: DilutionRun,
-  tag: string,
-  names: ReadonlyMap<string, BoardName>,
-  kinds: KindIndex
+  { tag, isFirst, names, kinds, board }: RunNaming
 ): BoardName[] {
   const subject = run.subject;
   const roundToSetting = roundToOf(kinds, run);
@@ -215,14 +224,23 @@ function runNames(
   const wellVolume = shared('totalWellVolume');
   const extra = shared('extra');
   const roundTo = roundToSetting.shared?.name ?? named(ROUND_TO_LABEL);
-  const numbers = seriesNumbers(run, tag);
-  const numberName = (field: SeriesField) => numbers.find(number => number.field === field)?.name;
+  const numbers = seriesNumbers(run, tag, kinds).map(number => ({
+    ...number,
+    name:
+      (isFirst ? ownSeriesValue(kinds, owner, run.series, number.field)?.name : undefined) ??
+      number.name,
+  }));
+  const numberName = (field: SeriesField) => {
+    const number = numbers.find(candidate => candidate.field === field);
+    return number && (names.has(nameKey(number.name)) ? referenceText(number) : number.name);
+  };
+  const topUnit = seriesUnit(run.series, board);
   const top = numberName('top') ?? run.series.top.trim();
   const fold = numberName('dilutionFactor') ?? run.series.dilutionFactor.trim();
   const replicates = numberName('replicates');
   const points = numberName('points');
   const roundsTo = (readNumber(roundToShown(roundToSetting)) ?? 0) > 0 ? roundTo : '1 µL';
-  const stock = stockSource(protocol, run, names);
+  const stock = stockSource(protocol, run, topUnit, names);
   const hasStock = 'formula' in stock;
 
   const formulas: Record<PrepLine, string> = {
@@ -238,7 +256,7 @@ function runNames(
   };
   const units: Partial<Record<PrepLine, string>> = {
     strength: FOLD_UNIT,
-    ...(run.series.unit === RATIO_NOTATION && { topWorking: RATIO_NOTATION }),
+    ...(topUnit === RATIO_NOTATION && { topWorking: RATIO_NOTATION }),
   };
   const negativeProblems: Partial<Record<PrepLine, string>> = {
     transfer: DILUTION_FACTOR_TOO_SMALL,
@@ -250,35 +268,35 @@ function runNames(
     title: `Dilution prep for ${run.places.join(', ')}`,
     settings: { type: 'dilutions' },
   };
-  const seriesInputs = numbers
-    .filter(number => !names.has(nameKey(number.name)))
-    .map((number): BoardName => {
-      const kindOf = tag ? undefined : boardKind({ key: number.term.key }, owner);
-      const isCounted =
-        (number.field === 'points' || number.field === 'replicates') &&
-        !isTypedCount(run, number.field) &&
-        number.counted !== undefined;
-      return isCounted
-        ? {
-            kind: 'count',
-            id: number.id,
-            name: number.name,
-            count: Number(number.value),
-            workedOut: group,
-            origin: { type: 'plateMap', shows: run.members[0]?.plateId ?? '' },
-            ...(kindOf && { kindOf }),
-          }
-        : {
-            kind: 'value',
-            id: number.id,
-            name: number.name,
-            value: number.value,
-            unit: number.unit,
-            workedOut: group,
-            origin: { type: 'dilutions' },
-            ...(kindOf && { kindOf }),
-          };
-    });
+  const seriesInputs = numbers.map((number): BoardName => {
+    const kindOf = tag ? undefined : boardKind({ key: number.term.key }, owner);
+    const isCounted =
+      (number.field === 'points' || number.field === 'replicates') &&
+      !isTypedCount(run, number.field) &&
+      !number.isInherited &&
+      number.counted !== undefined;
+    return isCounted
+      ? {
+          kind: 'count',
+          id: number.id,
+          name: number.name,
+          count: Number(number.value),
+          workedOut: group,
+          origin: { type: 'plateMap', shows: run.members[0]?.plateId ?? '' },
+          ...(kindOf && { kindOf }),
+        }
+      : {
+          kind: 'value',
+          id: number.id,
+          name: number.name,
+          value: number.value,
+          unit: number.unit,
+          ...(number.isInherited && { isInherited: true }),
+          workedOut: group,
+          origin: { type: 'dilutions' },
+          ...(kindOf && { kindOf }),
+        };
+  });
   const inputs: BoardName[] = roundToSetting.shared
     ? []
     : [
@@ -293,7 +311,6 @@ function runNames(
         },
       ];
   const takenName = [
-    ...numbers.map(number => number.name),
     ...inputs.map(entry => entry.name),
     ...Object.keys(formulas).map(key => line(key as PrepLine)),
   ].find(name => names.has(nameKey(name)));
@@ -352,13 +369,15 @@ function diluentNeedNames(
 
 export function dilutionCalculationNames(
   protocol: Protocol,
-  taken: readonly BoardName[]
+  taken: readonly BoardName[],
+  board: SolvedBoard
 ): BoardName[] {
   const names = new Map(taken.map(entry => [nameKey(entry.name), entry]));
   const kinds = kindIndex(taken, false);
   const allRuns = dilutionRuns(protocol);
-  const tags = runTags(allRuns);
-  const runs = allRuns.filter(isDilutionRun);
+  const tags = runTags(protocol.series, allRuns);
+  const first = new Set(firstRuns(protocol, allRuns).values());
+  const runs = allRuns.filter(run => isDilutionRun(run, board));
   const diluents = runDiluents(runs, protocol.diluent);
   const uses = new Map<string, DiluentUse>();
   const runEntries = runs.flatMap(run => {
@@ -371,7 +390,7 @@ export function dilutionCalculationNames(
       use.totals.push(`${run.subject} ${PREP_LINES.diluentTotal}${tag}`);
       uses.set(choice.key, use);
     }
-    return runNames(protocol, run, tag, names, kinds);
+    return runNames(protocol, run, { tag, isFirst: first.has(run), names, kinds, board });
   });
   return [...runEntries, ...diluentNeedNames(uses, names)];
 }

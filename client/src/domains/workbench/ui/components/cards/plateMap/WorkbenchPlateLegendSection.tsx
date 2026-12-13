@@ -11,13 +11,14 @@ import {
 } from '../../../../utils/plateMap/plateMapNames';
 import { recolorValue, renameLine } from '../../../../utils/plateMap/wellEdits';
 import { META_LABEL } from '../../board/metaLabelClass';
+import { WorkbenchNameField } from '../../board/WorkbenchNameField';
 import { PICK_NAME_ATTRIBUTE } from '../../tray/useTrayPickDrag';
 
 import { indicatorSwatchClass, indicatorSwatchStyle } from './indicatorSwatch';
+import { usePlateMapBoard } from './usePlateMapBoard';
 import { useRecoloring } from './useRecoloring';
 import { useUpdatePlateMap } from './useUpdatePlateMap';
 import { WorkbenchColorSwatchList } from './WorkbenchColorSwatchList';
-import { WorkbenchPlateNameField } from './WorkbenchPlateNameField';
 
 import type { IndicatorKind, PlateIndicator } from '../../../../utils/plateMap/plateLayers';
 import type { ShownPlateMap } from '../../../../utils/plateMap/shownPlateMap';
@@ -74,6 +75,7 @@ export function WorkbenchPlateLegendSection({
   const updatePlateMap = useUpdatePlateMap(card.id);
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
   const seriesById = useWorkbenchStore(state => state.protocol.series);
+  const board = usePlateMapBoard();
   const recoloring = useRecoloring();
   const wellsOnLine = lineValueCounts(card);
   const boardCountOf = new Map(
@@ -92,7 +94,7 @@ export function WorkbenchPlateLegendSection({
     Object.values(card.samples).flatMap(lines =>
       colorLines.flatMap(line => {
         const series = seriesById[lines[line.id]?.seriesId ?? ''];
-        return series ? [seriesLegendWord(series)] : [];
+        return series ? [seriesLegendWord(series, board)] : [];
       })
     )
   );
@@ -124,7 +126,7 @@ export function WorkbenchPlateLegendSection({
   }
 
   const valueName = (valueId: string, text: string, shown = text) => (
-    <WorkbenchPlateNameField
+    <WorkbenchNameField
       name={text}
       shown={shown}
       label={`Rename ${text}`}
@@ -168,7 +170,7 @@ export function WorkbenchPlateLegendSection({
 
   const sectionHeading = (section: LegendSection) => (
     <div className="mb-1 border-b border-line-soft pb-1">
-      <WorkbenchPlateNameField
+      <WorkbenchNameField
         name={section.label}
         shown={section.label}
         label="Line name"

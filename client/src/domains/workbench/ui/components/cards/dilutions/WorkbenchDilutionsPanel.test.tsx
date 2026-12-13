@@ -150,3 +150,122 @@ describe('a dilution’s top', () => {
     expect(label('{Top dose|v}', '', 'cells')).toBe('Top amount');
   });
 });
+
+describe('the boxes of a dilution', () => {
+  const own = (name: string, value: string, unit = '') => ({
+    id: `own-${name}`,
+    row: 'row',
+    name,
+    value,
+    unit,
+  });
+  const assaySetup = (name: string, value: string, unit = '') => ({
+    id: `setup-${name}`,
+    name,
+    value,
+    unit,
+  });
+  const openWith = (
+    series: Partial<Extract<Protocol['series'][string], { top: string }>>,
+    items: Protocol['values']['items'] = []
+  ) =>
+    openDilutions(draft => {
+      draft.materials.items.push(materialNamed('m', 'Drug'));
+      draft.values.rows.push({ id: 'row', materialId: 'm' });
+      draft.values.items.push(...items);
+      draft.series['s'] = { top: '', unit: '', dilutionFactor: '', materialId: 'm', ...series };
+    });
+  const box = (name: string) => screen.getByRole('textbox', { name });
+  const unitBox = () => screen.getByRole('combobox', { name: /^Top .*, unit$/ });
+  const pickUnit = (unit: string) => {
+    fireEvent.click(unitBox());
+    fireEvent.click(screen.getByRole('option', { name: unit }));
+  };
+  const type = (name: string, value: string) => fireEvent.change(box(name), { target: { value } });
+  const savedSeries = () => useWorkbenchStore.getState().protocol.series['s'];
+  const savedValue = (id: string) =>
+    useWorkbenchStore.getState().protocol.values.items.find(item => item.id === id);
+
+  it('show the unit of the value the top names, and change it on the value', () => {
+    openWith({ top: 'Start', unit: 'MOI' }, [assaySetup('Start', '300', 'nM')]);
+    expect(box('Top conc.')).toHaveValue('Start');
+    expect(unitBox()).toHaveTextContent('nM');
+    pickUnit('µM');
+    expect(savedValue('setup-Start')).toMatchObject({ value: '300', unit: 'µM' });
+    expect(unitBox()).toHaveTextContent('µM');
+  });
+
+  it('show a calculation’s unit without offering another', () => {
+    openDilutions(draft => {
+      draft.materials.items.push(materialNamed('m', 'Drug'));
+      draft.calculations.items.push({ id: 'c', name: 'Start', formula: '3 µM ÷ 10', unit: 'auto' });
+      draft.series['s'] = { top: 'Start', unit: '', dilutionFactor: '', materialId: 'm' };
+    });
+    expect(box('Top conc.')).toHaveValue('Start');
+    expect(screen.queryByRole('combobox', { name: /^Top .*, unit$/ })).not.toBeInTheDocument();
+    expect(screen.getByText('nM')).toBeInTheDocument();
+  });
+
+  it('leave out a virus whose top names an MOI, and show a top once left on MOI', () => {
+    openWith({ top: 'Start', unit: '' }, [assaySetup('Start', '10', 'MOI')]);
+    expect(screen.getByText('Add a dilution series')).toBeInTheDocument();
+    cleanup();
+    openWith({ top: 'Start', unit: 'MOI' }, [assaySetup('Start', '300', 'nM')]);
+    expect(box('Top conc.')).toHaveValue('Start');
+  });
+
+  it('are filled in with what the drug’s row in Values already holds', () => {
+    openWith({}, [
+      own('Top conc.', '300', 'nM'),
+      own('Dil. factor', '3'),
+      own('Points', '8'),
+      own('Replicates', '2'),
+    ]);
+    expect(
+      ['Top conc.', 'Dil. factor', 'Points', 'Replicates'].map(
+        name => screen.getByRole<HTMLInputElement>('textbox', { name }).value
+      )
+    ).toEqual(['300', '3', '8', '2']);
+    expect(unitBox()).toHaveTextContent('nM');
+    type('Top conc.', '500');
+    pickUnit('µM');
+    expect(savedValue('own-Top conc.')).toMatchObject({ value: '500', unit: 'µM' });
+  });
+
+  it('show Assay setup’s numbers faded until one is typed over, and again once it is cleared', () => {
+    openWith({}, [
+      assaySetup('Top conc.', '300', 'nM'),
+      assaySetup('Dil. factor', '3'),
+      assaySetup('Points', '8'),
+      assaySetup('Replicates', '2'),
+    ]);
+    for (const [name, faded] of [
+      ['Top conc.', '300'],
+      ['Dil. factor', '3'],
+      ['Points', '8'],
+      ['Replicates', '2'],
+    ]) {
+      expect(box(name)).toHaveValue('');
+      expect(box(name)).toHaveAttribute('placeholder', faded);
+    }
+    expect(unitBox()).toHaveTextContent('nM');
+    expect(screen.getByText('300 nM · 1:3 · 8 points')).toBeInTheDocument();
+    type('Top conc.', '5');
+    type('Top conc.', '50');
+    expect(savedSeries()).toMatchObject({ top: '50', unit: 'nM' });
+    expect(savedValue('setup-Top conc.')).toMatchObject({ value: '300', unit: 'nM' });
+    type('Top conc.', '');
+    expect(box('Top conc.')).toHaveAttribute('placeholder', '300');
+    type('Points', '6');
+    fireEvent.blur(box('Points'));
+    fireEvent.click(screen.getByRole('button', { name: 'Use the points set in Assay setup' }));
+    expect(box('Points')).toHaveAttribute('placeholder', '8');
+    expect(box('Points')).toHaveValue('');
+  });
+
+  it('show both parts of an Assay setup ratio faded', () => {
+    openWith({}, [assaySetup('Top amount', '8:1', 'N:N')]);
+    expect(box('Top amount, first part')).toHaveAttribute('placeholder', '8');
+    expect(box('Top amount, second part')).toHaveAttribute('placeholder', '1');
+  });
+});

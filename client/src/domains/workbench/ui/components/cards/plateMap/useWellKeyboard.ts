@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from
 
 import { notifications } from '@shared/utils/notifications';
 
+import { ARROW_STEPS } from '../../../../utils/dom/arrowSteps';
 import { moveAssayWells } from '../../../../utils/plateMap/assayMoves';
 import { tabWords } from '../../../../utils/plateMap/plateMapTabs';
 import {
@@ -53,13 +54,6 @@ const blockedMove = (reason: 'edge' | 'cells', plural: string) =>
   reason === 'edge'
     ? `Those ${plural} would land past the edge of the plate.`
     : `Some of those ${plural} already hold samples on the Stain side. Move or pool them first.`;
-
-const ARROW_STEPS: Readonly<Record<string, readonly [number, number]>> = {
-  ArrowUp: [-1, 0],
-  ArrowDown: [1, 0],
-  ArrowLeft: [0, -1],
-  ArrowRight: [0, 1],
-};
 
 export function useWellKeyboard(
   card: ShownPlateMap,

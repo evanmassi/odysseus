@@ -1,6 +1,7 @@
 import { normalizePlateMap } from '@odysseus/shared-schemas';
 import {
   act,
+  cleanup,
   createEvent,
   fireEvent,
   render,
@@ -14,12 +15,14 @@ import { CARD_ID_ATTRIBUTE } from '../../../../hooks/useShowCard';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { showPlateMap } from '../../../../utils/cards/createCard';
 import { APP_ROOT_ID } from '../../../../utils/dom/appRoot';
+import { materialFromGuess } from '../../../../utils/materials/materialItems';
+import { EMPTY_LAB_MEMORY } from '../../../../utils/materials/materialMemory';
 import { newPlateMap } from '../../../../utils/plateMap/plateMapEdits';
 import { blankProtocol } from '../../../../utils/protocolFile/blankProtocol';
 
 import { WorkbenchPlateMapCardPanel } from './WorkbenchPlateMapCardPanel';
 
-import type { PlateMap, PlateMapCard } from '@odysseus/shared-schemas';
+import type { PlateMap, PlateMapCard, Protocol } from '@odysseus/shared-schemas';
 
 function ShownCard() {
   const card = useWorkbenchStore(state =>
@@ -51,8 +54,12 @@ const tubesAndFlask: Partial<PlateMap> = {
   ],
 };
 
-function openPlateMap(plateMap: Partial<PlateMap>) {
+function openPlateMap(
+  plateMap: Partial<PlateMap>,
+  fill: (draft: Protocol) => void = () => undefined
+) {
   const protocol = produce(blankProtocol(), draft => {
+    fill(draft);
     draft.plateMaps.push({ ...newPlateMap(), id: 'map', ...structuredClone(plateMap) });
     normalizePlateMap(draft.plateMaps[0]);
     showPlateMap(draft, 'map', { page: draft.pages[0].id, x: 0, y: 0, w: 6, h: 4 }, 'assay');
@@ -134,6 +141,141 @@ describe('Escape in the well editor', () => {
     expect(screen.queryByRole('group', { name: 'Pick a color' })).not.toBeInTheDocument();
     expect(editor()).toBeInTheDocument();
     expect(swatch).toHaveFocus();
+  });
+});
+
+describe('a dilution set up in the well editor', () => {
+  const PLATE: Partial<PlateMap> = {
+    ...aspirinPlate,
+    samples: {
+      'p:A1': { drug: { valueId: 'aspirin' } },
+      'p:B1': { drug: { valueId: 'aspirin' } },
+    },
+  };
+  type Line = [name: string, value: string, unit: string];
+  const openAhead = (own: Line[], assaySetup: Line[], plateMap = PLATE) => {
+    openPlateMap(plateMap, draft => {
+      const aspirin = materialFromGuess(
+        {
+          group: 'chem',
+          type: 'Drug or inhibitor',
+          name: 'Aspirin',
+          values: {},
+          why: '',
+          source: 'list',
+        },
+        EMPTY_LAB_MEMORY
+      );
+      draft.materials.items.push({ ...aspirin, id: 'm' });
+      draft.values.rows.push({ id: 'row', materialId: 'm' });
+      draft.values.items.push(
+        ...own.map(([name, value, unit]) => ({ id: `own-${name}`, row: 'row', name, value, unit })),
+        ...assaySetup.map(([name, value, unit]) => ({ id: `setup-${name}`, name, value, unit }))
+      );
+    });
+    fireEvent.click(within(openEditorOnA1()).getByRole('button', { name: 'Dilution' }));
+    return screen.getByRole('form', { name: 'Dilution series' });
+  };
+  const savedSeries = () => Object.values(useWorkbenchStore.getState().protocol.series);
+  const savedItem = (id: string) =>
+    useWorkbenchStore.getState().protocol.values.items.find(item => item.id === id);
+  const OWN: Line[] = [
+    ['Top conc.', '300', 'nM'],
+    ['Dil. factor', '3', ''],
+    ['Points', '8', ''],
+  ];
+
+  it('starts with the numbers on the drug’s row in Values, and Done puts it on the wells', () => {
+    const form = openAhead(OWN, []);
+    expect(within(form).getByRole('textbox', { name: 'Top conc.' })).toHaveValue('300');
+    expect(within(form).getByRole('combobox', { name: 'Top conc., unit' })).toHaveTextContent('nM');
+    expect(within(form).getByRole('textbox', { name: 'Dil. factor, 1 in' })).toHaveValue('3');
+    expect(savedSeries()).toEqual([]);
+    fireEvent.click(within(form).getByRole('button', { name: 'Done' }));
+    expect(savedSeries()).toMatchObject([
+      { top: '300', unit: 'nM', dilutionFactor: '3', points: '8' },
+    ]);
+  });
+
+  it('is put on the wells by the editor’s own Done too, and left out by Escape', () => {
+    openAhead(OWN, []);
+    const dialog = screen.getByRole('dialog', { name: 'Edit A1' });
+    fireEvent.click(within(dialog).getAllByRole('button', { name: 'Done' })[0]);
+    expect(savedSeries()).toHaveLength(1);
+    cleanup();
+    const form = openAhead(OWN, []);
+    fireEvent.keyDown(within(form).getAllByRole('textbox')[0], { key: 'Escape' });
+    press('Escape');
+    expect(savedSeries()).toEqual([]);
+  });
+
+  it('changes Values when a number from there is typed over', () => {
+    const form = openAhead(OWN, []);
+    fireEvent.change(within(form).getByRole('textbox', { name: 'Top conc.' }), {
+      target: { value: '500' },
+    });
+    expect(savedSeries()).toMatchObject([{ top: '500', unit: 'nM', dilutionFactor: '3' }]);
+    expect(savedItem('own-Top conc.')).toMatchObject({ value: '500', unit: 'nM' });
+  });
+
+  it('keeps the amount typed in the wells as the top when Values holds only the factor', () => {
+    const form = openAhead([['Dil. factor', '3', '']], [], aspirinPlate);
+    expect(within(form).getByRole('textbox', { name: 'Top conc.' })).toHaveValue('5');
+    expect(within(form).getByRole('textbox', { name: 'Dil. factor, 1 in' })).toHaveValue('3');
+  });
+
+  it('shows Assay setup’s numbers faded and previews them, and Done uses them', () => {
+    const form = openAhead(
+      [],
+      [
+        ['Top conc.', '300', 'nM'],
+        ['Dil. factor', '3', ''],
+      ]
+    );
+    const top = within(form).getByRole('textbox', { name: 'Top conc.' });
+    expect(top).toHaveValue('');
+    expect(top).toHaveAttribute('placeholder', '300');
+    expect(within(form).getByRole('combobox', { name: 'Top conc., unit' })).toHaveTextContent('nM');
+    expect(within(form).getByText('300')).toBeInTheDocument();
+    fireEvent.click(within(form).getByRole('button', { name: 'Done' }));
+    expect(savedSeries()).toMatchObject([{ top: '', dilutionFactor: '' }]);
+    expect(screen.getByText('300 nM, 1:3, →')).toBeInTheDocument();
+  });
+
+  it('gives the drug its own number when one is typed over Assay setup’s', () => {
+    const form = openAhead([], [['Top conc.', '300', 'nM']]);
+    const top = within(form).getByRole('textbox', { name: 'Top conc.' });
+    fireEvent.change(top, { target: { value: '5' } });
+    fireEvent.change(top, { target: { value: '50' } });
+    expect(savedSeries()).toMatchObject([{ top: '50', unit: 'nM' }]);
+    expect(savedItem('setup-Top conc.')).toMatchObject({ value: '300' });
+  });
+
+  it('keeps the replicates Values holds when a dilution already made is put on the wells', () => {
+    openAhead([...OWN, ['Replicates', '2', '']], []);
+    act(() =>
+      useWorkbenchStore.getState().updateProtocol(draft => {
+        draft.series['s'] = { top: '', unit: '', dilutionFactor: '', materialId: 'm' };
+      })
+    );
+    fireEvent.click(screen.getByRole('combobox', { name: 'Use a dilution already made' }));
+    fireEvent.click(screen.getByRole('option', { name: /Aspirin/ }));
+    expect(savedSeries()).toMatchObject([{ top: '300', replicates: '2' }]);
+    expect(savedItem('own-Replicates')).toMatchObject({ value: '2' });
+  });
+
+  it('heads the legend by the unit of the value its top names', () => {
+    openPlateMap(
+      {
+        ...PLATE,
+        samples: { 'p:A1': { drug: { valueId: 'aspirin', seriesId: 's', seriesPoint: 0 } } },
+      },
+      draft => {
+        draft.values.items.push({ id: 'start', name: 'Start', value: '300', unit: 'nM' });
+        draft.series['s'] = { top: 'Start', unit: '', dilutionFactor: '3' };
+      }
+    );
+    expect(screen.getByText('stronger color = higher conc.')).toBeInTheDocument();
   });
 });
 

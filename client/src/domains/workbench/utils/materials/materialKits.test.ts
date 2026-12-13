@@ -116,6 +116,14 @@ describe('kit parts', () => {
     expect(inheritedKitLot(part, kit)).toBe('K0081234');
     part.values['lot'] = 'D111';
     expect(inheritedKitLot(part, kit)).toBe('');
+    part.values['lot'] = '';
+    part.instances = {
+      label: 'Lots',
+      shownFields: [],
+      customFields: [],
+      rows: [{ id: 'd112', name: 'D112', values: {}, units: {} }],
+    };
+    expect(inheritedKitLot(part, kit)).toBe('');
   });
 
   it('offers a kit as a place to move a material into', () => {

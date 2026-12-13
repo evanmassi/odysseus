@@ -6,6 +6,7 @@ import { FlaskConical } from 'lucide-react';
 import { PanelEmptyState } from '@shared/ui';
 import { ConfirmDialog } from '@shared/ui/components/overlays/ConfirmDialog';
 
+import { useCellKeyboard } from '../../../../hooks/useCellKeyboard';
 import { useFluorCatalog } from '../../../../hooks/useFluorCatalog';
 import { useMaterialKnowledge } from '../../../../hooks/useMaterialKnowledge';
 import { useStableActions } from '../../../../hooks/useStableActions';
@@ -163,6 +164,7 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
   const [foldedKitIds, setFoldedKitIds] = useState<ReadonlySet<string>>(new Set());
   const [openKitIds, setOpenKitIds] = useState<ReadonlySet<string>>(new Set());
   const [justOpenedKitId, setJustOpenedKitId] = useState<string>();
+  const [justMovedId, setJustMovedId] = useState<string>();
   const [openPartIds, setOpenPartIds] = useState<ReadonlySet<string>>(new Set());
   const [removingKit, setRemovingKit] = useState<MaterialItem>();
 
@@ -320,6 +322,7 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
     [updateItem, catalog, memory]
   );
   const editing = useMaterialCellEditing(cellOrder, finishCell, cellValue);
+  const { onKeyDown } = useCellKeyboard();
 
   const changeKind = (itemId: string, { group, type }: MaterialTypeSelection) => {
     const name = materials.items.find(item => item.id === itemId)?.name ?? '';
@@ -332,6 +335,7 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
   };
 
   const setItemKind = (itemId: string, kind: MaterialTypeSelection) => {
+    if (allMaterials.get(itemId)?.group !== kind.group) setJustMovedId(itemId);
     changeKind(itemId, kind);
     editing.stop();
   };
@@ -372,7 +376,8 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
       updateProtocol(draft => editRecipeEntry(draft, itemId, entryId, change)),
     removeRecipeEntry: (itemId, entryId) =>
       updateProtocol(draft => removeRecipeEntry(draft, itemId, entryId)),
-    makeInstanceOf: (itemId, targetId) =>
+    makeInstanceOf: (itemId, targetId) => {
+      let instanceId: string | undefined;
       updateProtocol(draft => {
         const target = listedMaterials(draft).find(candidate => candidate.id === targetId);
         if (!target) return;
@@ -381,9 +386,15 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
           startingInstanceFieldsOf(memory, target),
           learnedInstanceFields(memory, target)
         );
-        moveIntoInstances(draft, itemId, targetId);
-      }),
-    moveToKit: (itemId, kitId) => updateProtocol(draft => moveIntoKit(draft, itemId, kitId)),
+        instanceId = moveIntoInstances(draft, itemId, targetId);
+      });
+      const kitId = allMaterials.get(targetId)?.kitId;
+      setJustMovedId(kitId && foldedKitIds.has(kitId) ? kitId : instanceId);
+    },
+    moveToKit: (itemId, kitId) => {
+      updateProtocol(draft => moveIntoKit(draft, itemId, kitId));
+      setJustMovedId(foldedKitIds.has(kitId) ? kitId : itemId);
+    },
     startKitParts: kitId => {
       setOpenKitIds(current => new Set([...current, kitId]));
       setFoldedKitIds(current => new Set([...current].filter(id => id !== kitId)));
@@ -405,6 +416,10 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
   useEffect(() => {
     if (openedInstancesId) setOpenedInstancesId(undefined);
   }, [openedInstancesId]);
+
+  useEffect(() => {
+    if (justMovedId) setJustMovedId(undefined);
+  }, [justMovedId]);
 
   useEffect(() => {
     if (justOpenedKitId) setJustOpenedKitId(undefined);
@@ -560,7 +575,7 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
   };
 
   return (
-    <div className="px-4 py-3">
+    <div role="presentation" className="px-4 py-3" onKeyDown={onKeyDown}>
       <WorkbenchMaterialAddBar
         adding={adding}
         items={materials.items}
@@ -605,6 +620,7 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
                   memory={memory}
                   plateNames={plateNames}
                   openedInstancesId={openedInstancesId}
+                  justMovedId={justMovedId}
                   fieldMenu={{
                     isOpen: isFieldMenuOpen,
                     choices: isFieldMenuOpen

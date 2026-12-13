@@ -111,6 +111,8 @@ Each step lands green on its own (tests, typecheck, lint), committed separately.
   and the From your plate section offer every such material ("Anti-CD3 · Lots"); wording: "Move it under a
   material, into its list", "Move … to a kit or a material's list", "Add it to a material's list, under that
   material", "Add them all to a list", "Add to <list>: a name, or one you used before".
+- Kit parts (2026-12-13): a part's list shows under the part, and "Move to…" offers it. A part with rows in its list no
+  longer shows the kit's lot.
 - List rows got the app's controls for the field kinds lists now carry: a unit picker for per-item units
   (Stock conc. showed "\*"), the date picker with the past-date warning (Expires, Made on), the choice dropdown
   (Sex). The past-date check is the shared `daysUntil` (`isExpiredValue` in the catalog), replacing a private

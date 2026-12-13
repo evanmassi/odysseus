@@ -43,6 +43,8 @@ import type { FlowCytometryPanel, MaterialItem, Protocol, Stain } from '@odysseu
 
 type SampleCounts = ReadonlyMap<string, ReadonlyMap<SampleNoun, number>>;
 
+const BUFFER_TO_ADD = 'buffer to add';
+
 const nounEnd = (noun: SampleNoun) => (noun === 'well' ? '' : `:${noun}`);
 
 const pluralOf = (noun: SampleNoun) => lowerLead(perLabwareKind(WELLS, noun).word);
@@ -130,6 +132,8 @@ function panelNames(
     const name = nameFor(short);
     return ownNames.has(nameKey(name)) ? nameFor(full) : name;
   };
+  const perWellName = (itemId: string, noun: SampleNoun) =>
+    nameOwnedBy(itemId, owner => joinValueName(owner, perLabwareKind(VOLUME_PER_WELL, noun).word));
   const plusUses = panel.stains.flatMap(stain => stain.plus);
   const plusAmounts: BoardName[] = [];
   const ownAmounts = new Map<string, { name: string; unit: string }>();
@@ -261,7 +265,27 @@ function panelNames(
       const pullNames = items.map(item =>
         pullNameLengths(mix, materials.get(item.materialId)?.name.trim() ?? '')
       );
-      distinctNames(pullNames).forEach((name, at) => {
+      const shownPullNames = distinctNames(pullNames);
+      const reagentNameKeys = new Set(
+        [
+          ...shownPullNames,
+          ...items.flatMap(item => nouns.map(noun => perWellName(item.id, noun))),
+        ].map(nameKey)
+      );
+      const bufferLines = (toPull: string, lead: string) => ({
+        toPull: `${mix.name} ${toPull}`,
+        perWell: nouns.map(
+          noun => `${mix.name} ${lead} ${lowerLead(perLabwareKind(VOLUME_PER_WELL, noun).word)}`
+        ),
+      });
+      const plainBuffer = bufferLines('buffer to pull', 'buffer');
+      const isBufferAReagent = [plainBuffer.toPull, ...plainBuffer.perWell].some(name =>
+        reagentNameKeys.has(nameKey(name))
+      );
+      const bufferNames = isBufferAReagent
+        ? bufferLines(BUFFER_TO_ADD, BUFFER_TO_ADD)
+        : plainBuffer;
+      shownPullNames.forEach((name, at) => {
         const item = items[at];
         add(
           mixPullId(panel.id, mix.key, item.id),
@@ -276,17 +300,17 @@ function panelNames(
         const taken = items.map(item => `(${doseOf(item.id, noun)?.perWell ?? ''})`);
         return taken.length ? `${volume} − (${taken.join(' + ')})` : volume;
       };
-      for (const noun of nouns) {
+      nouns.forEach((noun, at) =>
         add(
           mixBufferId(panel.id, mix.key, noun),
-          `${mix.name} buffer ${lowerLead(perLabwareKind(VOLUME_PER_WELL, noun).word)}`,
+          bufferNames.perWell[at],
           bufferPerWell(noun),
           bufferProblem
-        );
-      }
+        )
+      );
       add(
         mixBufferPullId(panel.id, mix.key),
-        `${mix.name} buffer to pull`,
+        bufferNames.toPull,
         scaled(bufferPerWell),
         bufferProblem
       );
@@ -301,7 +325,7 @@ function panelNames(
     const staining = row.staining.trim();
     return [...byNoun].flatMap(([noun, dose]): BoardName[] => {
       const { word } = perLabwareKind(VOLUME_PER_WELL, noun);
-      const name = nameOwnedBy(row.id, owner => joinValueName(owner, word));
+      const name = perWellName(row.id, noun);
       if (!claim(name)) return [];
       const problem = !staining
         ? 'Needs a staining step'

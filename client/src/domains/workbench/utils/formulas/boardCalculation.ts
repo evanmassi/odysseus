@@ -47,7 +47,15 @@ interface NameOrigin {
 
 export type BoardName = NameOrigin &
   (
-    | { kind: 'value'; id: string; name: string; value: string; unit: string; isSetAside?: boolean }
+    | {
+        kind: 'value';
+        id: string;
+        name: string;
+        value: string;
+        unit: string;
+        isSetAside?: boolean;
+        isInherited?: boolean;
+      }
     | { kind: 'count'; id: string; name: string; count: number }
     | {
         kind: 'item';

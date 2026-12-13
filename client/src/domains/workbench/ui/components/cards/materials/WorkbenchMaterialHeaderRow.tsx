@@ -62,6 +62,7 @@ export const WorkbenchMaterialHeaderRow = memo(function WorkbenchMaterialHeaderR
           return (
             <th
               key={column.key}
+              data-focus-item
               className={isNumber ? MATERIAL_HEAD_CELL_RIGHT : MATERIAL_HEAD_CELL}
             >
               {isNumber && hideButton}

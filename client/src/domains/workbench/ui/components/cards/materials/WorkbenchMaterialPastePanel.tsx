@@ -62,7 +62,7 @@ export function WorkbenchMaterialPastePanel({
       <table className={MATERIAL_TABLE}>
         <tbody>
           {paste.rows.map((row, index) => (
-            <tr key={row.item.id} className={materialRowClass(index)}>
+            <tr key={row.item.id} data-focus-item className={materialRowClass(index)}>
               <td className={`${PASTE_CELL} ${MATERIAL_NAME}`}>{row.item.name}</td>
               <td className={PASTE_CELL}>
                 <WorkbenchMaterialTypeSelector
