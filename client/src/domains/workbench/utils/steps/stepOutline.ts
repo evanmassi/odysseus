@@ -6,14 +6,20 @@ export type OutlineSection = Extract<ProtocolStep, { kind: 'section' }>;
 interface StepGroup {
   section?: OutlineSection;
   steps: OutlineStep[];
+  stepCount: number;
 }
 
 export function groupStepsBySection(steps: readonly ProtocolStep[]): StepGroup[] {
   const groups: StepGroup[] = [];
   for (const step of steps) {
-    if (step.kind === 'section') groups.push({ section: step, steps: [] });
-    else if (groups.length) groups[groups.length - 1].steps.push(step);
-    else groups.push({ steps: [step] });
+    if (step.kind === 'section') {
+      groups.push({ section: step, steps: [], stepCount: 0 });
+      continue;
+    }
+    if (!groups.length) groups.push({ steps: [], stepCount: 0 });
+    const group = groups[groups.length - 1];
+    group.steps.push(step);
+    if (step.level === 1) group.stepCount++;
   }
   return groups;
 }

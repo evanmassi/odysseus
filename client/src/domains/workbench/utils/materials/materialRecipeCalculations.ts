@@ -1,6 +1,5 @@
 import { STOCK_FIELD } from '../dilutions/dilutionStock';
 import {
-  calculationAnswerText,
   kindIndex,
   nameKey,
   type KindIndex,
@@ -10,6 +9,7 @@ import {
   type CalculationGap,
   type WorkedOutGroup,
 } from '../formulas/boardCalculation';
+import { calculationAnswerText } from '../formulas/nameDisplay';
 import {
   DILUTION_FACTOR_NOTATION,
   displayValue,
@@ -35,6 +35,7 @@ import { findTerm, findTermOn, sampleNounsOf, totalWellVolumeGap } from '../term
 import { assaySetupTitleOf, GENERAL, joinValueName, lowerLead } from '../values/valueNames';
 
 import { fieldName, materialFields } from './materialCatalog';
+import { listedMaterials } from './materialLookup';
 
 import type { MaterialItem, Protocol } from '@odysseus/shared-schemas';
 
@@ -86,8 +87,8 @@ export function recipePlacements(mix: MaterialItem, kinds: KindIndex): RecipePla
   });
 }
 
-const isMix = (item: MaterialItem) =>
-  !!item.name.trim() && !item.isSetAside && !!item.recipe.length;
+const listedMixes = (protocol: Pick<Protocol, 'materials'>): MaterialItem[] =>
+  listedMaterials(protocol).filter(item => item.recipe.length);
 
 function stockName(mix: MaterialItem) {
   const definition = materialFields(mix).find(candidate => candidate.key === STOCK_FIELD);
@@ -205,10 +206,9 @@ export function recipeCalculationNames(
 ): BoardName[] {
   const names = new Map(taken.map(entry => [nameKey(entry.name), entry]));
   const kinds = kindIndex(taken, false);
-  const { items } = protocol.materials;
-  const byId = new Map(items.map(item => [item.id, item] as const));
+  const byId = new Map(protocol.materials.items.map(item => [item.id, item] as const));
   const assaySetupTitle = assaySetupTitleOf(protocol);
-  return items.filter(isMix).flatMap(mix => mixNames(mix, byId, names, kinds, assaySetupTitle));
+  return listedMixes(protocol).flatMap(mix => mixNames(mix, byId, names, kinds, assaySetupTitle));
 }
 
 const AGREEMENT = 0.01;
@@ -218,8 +218,7 @@ export function recipeWarnings(
   board: SolvedBoard
 ): Map<string, string[]> {
   const warnings = new Map<string, string[]>();
-  const mixes = protocol.materials.items.filter(isMix);
-  for (const mix of mixes) {
+  for (const mix of listedMixes(protocol)) {
     const result = board.results.get(mixWorkingId(mix.id));
     const typed = mixValue(mix, WORKING_CONCENTRATION, board.kinds);
     if (result?.status !== 'ok' || typed?.kind !== 'value') continue;
@@ -230,7 +229,7 @@ export function recipeWarnings(
     const made = result.quantity.magnitude;
     if (Math.abs(made - typedQuantity.magnitude) <= AGREEMENT * Math.abs(made)) continue;
     warnings.set(mixWorkingId(mix.id), [
-      `${WORKING_CONCENTRATION.word} says ${displayValue(typed.value, typed.unit)}, but the ${lowerLead(WORKING_DILUTION.word)} makes ${calculationAnswerText(result)}.`,
+      `${WORKING_CONCENTRATION.word} says ${displayValue(typed.value, typed.unit)}, but the ${lowerLead(WORKING_DILUTION.word)} makes ${calculationAnswerText(result, WORKING_STRENGTH.word)}.`,
     ]);
   }
   return warnings;

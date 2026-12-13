@@ -5,11 +5,15 @@ mechanical sweeps. Baseline before any fix: typecheck, lint, 104 test files / 85
 
 ## Resume here
 
-- **Done and pushed:** group A (`4e2b6480`), group B (`6566b076`) and group C (the commit after it, 2026-12-11) on
-  `feature/workbench`. Gate after C: typecheck, lint, 128 test files / 1079 tests (`src/domains/workbench` and
-  `src/app`).
-- **Next:** D (cross-card gaps), then F (keyboard and small glitches), then G (cleanups, folder by folder). E decisions
-  are asked as they come up; E4 was settled by A8.
+- **Done and pushed:** group A (`4e2b6480`), group B (`6566b076`), group C (`4a63b311`) and group D with E7 (the commit
+  after it, 2026-12-12; protocol file v22) on `feature/workbench`. Gate after D: typecheck, lint, 135 test files / 1232
+  tests (`src/domains/workbench` and `src/app`). Evan's four protocols converted (v21 copies in
+  `Old versions/Version 21`); all 875 names and answers matched the old app's.
+- **Next:** F (keyboard and small glitches), then G (cleanups, folder by folder). E
+  decisions are asked as they come up; E4 was settled by A8, E7 by D.
+- **Worktree gotchas:** quote the whole junction command (`cmd //c "mklink /J …"`; unquoted, Git Bash rewrites `/J`).
+  `tsc` in a worktree reads the main checkout's shared-schemas through `node_modules`, so a schema change needs a
+  temporary tsconfig whose path points at `../packages/shared-schemas/src/index.ts`.
 - **Agents can only write inside their own worktree.** One handed a C task "to build in the integration worktree"
   mirrored it into its own instead; copy its files over after a tree diff (`diff -rq --strip-trailing-cr`, the two
   checkouts differ in line endings).
@@ -242,6 +246,30 @@ lot, internal ID or source ID):
 
 ## D. Things that don't follow each other across cards
 
+**Status (2026-12-12): group D complete, committed.** All 25 fixed, plus E7 and an ids fix, each with a test that
+failed first (pure moves aside). Evan's calls: D3 a typed or pasted name that's set aside is brought back everywhere (a
+kit with its parts; what was typed fills only empty fields), and a listed name typed with an amount ("Drug X 1 mM") uses
+the listed one; D5 a kit covers its parts (only the kit is marked); D9 one writer for answers (the chosen unit, "/well"
+or "/tube" for per-well names, typed numbers included, "?" when it can't be put in its unit); D10 the flow diagram marks
+set-aside and removed names like Procedure; D11 + E7 file v22: the open plate tab is saved by id (`activeTabId`), and
+`amountNames`, `materialSections`, `expandedHeight` and the `fitsContent` flag are gone; D13 and meanwhile-only
+sections draw their steps as boxes in their own frame; D14 a section counts its numbered steps; D15 a second value for a
+column gets its own column, and Values refuses a name already used; D16 titer and cells per vial show on the lot's or
+donor's row in Values; D17 colour clashes are checked per Flow cytometry panel, with the separate-tubes tip on every
+clash; D18 a step dropdown beside each reagent, and 'Edit "<fluor>"…' in the conjugate dropdown; D20 orchid `#d07edb`
+replaces the fill orange and joins the colour picker; D22 the top is labelled by its unit, else "Top conc.". Ids always
+hold a letter now, since JavaScript lists all-digit keys first. Found during D and fixed in the same pass (a blank number
+steps aside for a filled one of the same name, until it's filled in; clearing a plate map's title numbers it apart from
+its twins; every listed material is checked for colour clashes, kit parts included; the grey "Round to" hint reads
+calculations and other units, where 0.002 mL used to read "0.002" beside µL):
+
+- **D26** A Materials field that's shown but blank still outranks the plate's number, so the math says "has no number yet"
+  while the plate has one. _Noticed while building D15._
+- **D27** Clearing two plate maps' titles by hand can still leave both with the same automatic title. _Noticed (D21)._
+- **D28** Conflict marks on kit part rows can never show: kit parts are left out before the clash check. _Read._
+- **D29** Materials' Staining mixes section writes a set-aside buffer as "(set aside)", a third wording for one state. _Read._
+- **D30** If "Round to" in Assay setup is a calculation, each dilution's grey hint shows the default, not its answer. _Read._
+
 - **D1** Name matching treats hyphens and Greek or accented letters as word breaks: "Serum-free media" links to Serum and
   counts as Serum wells, renaming Serum gives "FBS-free media", "TNFα" links to TNF (`plateLinks.ts:27-28,220-221`,
   `renameFollowing.ts:33-46`). _Reproduced by two reviewers._
@@ -301,8 +329,7 @@ lot, internal ID or source ID):
 - **E4** ~~The cards' own 8-second "Undo" beside Ctrl+Z~~ Settled in A8: dropped, Ctrl+Z is the one undo.
 - **E5** Lab memory in the browser has upgrade code (v1–v5 to v6) though lab-memory files are version-guarded.
 - **E6** Custom Materials columns are remembered across protocols. Does that clash with "no value memory across protocols"?
-- **E7** Saved fields nothing writes any more: `amountNames`, `materialSections`, `expandedHeight` (plus the always-on
-  `fitsContent`). Drop them in a file version bump (with D11's tab id), or bring the features back?
+- **E7** ~~Saved fields nothing writes any more~~ Settled with D11: dropped in file v22.
 - **E8** Removed things leave their ids in the file. The export needs a rule for them.
 - **E9** Cell and E:T (8:1) series show on the Dilutions card and ask for a stock. How should they be prepared?
 - **E10** Notes don't take names from the name tray (only `{`).
@@ -312,30 +339,61 @@ lot, internal ID or source ID):
 
 ## F. Keyboard, focus and small on-screen glitches
 
-- Plate map: Escape closes the whole well editor when it should close a dropdown; focus is lost after closing the
-  editor; other labware can't be selected by keyboard; no keyboard context menu; an empty plate draws an empty legend
-  (`!used` is always false); leaving a labware count box always commits, and a blank one removes that labware; the first
-  arrow selects B1; controls sit inside the tab button.
-- Board and notes: the rail's note preview adds spaces around bold words; clicking a legend swatch with a field focused
-  inserts the name and opens recolor; the name tray doesn't move when its height changes; a new page can repeat a name;
-  the Show menu's Remove can't be reached by keyboard; card title rename has its own look and needs a double-click;
-  copying a note to plain text drops quotes.
-- Procedure and flow diagram: any typed `[…]` shows as an unfilled blank; pasting keeps HTML and joins lines; waits on
-  an arrow can't be opened; Tab in an untouched blank indents the step; long wait labels may run under boxes (check);
-  blank suggestions miss upper-case choices; sub-step letters run past z.
-- Values: renaming a column re-creates its box each keystroke; Tab skips the second ratio box and the unit picker;
-  read-only cells may not show hover text in Firefox (check).
-- Flow cytometry: a typed marker lands on the wrong detector in spectral mode; the secondary picker can't be left
-  without picking; a stain named after its step gives "Fc block Fc block Fc block amount".
-- Materials: Escape saves a rename (the list-name box cancels); the Pin button doesn't update; hiding a field in a
-  section also changes set-aside items and kit parts in that group.
-- Dilutions: the top is rounded to 3 significant figures for later points; "1:0" when no factor is typed; clearing a
-  typed-over count snaps back.
-- Calculations: the edit-in-place box in a working disappears mid-edit; accepting a suggestion after a hyphen repeats
-  the start of the name; leaving the formula box can drop "was removed" links; an unknown word swallows everything up
-  to the next operator ("2 x Total").
-- Other: the title bar re-renders on every edit; reopening the same file may keep a calculation editor open (check);
-  name suggestions re-sort ~3,000 names per keystroke.
+**Plate map**
+
+- **F1** Escape closes the whole well editor when it should close a dropdown.
+- **F2** Focus is lost after closing the well editor.
+- **F3** Other labware (tubes, flasks, dishes) can't be selected by keyboard.
+- **F4** No keyboard way to open the right-click menu on wells.
+- **F5** An empty plate draws an empty legend (`!used` is always false).
+- **F6** Leaving a labware count box always commits, and a blank one removes that labware.
+- **F7** The first arrow key selects B1 instead of A1.
+- **F8** Controls sit inside the plate tab button.
+
+**Board and notes**
+
+- **F9** The rail's note preview adds spaces around bold words.
+- **F10** Clicking a legend swatch with a field focused inserts the name and opens recolor.
+- **F11** The name tray doesn't move when its height changes.
+- **F12** A new page can repeat a name.
+- **F13** The Show menu's Remove can't be reached by keyboard.
+- **F14** Card title rename has its own look and needs a double-click.
+- **F15** Copying a note to plain text drops its quotes.
+
+**Procedure and flow diagram**
+
+- **F16** Any typed `[…]` shows as an unfilled blank.
+- **F17** Pasting keeps HTML and joins lines.
+- **F18** Waits on an arrow can't be opened.
+- **F19** Tab in an untouched blank indents the step.
+- **F20** Long wait labels may run under boxes (check).
+- **F21** Blank suggestions miss upper-case choices.
+- **F22** Sub-step letters run past z.
+
+**Values, Dilutions and Calculations**
+
+- **F23** Values: renaming a column re-creates its box each keystroke.
+- **F24** Values: Tab skips the second ratio box and the unit picker.
+- **F25** Values: read-only cells may not show hover text in Firefox (check).
+- **F26** Dilutions: the top is rounded to 3 significant figures for later points.
+- **F27** Dilutions: "1:0" shows when no factor is typed.
+- **F28** Dilutions: clearing a typed-over count snaps back.
+- **F29** Calculations: the edit-in-place box in a working disappears mid-edit.
+- **F30** Calculations: accepting a suggestion after a hyphen repeats the start of the name.
+- **F31** Calculations: leaving the formula box can drop "was removed" links.
+- **F32** Calculations: an unknown word swallows everything up to the next operator ("2 x Total").
+
+**Flow cytometry, Materials and the rest**
+
+- **F33** Flow: a typed marker lands on the wrong detector in spectral mode.
+- **F34** Flow: the secondary picker can't be left without picking.
+- **F35** Flow: a stain named after its step gives "Fc block Fc block Fc block amount".
+- **F36** Materials: Escape saves a rename (the list-name box cancels).
+- **F37** Materials: the Pin button doesn't update.
+- **F38** Materials: hiding a field in a section also changes set-aside items and kit parts in that group.
+- **F39** Other: the title bar re-renders on every edit.
+- **F40** Other: reopening the same file may keep a calculation editor open (check).
+- **F41** Other: name suggestions re-sort ~3,000 names per keystroke.
 
 ## G. Guideline cleanups (no change in behaviour)
 

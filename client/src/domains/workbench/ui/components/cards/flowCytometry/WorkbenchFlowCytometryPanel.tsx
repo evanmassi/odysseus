@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { HeaderStrip, PanelEmptyState, Select, Tooltip } from '@shared/ui';
 
@@ -20,8 +20,12 @@ import {
   secondaryRowId,
 } from '../../../../utils/flowCytometry/flowCytometryPanel';
 import { bestDetector, markerCandidatesOn } from '../../../../utils/flowCytometry/markerPlacement';
-import { calculationAnswerText } from '../../../../utils/formulas/boardCalculation';
-import { displayNameOf, listedMaterials } from '../../../../utils/materials/materialLookup';
+import { calculationAnswerText } from '../../../../utils/formulas/nameDisplay';
+import {
+  displayNameOf,
+  goneFromMaterials,
+  listedMaterials,
+} from '../../../../utils/materials/materialLookup';
 import { stainedPlaces, stainedSampleCounts } from '../../../../utils/plateMap/stainSide';
 import {
   ANTIBODY_DILUTION,
@@ -64,9 +68,13 @@ const NUMBER_HEAD_CELL = `w-24 ${FLOW_CYTOMETRY_NUMBER_HEAD_CELL}`;
 const COLUMNS_BESIDE_AMOUNTS = 10;
 
 export function WorkbenchFlowCytometryPanel({ panel, pageId }: WorkbenchFlowCytometryPanelProps) {
-  const actions = useFlowCytometryActions(panel.id);
+  const actions = useFlowCytometryActions(panel.id, pageId);
   const materialList = useWorkbenchStore(state => state.protocol.materials);
   const materials = useMemo(() => listedMaterials({ materials: materialList }), [materialList]);
+  const goneNote = useCallback(
+    (materialId: string) => goneFromMaterials(materialList.items, materialId),
+    [materialList]
+  );
   const catalog = useFluorCatalog();
   const layout = useMemo(() => panelLayout(panel, materials, catalog), [panel, materials, catalog]);
   const stainings = useMemo(() => panelStainings(panel), [panel]);
@@ -78,8 +86,10 @@ export function WorkbenchFlowCytometryPanel({ panel, pageId }: WorkbenchFlowCyto
     dosedRows(panel).map((row): [string, StainAmount[]] => [
       row.id,
       amountNouns.map((noun): StainAmount => {
-        const result = state.board.results.get(stainAmountId(row, noun));
-        if (result?.status === 'ok') return { text: calculationAnswerText(result) };
+        const id = stainAmountId(row, noun);
+        const result = state.board.results.get(id);
+        if (result?.status === 'ok')
+          return { text: calculationAnswerText(result, state.board.ids.get(id)?.name ?? '') };
         if (result?.status === 'error') return { problem: result.message };
         return { problem: `Not stained in ${lowerLead(perLabwareKind(WELLS, noun).word)}` };
       }),
@@ -208,6 +218,7 @@ export function WorkbenchFlowCytometryPanel({ panel, pageId }: WorkbenchFlowCyto
                   stainings={stainings}
                   amounts={amounts}
                   secondaryPick={secondaryPick}
+                  goneFromMaterials={goneNote}
                   amountColumnCount={amountNouns.length}
                   actions={actions}
                 />
@@ -249,6 +260,7 @@ export function WorkbenchFlowCytometryPanel({ panel, pageId }: WorkbenchFlowCyto
                       amounts={amounts.get(marker.row.id) ?? []}
                       secondaryAmounts={amounts.get(secondaryRowId(marker.row.id)) ?? []}
                       secondaryPick={secondaryPick}
+                      goneFromMaterials={goneNote}
                       subLead={<td className={FLOW_CYTOMETRY_CELL} />}
                       actions={actions}
                     />
@@ -261,6 +273,7 @@ export function WorkbenchFlowCytometryPanel({ panel, pageId }: WorkbenchFlowCyto
             panel={panel}
             layout={layout}
             materials={materials}
+            goneFromMaterials={goneNote}
             stainPlaces={stainPlaces}
             stainings={stainings}
             actions={actions}

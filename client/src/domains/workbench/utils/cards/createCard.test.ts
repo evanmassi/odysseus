@@ -18,7 +18,7 @@ const plateCard = (id: string, page: string, shows: string, w = 12): ProtocolCar
   type: 'plateMap',
   shows,
   side: 'assay',
-  activeTab: 0,
+  activeTabId: '',
   showsReplicatesAsOne: true,
 });
 

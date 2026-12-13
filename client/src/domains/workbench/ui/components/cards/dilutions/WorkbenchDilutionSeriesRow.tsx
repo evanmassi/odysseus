@@ -4,7 +4,6 @@ import { RotateCcw } from 'lucide-react';
 
 import { Tooltip } from '@shared/ui';
 
-import { isUnreadableAmount } from '../../../../utils/formulas/quantities';
 import { DILUTION_FACTOR, POINTS, REPLICATES } from '../../../../utils/terms/termList';
 import { CARD_ICONS } from '../../board/cardIcons';
 import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
@@ -107,7 +106,7 @@ export function WorkbenchDilutionSeriesRow({
           unit={view.unit}
           placeholder="0"
           label={view.topWord}
-          isInvalid={isUnreadableAmount(view.top, view.unit)}
+          isInvalid={view.isTopUnreadable}
           onValueChange={value => onChange('top', value)}
           onUnitChange={onTopUnitChange}
         />

@@ -276,7 +276,7 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
           activeId={tab.id}
           onShowTab={id =>
             updateDisplay(draft => {
-              draft.activeTab = tabs.findIndex(candidate => candidate.id === id);
+              draft.activeTabId = id;
             })
           }
           onRenameTab={renameTab}

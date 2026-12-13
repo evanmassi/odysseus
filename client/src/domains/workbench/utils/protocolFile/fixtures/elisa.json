@@ -1,6 +1,6 @@
 {
   "format": "odysseus-workbench-protocol",
-  "version": 21,
+  "version": 22,
   "savedAt": "2026-11-24T00:00:00.000Z",
   "protocol": {
     "title": "IL-6 sandwich ELISA",
@@ -477,8 +477,7 @@
           "formula": "Wells − Wells used",
           "unit": "auto"
         }
-      ],
-      "materialSections": []
+      ]
     },
     "series": {},
     "plateMaps": [
@@ -849,7 +848,6 @@
             }
           }
         },
-        "amountNames": {},
         "stain": {},
         "stainedIn": {},
         "seriesDirections": {}
@@ -893,7 +891,7 @@
         "type": "plateMap",
         "shows": "kokto6p",
         "side": "assay",
-        "activeTab": 0,
+        "activeTabId": "6ub86x9",
         "showsReplicatesAsOne": true
       },
       {

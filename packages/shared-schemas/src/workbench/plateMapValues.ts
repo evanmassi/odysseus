@@ -9,7 +9,7 @@ const VALUE_COLORS = [
   '#e88fbf',
   '#8b9cf0',
   '#b8d36a',
-  '#e8875a',
+  '#d07edb',
   '#8fd3e8',
 ] as const;
 const BAND_COLORS = [
@@ -48,57 +48,51 @@ const cellsOn = (plateMap: PlateMap, line: PlateLine) =>
 const hasSeries = (plateMap: PlateMap, line: PlateLine) =>
   cellsOn(plateMap, line).some(cell => cell?.seriesId !== undefined);
 
-function varies(plateMap: PlateMap, line: PlateLine): boolean {
-  if (hasSeries(plateMap, line)) return true;
-  const cells = cellsOn(plateMap, line).filter(isFilledEntry);
+type WellLines = PlateMap['samples'][string];
+
+function varies(line: PlateLine, wells: readonly WellLines[]): boolean {
+  const cells = wells.map(lines => lines[line.id]);
+  if (cells.some(cell => cell?.seriesId !== undefined)) return true;
   const texts = new Set(
-    cells.map(
-      cell =>
-        `${plateValueKey(lineValueOf(line, cell)?.text ?? '')}|${cell.amount?.trim() ?? ''}|${cell.unit ?? ''}`
-    )
+    cells
+      .filter(isFilledEntry)
+      .map(
+        cell =>
+          `${plateValueKey(lineValueOf(line, cell)?.text ?? '')}|${cell.amount?.trim() ?? ''}|${cell.unit ?? ''}`
+      )
   );
   return texts.size > 1;
 }
 
+function wellsByPlate(plateMap: PlateMap): WellLines[][] {
+  const byPlate = new Map<string, WellLines[]>();
+  for (const [key, lines] of Object.entries(plateMap.samples)) {
+    const plateId = plateMap.plates.find(plate => key.startsWith(`${plate.id}:`))?.id ?? '';
+    const wells = byPlate.get(plateId) ?? [];
+    wells.push(lines);
+    byPlate.set(plateId, wells);
+  }
+  return [...byPlate.values()];
+}
+
 export function colorLinesOf(plateMap: PlateMap): PlateLine[] {
+  const taken: PlateLine[] = [];
+  const sharesNoWell = (line: PlateLine) => !taken.some(other => holdsBoth(plateMap, other, line));
   const candidates = [
     ...plateMap.lines.filter(line => line.role === 'fill'),
     ...plateMap.lines.filter(line => line.role === 'auto' && hasSeries(plateMap, line)),
   ];
-  const taken: PlateLine[] = [];
   for (const line of candidates) {
-    if (!taken.some(other => holdsBoth(plateMap, other, line))) taken.push(line);
+    if (sharesNoWell(line)) taken.push(line);
   }
-  if (taken.length) return taken;
-  const varying = plateMap.lines.find(line => line.role === 'auto' && varies(plateMap, line));
-  return varying ? [varying] : [];
-}
-
-function renameKeys(map: Record<string, string>, rename: (key: string) => string) {
-  for (const key of Object.keys(map)) {
-    const renamed = rename(key);
-    if (renamed === key) continue;
-    map[renamed] ??= map[key];
-    delete map[key];
+  for (const wells of wellsByPlate(plateMap)) {
+    if (wells.some(lines => taken.some(line => lines[line.id]))) continue;
+    const varying = plateMap.lines.find(
+      line => line.role === 'auto' && varies(line, wells) && sharesNoWell(line)
+    );
+    if (varying) taken.push(varying);
   }
-}
-
-const AMOUNT_KEY_LEAD = 'a:';
-const AMOUNT_KEY_FIRST_VALUE_PART = 3;
-
-export const amountLinePrefix = (lineId: string): string => `${AMOUNT_KEY_LEAD}${lineId}:`;
-
-export function moveValueKeys(plateMap: PlateMap, fromId: string, toId: string): void {
-  renameKeys(plateMap.amountNames, key =>
-    key.startsWith(AMOUNT_KEY_LEAD)
-      ? key
-          .split(':')
-          .map((part, index) =>
-            index >= AMOUNT_KEY_FIRST_VALUE_PART && part === fromId ? toId : part
-          )
-          .join(':')
-      : key
-  );
+  return taken;
 }
 
 function mergeValueInto(
@@ -112,7 +106,6 @@ function mergeValueInto(
   }
   into.color ??= from.color;
   into.links ??= from.links;
-  moveValueKeys(plateMap, from.id, into.id);
   line.values.splice(line.values.indexOf(from), 1);
 }
 
@@ -167,10 +160,6 @@ function mergeLineInto(plateMap: PlateMap, from: PlateLine, into: PlateLine): vo
     if (line.ratioTo === from.id) line.ratioTo = into.id;
   }
   if (into.ratioTo === into.id) delete into.ratioTo;
-  const prefix = amountLinePrefix(from.id);
-  renameKeys(plateMap.amountNames, key =>
-    key.startsWith(prefix) ? `${amountLinePrefix(into.id)}${key.slice(prefix.length)}` : key
-  );
   plateMap.lines.splice(plateMap.lines.indexOf(from), 1);
 }
 
@@ -227,20 +216,39 @@ const bandValuesOf = (plateMap: PlateMap): LineValue[] => {
   return plateMap.lines.filter(line => !colorLines.includes(line)).flatMap(line => line.values);
 };
 
-const bandColorAt = (index: number) => BAND_COLORS[Math.max(0, index) % BAND_COLORS.length];
+const bandColorAt = (index: number) => BAND_COLORS[index % BAND_COLORS.length];
 
-function orderColorsOf(plateMap: PlateMap): Map<LineValue, string> {
-  return new Map(
-    bandValuesOf(plateMap).flatMap((value, index) =>
-      value.color ? [] : [[value, bandColorAt(index)] as const]
-    )
+function freeBandColor(index: number, shown: ReadonlySet<string>): string {
+  const free = BAND_COLORS.map((_, step) => bandColorAt(index + step)).find(
+    color => !shown.has(color)
   );
+  return free ?? bandColorAt(index);
 }
 
+function orderColorsOf(plateMap: PlateMap): Map<LineValue, string> {
+  const values = bandValuesOf(plateMap);
+  const shown = new Set(values.flatMap(value => (value.color ? [value.color] : [])));
+  const colors = new Map<LineValue, string>();
+  for (const [index, value] of values.entries()) {
+    if (value.color) continue;
+    const color = freeBandColor(index, shown);
+    shown.add(color);
+    colors.set(value, color);
+  }
+  return colors;
+}
+
+const movedOrderColor = (plateMap: PlateMap, before: ReadonlyMap<LineValue, string>) =>
+  [...orderColorsOf(plateMap)].find(([value, color]) => (before.get(value) ?? color) !== color);
+
 function keepOrderColors(plateMap: PlateMap, before: ReadonlyMap<LineValue, string>): void {
-  for (const [value, color] of orderColorsOf(plateMap)) {
-    const shown = before.get(value);
-    if (shown && shown !== color) value.color = shown;
+  for (
+    let moved = movedOrderColor(plateMap, before);
+    moved;
+    moved = movedOrderColor(plateMap, before)
+  ) {
+    const [value] = moved;
+    value.color = before.get(value);
   }
 }
 
@@ -256,6 +264,5 @@ export function normalizePlateMap(plateMap: PlateMap): void {
 
 export function indicatorColorOf(plateMap: PlateMap, value: LineValue | undefined): string {
   if (value?.color) return value.color;
-  if (!value) return BAND_COLORS[0];
-  return bandColorAt(bandValuesOf(plateMap).indexOf(value));
+  return (value && orderColorsOf(plateMap).get(value)) ?? BAND_COLORS[0];
 }

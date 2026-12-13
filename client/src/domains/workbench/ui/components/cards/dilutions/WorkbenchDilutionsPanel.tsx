@@ -25,12 +25,8 @@ import { STOCK_FIELD, WEIGHT_FIELD } from '../../../../utils/dilutions/dilutionS
 import { seriesRowView } from '../../../../utils/dilutions/seriesNumbers';
 import { readReference, referenceText } from '../../../../utils/formulas/nameReferences';
 import { materialGroup } from '../../../../utils/materials/materialCatalog';
-import { materialCreator } from '../../../../utils/materials/materialItems';
-import {
-  ensureMaterial,
-  listedMaterials,
-  materialNamed,
-} from '../../../../utils/materials/materialLookup';
+import { ensureMaterial, materialCreator } from '../../../../utils/materials/materialItems';
+import { listedMaterials, materialNamed } from '../../../../utils/materials/materialLookup';
 import {
   removeSeriesEverywhere,
   setPrepSetting,
@@ -150,7 +146,7 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
       onCreate={(name, typedKnown) =>
         updateProtocol(draft => {
           const createMaterial = materialCreator(draft, typedKnown, memory);
-          write(draft, diluentLink(ensureMaterial(draft, name.trim(), createMaterial)));
+          write(draft, diluentLink(ensureMaterial(draft, name.trim(), createMaterial, card.page)));
         })
       }
     />
@@ -175,7 +171,7 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
         let seriesId = '';
         updateProtocol(draft => {
           const createMaterial = materialCreator(draft, typedKnown, memory);
-          seriesId = startSeries(draft, ensureMaterial(draft, text, createMaterial).id);
+          seriesId = startSeries(draft, ensureMaterial(draft, text, createMaterial, card.page).id);
         });
         showSeries(seriesId);
       }}
@@ -286,7 +282,7 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
                 writeValueSource(draft, { kind: 'roundTo', seriesIds: run.seriesIds }, value)
               )
             }
-            seriesRow={seriesRowView(run)}
+            seriesRow={seriesRowView(run, board)}
             plateNames={run.places}
             isPainted={run.members.length > 0}
             onSeriesChange={(field, value) =>
@@ -319,7 +315,8 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
                   field,
                   value,
                   unit,
-                  materialCreator(draft, known, memory)
+                  materialCreator(draft, known, memory),
+                  card.page
                 )
               );
             }}

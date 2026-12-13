@@ -7,10 +7,10 @@ import {
   dilutionFactor,
   firstOpenDetector,
   newMarkerMaterial,
-  panelDetectorLabels,
   panelLayout,
   markerCandidates,
   panelStainings,
+  reagentStaining,
   removeFlowCytometryPanel,
   dosedRows,
   secondaryCandidates,
@@ -146,6 +146,34 @@ describe('panelStainings', () => {
       'Tetramer',
     ]);
   });
+
+  it('lists a step only an added reagent goes in', () => {
+    const plus = [{ id: 'fc', materialId: 'fc-block', staining: 'Tetramer' }];
+    const card = { ...panel([]), stains: [{ id: 'full', name: '', markerIds: [], plus }] };
+    expect(panelStainings(card)).toContain('Tetramer');
+  });
+});
+
+describe('reagentStaining', () => {
+  const purified = material('Antibody', 'CD28 purified');
+
+  it('starts a reagent in the step its type is for, in the panel’s spelling', () => {
+    const viabilityDye = material('Dye', 'Zombie NIR', { target: 'Viability' });
+    const card = panel([[cd4, 'VL1', 'FC Block']]);
+    expect(reagentStaining(card, [], fcBlock, 'Surface')).toBe('FC Block');
+    expect(reagentStaining(card, [], viabilityDye, undefined)).toBe('Viability');
+  });
+
+  it('starts any other reagent in the stain’s own step, or else Surface', () => {
+    const card = panel([[cd4, 'VL1', 'Tetramer']]);
+    expect(reagentStaining(card, [], purified, 'Tetramer')).toBe('Tetramer');
+    expect(reagentStaining(card, [], purified, undefined)).toBe('Surface');
+  });
+
+  it('starts a reagent added again in the step it is added to, not twice in its usual one', () => {
+    const plus = [{ id: 'fc', materialId: fcBlock.id, staining: 'Fc block' }];
+    expect(reagentStaining(panel([]), plus, fcBlock, 'Surface')).toBe('Surface');
+  });
 });
 
 describe('dilutionFactor', () => {
@@ -160,21 +188,6 @@ describe('firstOpenDetector', () => {
   it('picks the laser’s first free detector', () => {
     const red = panelLayout(panel([[cd4, 'R1']], A8), [cd4], BUILT_IN_CATALOG).lasers[4];
     expect(firstOpenDetector(red)).toBe('R2');
-  });
-});
-
-describe('panelDetectorLabels', () => {
-  it('names each material’s detectors across panels', () => {
-    const uses = panelDetectorLabels({
-      flowCytometryPanels: [
-        panel([
-          [cd4, 'VL1'],
-          [cd8, 'VL2'],
-        ]),
-        panel([[cd4, 'VL4']]),
-      ],
-    });
-    expect(uses.get(cd4.id)).toBe('Detectors: VL1, VL4');
   });
 });
 

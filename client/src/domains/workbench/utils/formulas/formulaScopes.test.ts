@@ -2,7 +2,7 @@ import { boardKind } from '../terms/savedTerms';
 import { termOfName } from '../terms/termLookup';
 import { GENERAL } from '../values/valueNames';
 
-import { calculateBoard, calculationAnswerText, type BoardName } from './boardCalculation';
+import { calculateBoard, type BoardName } from './boardCalculation';
 import {
   calculationSuggestions,
   formulaCompletions,
@@ -198,7 +198,7 @@ describe('linking names', () => {
       unit: '',
     };
     const result = calculateBoard([cells, value('Wells', '10'), total]).results.get('t');
-    expect(result?.status === 'ok' && calculationAnswerText(result)).toBe('1.00E+7 cells');
+    expect(result?.status === 'ok' && result.output.text).toBe('1.00E+7 cells');
     expect(
       formulaTextParts(typed, calculateBoard([cells, value('Wells', '10')]), undefined)
     ).toEqual([

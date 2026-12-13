@@ -21,7 +21,7 @@ export function WorkbenchCalculationSectionHeader({
   children,
 }: WorkbenchCalculationSectionHeaderProps) {
   return (
-    <header className="group flex items-center gap-2.5 px-2 pb-1.5">
+    <header className="flex items-center gap-2.5 px-2 pb-1.5">
       <AccentTick />
       <WorkbenchIndicatorSwatch swatch={swatch} />
       <span className="max-w-full shrink-0 truncate type-name text-label-md font-semibold text-foreground">

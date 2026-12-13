@@ -50,7 +50,7 @@ function protocolWith(mixValues: Array<[name: string, value: string, unit: strin
         })),
       ],
     },
-    calculations: { items: [], materialSections: [] },
+    calculations: { items: [] },
     series: {},
     plateMaps: [],
     flowCytometryPanels: [],
@@ -64,7 +64,7 @@ function protocolWith(mixValues: Array<[name: string, value: string, unit: strin
 
 const answer = (board: SolvedBoard, id: string) => {
   const result = board.results.get(id);
-  return result?.status === 'ok' && 'text' in result.output ? result.output.text : result;
+  return result?.status === 'ok' ? result.output.text : result;
 };
 
 const calculate = (protocol: Protocol) =>
@@ -103,7 +103,6 @@ describe('recipe finals in the well', () => {
       lines: [{ id: 'l', name: '', role: 'auto', values: [{ id: 'th17', text: 'Th17 cocktail' }] }],
       samples: { 'p:A1': { l: mix }, 'p:A2': { l: mix }, 't#1:1': { l: mix } },
       seriesDirections: {},
-      amountNames: {},
       stain: {},
       stainedIn: {},
     });

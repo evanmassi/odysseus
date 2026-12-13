@@ -141,6 +141,24 @@ describe('linkPlateNames', () => {
     ]);
   });
 
+  it('links a name only where it stands as a word of its own', () => {
+    const materials = ['Serum', 'TNF', 'Na', 'T cells', 'IL', 'IL-2', 'IL-15', 'CD4', 'APC'].map(
+      name => materialNamed(name, name)
+    );
+    const linkedIn = (text: string) =>
+      mapOf(plateProtocol(materials, text)).lines[0].values[0].links?.map(link => link.name);
+    expect(linkedIn('Serum-free media')).toBeUndefined();
+    expect(linkedIn('TNFα')).toBeUndefined();
+    expect(linkedIn('Naïve T cells')).toEqual(['T cells']);
+    expect(linkedIn('IL-2/IL-15')).toEqual(['IL-2', 'IL-15']);
+    expect(linkedIn('CD4-APC')).toEqual(['APC']);
+  });
+
+  it('leaves a hyphenated word alone when the name it starts with is renamed', () => {
+    const protocol = plateProtocol([materialNamed('serum', 'Serum')], 'Serum-free media');
+    expect(plateTexts(renamed(protocol, 'serum', 'FBS'))).toEqual(['Serum-free media']);
+  });
+
   it('keeps the last name when its material is removed and links again when one with that name returns', () => {
     const removed = settled(
       produce(twoPlateProtocol('STX'), draft => {

@@ -41,7 +41,7 @@ function protocolWith(): Protocol {
       customGroups: [],
     },
     values: { items: [], rows: [{ id: 'mix', mixName: 'Th17 cocktail' }] },
-    calculations: { items: [], materialSections: [] },
+    calculations: { items: [] },
     diluent: '',
   } as unknown as Protocol;
 }
@@ -97,7 +97,7 @@ describe('routing a typed value', () => {
   });
 
   it('says where the value will go', () => {
-    const taken = new Set(['raji cells/well']);
+    const taken = new Map([['raji cells/well', { id: 'typed' }]]);
     const onRow = routed('Raji per well 10000 cells');
     expect(onRow && routedValueGuess(onRow, taken)).toMatchObject({
       place: 'on the Raji row',
@@ -109,6 +109,21 @@ describe('routing a typed value', () => {
       full: 'Raji vol./well',
       place: '',
     });
+  });
+});
+
+describe('a name already used', () => {
+  const guessed = (text: string, id: string) => {
+    const value = routed(text);
+    return value && routedValueGuess(value, new Map([['raji total cell conc.', { id }]]));
+  };
+
+  it('keeps a number out of Materials when something else has its name', () => {
+    expect(guessed('Raji count 1e6 cells/mL', 'plate:amount')?.isTaken).toBe(true);
+  });
+
+  it('lets Materials change the number that has the name', () => {
+    expect(guessed('Raji count 1e6 cells/mL', 'raji:total-cell-conc')?.isTaken).toBe(false);
   });
 });
 
@@ -152,6 +167,6 @@ describe('adding routed values', () => {
   it('keeps an amount a field cannot hold out of Materials', () => {
     const value = routed('Raji vol. 500 ng');
     expect(value?.destination.kind).toBe('row');
-    expect(value && routedValueGuess(value, new Set()).place).toBe('on the Raji row');
+    expect(value && routedValueGuess(value, new Map()).place).toBe('on the Raji row');
   });
 });

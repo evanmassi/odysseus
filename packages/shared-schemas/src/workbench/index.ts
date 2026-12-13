@@ -50,12 +50,10 @@ export {
 } from './labMemorySchemas';
 
 export {
-  amountLinePrefix,
   indicatorColorOf,
   colorLinesOf,
   isFilledEntry,
   lineValueOf,
-  moveValueKeys,
   normalizePlateMap,
   lineValueKey,
   plateValueKey,

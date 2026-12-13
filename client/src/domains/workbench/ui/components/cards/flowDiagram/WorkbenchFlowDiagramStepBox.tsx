@@ -1,7 +1,9 @@
 import { Fragment } from 'react';
 
+import { splitGoneNames, type MarkedText } from '../../../../utils/flowDiagram/goneNames';
 import { splitProse } from '../../../../utils/steps/stepTemplate';
 import { amountKindClass, proseClass } from '../procedure/stepProseClasses';
+import { WorkbenchStepReference } from '../procedure/WorkbenchStepReference';
 
 import {
   FLOW_DIAGRAM_DONE_CLASSES,
@@ -26,7 +28,7 @@ const BLANK = /(\[[^\]]+\])/;
 
 const FLOW_DIAGRAM_QUANTITY = 'font-medium text-foreground';
 
-function StepText({ text }: { text: string }) {
+function StepProse({ text }: { text: string }) {
   return (
     <>
       {text.split(BLANK).map((part, partIndex) =>
@@ -52,6 +54,20 @@ function StepText({ text }: { text: string }) {
   );
 }
 
+function StepText(marked: MarkedText) {
+  return (
+    <>
+      {splitGoneNames(marked).map((part, index) =>
+        typeof part === 'string' ? (
+          <StepProse key={index} text={part} />
+        ) : (
+          <WorkbenchStepReference key={index} display={part} />
+        )
+      )}
+    </>
+  );
+}
+
 function SubStepLine({ sub, isNested }: { sub: FlowDiagramSubStep; isNested: boolean }) {
   return (
     <span className="flex flex-col gap-1">
@@ -70,7 +86,7 @@ function SubStepLine({ sub, isNested }: { sub: FlowDiagramSubStep; isNested: boo
               {sub.verb}
             </span>
           )}
-          <StepText text={sub.text} />
+          <StepText text={sub.text} goneNames={sub.goneNames} />
         </span>
       </span>
       {sub.subSteps.length > 0 && (
@@ -170,7 +186,7 @@ export function WorkbenchFlowDiagramStepBox({
                 )}
                 {action.text && (
                   <span className="mt-0.5 block text-body-sm leading-snug text-foreground/90">
-                    <StepText text={action.text} />
+                    <StepText text={action.text} goneNames={step.goneNames} />
                   </span>
                 )}
               </span>

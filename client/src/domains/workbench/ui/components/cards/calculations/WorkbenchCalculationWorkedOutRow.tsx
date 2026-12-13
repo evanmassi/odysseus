@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ROW_HOVER_GLOW } from '@shared/ui/primitives/table/rowGlow';
 
 import { useFollowedNames } from '../../../../hooks/useFollowedNames';
-import { calculationAnswerText } from '../../../../utils/formulas/boardCalculation';
+import { calculationAnswerText } from '../../../../utils/formulas/nameDisplay';
 import { LEADER_LINE } from '../../board/leaderLineClass';
 
 import { CALCULATION_WORKING_INDENT } from './calculationLineClasses';
@@ -39,7 +39,7 @@ export function WorkbenchCalculationWorkedOutRow({
         <span className="text-body-sm text-foreground">{shortName(line.name)}</span>
         <span aria-hidden className={LEADER_LINE} />
         <span className="font-mono text-data-sm text-foreground">
-          {result?.status === 'ok' && calculationAnswerText(result)}
+          {result?.status === 'ok' && calculationAnswerText(result, line.name)}
         </span>
       </button>
       {warnings.map(warning => (

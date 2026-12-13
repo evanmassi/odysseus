@@ -24,7 +24,6 @@ const plateMap = () =>
     samples: {},
     seriesDirections: {},
     counts: {},
-    amountNames: {},
     side: 'assay',
     stain: {},
     stainedIn: {},
@@ -127,6 +126,23 @@ describe('series edits', () => {
         calculateBoard([])
       ).kind
     ).toBe('hint');
+  });
+
+  it('ask for the top by the name its label has', () => {
+    const card = plateMap();
+    const board = calculateBoard([
+      { kind: 'value', id: 'top', name: 'Drug X first dose', value: '', unit: 'cells' },
+    ]);
+    const hint = (change: Partial<typeof form>) =>
+      seriesPreview(card, sheetFor(card), rowB, { ...form, top: '', unit: '', ...change }, board);
+    const asking = (top: string) => ({
+      kind: 'hint',
+      text: `Type a ${top} and a dil. factor, or pick them from Values.`,
+    });
+    expect(hint({})).toEqual(asking('top conc.'));
+    expect(hint({ unit: '1:N' })).toEqual(asking('top dil.'));
+    expect(hint({ unit: 'cells' })).toEqual(asking('top amount'));
+    expect(hint({ top: 'Drug X first dose', unit: 'µM' })).toEqual(asking('top amount'));
   });
 
   it('default a new series to a unit already used on its line', () => {

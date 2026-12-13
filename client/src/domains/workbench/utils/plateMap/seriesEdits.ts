@@ -1,10 +1,10 @@
 import { normalizePlateMap } from '@odysseus/shared-schemas';
 
-import { typedCount } from '../dilutions/seriesNumbers';
+import { seriesTopWord, typedCount } from '../dilutions/seriesNumbers';
 import { readReference } from '../formulas/nameReferences';
 import { displayValue, readNumber } from '../formulas/quantities';
 import { createId } from '../ids/createId';
-import { DILUTION_FACTOR, TOP_AMOUNT } from '../terms/termList';
+import { DILUTION_FACTOR } from '../terms/termList';
 import { readTypedAmount } from '../units/textAmounts';
 import { lowerLead } from '../values/valueNames';
 
@@ -351,7 +351,7 @@ export function seriesPreview(
       kind: 'hint',
       text: form.isList
         ? 'Type the values, separated by commas.'
-        : `Type a ${lowerLead(TOP_AMOUNT.word)} and a ${lowerLead(DILUTION_FACTOR.word)}, or pick them from Values.`,
+        : `Type a ${lowerLead(seriesTopWord(form, board))} and a ${lowerLead(DILUTION_FACTOR.word)}, or pick them from Values.`,
     };
   }
   const unit = sharedUnitOf(filled);

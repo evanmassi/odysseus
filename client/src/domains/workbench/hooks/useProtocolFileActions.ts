@@ -5,6 +5,7 @@ import { notifications } from '@shared/utils/notifications';
 import { ProtocolFileService, type ProtocolFileHandle } from '../services/ProtocolFileService';
 import { useMaterialMemoryStore } from '../stores/materialMemoryStore';
 import { selectIsDirty, useWorkbenchStore } from '../stores/workbenchStore';
+import { isTypingIn } from '../utils/dom/textEntry';
 import { blankProtocol } from '../utils/protocolFile/blankProtocol';
 import { experimentId } from '../utils/protocolFile/experimentId';
 import {
@@ -17,6 +18,7 @@ import { WorkbenchFileError } from '../utils/protocolFile/workbenchFile';
 import { afterPendingLeaves } from './useFocusLeave';
 
 const RECOVERY_DELAY_MS = 250;
+const LEARN_DELAY_MS = 250;
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -39,15 +41,35 @@ function restoreRecoveryCopy() {
 export function useProtocolFileActions(confirmDiscard: () => Promise<boolean>) {
   const [recentFiles, setRecentFiles] = useState<ProtocolFileHandle[]>([]);
 
-  useEffect(
-    () =>
-      useWorkbenchStore.subscribe((state, previous) => {
-        if (state.protocol.fluors !== previous.protocol.fluors) {
-          useMaterialMemoryStore.getState().rememberFluors(state.protocol.fluors);
-        }
-      }),
-    []
-  );
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let hasUnlearned = false;
+    const learnMaterials = () => {
+      if (!hasUnlearned || isTypingIn(document.activeElement)) return;
+      hasUnlearned = false;
+      const { items } = useWorkbenchStore.getState().protocol.materials;
+      useMaterialMemoryStore.getState().learnFromMaterials(items);
+    };
+    const learnSoon = () => {
+      clearTimeout(timer);
+      timer = setTimeout(learnMaterials, LEARN_DELAY_MS);
+    };
+    const unsubscribe = useWorkbenchStore.subscribe((state, previous) => {
+      if (state.protocol.fluors !== previous.protocol.fluors) {
+        useMaterialMemoryStore.getState().rememberFluors(state.protocol.fluors);
+      }
+      if (state.protocol.materials !== previous.protocol.materials) {
+        hasUnlearned = true;
+        learnSoon();
+      }
+    });
+    document.addEventListener('focusout', learnSoon);
+    return () => {
+      unsubscribe();
+      document.removeEventListener('focusout', learnSoon);
+      clearTimeout(timer);
+    };
+  }, []);
 
   useEffect(() => {
     restoreRecoveryCopy();

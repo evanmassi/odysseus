@@ -92,7 +92,7 @@ export function platedCells(protocol: CellProtocol, board: SolvedBoard): PlatedC
     }
   }
   for (const material of listedMaterials(protocol)) {
-    if (material.isSetAside || !CELL_TYPES.includes(material.type)) continue;
+    if (!CELL_TYPES.includes(material.type)) continue;
     const instances = namedInstances(material);
     if (instances.length > 1) continue;
     const [instance] = instances;

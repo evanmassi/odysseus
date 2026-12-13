@@ -15,17 +15,15 @@ import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { diluentUses } from '../../../../utils/dilutions/dilutionDiluents';
 import { stainingMixLines } from '../../../../utils/flowCytometry/flowCytometryMixSheet';
-import { panelDetectorLabels } from '../../../../utils/flowCytometry/flowCytometryPanel';
 import { keepFluorInFile } from '../../../../utils/fluors/fileFluors';
 import { resolveFluor } from '../../../../utils/fluors/fluorPicks';
-import { nameUsage } from '../../../../utils/formulas/nameUsage';
-import {
-  CONJUGATE_FIELD,
-  conjugateConflicts,
-} from '../../../../utils/materials/conjugateConflicts';
+import { nameUsage, usageSummary } from '../../../../utils/formulas/nameUsage';
+import { conjugateConflicts } from '../../../../utils/materials/conjugateConflicts';
 import { instanceListOf } from '../../../../utils/materials/instanceLists';
 import {
   ANTIBODY_GROUP,
+  CONJUGATE_FIELD,
+  KITS_GROUP,
   materialFields,
   materialGroupsOf,
   LOT_FIELD,
@@ -59,12 +57,17 @@ import {
 import {
   addKitPart,
   addUsualParts,
-  isKitPart,
-  kitIdsOf,
+  kitPartsOf,
   kitTargetsOf,
   moveIntoKit,
 } from '../../../../utils/materials/materialKits';
-import { listedMaterials } from '../../../../utils/materials/materialLookup';
+import {
+  isKit,
+  isKitPart,
+  kitIdsOf,
+  listedMaterials,
+  setAsideIdsOf,
+} from '../../../../utils/materials/materialLookup';
 import {
   knownInstances,
   learnedInstanceFields,
@@ -75,7 +78,6 @@ import {
   addRecipeLine,
   editRecipeEntry,
   recipeLines,
-  recipesUsing,
   removeRecipeEntry,
 } from '../../../../utils/materials/materialRecipe';
 import {
@@ -87,7 +89,6 @@ import {
 import { fieldSuggestions } from '../../../../utils/materials/materialSuggestions';
 import { plateNameOffers } from '../../../../utils/materials/plateNameOffers';
 import { defaultPartsOf, kitPartLabel } from '../../../../utils/materials/usualKitParts';
-import { materialWellCounts } from '../../../../utils/plateMap/plateMapNames';
 import {
   acceptStepReadings,
   readStepReadings,
@@ -130,7 +131,6 @@ interface FieldMenuState {
   query: string;
 }
 
-const LEARN_DELAY_MS = 250;
 const FIXED_CELLS = ['name', 'type'];
 const PART_CELLS = [...FIXED_CELLS, LOT_FIELD];
 
@@ -156,7 +156,6 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
   const memory = useMaterialMemoryStore(state => state.memory);
   const catalog = useFluorCatalog();
   const rememberKind = useMaterialMemoryStore(state => state.rememberKind);
-  const learnFromMaterials = useMaterialMemoryStore(state => state.learnFromMaterials);
   const toggleStartingField = useMaterialMemoryStore(state => state.toggleStartingField);
   const [fresh, setFresh] = useState({ ids: new Set<string>(), stamp: 0 });
   const [fieldMenu, setFieldMenu] = useState<FieldMenuState>();
@@ -185,26 +184,48 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
   const removal = useMaterialRemoval(id => markFresh([id]));
 
   const kitIds = useMemo(() => kitIdsOf(materials.items), [materials.items]);
+  const setAsideIds = useMemo(() => setAsideIdsOf(materials.items), [materials.items]);
   const kitParts = useMemo(() => {
     const parts = new Map<string, MaterialItem[]>();
     for (const item of materials.items) {
-      if (item.isSetAside || !isKitPart(item, kitIds) || !item.kitId) continue;
+      if (setAsideIds.has(item.id) || !isKitPart(item, kitIds) || !item.kitId) continue;
       parts.set(item.kitId, [...(parts.get(item.kitId) ?? []), item]);
     }
     return parts;
-  }, [materials.items, kitIds]);
+  }, [materials.items, kitIds, setAsideIds]);
+  const conflicts = useMemo(
+    () =>
+      conjugateConflicts(
+        materials.items.filter(item => !setAsideIds.has(item.id)),
+        flowCytometryPanels
+      ).map(conflict => {
+        const groups = conflict.items.map(item =>
+          isKitPart(item, kitIds) ? KITS_GROUP : item.group
+        );
+        return {
+          ...conflict,
+          group: groups.includes(ANTIBODY_GROUP) ? ANTIBODY_GROUP : groups[0],
+        };
+      }),
+    [materials.items, kitIds, setAsideIds, flowCytometryPanels]
+  );
+  const conflictingIds = useMemo(
+    () => new Set(conflicts.flatMap(conflict => conflict.items.map(item => item.id))),
+    [conflicts]
+  );
   const sections = useMemo(
     () =>
       materialGroupsOf(materials.customGroups)
         .map(group => {
           const items = materials.items.filter(
-            item => item.group === group.key && !item.isSetAside && !isKitPart(item, kitIds)
+            item =>
+              item.group === group.key && !setAsideIds.has(item.id) && !isKitPart(item, kitIds)
           );
           return {
             group,
             items,
             columns: materialColumns(items),
-            conflicts: group.key === ANTIBODY_GROUP ? conjugateConflicts(items) : [],
+            conflicts: conflicts.filter(conflict => conflict.group === group.key),
             isFolded: card.foldedGroups.includes(group.key),
           };
         })
@@ -212,17 +233,18 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
         .sort(
           (x, y) => Number(y.group.key === UNSORTED_GROUP) - Number(x.group.key === UNSORTED_GROUP)
         ),
-    [materials, card.foldedGroups, kitIds]
+    [materials, card.foldedGroups, kitIds, setAsideIds, conflicts]
   );
-  const setAsideIds = new Set(materials.items.filter(item => item.isSetAside).map(item => item.id));
   const setAsideItems = materials.items.filter(
     item =>
       item.isSetAside && !(item.kitId && kitIds.has(item.kitId) && setAsideIds.has(item.kitId))
   );
   const itemIds = useMemo(() => materials.items.map(item => item.id), [materials.items]);
-  const usageEntries = useWorkbenchData(state => [
-    ...nameUsage(state.protocol, state.board, itemIds),
-  ]);
+  const usageEntries = useWorkbenchData(state =>
+    [...nameUsage(state.protocol, state.board, itemIds)].map(
+      ([id, use]) => [id, usageSummary(use)] as const
+    )
+  );
   const usage = useMemo(() => new Map(usageEntries), [usageEntries]);
   const diluentUseList = useWorkbenchData(state => diluentUses(state.protocol, state.board));
   const diluentUseById = useMemo(
@@ -230,15 +252,6 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
     [diluentUseList]
   );
   const allMaterials = useMemo(() => materialsById(materialsOnly), [materialsOnly]);
-  const recipeUsers = useMemo(() => recipesUsing([...allMaterials.values()]), [allMaterials]);
-  const plateWells = useMemo(() => {
-    const counts = materialWellCounts(plateMaps, [...allMaterials.values()]);
-    return new Map([...counts].map(([material, count]) => [material.id, count]));
-  }, [plateMaps, allMaterials]);
-  const panelDetectors = useMemo(
-    () => panelDetectorLabels({ flowCytometryPanels }),
-    [flowCytometryPanels]
-  );
   const plateOffers = useWorkbenchData(state => plateNameOffers(state.protocol));
   const board = useWorkbenchStore(state => state.board);
   const stainingMixes = useMemo(
@@ -312,18 +325,19 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
     [updateItem, catalog, memory]
   );
   const editing = useMaterialCellEditing(cellOrder, finishCell, cellValue);
-  const isEditingCell = editing.cell !== undefined;
 
-  useEffect(() => {
-    if (isEditingCell) return;
-    const timer = setTimeout(() => learnFromMaterials(materials.items), LEARN_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [materials.items, isEditingCell, learnFromMaterials]);
-
-  const setItemKind = (itemId: string, { group, type }: MaterialTypeSelection) => {
+  const changeKind = (itemId: string, { group, type }: MaterialTypeSelection) => {
     const name = materials.items.find(item => item.id === itemId)?.name ?? '';
-    updateItem(itemId, item => applyMaterialType(item, group, type, memory));
+    updateItem(itemId, (item, draft) => {
+      applyMaterialType(item, group, type, memory);
+      if (isKit(item)) return;
+      for (const part of kitPartsOf(draft.materials.items, itemId)) delete part.kitId;
+    });
     rememberKind(name, group, type);
+  };
+
+  const setItemKind = (itemId: string, kind: MaterialTypeSelection) => {
+    changeKind(itemId, kind);
     editing.stop();
   };
 
@@ -341,12 +355,8 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
     chooseKind: setItemKind,
     requestNewGroup: itemId => setGroupDialogTarget({ place: 'item', itemId }),
     fillDown: (item, source, key) => {
-      if (key === 'type') {
-        updateItem(item.id, draft => applyMaterialType(draft, source.group, source.type, memory));
-        rememberKind(item.name, source.group, source.type);
-      } else {
-        updateItem(item.id, draft => copyMaterialField(draft, source, key));
-      }
+      if (key === 'type') changeKind(item.id, source);
+      else updateItem(item.id, draft => copyMaterialField(draft, source, key));
     },
     suggest: (itemId, key, typed) =>
       fieldSuggestions(useWorkbenchStore.getState().protocol, key, typed, itemId),
@@ -361,7 +371,7 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
     },
     addRecipeLine: (itemId, text, typedKnown) =>
       updateProtocol(draft =>
-        addRecipeLine(draft, itemId, text, materialCreator(draft, typedKnown, memory))
+        addRecipeLine(draft, itemId, text, materialCreator(draft, typedKnown, memory), card.page)
       ),
     editRecipeEntry: (itemId, entryId, change) =>
       updateProtocol(draft => editRecipeEntry(draft, itemId, entryId, change)),
@@ -527,7 +537,12 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
 
   const acceptReadings = (accepted: readonly MaterialReading[]) =>
     updateProtocol(draft =>
-      acceptStepReadings(draft, { materials: accepted }, materialCreator(draft, known, memory))
+      acceptStepReadings(
+        draft,
+        { materials: accepted },
+        materialCreator(draft, known, memory),
+        card.page
+      )
     );
 
   const createGroup = (label: string) => {
@@ -577,13 +592,11 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
                   items={section.items}
                   columns={section.columns}
                   conflicts={section.conflicts}
+                  conflictingIds={conflictingIds}
                   customGroups={materials.customGroups}
                   usage={usage}
                   recipeOf={item => recipeLines(item, allMaterials)}
-                  recipeUsers={recipeUsers}
-                  plateWells={plateWells}
                   diluentUses={diluentUseById}
-                  panelDetectors={panelDetectors}
                   takenNameIds={takenNameIds}
                   inUseIds={inUseIds}
                   fresh={fresh}

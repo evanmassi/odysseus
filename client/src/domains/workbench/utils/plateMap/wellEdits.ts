@@ -1,9 +1,7 @@
 import {
-  amountLinePrefix,
   isFilledEntry,
   lineValueKey,
   lineValueOf,
-  moveValueKeys,
   normalizeMaterialKey,
   plateValueKey,
   type LineValue,
@@ -83,23 +81,6 @@ export function valueOnLine(line: PlateLine, moved: LineValue) {
   return created;
 }
 
-function moveAmountNames(
-  card: PlateMap,
-  fromLineId: string,
-  toLineId: string,
-  movedValueIds: ReadonlySet<string>
-) {
-  const prefix = amountLinePrefix(fromLineId);
-  for (const key of Object.keys(card.amountNames)) {
-    if (!key.startsWith(prefix)) continue;
-    const rest = key.slice(prefix.length);
-    const [, valueId] = rest.split(':');
-    if (!movedValueIds.has(valueId)) continue;
-    card.amountNames[`${amountLinePrefix(toLineId)}${rest}`] ??= card.amountNames[key];
-    delete card.amountNames[key];
-  }
-}
-
 export function moveWellsToLine(
   card: PlateMap,
   keys: readonly string[],
@@ -109,25 +90,15 @@ export function moveWellsToLine(
   const from = card.lines.find(line => line.id === fromId);
   const to = card.lines.find(line => line.id === toId);
   if (!from || !to) return;
-  const movedValues = new Map<string, string>();
   for (const key of keys) {
     const lines = card.samples[key];
     const entry = lines?.[fromId];
     if (!lines || !entry) continue;
     const value = lineValueOf(from, entry);
     const target = value && valueOnLine(to, value);
-    if (value && target) movedValues.set(value.id, target.id);
     lines[toId] = target ? { ...entry, valueId: target.id } : entry;
     delete lines[fromId];
   }
-  const stillHeld = new Set(Object.values(card.samples).map(lines => lines[fromId]?.valueId));
-  const moved = new Set<string>();
-  for (const [fromValueId, toValueId] of movedValues) {
-    if (stillHeld.has(fromValueId)) continue;
-    moveValueKeys(card, fromValueId, toValueId);
-    moved.add(toValueId);
-  }
-  moveAmountNames(card, fromId, toId, moved);
 }
 
 function writeCells(

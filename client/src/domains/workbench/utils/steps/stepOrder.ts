@@ -1,3 +1,4 @@
+import type { ParsedProtocolStep } from './protocolText';
 import type { OutlineStep } from './stepOutline';
 import type { ProtocolStep } from '@odysseus/shared-schemas';
 
@@ -6,7 +7,21 @@ type StepLevel = OutlineStep['level'];
 export const DEEPEST_STEP_LEVEL: StepLevel = 3;
 export const NEW_SECTION_TITLE = 'New section';
 
-const depthOf = (step: ProtocolStep) => (step.kind === 'section' ? 0 : step.level);
+const depthOf = (step: ParsedProtocolStep) => (step.kind === 'section' ? 0 : step.level);
+
+export function normalizeStepLevels<Step extends ParsedProtocolStep>(
+  steps: readonly Step[]
+): Step[] {
+  const parentDepths = [0];
+  return steps.map(step => {
+    const depth = depthOf(step);
+    while (parentDepths.length && parentDepths[parentDepths.length - 1] >= depth) {
+      parentDepths.pop();
+    }
+    const level = (parentDepths.push(depth) - 1) as StepLevel;
+    return step.kind === 'step' && step.level !== level ? { ...step, level } : step;
+  });
+}
 
 function subStepsEnd(steps: readonly ProtocolStep[], index: number): number {
   const depth = depthOf(steps[index]);
@@ -39,7 +54,7 @@ export function moveStepWithSubSteps(
         : subStepsEnd(rest, to);
   }
   rest.splice(to, 0, ...moving);
-  return rest;
+  return normalizeStepLevels(rest);
 }
 
 export function moveStepUp(steps: ProtocolStep[], id: string): ProtocolStep[] {

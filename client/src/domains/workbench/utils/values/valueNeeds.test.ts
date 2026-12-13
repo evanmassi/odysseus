@@ -36,7 +36,7 @@ function needsFor(items: ProtocolValues['items']) {
       customGroups: [],
     },
     values: { rows: [], items },
-    calculations: { items: [], materialSections: [] },
+    calculations: { items: [] },
     series: {},
     plateMaps: [],
   } as unknown as Protocol;

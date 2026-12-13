@@ -1,9 +1,9 @@
 import { prepRoundToId } from '../dilutions/dilutionCalculations';
 import { dilutionRuns } from '../dilutions/dilutionRuns';
 import { seriesNumberId, type SeriesField } from '../dilutions/seriesNumbers';
-import { CELL_COUNTS, countId, type CountSubject } from '../materials/cellCounts';
 import {
   CELL_COUNT_FIELDS,
+  INSTANCE_VALUE_FIELDS,
   materialFields,
   materialValueId,
   type CellCount,
@@ -21,7 +21,9 @@ import {
   type PlateValueRow,
 } from './plateValueRows';
 import { materialsById, setValueAmount, setValueUnit } from './valueEdits';
+import { fieldPlace } from './valueUnits';
 
+import type { CountSubject } from '../materials/cellCounts';
 import type { FieldDefinition, Protocol } from '@odysseus/shared-schemas';
 
 type SavedNumbers = Pick<Protocol, 'materials' | 'values' | 'plateMaps' | 'series'>;
@@ -36,6 +38,7 @@ export type ValueSource =
   | { kind: 'series'; seriesIds: string[]; field: SeriesField };
 
 const COUNT_FIELDS: readonly FieldDefinition[] = Object.values(CELL_COUNT_FIELDS);
+const INSTANCE_FIELDS: readonly FieldDefinition[] = [...COUNT_FIELDS, ...INSTANCE_VALUE_FIELDS];
 
 export const isCellCountSource = (source: ValueSource): boolean =>
   (source.kind === 'material' || source.kind === 'instance') &&
@@ -61,10 +64,17 @@ function materialSourceOf(protocol: SavedNumbers, id: string): ValueSource | und
     );
     if (entry) return { kind: 'recipe', materialId: material.id, entryId: entry.id };
     for (const instance of material.instances?.rows ?? []) {
-      const count = CELL_COUNTS.find(
-        candidate => countId({ material, instance }, candidate) === id
+      const instanceField = INSTANCE_FIELDS.find(
+        definition => materialValueId(instance.id, definition.key) === id
       );
-      if (count) return countSource({ material, instance }, count);
+      if (instanceField) {
+        return {
+          kind: 'instance',
+          materialId: material.id,
+          instanceId: instance.id,
+          field: instanceField,
+        };
+      }
     }
   }
   return undefined;
@@ -122,6 +132,28 @@ export function writeValueSource(draft: Protocol, source: ValueSource, value: st
     writeInstanceField(material.instances, instance, source.field.key, value);
 }
 
+type OwnedSource = Extract<ValueSource, { kind: 'material' | 'instance' }>;
+
+function sourceOwner(protocol: Pick<Protocol, 'materials'>, source: OwnedSource) {
+  const material = materialsById(protocol).get(source.materialId);
+  return source.kind === 'material'
+    ? material
+    : material?.instances?.rows.find(row => row.id === source.instanceId);
+}
+
+export function valueSourceUnits(
+  protocol: Pick<Protocol, 'materials'>,
+  source: ValueSource
+): readonly string[] | undefined {
+  if (source.kind === 'material' || source.kind === 'instance') {
+    const owner = sourceOwner(protocol, source);
+    return owner ? fieldPlace(owner, source.field).units : [];
+  }
+  return source.kind === 'roundTo' || (source.kind === 'series' && source.field !== 'top')
+    ? []
+    : undefined;
+}
+
 export function writeValueSourceUnit(draft: Protocol, source: ValueSource, unit: string): void {
   if (source.kind === 'item') setValueUnit(draft, source.itemId, unit);
   else if (source.kind === 'plate') setPlateRowUnit(draft, source.row, unit);
@@ -129,5 +161,10 @@ export function writeValueSourceUnit(draft: Protocol, source: ValueSource, unit:
     editRecipeEntry(draft, source.materialId, source.entryId, { unit });
   } else if (source.kind === 'series' && source.field === 'top') {
     for (const seriesId of source.seriesIds) setSeriesTopUnit(draft, seriesId, unit);
+  } else if (source.kind === 'material' || source.kind === 'instance') {
+    const owner = sourceOwner(draft, source);
+    if (owner && fieldPlace(owner, source.field).units.includes(unit)) {
+      owner.units[source.field.key] = unit;
+    }
   }
 }

@@ -11,6 +11,7 @@ import { useUpdateCard } from '../../../hooks/useUpdateCard';
 import { useWorkbenchStore } from '../../../stores/workbenchStore';
 import { CARD_TYPES, defaultCardTitle } from '../../../utils/cards/cardTypes';
 import { focusOnMount } from '../../../utils/dom/focusOnMount';
+import { renamePlateMap } from '../../../utils/plateMap/plateMapEdits';
 import { labwareKinds, labwareTitle } from '../../../utils/plateMap/plateMapTabs';
 
 import { capsKeepingGreek } from './capsKeepingGreek';
@@ -67,10 +68,9 @@ export const WorkbenchCardShell = memo(function WorkbenchCardShell({
     updateCard(draft => {
       if (draft.isCollapsed) {
         draft.isCollapsed = false;
-        draft.h = draft.expandedHeight ?? cardType.size[1];
+        draft.h = cardType.size[1];
       } else {
         draft.isCollapsed = true;
-        draft.expandedHeight = draft.h;
         draft.h = 1;
       }
     });
@@ -82,8 +82,7 @@ export const WorkbenchCardShell = memo(function WorkbenchCardShell({
     const savedTitle = isAutomatic ? defaultCardTitle(card.type) : typed;
     updateProtocol(draft => {
       if (card.type === 'plateMap') {
-        const target = draft.plateMaps.find(candidate => candidate.id === card.shows);
-        if (target) target.title = isAutomatic ? '' : typed;
+        renamePlateMap(draft.plateMaps, card.shows, isAutomatic ? '' : typed);
         return;
       }
       if (card.type === 'flowCytometryPanel' || card.type === 'note') {

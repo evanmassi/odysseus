@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 
 import { Plus } from 'lucide-react';
 
-import { Button, Tooltip } from '@shared/ui';
+import { Tooltip } from '@shared/ui';
 
 import { WorkbenchCalculationSectionHeader } from './WorkbenchCalculationSectionHeader';
 import { WorkbenchCalculationSuggestionList } from './WorkbenchCalculationSuggestionList';
@@ -17,10 +17,8 @@ interface WorkbenchCalculationSectionProps {
   addPlaceholder: string;
   suggestions: readonly CalculationSuggestion[];
   suggestionTitle: (suggestion: CalculationSuggestion) => string;
-  isEmpty: boolean;
   onAdd: ((text: string) => void) | undefined;
   onSuggest: (suggestion: CalculationSuggestion) => void;
-  onRemoveSection?: () => void;
   children: ReactNode;
 }
 
@@ -31,10 +29,8 @@ export function WorkbenchCalculationSection({
   addPlaceholder,
   suggestions,
   suggestionTitle,
-  isEmpty,
   onAdd,
   onSuggest,
-  onRemoveSection,
   children,
 }: WorkbenchCalculationSectionProps) {
   const [draft, setDraft] = useState('');
@@ -42,18 +38,7 @@ export function WorkbenchCalculationSection({
   return (
     <section className="group/section min-w-0 break-inside-avoid">
       {title !== undefined && (
-        <WorkbenchCalculationSectionHeader title={title} kind={kind} swatch={swatch}>
-          {onRemoveSection && (
-            <Button
-              variant="ghost-danger"
-              size="xs"
-              className="opacity-0 group-hover:opacity-100"
-              onClick={onRemoveSection}
-            >
-              Remove
-            </Button>
-          )}
-        </WorkbenchCalculationSectionHeader>
+        <WorkbenchCalculationSectionHeader title={title} kind={kind} swatch={swatch} />
       )}
       <div className="flex flex-col">{children}</div>
       {onAdd && (
@@ -84,7 +69,7 @@ export function WorkbenchCalculationSection({
       <WorkbenchCalculationSuggestionList
         suggestions={suggestions}
         suggestionTitle={suggestionTitle}
-        className={`px-2 ${isEmpty ? 'flex' : 'hidden group-focus-within/section:flex'}`}
+        className="hidden px-2 group-focus-within/section:flex"
         onSuggest={onSuggest}
       />
     </section>

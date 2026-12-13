@@ -1,14 +1,17 @@
 import { produce } from 'immer';
 
+import { CELL_COUNT_FIELDS, materialFields } from '../materials/materialCatalog';
 import { blankProtocol } from '../protocolFile/blankProtocol';
 
 import {
   addNamedValue,
+  addRoutedValue,
   addSuggestedValue,
   addValueLines,
   addValueRow,
   linkedValueOf,
   materialsById,
+  removeMaterialValue,
   removeValue,
   removeValueRow,
   renameValue,
@@ -69,6 +72,23 @@ describe('value edits', () => {
     });
   });
 
+  it('takes a Materials number off its material and off its row, leaving other values', () => {
+    const field = { materialField: 'total-cell-conc' };
+    const after = produce(protocolWithValues(), draft => {
+      const row = addValueRow(draft, 'm1');
+      draft.values.items.push(
+        { id: 'linked', row, ...field },
+        { id: 'typed', row, name: 'Wells', value: '4', unit: '' },
+        { id: 'elsewhere', row: 'other', ...field }
+      );
+      removeMaterialValue(draft, 'm1', CELL_COUNT_FIELDS.totalConcentration);
+    });
+    const ids = after.values.items.map(item => item.id);
+    expect(ids).not.toContain('linked');
+    expect(ids).toEqual(expect.arrayContaining(['typed', 'elsewhere']));
+    expect(after.materials.items[0].shownFields).not.toContain('total-cell-conc');
+  });
+
   it('renames a linked field for every material in its Materials column', () => {
     const before = produce(protocolWithValues(), draft => {
       const [hela] = draft.materials.items;
@@ -111,6 +131,30 @@ describe('value edits', () => {
     const without = produce(withValueRow, draft => removeValueRow(draft, valueRowId));
     expect(without.values.items).toEqual([]);
     expect(without.values.rows.map(row => row.id)).not.toContain(valueRowId);
+  });
+
+  it('brings a field hidden in Materials back to its row instead of linking it twice', () => {
+    const count = { kind: 'field', materialField: 'total-cell-conc', label: 'Count' } as const;
+    const ids: string[] = [];
+    const after = produce(protocolWithValues(), draft => {
+      const valueRowId = addValueRow(draft, 'm1');
+      const [hela] = draft.materials.items;
+      ids.push(addSuggestedValue(draft, valueRowId, count));
+      hela.shownFields = [];
+      ids.push(addSuggestedValue(draft, valueRowId, count));
+      hela.shownFields = [];
+      const field = materialFields(hela).find(definition => definition.key === 'total-cell-conc');
+      if (!field) throw new Error('missing field');
+      const routed = addRoutedValue(draft, {
+        line: { name: 'HeLa count', value: '2e6', unit: 'cells/mL' },
+        destination: { kind: 'field', materialId: 'm1', field, current: '' },
+        fullName: 'HeLa count',
+      });
+      if (routed) ids.push(routed);
+    });
+    expect(new Set(ids).size).toBe(1);
+    expect(after.values.items).toHaveLength(1);
+    expect(after.materials.items[0].shownFields).toContain('total-cell-conc');
   });
 
   it('adds a name a calculation needs as a value under its material', () => {

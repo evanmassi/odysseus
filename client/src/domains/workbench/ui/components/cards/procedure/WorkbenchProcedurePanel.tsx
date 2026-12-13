@@ -131,14 +131,14 @@ export function WorkbenchProcedurePanel({ card }: WorkbenchProcedurePanelProps) 
       {!steps.length && (
         <PanelEmptyState icon={ListOrdered} message="Add the first step" actions={addButtons} />
       )}
-      {groups.map(({ section, steps: groupSteps }) => (
+      {groups.map(({ section, steps: groupSteps, stepCount }) => (
         <section key={section?.id ?? 'loose'} className="mb-4">
           {section && (
             <WorkbenchStepSectionRow
               section={section}
               pageId={card.page}
               numeral={(numbers.get(section.id) ?? '').replace('.', '')}
-              stepCount={groupSteps.length}
+              stepCount={stepCount}
               shouldFocus={freshSectionId === section.id}
               dragStyle={stepRowDragStyle(section.id, draggingId, drop)}
               onFocused={clearFreshSection}

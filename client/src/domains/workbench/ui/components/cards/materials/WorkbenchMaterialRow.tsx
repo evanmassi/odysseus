@@ -5,10 +5,9 @@ import { Archive, ChevronDown, ChevronRight, ListPlus, PackagePlus } from 'lucid
 import { Button, Select, Tooltip, type SelectOption } from '@shared/ui';
 
 import { flashFresh } from '../../../../utils/dom/freshFlash';
-import { usageSummary, type NameUsage } from '../../../../utils/formulas/nameUsage';
 import { canListInstances, instanceListOf } from '../../../../utils/materials/instanceLists';
 import { UNSORTED_GROUP, materialFields } from '../../../../utils/materials/materialCatalog';
-import { isKit } from '../../../../utils/materials/materialKits';
+import { isKit } from '../../../../utils/materials/materialLookup';
 import { nameUnderKit } from '../../../../utils/materials/usualKitParts';
 import {
   TREE_BRANCH_INDENT,
@@ -73,12 +72,9 @@ interface WorkbenchMaterialRowProps {
   previous: MaterialItem | undefined;
   columns: readonly FieldDefinition[];
   customGroups: readonly string[];
-  usage: NameUsage | undefined;
+  usage: string;
   recipe: readonly RecipeLine[];
-  recipeUsers: readonly string[];
-  plateWellCount: number;
   diluentUse: DiluentUse | undefined;
-  panelDetectors: string;
   hasConjugateConflict: boolean;
   isNameTaken: boolean;
   swatch: PlateSwatch | undefined;
@@ -98,12 +94,7 @@ interface WorkbenchMaterialRowProps {
 
 const IN_USE_HINT = "In use elsewhere, so it can't go into a list";
 
-const COMPARED_PROPS = new Set<keyof WorkbenchMaterialRowProps>([
-  'columns',
-  'recipe',
-  'recipeUsers',
-  'swatch',
-]);
+const COMPARED_PROPS = new Set<keyof WorkbenchMaterialRowProps>(['columns', 'recipe', 'swatch']);
 
 const isSameList = <Entry,>(
   a: readonly Entry[],
@@ -120,7 +111,6 @@ const isSameSwatch = (a: PlateSwatch | undefined, b: PlateSwatch | undefined) =>
 const isSameRow = (a: WorkbenchMaterialRowProps, b: WorkbenchMaterialRowProps) =>
   isSameList(a.columns, b.columns) &&
   isSameSwatch(a.swatch, b.swatch) &&
-  isSameList(a.recipeUsers, b.recipeUsers) &&
   isSameList(a.recipe, b.recipe, isSameRecipeLine) &&
   (Object.keys(a) as Array<keyof WorkbenchMaterialRowProps>).every(
     key => COMPARED_PROPS.has(key) || a[key] === b[key]
@@ -134,10 +124,7 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
   customGroups,
   usage,
   recipe,
-  recipeUsers,
-  plateWellCount,
   diluentUse,
-  panelDetectors,
   hasConjugateConflict,
   isNameTaken,
   swatch,
@@ -173,14 +160,6 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
   const rowRef = useRef<HTMLTableRowElement>(null);
   const listLabel = instanceListOf(item).label;
   const fields = materialFields(item);
-  const summary = [
-    plateWellCount ? `Plate: ${plateWellCount} ${plateWellCount === 1 ? 'well' : 'wells'}` : '',
-    panelDetectors,
-    usage ? usageSummary(usage) : '',
-    ...recipeUsers.map(user => `in ${user}`),
-  ]
-    .filter(Boolean)
-    .join(' · ');
   const fillDown = (key: string) => () => {
     if (previous && key !== 'name') actions.fillDown(item, previous, key);
   };
@@ -263,11 +242,10 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
         {diluentUse?.need && (
           <span className="font-semibold text-foreground">
             Need ≈ {diluentUse.need}
-            {summary && <span className="font-normal text-muted-foreground"> · </span>}
+            {usage && <span className="font-normal text-muted-foreground"> · </span>}
           </span>
         )}
-        {summary ||
-          (!diluentUse && <span className={`italic ${MATERIAL_WARNING_TEXT}`}>Not used</span>)}
+        {usage || <span className={`italic ${MATERIAL_WARNING_TEXT}`}>Not used</span>}
       </td>
       <td className={MATERIAL_PINNED_ACTIONS}>
         {isPartOpen !== undefined && (

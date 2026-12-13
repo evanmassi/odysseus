@@ -3,6 +3,7 @@ import { CONCENTRATION_UNIT_IDS } from '@shared/utils/unitOptions';
 
 import {
   ANTIBODY_DILUTION,
+  CELLS_PER_VIAL,
   COATING_CONCENTRATION,
   FINAL_CONCENTRATION,
   LIVE_CELL_CONCENTRATION,
@@ -131,6 +132,7 @@ const recipe = field('Recipe', 'text', { key: 'recipe-note' });
 export const RECIPE_FIELD = recipe.key;
 const laser = choiceField('Laser', LASERS);
 const conjugate = field('Conjugate');
+export const CONJUGATE_FIELD = conjugate.key;
 const species = field('Species');
 export const SPECIES_FIELD = species.key;
 const strength = field('Strength');
@@ -266,6 +268,11 @@ export const TITER_DEFINITION = numberField(TITER.word, UNIT_PER_ITEM, {
   units: ['TU/mL', 'IU/mL', 'PFU/mL'],
   ...INSTANCE_SCOPED,
 });
+export const CELLS_PER_VIAL_DEFINITION = numberField(CELLS_PER_VIAL.word, 'cells', INSTANCE_SCOPED);
+export const INSTANCE_VALUE_FIELDS: readonly FieldDefinition[] = [
+  CELLS_PER_VIAL_DEFINITION,
+  TITER_DEFINITION,
+];
 const internalId = field('Internal ID', 'text', INSTANCE_SCOPED);
 const sourceId = field('Source ID', 'text', INSTANCE_SCOPED);
 export const INTERNAL_ID_FIELD = internalId.key;
@@ -273,7 +280,7 @@ export const SOURCE_ID_FIELD = sourceId.key;
 
 export const CELL_INSTANCE_FIELDS: readonly FieldDefinition[] = [
   field('Lot / vial', 'text', { key: 'lot-vial', ...INSTANCE_SCOPED }),
-  numberField('Cells per vial', 'cells', INSTANCE_SCOPED),
+  CELLS_PER_VIAL_DEFINITION,
   ...COUNT_FIELDS,
 ];
 
@@ -869,6 +876,16 @@ export function materialFields(item: MaterialItem): FieldDefinition[] {
   });
   return [...offered, ...kept];
 }
+
+export const canBeMaterialValue = (definition: FieldDefinition, isCounted: boolean): boolean =>
+  definition.kind === 'number' && !(isCounted && CELL_COUNT_KEYS.has(definition.key));
+
+export const isMaterialValue = (
+  item: MaterialItem,
+  definition: FieldDefinition,
+  isCounted: boolean
+): boolean =>
+  item.shownFields.includes(definition.key) && canBeMaterialValue(definition, isCounted);
 
 const PLACEHOLDER_TEXT = /^(n\/?a|none|[-–—])$/i;
 

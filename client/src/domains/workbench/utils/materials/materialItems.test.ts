@@ -4,10 +4,12 @@ import { materialFields } from './materialCatalog';
 import {
   applyMaterialType,
   copyMaterialField,
+  ensureMaterial,
   findAlreadyListed,
   groupStartingFields,
   withDefaultStartingFields,
   materialColumns,
+  materialCreator,
   materialFromGuess,
   materialFromName,
   materialText,
@@ -283,6 +285,37 @@ describe('copyMaterialField and mergeMaterialInto', () => {
     source.values['catalog'] = 'D2650';
     mergeMaterialInto(target, source);
     expect(target.values).toMatchObject({ source: 'Sigma', catalog: 'D2650' });
+  });
+});
+
+describe('ensureMaterial with an amount typed after the name', () => {
+  const typeInto = (stock: string) => {
+    const protocol = blankProtocol();
+    const listed = make({ name: 'Drug X', group: 'chem', type: 'Drug or inhibitor' });
+    listed.values['stock-concentration'] = stock;
+    if (stock) listed.units['stock-concentration'] = 'mM';
+    protocol.materials.items.push(listed);
+    const known = materialKnowledge(EMPTY_LAB_MEMORY, protocol);
+    const found = ensureMaterial(
+      protocol,
+      'Drug X 1 mM',
+      materialCreator(protocol, known, EMPTY_LAB_MEMORY),
+      protocol.pages[0].id
+    );
+    return { protocol, listed, found };
+  };
+
+  it('uses the listed material and fills its empty stock', () => {
+    const { protocol, listed, found } = typeInto('');
+    expect(protocol.materials.items.map(item => item.name)).toEqual(['Drug X']);
+    expect(found.id).toBe(listed.id);
+    expect(found.values['stock-concentration']).toBe('1');
+  });
+
+  it('keeps a stock the listed material already has', () => {
+    const { protocol, found } = typeInto('10');
+    expect(protocol.materials.items).toHaveLength(1);
+    expect(found.values['stock-concentration']).toBe('10');
   });
 });
 

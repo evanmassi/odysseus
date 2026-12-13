@@ -2,10 +2,9 @@ import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { Pencil, X } from 'lucide-react';
 
-import { Button, Select, Tooltip, type SelectOption } from '@shared/ui';
+import { Button, Tooltip, type SelectOption } from '@shared/ui';
 
-import { CONJUGATE_FIELD } from '../../../../utils/materials/conjugateConflicts';
-import { AMOUNT_FIELD } from '../../../../utils/materials/materialCatalog';
+import { AMOUNT_FIELD, CONJUGATE_FIELD } from '../../../../utils/materials/materialCatalog';
 import { WorkbenchMaterialSelector } from '../../board/WorkbenchMaterialSelector';
 import { TREE_BRANCH_INDENT, WorkbenchTreeRail } from '../../board/WorkbenchTreeRail';
 import { WorkbenchConjugateField } from '../../fluors/WorkbenchConjugateField';
@@ -16,11 +15,11 @@ import {
   FLUOR_SQUARE,
   HOVER_ROW,
   LIT_ROW,
-  STAINING_PICK_WIDTH,
   SUB_LIT_ROW,
   SUB_LIT_ROW_EDGE,
 } from './flowCytometryTableStyles';
 import { WorkbenchFlowCytometryAmountField } from './WorkbenchFlowCytometryAmountField';
+import { WorkbenchFlowCytometryStainingSelector } from './WorkbenchFlowCytometryStainingSelector';
 import { WorkbenchFlowCytometryTextCell } from './WorkbenchFlowCytometryTextCell';
 
 import type { FlowCytometryActions } from './useFlowCytometryActions';
@@ -40,6 +39,7 @@ interface WorkbenchFlowCytometryMarkerRowProps {
   amounts: readonly StainAmount[];
   secondaryAmounts: readonly StainAmount[];
   secondaryPick: SecondaryPick;
+  goneFromMaterials: (materialId: string) => string;
   actions: FlowCytometryActions;
 }
 
@@ -105,6 +105,7 @@ export function WorkbenchFlowCytometryMarkerRow({
   amounts,
   secondaryAmounts,
   secondaryPick,
+  goneFromMaterials,
   actions,
 }: WorkbenchFlowCytometryMarkerRowProps) {
   const { row, material, secondary, misplacement } = marker;
@@ -113,9 +114,10 @@ export function WorkbenchFlowCytometryMarkerRow({
   const name = [material?.name.trim()].find(Boolean) ?? 'this marker';
   const writeMaterial = (key: string) => (value: string) =>
     material && actions.writeMaterial(material.id, key, value);
-  const stainingOptions = stainings.map(staining => ({ value: staining, label: staining }));
   const secondaryMaterial = secondary?.material;
-  const secondaryName = secondaryMaterial?.name.trim() ?? 'removed from Materials';
+  const secondaryName =
+    secondaryMaterial?.name.trim() ??
+    (row.secondary ? goneFromMaterials(row.secondary.materialId) : '');
 
   const secondaryPicker = (canClear: boolean) => (
     <WorkbenchMaterialSelector
@@ -222,7 +224,9 @@ export function WorkbenchFlowCytometryMarkerRow({
             onChange={writeMaterial(marker.markerKey)}
           />
         ) : (
-          <span className="font-normal italic text-muted-foreground">removed from Materials</span>
+          <span className="font-normal italic text-muted-foreground">
+            {goneFromMaterials(row.materialId)}
+          </span>
         )}
       </td>
       <td className={FLOW_CYTOMETRY_CELL}>
@@ -246,18 +250,12 @@ export function WorkbenchFlowCytometryMarkerRow({
         )}
       </td>
       <td className={FLOW_CYTOMETRY_CELL}>
-        <span className="inline-edit">
-          <Select
-            size="xs"
-            isQuiet
-            value={row.staining || null}
-            placeholder="Pick"
-            className={STAINING_PICK_WIDTH}
-            options={stainingOptions}
-            aria-label={`Staining of ${name}`}
-            onChange={staining => actions.changeRow(row.id, { staining: String(staining ?? '') })}
-          />
-        </span>
+        <WorkbenchFlowCytometryStainingSelector
+          value={row.staining}
+          stainings={stainings}
+          label={`Staining of ${name}`}
+          onPick={staining => actions.changeRow(row.id, { staining })}
+        />
       </td>
       <AmountCell amount={marker.amount} name={name} onChange={writeMaterial(AMOUNT_FIELD)} />
       <AmountCells amounts={amounts} />
@@ -319,18 +317,12 @@ export function WorkbenchFlowCytometryMarkerRow({
           </span>
         </td>
         <td className={FLOW_CYTOMETRY_CELL}>
-          <span className="inline-edit">
-            <Select
-              size="xs"
-              isQuiet
-              value={secondary.staining || null}
-              placeholder="Pick"
-              className={STAINING_PICK_WIDTH}
-              options={stainingOptions}
-              aria-label={`Staining of ${secondaryName}`}
-              onChange={staining => actions.setSecondaryStaining(row.id, String(staining ?? ''))}
-            />
-          </span>
+          <WorkbenchFlowCytometryStainingSelector
+            value={secondary.staining}
+            stainings={stainings}
+            label={`Staining of ${secondaryName}`}
+            onPick={staining => actions.setSecondaryStaining(row.id, staining)}
+          />
         </td>
         <AmountCell
           amount={secondary.amount}

@@ -16,7 +16,7 @@ const plateCard = (id: string, shows: string): PlateMapCard => ({
   isCollapsed: false,
   shows,
   side: 'stain',
-  activeTab: 1,
+  activeTabId: 'p2',
   showsReplicatesAsOne: false,
 });
 
@@ -32,7 +32,7 @@ describe('a plate map shown by a card', () => {
     expect(shown).toMatchObject({
       id: plateMap.id,
       side: 'stain',
-      activeTab: 1,
+      activeTabId: 'p2',
       showsReplicatesAsOne: false,
       stain: { 'p:A1': 'full' },
     });

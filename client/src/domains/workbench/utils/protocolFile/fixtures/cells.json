@@ -1,6 +1,6 @@
 {
   "format": "odysseus-workbench-protocol",
-  "version": 21,
+  "version": 22,
   "savedAt": "2026-11-24T00:00:00.000Z",
   "protocol": {
     "title": "Cell viability dose response",
@@ -396,8 +396,7 @@
           "formula": "Seeding volume − Cell suspension",
           "unit": "mL"
         }
-      ],
-      "materialSections": []
+      ]
     },
     "series": {},
     "plateMaps": [
@@ -918,7 +917,6 @@
             }
           }
         },
-        "amountNames": {},
         "stain": {},
         "stainedIn": {},
         "seriesDirections": {}
@@ -962,7 +960,7 @@
         "type": "plateMap",
         "shows": "vp955u6",
         "side": "assay",
-        "activeTab": 0,
+        "activeTabId": "f70z5q2",
         "showsReplicatesAsOne": true
       },
       {

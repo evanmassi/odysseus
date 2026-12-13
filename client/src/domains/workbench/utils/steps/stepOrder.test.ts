@@ -97,6 +97,31 @@ describe('sub-sub-steps', () => {
   });
 });
 
+describe('a sub-step moved away from its step', () => {
+  it('becomes a main step above its step or below a section heading', () => {
+    expect(levels(moveStepUp(steps, 'a1'))).toBe('S1 a1:1 a:1 b:1 S2 c:1 c1:2 c2:2');
+    expect(levels(moveStepWithSubSteps(steps, 'c2', 'S2', true))).toBe(
+      'S1 a:1 a1:2 b:1 S2 c2:1 c:1 c1:2'
+    );
+  });
+
+  it('takes its own sub-steps along one level up, keeping them side by side', () => {
+    const deep = [step('a'), step('a1', 2), step('x', 3), step('y', 3), step('b')];
+    expect(levels(moveStepWithSubSteps(deep, 'a1', 'a', false))).toBe('a1:1 x:2 y:2 a:1 b:1');
+  });
+
+  it('sits directly under the step it lands below', () => {
+    expect(levels(moveStepWithSubSteps(nested, 'a1x', 'a1', false))).toBe(
+      'a:1 a1x:2 a1:2 a2:2 b:1'
+    );
+  });
+
+  it('becomes a main step when a section heading lands above it', () => {
+    const split = [section('S1'), step('a'), step('a1', 2), step('a2', 2), section('S2')];
+    expect(levels(moveStepWithSubSteps(split, 'S2', 'a2', false))).toBe('S1 a:1 a1:2 S2 a2:1');
+  });
+});
+
 describe('removeStep', () => {
   it('takes a step’s sub-steps with it', () => {
     expect(ids(removeStep(steps, 'c'))).toBe('S1 a a1 b S2');

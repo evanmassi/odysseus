@@ -1,20 +1,13 @@
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
-import { KITS_GROUP, LOT_FIELD } from './materialCatalog';
-import { findMaterial, listedMaterials } from './materialLookup';
+import { LOT_FIELD } from './materialCatalog';
+import { restoreNamed } from './materialItems';
+import { findMaterial, isKit, isKitPart, kitIdsOf, listedMaterials } from './materialLookup';
 
 import type { MaterialItem, Protocol } from '@odysseus/shared-schemas';
 
 export const KIT_PARTS_LABEL = 'Parts';
 const CATALOG_FIELD = 'catalog';
-
-export const isKit = (item: MaterialItem): boolean => item.group === KITS_GROUP && !item.kitId;
-
-export const kitIdsOf = (items: readonly MaterialItem[]): ReadonlySet<string> =>
-  new Set(items.filter(isKit).map(item => item.id));
-
-export const isKitPart = (item: MaterialItem, kitIds: ReadonlySet<string>): boolean =>
-  !!item.kitId && kitIds.has(item.kitId);
 
 export const kitPartsOf = (items: readonly MaterialItem[], kitId: string): MaterialItem[] =>
   items.filter(item => item.kitId === kitId);
@@ -47,16 +40,22 @@ export function moveIntoKit(draft: Pick<Protocol, 'materials'>, itemId: string, 
 }
 
 export function addKitPart(
-  draft: Pick<Protocol, 'materials'>,
+  draft: Pick<Protocol, 'cards' | 'materials'>,
   kitId: string,
   name: string,
   createMaterial: (name: string) => MaterialItem
 ): string {
-  const kitIds = kitIdsOf(draft.materials.items);
-  const loose = listedMaterials(draft).filter(item => !isKit(item) && !isKitPart(item, kitIds));
-  const existing = findMaterial(loose, name);
-  const part = existing ?? createMaterial(name);
-  if (!existing) draft.materials.items.push(part);
+  const { items } = draft.materials;
+  const kitIds = kitIdsOf(items);
+  const isLoose = (item: MaterialItem) => !isKit(item) && !isKitPart(item, kitIds);
+  const addNamed = (): MaterialItem => {
+    const created = createMaterial(name);
+    const candidates = items.filter(item => isLoose(item) || item.kitId === kitId);
+    const restored = restoreNamed(draft, candidates, name, created);
+    if (!restored) items.push(created);
+    return restored ?? created;
+  };
+  const part = findMaterial(listedMaterials(draft).filter(isLoose), name) ?? addNamed();
   moveIntoKit(draft, part.id, kitId);
   return part.id;
 }
@@ -82,13 +81,19 @@ function ownPartName(
 }
 
 export function addUsualParts(
-  draft: Pick<Protocol, 'materials'>,
+  draft: Pick<Protocol, 'cards' | 'materials'>,
   kitId: string,
   kitLabel: string,
   parts: readonly MaterialItem[]
 ): string[] {
   const added: string[] = [];
   for (const part of parts) {
+    const ownParts = kitPartsOf(draft.materials.items, kitId);
+    const restored = restoreNamed(draft, ownParts, `${kitLabel} ${part.name}`, part);
+    if (restored) {
+      added.push(restored.id);
+      continue;
+    }
     const name = ownPartName(draft, part.name, kitLabel);
     if (!name) continue;
     part.name = name;

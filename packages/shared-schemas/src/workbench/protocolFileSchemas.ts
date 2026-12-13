@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const PROTOCOL_FILE_FORMAT = 'odysseus-workbench-protocol';
-export const PROTOCOL_FILE_VERSION = 21;
+export const PROTOCOL_FILE_VERSION = 22;
 
 const id = z.string().min(1);
 const textMap = z.record(z.string(), z.string());
@@ -47,7 +47,6 @@ const cardFrame = {
   w: z.number().int().min(1),
   h: z.number().int().min(1),
   isCollapsed: z.boolean(),
-  expandedHeight: z.number().int().min(1).optional(),
 };
 
 const cardBase = { ...cardFrame, title: z.string() };
@@ -128,7 +127,6 @@ const protocolCalculationsSchema = z.object({
       term: savedTermSchema.optional(),
     })
   ),
-  materialSections: z.array(z.string()),
 });
 
 export const SERIES_DIRECTIONS = ['right', 'down', 'left', 'up'] as const;
@@ -215,7 +213,6 @@ const plateMapSchema = z.object({
   samples: z.record(z.string(), z.record(z.string(), sampleEntrySchema)),
   seriesDirections: z.record(z.string(), z.enum(SERIES_DIRECTIONS)),
   otherLabwareTabName: z.string().optional(),
-  amountNames: textMap,
   stain: textMap,
   stainedIn: textMap,
 });
@@ -225,7 +222,7 @@ const plateMapCardSchema = z.object({
   type: z.literal('plateMap'),
   shows: id,
   side: z.enum(PLATE_MAP_SIDES),
-  activeTab: z.number().int().min(0),
+  activeTabId: z.string(),
   showsReplicatesAsOne: z.boolean(),
 });
 

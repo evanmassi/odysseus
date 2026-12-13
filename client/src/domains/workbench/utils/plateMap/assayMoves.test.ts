@@ -9,7 +9,7 @@ const plate = (wells: string[], stain: Record<string, string>, stainedIn = {}) =
   ({
     plates: [{ id: 'p', labware: '96', name: '' }],
     otherLabware: [],
-    activeTab: 0,
+    activeTabId: '',
     lines: [{ id: 'drug', name: '', role: 'auto', values: [{ id: 'x', text: 'Compound X' }] }],
     samples: Object.fromEntries(wells.map(label => [`p:${label}`, structuredClone(filled)])),
     series: {},

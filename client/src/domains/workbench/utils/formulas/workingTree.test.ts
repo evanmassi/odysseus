@@ -14,6 +14,7 @@ const workingOf = (expr: string) => {
     value('Volume made', '8', 'mL'),
     value('Stock', '8000', '×'),
     value('Working', '4', '×'),
+    value('Raji vol./well', '50', 'µL'),
     { kind: 'calculation', id: 'f', name: 'Needed', formula: expr, unit: '' },
   ]);
   const result = board.results.get('f');
@@ -40,5 +41,9 @@ describe('working tree', () => {
   it('spells the working out as text', () => {
     const working = workingOf('Volume made / Stock * Working');
     expect(workingText(working)).toBe('8 mL ÷ 8000 × × 4 ×');
+  });
+
+  it('quotes a per-well amount as per well', () => {
+    expect(workingText(workingOf('Raji vol./well * 2'))).toBe('50 µL/well × 2');
   });
 });

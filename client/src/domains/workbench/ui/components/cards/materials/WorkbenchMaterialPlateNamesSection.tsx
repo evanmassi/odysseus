@@ -12,8 +12,8 @@ import {
   addInstancesNamed,
   instanceTargetsOf,
 } from '../../../../utils/materials/materialInstances';
-import { materialCreator } from '../../../../utils/materials/materialItems';
-import { ensureMaterial, listedMaterials } from '../../../../utils/materials/materialLookup';
+import { ensureMaterial, materialCreator } from '../../../../utils/materials/materialItems';
+import { listedMaterials } from '../../../../utils/materials/materialLookup';
 import {
   learnedInstanceFields,
   startingInstanceFieldsOf,
@@ -43,6 +43,7 @@ export function WorkbenchMaterialPlateNamesSection({
 }: WorkbenchMaterialPlateNamesSectionProps) {
   const materials = useWorkbenchStore(state => state.protocol.materials);
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
+  const activePageId = useWorkbenchStore(state => state.activePageId);
   const memory = useMaterialMemoryStore(state => state.memory);
   const swatchOf = usePlateSwatches();
   const offerNames = useMemo(() => offers.map(offer => offer.name), [offers]);
@@ -63,7 +64,7 @@ export function WorkbenchMaterialPlateNamesSection({
   const onAdd = (added: readonly PlateNameOffer[]) =>
     updateProtocol(draft => {
       const createMaterial = materialCreator(draft, known, memory);
-      for (const offer of added) ensureMaterial(draft, offer.name, createMaterial);
+      for (const offer of added) ensureMaterial(draft, offer.name, createMaterial, activePageId);
     });
   const onAddAsInstances = (added: readonly PlateNameOffer[], materialId: string) =>
     updateProtocol(draft => {

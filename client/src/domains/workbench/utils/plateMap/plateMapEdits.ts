@@ -6,10 +6,11 @@ import { createId } from '../ids/createId';
 
 import { labwareOf, type LabwareType } from './labwareCatalog';
 import { cardColumnsFor } from './labwareSizing';
-import { labwareTitle, type PlateMapTab } from './plateMapTabs';
+import { activeTabOf, labwareTitle, type PlateMapTab } from './plateMapTabs';
+import { shownPlateMap } from './shownPlateMap';
 import { isWellFilled } from './wellSelection';
 
-import type { PlateFormat, PlateMap, Protocol } from '@odysseus/shared-schemas';
+import type { PlateFormat, PlateMap, Protocol, ProtocolCard } from '@odysseus/shared-schemas';
 
 export type Labware = Pick<PlateMap, 'plates' | 'otherLabware'>;
 
@@ -21,13 +22,12 @@ export const newPlateMap = (): PlateMap => ({
   lines: [],
   samples: {},
   seriesDirections: {},
-  amountNames: {},
   stain: {},
   stainedIn: {},
 });
 const NUMBER = /^\d+$/;
 
-export function addPlateMap(plateMaps: PlateMap[], plateMap: PlateMap): void {
+function numberAmong(others: readonly PlateMap[], plateMap: PlateMap): void {
   const title = labwareTitle(plateMap);
   const key = title.toLowerCase();
   const isNumberedLike = (other: PlateMap) => {
@@ -37,18 +37,42 @@ export function addPlateMap(plateMaps: PlateMap[], plateMap: PlateMap): void {
       (otherKey.startsWith(`${key} `) && NUMBER.test(otherKey.slice(key.length + 1)))
     );
   };
-  if (plateMaps.some(isNumberedLike)) {
-    for (const other of plateMaps) {
-      if (!other.title.trim() && labwareTitle(other).toLowerCase() === key) {
-        other.title = `${title} 1`;
-      }
-    }
-    const taken = new Set(plateMaps.map(other => labwareTitle(other).toLowerCase()));
-    let number = taken.has(key) ? 2 : 1;
+  if (!others.some(isNumberedLike)) return;
+  const unnumbered = others.filter(
+    other => !other.title.trim() && labwareTitle(other).toLowerCase() === key
+  );
+  const taken = new Set(
+    others
+      .filter(other => !unnumbered.includes(other))
+      .map(other => labwareTitle(other).toLowerCase())
+  );
+  let number = taken.has(key) ? 2 : 1;
+  for (const numbered of [...unnumbered, plateMap]) {
     while (taken.has(`${key} ${number}`)) number += 1;
-    plateMap.title = `${title} ${number}`;
+    numbered.title = `${title} ${number}`;
+    number += 1;
   }
+}
+
+export function addPlateMap(plateMaps: PlateMap[], plateMap: PlateMap): void {
+  numberAmong(plateMaps, plateMap);
   plateMaps.push(plateMap);
+}
+
+export function renamePlateMap(
+  plateMaps: readonly PlateMap[],
+  plateMapId: string,
+  title: string
+): void {
+  const plateMap = plateMaps.find(candidate => candidate.id === plateMapId);
+  if (!plateMap) return;
+  plateMap.title = title;
+  if (!title) {
+    numberAmong(
+      plateMaps.filter(other => other !== plateMap),
+      plateMap
+    );
+  }
 }
 
 export function addPlateMapCopy(plateMaps: PlateMap[], copy: PlateMap): void {
@@ -139,6 +163,13 @@ export const wellsLostTo = (plateMap: PlateMap, labware: Labware): number =>
 const onlyFormatOf = (plateMap: PlateMap) =>
   plateMap.plates.length === 1 ? plateMap.plates[0].labware : undefined;
 
+function keepShownTabs(cards: readonly ProtocolCard[], plateMap: PlateMap): void {
+  if (!hasAnyLabware(plateMap)) return;
+  for (const card of cardsShowing(cards, plateMap.id)) {
+    if (card.type === 'plateMap') card.activeTabId = activeTabOf(shownPlateMap(plateMap, card)).id;
+  }
+}
+
 export function applyLabware(
   draft: Pick<Protocol, 'cards' | 'plateMaps'>,
   plateMapId: string,
@@ -147,8 +178,16 @@ export function applyLabware(
   const plateMap = draft.plateMaps.find(candidate => candidate.id === plateMapId);
   if (!plateMap) return;
   const formatBefore = onlyFormatOf(plateMap);
+  const titleBefore = labwareTitle(plateMap);
+  keepShownTabs(draft.cards, plateMap);
   plateMap.plates = labware.plates;
   plateMap.otherLabware = labware.otherLabware;
+  if (labwareTitle(plateMap) !== titleBefore) {
+    numberAmong(
+      draft.plateMaps.filter(other => other !== plateMap),
+      plateMap
+    );
+  }
   for (const key of Object.keys(plateMap.samples)) {
     if (!wellFits(labware, key)) delete plateMap.samples[key];
   }
@@ -184,7 +223,7 @@ export const withoutPlate = (labware: Labware, plateId: string): Labware => ({
 });
 
 type Plate = PlateMap['plates'][number];
-export function duplicatePlateAsTab(plateMap: PlateMap, plate: Plate): number {
+export function duplicatePlateAsTab(plateMap: PlateMap, plate: Plate): string {
   const copy: Plate = { ...plate, id: createId(), name: plate.name ? `${plate.name} copy` : '' };
   plateMap.plates.splice(plateMap.plates.indexOf(plate) + 1, 0, copy);
   const prefix = `${plate.id}:`;
@@ -202,7 +241,7 @@ export function duplicatePlateAsTab(plateMap: PlateMap, plate: Plate): number {
   for (const [key, position] of Object.entries(plateMap.stainedIn)) {
     if (key.startsWith(prefix)) plateMap.stainedIn[copied(key)] = copied(position);
   }
-  return plateMap.plates.indexOf(copy);
+  return copy.id;
 }
 
 export function duplicateOfTab(plateMap: PlateMap, tab: PlateMapTab): PlateMap {

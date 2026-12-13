@@ -1,5 +1,7 @@
 import {
   colorLinesOf,
+  indicatorColorOf,
+  normalizePlateMap,
   type PlateLine,
   type PlateMap,
   type Protocol,
@@ -34,11 +36,10 @@ function plateWith(wells: Record<string, Record<string, string>>, lines: PlateLi
     type: 'plateMap',
     plates: [{ id: 'p', labware: '96', name: '' }],
     otherLabware: [],
-    activeTab: 0,
+    activeTabId: '',
     lines,
     samples: cells,
     counts: {},
-    amountNames: {},
     side: 'assay',
     stain: {},
     stainedIn: {},
@@ -245,5 +246,79 @@ describe('plate indicators', () => {
     expect(
       lineLayers(overlapping, NO_SERIES, colorLines, NO_NAMES).map(({ role }) => role)
     ).toEqual(['fill', 'band']);
+  });
+});
+
+describe('plate colors', () => {
+  it('gives a value added after a clear a color no other band shows', () => {
+    const plateMap: PlateMap = {
+      ...plateWith({ A1: { d: 'D1' }, A2: { d: 'D2' }, A3: { d: 'D3' } }, [
+        line('d', ['D1', 'D2', 'D3'], 'stripe'),
+      ]),
+      seriesDirections: {},
+    };
+    normalizePlateMap(plateMap);
+    const colorOf = (text: string) =>
+      indicatorColorOf(
+        plateMap,
+        plateMap.lines[0].values.find(value => value.text === text)
+      );
+    const [d1, d3] = [colorOf('D1'), colorOf('D3')];
+    delete plateMap.samples['p:A2'];
+    normalizePlateMap(plateMap);
+    plateMap.lines[0].values.push({ id: 'd-D4', text: 'D4' });
+    plateMap.samples['p:A4'] = { d: { valueId: 'd-D4' } };
+    normalizePlateMap(plateMap);
+    expect([colorOf('D1'), colorOf('D3')]).toEqual([d1, d3]);
+    expect([d1, d3]).not.toContain(colorOf('D4'));
+  });
+
+  it('fills with colors no band starts with', () => {
+    const numbers = [1, 2, 3, 4, 5, 6, 7, 8];
+    const plateMap: PlateMap = {
+      ...plateWith(
+        Object.fromEntries(
+          numbers.map(number => [`A${number}`, { drug: `Drug ${number}`, donor: `D${number}` }])
+        ),
+        [
+          line(
+            'drug',
+            numbers.map(number => `Drug ${number}`),
+            'fill'
+          ),
+          line(
+            'donor',
+            numbers.map(number => `D${number}`),
+            'band'
+          ),
+        ]
+      ),
+      seriesDirections: {},
+    };
+    normalizePlateMap(plateMap);
+    const [fills, bands] = plateMap.lines.map(({ values }) =>
+      values.map(value => indicatorColorOf(plateMap, value))
+    );
+    expect(new Set([...fills, ...bands]).size).toBe(16);
+  });
+
+  it('colors a plate whose wells another plate’s color line never reaches', () => {
+    const plateMap = plateWith({ A1: { stim: 'Stim X' }, A2: { stim: 'Stim X' } }, [
+      line('stim', ['Stim X']),
+      line('donors', ['Donor 1', 'Donor 2']),
+    ]);
+    plateMap.plates.push({ id: 'q', labware: '96', name: '' });
+    plateMap.samples['p:A1']['stim'].seriesId = 's';
+    plateMap.samples['q:A1'] = { donors: { valueId: 'donors-Donor 1' } };
+    plateMap.samples['q:A2'] = { donors: { valueId: 'donors-Donor 2' } };
+    expect(colorLinesOf(plateMap).map(colorLine => colorLine.id)).toEqual(['stim', 'donors']);
+  });
+
+  it('leaves a lone plate’s second varying line as it is', () => {
+    const plateMap = plateWith(
+      { A1: { a: 'Drug A' }, A2: { a: 'Drug B' }, B1: { b: 'Donor 1' }, B2: { b: 'Donor 2' } },
+      [line('a', ['Drug A', 'Drug B']), line('b', ['Donor 1', 'Donor 2'])]
+    );
+    expect(colorLinesOf(plateMap).map(colorLine => colorLine.id)).toEqual(['a']);
   });
 });

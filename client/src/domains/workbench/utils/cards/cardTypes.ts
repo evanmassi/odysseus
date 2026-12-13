@@ -2,17 +2,7 @@ import type { ProtocolCard, ProtocolCardType } from '@odysseus/shared-schemas';
 
 type CardContent<Type extends ProtocolCardType> = Omit<
   Extract<ProtocolCard, { type: Type }>,
-  | 'id'
-  | 'type'
-  | 'title'
-  | 'page'
-  | 'x'
-  | 'y'
-  | 'w'
-  | 'h'
-  | 'isCollapsed'
-  | 'expandedHeight'
-  | 'shows'
+  'id' | 'type' | 'title' | 'page' | 'x' | 'y' | 'w' | 'h' | 'isCollapsed' | 'shows'
 >;
 
 export interface CardUsageTip {
@@ -25,7 +15,6 @@ interface CardType<Type extends ProtocolCardType> {
   hint: string;
   usageTip?: CardUsageTip;
   size: readonly [number, number];
-  fitsContent?: boolean;
   createContent: () => CardContent<Type>;
 }
 
@@ -41,7 +30,6 @@ export const CARD_TYPES: { readonly [Type in ProtocolCardType]: CardType<Type> }
       ],
     },
     size: [12, 10],
-    fitsContent: true,
     createContent: () => ({ foldedGroups: [], isSetAsideOpen: false }),
   },
   values: {
@@ -58,7 +46,6 @@ export const CARD_TYPES: { readonly [Type in ProtocolCardType]: CardType<Type> }
       ],
     },
     size: [4, 6],
-    fitsContent: true,
     createContent: () => ({}),
   },
   calculations: {
@@ -74,15 +61,13 @@ export const CARD_TYPES: { readonly [Type in ProtocolCardType]: CardType<Type> }
       ],
     },
     size: [4, 6],
-    fitsContent: true,
     createContent: () => ({}),
   },
   plateMap: {
     label: 'Plate map',
     hint: 'Plates, flasks, dishes or tubes; counts feed calculations',
     size: [6, 14],
-    fitsContent: true,
-    createContent: () => ({ side: 'assay' as const, activeTab: 0, showsReplicatesAsOne: true }),
+    createContent: () => ({ side: 'assay' as const, activeTabId: '', showsReplicatesAsOne: true }),
   },
   flowCytometryPanel: {
     label: 'Flow cytometry',
@@ -99,14 +84,12 @@ export const CARD_TYPES: { readonly [Type in ProtocolCardType]: CardType<Type> }
       ],
     },
     size: [12, 10],
-    fitsContent: true,
     createContent: () => ({}),
   },
   note: {
     label: 'Notes',
     hint: 'Background, reminders, and observations',
     size: [6, 6],
-    fitsContent: true,
     createContent: () => ({}),
   },
   procedure: {
@@ -122,7 +105,6 @@ export const CARD_TYPES: { readonly [Type in ProtocolCardType]: CardType<Type> }
       ],
     },
     size: [5, 8],
-    fitsContent: true,
     createContent: () => ({}),
   },
   dilutions: {
@@ -139,7 +121,6 @@ export const CARD_TYPES: { readonly [Type in ProtocolCardType]: CardType<Type> }
       ],
     },
     size: [12, 10],
-    fitsContent: true,
     createContent: () => ({}),
   },
   flowDiagram: {
@@ -154,7 +135,6 @@ export const CARD_TYPES: { readonly [Type in ProtocolCardType]: CardType<Type> }
       ],
     },
     size: [12, 6],
-    fitsContent: true,
     createContent: () => ({}),
   },
 };

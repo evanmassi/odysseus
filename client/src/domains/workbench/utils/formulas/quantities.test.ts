@@ -64,9 +64,11 @@ describe('number display', () => {
 
   it('will not write zero or less as a ratio', () => {
     expect(formatQuantityIn({ magnitude: 0, dimension: {} }, '1:N')).toEqual({
+      text: '?',
       error: 'The ratio needs to be greater than 0',
     });
     expect(formatQuantityIn({ magnitude: -2, dimension: {} }, 'N:N')).toEqual({
+      text: '?',
       error: 'The ratio needs to be greater than 0',
     });
   });

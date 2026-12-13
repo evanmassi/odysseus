@@ -5,6 +5,7 @@ import { calculateBoard, type SolvedBoard } from '../utils/formulas/boardCalcula
 import { collectBoardNames } from '../utils/formulas/boardNames';
 import { linkReferences } from '../utils/formulas/referenceLinks';
 import {
+  forgetSeriesOfEmptiedWells,
   forgetStainsOfEmptiedWells,
   removeValuesTwinnedByPlate,
 } from '../utils/plateMap/plateEditEffects';
@@ -130,6 +131,7 @@ export const useWorkbenchStore = create<WorkbenchState>(set => ({
         : produce(edited, draft => {
             removeValuesTwinnedByPlate(draft, state.knownNames);
             forgetStainsOfEmptiedWells(draft, state.protocol);
+            forgetSeriesOfEmptiedWells(draft, state.protocol);
           });
       const reconciled = reconcile(changed, state.knownNames);
       const now = Date.now();

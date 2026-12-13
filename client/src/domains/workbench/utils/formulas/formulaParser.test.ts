@@ -1,4 +1,4 @@
-import { calculateBoard, calculationAnswerText, type BoardName } from './boardCalculation';
+import { calculateBoard, type BoardName } from './boardCalculation';
 import { formulaNameReferences } from './formulaParser';
 
 const value = (name: string, amount: string, unit = ''): BoardName => ({
@@ -23,9 +23,7 @@ const answersOf = (entries: BoardName[]) => {
     entries.flatMap(entry => {
       const result = results.get(entry.id);
       if (!result) return [];
-      return [
-        [entry.name, result.status === 'ok' ? calculationAnswerText(result) : result.message],
-      ];
+      return [[entry.name, result.status === 'ok' ? result.output.text : result.message]];
     })
   );
 };

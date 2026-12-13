@@ -2,7 +2,11 @@ import { Plus, X } from 'lucide-react';
 
 import { Button, Tooltip } from '@shared/ui';
 
-import { materialCount, reviewActionLabel } from '../../../../utils/materials/materialReview';
+import {
+  materialCount,
+  reviewActionLabel,
+  type MaterialReviewRow,
+} from '../../../../utils/materials/materialReview';
 
 import {
   MATERIAL_CELL,
@@ -28,6 +32,11 @@ interface WorkbenchMaterialPastePanelProps {
 
 const PASTE_CELL = `${MATERIAL_CELL} !py-1`;
 
+const choiceOf = (row: MaterialReviewRow) =>
+  row.isSetAside
+    ? { label: 'Restore', outcome: 'will restore' }
+    : { label: 'Merge', outcome: 'will merge' };
+
 export function WorkbenchMaterialPastePanel({
   paste,
   customGroups,
@@ -38,6 +47,13 @@ export function WorkbenchMaterialPastePanel({
   onAdd,
   onCancel,
 }: WorkbenchMaterialPastePanelProps) {
+  const placeOf = (row: MaterialReviewRow) => {
+    if (row.isSetAside) return 'Set aside';
+    return paste.rows.some(earlier => earlier.item.id === row.alreadyListedId)
+      ? 'Also earlier in this paste'
+      : 'Already listed';
+  };
+
   return (
     <div className="mt-3.5 max-w-4xl">
       <p className="mb-1.5 text-body-sm text-muted-foreground">
@@ -60,13 +76,10 @@ export function WorkbenchMaterialPastePanel({
                 {row.alreadyListedId ? (
                   <>
                     <span className="font-semibold text-warning-text">
-                      {paste.rows.some(earlier => earlier.item.id === row.alreadyListedId)
-                        ? 'Also earlier in this paste'
-                        : 'Already listed'}
-                      : {row.isKeptBoth ? 'keeping both' : 'will merge'}
+                      {placeOf(row)}: {row.isKeptBoth ? 'keeping both' : choiceOf(row).outcome}
                     </span>
                     <Button variant="ghost" size="xs" onClick={() => onToggleKeep(index)}>
-                      {row.isKeptBoth ? 'Merge' : 'Keep both'}
+                      {row.isKeptBoth ? choiceOf(row).label : 'Keep both'}
                     </Button>
                   </>
                 ) : (

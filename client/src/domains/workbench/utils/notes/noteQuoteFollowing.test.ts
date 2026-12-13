@@ -14,9 +14,7 @@ describe('a value quoted in a note', () => {
   it('counts the note as a use', () => {
     const usage = nameUsage(protocol, boardOf(protocol), ['value-well']).get('value-well');
     expect(usage?.noteCount).toBe(1);
-    expect(usageSummary(usage ?? { steps: [], calculationCount: 0, noteCount: 0 })).toContain(
-      '1 note'
-    );
+    expect(usage && usageSummary(usage)).toContain('1 note');
   });
 
   it('follows the value when it is renamed', () => {

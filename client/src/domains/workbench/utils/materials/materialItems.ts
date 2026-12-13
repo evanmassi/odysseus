@@ -1,5 +1,6 @@
 import { withGreekLetters, normalizeMaterialKey } from '@odysseus/shared-schemas';
 
+import { firstCardOrNew } from '../cards/createCard';
 import { keepFluorsUsedBy } from '../fluors/fileFluors';
 import { displayValue } from '../formulas/quantities';
 import { createId } from '../ids/createId';
@@ -23,6 +24,7 @@ import {
   type MaterialKnowledge,
 } from './materialGuesser';
 import { isSameInstance, rememberedInstanceWith, rememberedInstancesOf } from './materialInstances';
+import { findMaterial, materialNamed, setAsideIdsOf, unfoldGroup } from './materialLookup';
 
 import type {
   LabMemory,
@@ -182,14 +184,69 @@ export const findAlreadyListed = (
   keptBoth: readonly string[]
 ): MaterialItem | undefined => {
   const key = normalizeMaterialKey(item.name);
-  if (keptBoth.includes(key)) return undefined;
-  return items.find(
+  const setAsideIds = setAsideIdsOf(items);
+  const matches = items.filter(
     other =>
       other.id !== item.id &&
       normalizeMaterialKey(other.name) === key &&
       isSameProduct(item.values, other.values)
   );
+  const listed = matches.find(other => !setAsideIds.has(other.id));
+  return listed && !keptBoth.includes(key)
+    ? listed
+    : matches.find(other => setAsideIds.has(other.id));
 };
+
+export function restoreMaterial(
+  draft: Pick<Protocol, 'cards' | 'materials'>,
+  itemId: string
+): void {
+  const { items } = draft.materials;
+  const item = items.find(candidate => candidate.id === itemId);
+  if (!item) return;
+  const kit = items.find(candidate => candidate.id === item.kitId);
+  item.isSetAside = false;
+  if (kit) kit.isSetAside = false;
+  unfoldGroup(draft, (kit ?? item).group);
+}
+
+export function restoreNamed(
+  draft: Pick<Protocol, 'cards' | 'materials'>,
+  candidates: readonly MaterialItem[],
+  name: string,
+  typed: MaterialItem
+): MaterialItem | undefined {
+  const setAsideIds = setAsideIdsOf(draft.materials.items);
+  const setAside = candidates.filter(item => setAsideIds.has(item.id));
+  const item = findMaterial(setAside, name) ?? findMaterial(setAside, typed.name);
+  if (!item) return undefined;
+  restoreMaterial(draft, item.id);
+  mergeMaterialInto(item, typed);
+  return item;
+}
+
+export function ensureMaterial(
+  draft: Protocol,
+  name: string,
+  createMaterial: (name: string) => MaterialItem,
+  pageId: string
+): MaterialItem {
+  const listed = materialNamed(draft, name);
+  if (listed) return listed;
+  const created = createMaterial(name);
+  const sameNamed = materialNamed(draft, created.name);
+  if (sameNamed) {
+    mergeMaterialInto(sameNamed, created);
+    return sameNamed;
+  }
+  const restored = restoreNamed(draft, draft.materials.items, name, created);
+  if (!restored) {
+    draft.materials.items.push(created);
+    unfoldGroup(draft, created.group);
+  }
+  firstCardOrNew(draft, 'materials', pageId);
+  return restored ?? created;
+}
 
 function placeAmount(item: MaterialItem, { value, unit }: MaterialAmount): void {
   const fields = materialFields(item);

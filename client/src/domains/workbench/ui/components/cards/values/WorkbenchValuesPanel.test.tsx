@@ -161,3 +161,136 @@ describe('a value read from the steps', () => {
     expect([ectoine?.group, ectoine?.type]).toEqual(['chem', 'Chemical']);
   });
 });
+
+describe("a row's often-added values", () => {
+  beforeEach(() =>
+    getState().openProtocol(readProtocolFile(JSON.stringify(cytotox)), 'cytotox.json')
+  );
+
+  const offeredFor = (rowName: string) => {
+    fireEvent.click(screen.getByRole('button', { name: `Add a value to ${rowName}` }));
+    const offers = screen.getByText('Often added:');
+    return within(offers)
+      .getAllByRole('button')
+      .map(button => button.textContent);
+  };
+
+  it('leave out what the row already shows, wherever it comes from', () => {
+    showValues();
+    expect(offeredFor('Compound X')).not.toContain('Points');
+    expect(offeredFor('Raji-Luc')).not.toContain('Wells');
+  });
+
+  it("leave out a cell count the row's counts would keep out of sight", () => {
+    showValues();
+    expect(offeredFor('Raji-Luc')).not.toContain('Total cells');
+  });
+});
+
+describe('a name the plate already supplies', () => {
+  const material = (id: string, name: string, values: Record<string, string> = {}) => ({
+    id,
+    group: 'bio',
+    type: 'Cell line',
+    name,
+    shownFields: Object.keys(values),
+    values,
+    units: {},
+    customFields: [],
+    fieldLabels: { passage: 'Wells' },
+    isSetAside: false,
+    recipe: [],
+  });
+
+  function openRajiInTwoWells(values: Record<string, string> = {}) {
+    const protocol = blankProtocol();
+    protocol.materials.items.push(material('raji', 'Raji', values), material('hela', 'HeLa'));
+    protocol.plateMaps.push({
+      ...newPlateMap(),
+      plates: [{ id: 'p1', labware: '96' as const, name: '' }],
+      lines: [{ id: 'l', name: '', role: 'auto' as const, values: [{ id: 'r', text: 'Raji' }] }],
+      samples: { 'p1:A1': { l: { valueId: 'r' } }, 'p1:A2': { l: { valueId: 'r' } } },
+    });
+    getState().openProtocol(protocol, 'wells.json');
+  }
+
+  const typedNames = () =>
+    getState().protocol.values.items.flatMap(item => ('name' in item ? [item.name] : []));
+  const rajiAdder = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Add a value to Raji' }));
+    return screen.getByRole('textbox', { name: /^Add to Raji/ });
+  };
+  const addBar = () => screen.getByRole('textbox', { name: 'Add a value' });
+  const typeAndEnter = (field: HTMLElement, text: string) => {
+    fireEvent.change(field, { target: { value: text } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+  };
+
+  it('is not added from the row; the line stays with the reason', () => {
+    openRajiInTwoWells();
+    showValues();
+    const field = rajiAdder();
+    typeAndEnter(field, 'Wells 12');
+    expect(typedNames()).toEqual([]);
+    expect(field).toHaveValue('Wells 12');
+    expect(screen.getByText(/Raji wells is already used/)).toBeInTheDocument();
+  });
+
+  it('is not added from the bar on top', () => {
+    openRajiInTwoWells();
+    showValues();
+    typeAndEnter(addBar(), 'Raji wells 12');
+    expect(typedNames()).toEqual([]);
+    expect(addBar()).toHaveValue('Raji wells 12');
+    typeAndEnter(addBar(), 'Raji spare wells 12');
+    expect(typedNames()).toEqual(['Spare wells']);
+    expect(addBar()).toHaveValue('');
+  });
+
+  it('is not offered as often added, even when several plates supply it', () => {
+    openRajiInTwoWells();
+    act(() =>
+      getState().updateProtocol(draft => {
+        const [plate] = draft.plateMaps;
+        for (const lines of Object.values(plate.samples)) {
+          Object.assign(lines['l'], { amount: '50', unit: 'µL' });
+        }
+        draft.plateMaps.push({ ...plate, id: 'second', title: 'Second' });
+      })
+    );
+    showValues();
+    rajiAdder();
+    const offers = within(screen.getByText('Often added:'));
+    expect(offers.queryByRole('button', { name: 'Vol./well' })).not.toBeInTheDocument();
+    expect(offers.getByRole('button', { name: 'Cells/well' })).toBeInTheDocument();
+  });
+
+  it('waits in the field when it comes with a pasted list, which is added without it', () => {
+    openRajiInTwoWells();
+    showValues();
+    const clipboardData = { getData: () => 'Wells 12\nVol./well 50 µL\nwells 14' };
+    fireEvent.paste(rajiAdder(), { clipboardData });
+    expect(typedNames()).toEqual(['Vol./well']);
+    const field = screen.getByRole('textbox', { name: /^Add to Raji/ });
+    expect(field).toHaveValue('Wells 12');
+    fireEvent.keyDown(field, { key: 'Escape' });
+    expect(field).toHaveValue('wells 14');
+    fireEvent.keyDown(field, { key: 'Escape' });
+    expect(field).toHaveValue('');
+  });
+
+  it('can be taken back from a number in Materials, which is shown beside it', () => {
+    openRajiInTwoWells({ passage: '12' });
+    showValues();
+    const raji = () => within(screen.getByText('Raji').closest('tr') as HTMLElement);
+    const tone = (shown: string) =>
+      raji().getByRole('button', { name: shown }).closest('td')?.className;
+    expect(tone('12')).not.toContain('text-danger-text');
+    expect(tone('2')).toContain('text-danger-text');
+    fireEvent.click(raji().getByRole('button', { name: '12' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove this value' }));
+    expect(raji().queryByRole('button', { name: '12' })).not.toBeInTheDocument();
+    expect(tone('2')).not.toContain('text-danger-text');
+    expect(getState().protocol.materials.items[0].shownFields).toEqual([]);
+  });
+});

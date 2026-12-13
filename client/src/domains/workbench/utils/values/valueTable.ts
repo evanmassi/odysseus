@@ -9,12 +9,8 @@ import { sharedPrepSource } from '../dilutions/dilutionCalculations';
 import { dilutionRuns, runTags } from '../dilutions/dilutionRuns';
 import { STOCK_FIELD } from '../dilutions/dilutionStock';
 import { seriesNumbers } from '../dilutions/seriesNumbers';
-import {
-  calculationAnswerText,
-  type BoardName,
-  type SolvedBoard,
-  type CalculationResult,
-} from '../formulas/boardCalculation';
+import { nameKey } from '../formulas/boardCalculation';
+import { calculationAnswerText } from '../formulas/nameDisplay';
 import { FOLD_UNIT } from '../formulas/quantities';
 import { workingText } from '../formulas/workingTree';
 import {
@@ -32,15 +28,29 @@ import {
 } from '../materials/cellCounts';
 import {
   CELL_COUNT_FIELDS,
-  CELL_COUNT_KEYS,
   MATERIAL_GROUPS,
   UNSORTED_GROUP,
   type CellCount,
   fieldLabel,
+  isMaterialValue,
+  materialFields,
   materialGroup,
+  materialValueId,
 } from '../materials/materialCatalog';
-import { findInstance, instancesIn } from '../materials/materialInstances';
-import { displayNameOf, findMaterial, findNamed } from '../materials/materialLookup';
+import {
+  findInstance,
+  instanceSubjectNames,
+  instancesIn,
+  instanceValueFields,
+  type KnownInstanceMatch,
+} from '../materials/materialInstances';
+import {
+  displayNameOf,
+  findMaterial,
+  findNamed,
+  listedMaterials,
+  setAsideIdsOf,
+} from '../materials/materialLookup';
 import {
   finalConcentrationName,
   mixConcentrationName,
@@ -73,13 +83,14 @@ import {
 } from '../terms/termLookup';
 
 import { canRemovePlateRow, plateValueRows, type PlateValueRow } from './plateValueRows';
-import { linkedValueOf, valueRowName } from './valueEdits';
+import { linkedValueOf, materialValueOf, valueRowName, type LinkedValue } from './valueEdits';
 import { assaySetupTitleOf, columnKey, joinValueName, lowerLead } from './valueNames';
 import { countSource, isCellCountSource, type ValueSource } from './valueSources';
 import { fieldPlace } from './valueUnits';
 
 import type { ValueNeed } from './valueNeeds';
 import type { RoutedValue } from './valueRouting';
+import type { BoardName, CalculationResult, SolvedBoard } from '../formulas/boardCalculation';
 
 export type ValueOrigin = 'typed' | 'plate' | 'materials' | 'dilutions' | 'worked';
 
@@ -128,6 +139,7 @@ export interface ValueTableRow {
   isSubRow: boolean;
   rail: ValueRowRail;
   cells: ValueCell[];
+  addableColumns: readonly string[];
 }
 
 export interface ValueTableColumn {
@@ -185,6 +197,55 @@ const wellVolumeOnARow = (assaySetupTitle: string) =>
   `Not used: the math reads ${TOTAL_WELL_VOLUME.word} from ${assaySetupTitle}, the same for every well`;
 
 const PLATES_ROW_NAME = 'Plates';
+
+export const canAddToRow = (
+  row: Pick<ValueTableRow, 'isSubRow' | 'valueRow' | 'material'>
+): boolean => !row.isSubRow && (row.valueRow !== undefined || row.material !== undefined);
+
+const materialCell = (
+  id: string,
+  { material, field, value, unit, units, label, name }: LinkedValue,
+  source: ValueSource
+): ValueCell => ({
+  id,
+  nameId: materialValueId(material.id, field.key),
+  columnKey: columnKey(label),
+  label,
+  fullName: name,
+  value,
+  unit,
+  units,
+  isEditable: true,
+  canRemove: true,
+  note: '',
+  neededFor: NOT_NEEDED,
+  origin: 'materials',
+  linkedTo: { kind: 'saved', source },
+});
+
+const instanceCells = (match: KnownInstanceMatch, subject: string): ValueCell[] =>
+  instanceValueFields(match).map(field => {
+    const { material, instance } = match;
+    const id = materialValueId(instance.id, field.key);
+    return {
+      id,
+      nameId: id,
+      columnKey: columnKey(field.label),
+      label: field.label,
+      fullName: joinValueName(subject, field.label),
+      value: instance.values[field.key] ?? '',
+      ...fieldPlace(instance, field),
+      isEditable: true,
+      canRemove: false,
+      note: '',
+      neededFor: NOT_NEEDED,
+      origin: 'materials',
+      linkedTo: {
+        kind: 'saved',
+        source: { kind: 'instance', materialId: material.id, instanceId: instance.id, field },
+      },
+    };
+  });
 
 const countCell = (entry: Extract<BoardName, { kind: 'count' }>, label: string): ValueCell => ({
   id: entry.id,
@@ -353,7 +414,7 @@ function workedCell(
     columnKey: columnKey(label),
     label,
     fullName,
-    value: isReady ? calculationAnswerText(result) : '',
+    value: isReady ? calculationAnswerText(result, fullName) : '',
     unit: '',
     units: [],
     isEditable: false,
@@ -367,11 +428,79 @@ function workedCell(
   };
 }
 
+function usedInsteadFromMaterials(
+  material: MaterialItem,
+  ignored: readonly ValueCell[],
+  board: SolvedBoard,
+  isCounted: boolean
+): ValueCell[] {
+  const usedIds = new Set(ignored.map(cell => board.names.get(nameKey(cell.fullName))?.id));
+  return materialFields(material)
+    .filter(
+      field =>
+        usedIds.has(materialValueId(material.id, field.key)) &&
+        isMaterialValue(material, field, isCounted)
+    )
+    .map(field =>
+      materialCell(materialValueId(material.id, field.key), materialValueOf(material, field), {
+        kind: 'material',
+        materialId: material.id,
+        field,
+      })
+    );
+}
+
+const withoutBlanksAlreadyFilled = (cells: readonly ValueCell[]): ValueCell[] => {
+  const filled = new Set(cells.filter(cell => cell.value.trim()).map(cell => cell.columnKey));
+  return cells.filter(cell => cell.value.trim() || !cell.isEditable || !filled.has(cell.columnKey));
+};
+
+function withOneCellPerColumn(
+  cells: readonly ValueCell[],
+  isIgnored: (cell: ValueCell) => boolean
+): ValueCell[] {
+  const cellsIn = new Map<string, number>();
+  return [...cells]
+    .sort((a, b) => Number(isIgnored(a)) - Number(isIgnored(b)))
+    .map(cell => {
+      const before = cellsIn.get(cell.columnKey) ?? 0;
+      cellsIn.set(cell.columnKey, before + 1);
+      return before ? { ...cell, columnKey: `${cell.columnKey}|${before + 1}` } : cell;
+    });
+}
+
+const addableColumnsOf = (
+  row: ValueTableRow,
+  columns: readonly ValueTableColumn[],
+  board: SolvedBoard
+): string[] =>
+  canAddToRow(row)
+    ? columns
+        .filter(
+          ({ key, label, origin }) =>
+            origin === 'typed' &&
+            key === columnKey(label) &&
+            !row.cells.some(cell => cell.columnKey === key) &&
+            !board.names.has(nameKey(joinValueName(row.name, label)))
+        )
+        .map(column => column.key)
+    : [];
+
+interface ColumnDraft {
+  label: string;
+  origins: Set<ValueOrigin>;
+  isCount: boolean;
+  at: number;
+}
+
+const leadingOrigin = ({ origins }: ColumnDraft): ValueOrigin =>
+  [...origins].sort((a, b) => ORIGIN_RANK[a] - ORIGIN_RANK[b])[0];
+
+const columnRankOf = (column: ColumnDraft): number =>
+  column.isCount ? COUNT_RANK : ORIGIN_RANK[leadingOrigin(column)];
+
 function orderColumns(rows: readonly ValueTableRow[]): ValueTableColumn[] {
-  const columns = new Map<
-    string,
-    { label: string; origins: Set<ValueOrigin>; isCount: boolean; at: number }
-  >();
+  const columns = new Map<string, ColumnDraft>();
   for (const cell of rows.flatMap(row => row.cells)) {
     const column = columns.get(cell.columnKey) ?? {
       label: cell.label,
@@ -386,21 +515,20 @@ function orderColumns(rows: readonly ValueTableRow[]): ValueTableColumn[] {
     columns.set(cell.columnKey, column);
   }
   return [...columns]
-    .map(([key, { label, origins, isCount, at }]) => {
-      const [leading] = [...origins].sort((a, b) => ORIGIN_RANK[a] - ORIGIN_RANK[b]);
+    .map(([key, column]) => {
+      const { label, origins, at } = column;
+      const leading = leadingOrigin(column);
       const origin = leading === 'typed' || origins.size === 1 ? leading : 'worked';
-      const rank = isCount ? COUNT_RANK : ORIGIN_RANK[leading];
-      return { key, label, origin, rank, at };
+      const first = columns.get(columnKey(label)) ?? column;
+      return { key, label, origin, rank: columnRankOf(first), firstAt: first.at, at };
     })
-    .sort((a, b) => a.rank - b.rank || a.at - b.at)
+    .sort((a, b) => a.rank - b.rank || a.firstAt - b.firstAt || a.at - b.at)
     .map(({ key, label, origin }) => ({ key, label, origin }))
     .reduce<ValueTableColumn[]>(withContainerTogether, []);
 }
 
-function containerOf(
-  key: string,
-  label: string
-): { noun: SampleNoun; isCount: boolean } | undefined {
+function containerOf(label: string): { noun: SampleNoun; isCount: boolean } | undefined {
+  const key = columnKey(label);
   const counted = SAMPLE_NOUNS.find(noun => columnKey(countLabel(noun)) === key);
   if (counted) return { noun: counted, isCount: true };
   const noun = perSampleNounOf(label);
@@ -414,13 +542,10 @@ function withContainerTogether(
   all: readonly ValueTableColumn[]
 ): ValueTableColumn[] {
   if (placed.includes(column)) return placed;
-  const container = containerOf(column.key, column.label);
+  const container = containerOf(column.label);
   if (!container) return [...placed, column];
-  const members = all.filter(
-    candidate => containerOf(candidate.key, candidate.label)?.noun === container.noun
-  );
-  const isCount = (candidate: ValueTableColumn) =>
-    !!containerOf(candidate.key, candidate.label)?.isCount;
+  const members = all.filter(candidate => containerOf(candidate.label)?.noun === container.noun);
+  const isCount = (candidate: ValueTableColumn) => !!containerOf(candidate.label)?.isCount;
   return [
     ...placed,
     ...members.filter(isCount),
@@ -451,7 +576,8 @@ export function buildValueTable(
   const countedIds = new Set(subjects.map(subject => subject.material.id));
   const unsorted = new Set(unsortedNames.map(normalizeMaterialKey));
   const allMaterials = [...materials.values()].filter(material => material.name.trim());
-  const listedMaterials = allMaterials.filter(material => !material.isSetAside);
+  const listed = listedMaterials(protocol);
+  const setAsideIds = setAsideIdsOf(protocol.materials.items);
   const swatchOf = plateSwatches(protocol, board);
 
   const rows: RowDraft[] = [];
@@ -472,6 +598,7 @@ export function buildValueTable(
       rail: { place: 'none' },
       isSubRow: false,
       cells: [],
+      addableColumns: [],
       subRows: new Map(),
       ...fields,
     };
@@ -485,7 +612,7 @@ export function buildValueTable(
       ? 'current'
       : !material
         ? 'removed'
-        : material.isSetAside
+        : setAsideIds.has(material.id)
           ? 'setAside'
           : 'current';
     const groupKey = 'mixName' in valueRow ? MIX_GROUP.key : (material?.group ?? UNSORTED_GROUP);
@@ -503,7 +630,7 @@ export function buildValueTable(
     const row = draftRow(`material:${material.id}`, material.name.trim(), material.group, {
       valueRow: undefined,
       material,
-      status: material.isSetAside ? 'setAside' : 'current',
+      status: setAsideIds.has(material.id) ? 'setAside' : 'current',
     });
     rowByMaterial.set(material.id, row);
     return row;
@@ -518,26 +645,11 @@ export function buildValueTable(
     if ('materialField' in item) {
       if (
         !linked ||
-        (countedIds.has(linked.material.id) && CELL_COUNT_KEYS.has(linked.field.key))
+        !isMaterialValue(linked.material, linked.field, countedIds.has(linked.material.id))
       ) {
         continue;
       }
-      row.cells.push({
-        id: item.id,
-        nameId: `${linked.material.id}:${linked.field.key}`,
-        columnKey: columnKey(linked.label),
-        label: linked.label,
-        fullName: linked.name,
-        value: linked.value,
-        unit: linked.unit,
-        units: linked.units,
-        isEditable: true,
-        canRemove: true,
-        note: '',
-        neededFor: NOT_NEEDED,
-        origin: 'materials',
-        linkedTo: { kind: 'saved', source: { kind: 'item', itemId: item.id } },
-      });
+      row.cells.push(materialCell(item.id, linked, { kind: 'item', itemId: item.id }));
       continue;
     }
     row.cells.push({
@@ -585,6 +697,7 @@ export function buildValueTable(
       rail: { place: 'none' },
       isSubRow: true,
       cells: [],
+      addableColumns: [],
     };
     parent.subRows.set(key, row);
     return row;
@@ -598,7 +711,14 @@ export function buildValueTable(
       ...countCells(subject, board),
       ...(subject.instance ? inheritedVolumeCells(subject, board) : []),
     ];
-    row.cells.push(...cells.filter(cell => !taken.has(cell.columnKey)));
+    row.cells.push(...cells.filter(cell => !taken.has(cell.columnKey) || cell.value.trim()));
+  }
+
+  const subjectNameOf = instanceSubjectNames(protocol);
+  for (const match of matches) {
+    const cells = instanceCells(match, subjectNameOf(match));
+    if (!cells.length) continue;
+    subRowOf(rowForMaterial(match.material), match.instance.name.trim()).cells.push(...cells);
   }
 
   const platesRow = isOneOfSeveralPlates(plates)
@@ -637,8 +757,7 @@ export function buildValueTable(
         instance: linked.instance,
       };
       const found = painted ? linkedInstance : findInstance(matches, subject);
-      const material =
-        linked?.material ?? findMaterial(listedMaterials, subject) ?? found?.material;
+      const material = linked?.material ?? findMaterial(listed, subject) ?? found?.material;
       const owner = material
         ? rowForMaterial(material)
         : findNamed(mixRows, subject, candidate => candidate.name);
@@ -681,7 +800,7 @@ export function buildValueTable(
   for (const run of runs) {
     const tag = runTagsByKey.get(run.key);
     if (tag === undefined) continue;
-    const material = findMaterial(listedMaterials, run.subject);
+    const material = findMaterial(listed, run.subject);
     const owner =
       (material && rowForMaterial(material)) ??
       findNamed(mixRows, run.subject, candidate => candidate.name) ??
@@ -694,9 +813,14 @@ export function buildValueTable(
     const sharedVolume = material && sharedPrepSource(board.kinds, material.id, 'volumePerWell');
     if (material && sharedVolume?.isAssaySetup && !inheritedVolumeIds.has(material.id)) {
       inheritedVolumeIds.add(material.id);
-      owner.cells.push(
-        dilutionVolumeCell(material, sharedVolume.entry, assaySetupTitleOf(protocol))
+      const inherited = dilutionVolumeCell(
+        material,
+        sharedVolume.entry,
+        assaySetupTitleOf(protocol)
       );
+      if (!owner.cells.some(cell => cell.columnKey === inherited.columnKey)) {
+        owner.cells.push(inherited);
+      }
     }
     for (const number of seriesNumbers(run, tag)) {
       const isCount = number.field === 'points' || number.field === 'replicates';
@@ -752,7 +876,7 @@ export function buildValueTable(
     }
   }
 
-  for (const material of listedMaterials) {
+  for (const material of listed) {
     if (material.recipe.length) rowForMaterial(material);
   }
   for (const row of [...rows]) {
@@ -808,6 +932,16 @@ export function buildValueTable(
     }
   }
 
+  const isIgnored = (cell: ValueCell) => board.takenNameIds.has(cell.nameId);
+  for (const row of rows) {
+    const ignored = [row, ...row.subRows.values()].flatMap(({ cells }) => cells.filter(isIgnored));
+    if (!row.material || !ignored.length) continue;
+    const isCounted = countedIds.has(row.material.id);
+    const used = usedInsteadFromMaterials(row.material, ignored, board, isCounted);
+    const usedIds = new Set(used.map(cell => cell.nameId));
+    row.cells = [...row.cells.filter(cell => !usedIds.has(cell.nameId)), ...used];
+  }
+
   for (const need of needs) {
     if (need.kind !== 'absent' || need.routed.destination.kind === 'general') continue;
     const { destination, fullName } = need.routed;
@@ -858,11 +992,12 @@ export function buildValueTable(
   }
   for (const row of rows.flatMap(row => [row, ...row.subRows.values()])) {
     const isCountedPerContainer = row.cells.some(
-      cell => containerOf(cell.columnKey, cell.label)?.isCount && cell.columnKey !== SAMPLES_COLUMN
+      cell => containerOf(cell.label)?.isCount && cell.columnKey !== SAMPLES_COLUMN
     );
     if (isCountedPerContainer) {
       row.cells = row.cells.filter(cell => cell.columnKey !== SAMPLES_COLUMN);
     }
+    row.cells = withOneCellPerColumn(withoutBlanksAlreadyFilled(row.cells), isIgnored);
   }
 
   const groupKeys = [...new Set(rows.map(row => row.groupKey))].sort(
@@ -885,6 +1020,15 @@ export function buildValueTable(
           ),
         ];
       });
-    return { key, label: groupLabel(key), columns: orderColumns(groupRows), rows: groupRows };
+    const columns = orderColumns(groupRows);
+    return {
+      key,
+      label: groupLabel(key),
+      columns,
+      rows: groupRows.map(row => ({
+        ...row,
+        addableColumns: addableColumnsOf(row, columns, board),
+      })),
+    };
   });
 }

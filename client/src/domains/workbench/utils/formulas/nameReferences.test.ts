@@ -6,6 +6,22 @@ describe('saved references', () => {
     expect(readReference(referenceText(reference))).toEqual(reference);
   });
 
+  it('keeps a name holding the characters a reference is written with, linked or not', () => {
+    for (const reference of [
+      { name: 'IL-2|IL-15' },
+      { name: 'Mix {A}' },
+      { name: '10% FBS %7C' },
+      { name: 'Mix {A} | B', id: 'v1' },
+    ]) {
+      expect(referenceParts(`Add ${referenceText(reference)}.`)).toEqual([
+        { kind: 'text', text: 'Add ' },
+        { kind: 'reference', ...reference },
+        { kind: 'text', text: '.' },
+      ]);
+    }
+    expect(referenceText({ name: '10% FBS', id: 'm1' })).toBe('{10% FBS|m1}');
+  });
+
   it('keeps a % it did not write itself as typed', () => {
     expect(referenceParts('Wash in {PBS | 2% FBS}')).toEqual([
       { kind: 'text', text: 'Wash in ' },

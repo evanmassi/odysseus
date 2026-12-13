@@ -26,7 +26,7 @@ function protocolWith(names: string[], ignored: string[] = []): Protocol {
       customGroups: [],
     },
     values: { items: [], rows: [{ id: 'mix', mixName: 'Th17 cocktail' }] },
-    calculations: { items: [], materialSections: [] },
+    calculations: { items: [] },
     cards: [
       { id: 'materials', type: 'materials' },
       { id: 'values', type: 'values' },
@@ -74,10 +74,20 @@ describe('plate names offered to Materials', () => {
   });
 
   it('offers a name holding a listed name only inside a longer word', () => {
-    const protocol = protocolWith(['IL-21', 'DPBS', 'IL-2 + DPBS']);
-    protocol.materials.items.push(material('m-il2', 'IL-2'), material('m-pbs', 'PBS'));
+    const protocol = protocolWith(['IL-21', 'DPBS', 'IL-2 + DPBS', 'Serum-free media', 'TNFα']);
+    protocol.materials.items.push(
+      material('m-il2', 'IL-2'),
+      material('m-pbs', 'PBS'),
+      material('m-serum', 'Serum'),
+      material('m-tnf', 'TNF')
+    );
     linkPlateNames(protocol);
-    expect(plateNameOffers(protocol).map(offer => offer.name)).toEqual(['IL-21', 'DPBS']);
+    expect(plateNameOffers(protocol).map(offer => offer.name)).toEqual([
+      'IL-21',
+      'DPBS',
+      'Serum-free media',
+      'TNFα',
+    ]);
   });
 
   it('leaves out names you ignored', () => {

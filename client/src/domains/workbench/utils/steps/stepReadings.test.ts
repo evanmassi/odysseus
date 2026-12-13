@@ -1,5 +1,6 @@
 import { calculateBoard } from '../formulas/boardCalculation';
 import { collectBoardNames } from '../formulas/boardNames';
+import { referenceParts } from '../formulas/nameReferences';
 import { materialFromGuess } from '../materials/materialItems';
 import { EMPTY_LAB_MEMORY } from '../materials/materialMemory';
 import { blankProtocol } from '../protocolFile/blankProtocol';
@@ -46,6 +47,14 @@ describe('material readings', () => {
     expect(readingStepsText(readings[0].uses)).toBe('step 1');
   });
 
+  it('names sub-steps with their step number, as usage does', () => {
+    const { protocol } = protocolWith(['Spin down.', 'Resuspend in PBS.', 'Wash in PBS.']);
+    const [, second, third] = protocol.pages[0].steps;
+    if (second.kind === 'step') second.level = 2;
+    if (third.kind === 'step') third.level = 3;
+    expect(readingStepsText(read(protocol)[0].uses)).toBe('steps 1a, 1a.i');
+  });
+
   it('reads steps written in the past tense', () => {
     const { protocol } = protocolWith(['Added Trypsin to the flask.', 'Took Supernatant.']);
     expect(read(protocol).map(reading => reading.name)).toEqual(['Trypsin', 'Supernatant']);
@@ -75,7 +84,12 @@ describe('accepting readings', () => {
       [material('PBS', 'media', 'Buffer')]
     );
     card.foldedGroups = ['chem'];
-    acceptStepReadings(protocol, { materials: read(protocol) }, name => material(name));
+    acceptStepReadings(
+      protocol,
+      { materials: read(protocol) },
+      name => material(name),
+      protocol.pages[0].id
+    );
     expect(protocol.pages[0].steps.map(step => step.text)).toEqual([
       'Wash with {PBS}, then add 50 µL of {Bright-Glo}.',
       'Wash again with {PBS}.',
@@ -85,13 +99,38 @@ describe('accepting readings', () => {
     expect(read(protocol)).toEqual([]);
   });
 
+  it('brings back a kit that was set aside, with its parts', () => {
+    const kit = { ...material('Annexin V kit', 'kits', 'Assay kit'), isSetAside: true };
+    const part = { ...material('Binding buffer', 'media', 'Buffer'), kitId: kit.id };
+    const apart = { ...material('Annexin V FITC'), kitId: kit.id, isSetAside: true };
+    const { protocol, card } = protocolWith(['Stain with {Annexin V kit}.'], [kit, part, apart]);
+    card.foldedGroups = ['kits'];
+    acceptStepReadings(
+      protocol,
+      { materials: [{ key: 'kit', name: 'Annexin V kit', isOnBoard: true, uses: [] }] },
+      name => material(name),
+      protocol.pages[0].id
+    );
+    expect(protocol.materials.items.map(item => [item.name, item.isSetAside])).toEqual([
+      ['Annexin V kit', false],
+      ['Binding buffer', false],
+      ['Annexin V FITC', true],
+    ]);
+    expect(card.foldedGroups).toEqual([]);
+  });
+
   it('reads a material by its short name, links it by its full name and shows the short name', () => {
     const medium = material('ImmunoCult™-XF T Cell Expansion Medium', 'media', 'Medium');
     medium.shownFields.push('short-name');
     medium.values['short-name'] = 'ImmunoCult XF';
     const { protocol } = protocolWith(['Resuspend in ImmunoCult XF.'], [medium]);
     expect(read(protocol)).toMatchObject([{ name: medium.name, isOnBoard: true }]);
-    acceptStepReadings(protocol, { materials: read(protocol) }, name => material(name));
+    acceptStepReadings(
+      protocol,
+      { materials: read(protocol) },
+      name => material(name),
+      protocol.pages[0].id
+    );
     const [step] = protocol.pages[0].steps;
     expect(step.text).toBe(`Resuspend in {${medium.name}}.`);
     expect(templateText(step.text, calculateBoard(collectBoardNames(protocol)))).toBe(
@@ -99,9 +138,31 @@ describe('accepting readings', () => {
     );
   });
 
+  it('quotes a material whose full name holds the characters a quote is written with', () => {
+    const mix = material('Cytokine mix {IL-2 | IL-15}', 'media', 'Medium');
+    mix.shownFields.push('short-name');
+    mix.values['short-name'] = 'Cytokine mix';
+    const { protocol } = protocolWith(['Resuspend in Cytokine mix.'], [mix]);
+    acceptStepReadings(
+      protocol,
+      { materials: read(protocol) },
+      name => material(name),
+      protocol.pages[0].id
+    );
+    expect(referenceParts(protocol.pages[0].steps[0].text)).toContainEqual({
+      kind: 'reference',
+      name: mix.name,
+    });
+  });
+
   it('adds a read value under its material and rewrites both names as references', () => {
     const { protocol } = protocolWith(['Add 50 µL of Bright-Glo per well.']);
-    acceptStepReadings(protocol, { values: readAll(protocol).values }, name => material(name));
+    acceptStepReadings(
+      protocol,
+      { values: readAll(protocol).values },
+      name => material(name),
+      protocol.pages[0].id
+    );
     expect(protocol.pages[0].steps[0].text).toBe(
       'Add {Bright-Glo vol./well} of {Bright-Glo} per well.'
     );
@@ -111,6 +172,18 @@ describe('accepting readings', () => {
       value: '50',
       unit: 'µL',
     });
+  });
+
+  it('opens the cards it needs on the page being worked on, each at its own size', () => {
+    const { protocol } = protocolWith(['Add 50 µL of Bright-Glo per well.']);
+    protocol.cards = [];
+    protocol.pages.push({ id: 'day-2', name: 'Day 2', steps: [] });
+    const { values } = readAll(protocol);
+    acceptStepReadings(protocol, { values }, name => material(name), 'day-2');
+    expect(protocol.cards.map(({ type, page, w }) => [type, page, w])).toEqual([
+      ['materials', 'day-2', 12],
+      ['values', 'day-2', 4],
+    ]);
   });
 });
 

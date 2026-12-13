@@ -40,6 +40,12 @@ describe('learnFromMaterials', () => {
     expect(memory.materials['nacl']).toMatchObject({ group: 'chem', values: { source: 'Sigma' } });
   });
 
+  it('does not remember a part while its kit is set aside', () => {
+    const kit = { ...material('Annexin V kit', 'kits', 'Assay kit'), isSetAside: true };
+    const part = { ...material('Binding buffer', 'media', 'Buffer'), kitId: kit.id };
+    expect(learnFromMaterials(EMPTY_LAB_MEMORY, [kit, part])).toBe(EMPTY_LAB_MEMORY);
+  });
+
   it('learns custom fields for the type only while they are shown', () => {
     const shown = { ...material('NaCl'), customFields: [shelf], shownFields: ['custom-shelf'] };
     const hidden = { ...material('KCl'), customFields: [{ ...shelf, key: 'custom-bin' }] };

@@ -13,7 +13,7 @@ const plateWithReplicates = (
   ({
     plates: [{ id: 'p', labware: '96', name: '' }],
     otherLabware: [],
-    activeTab: 0,
+    activeTabId: '',
     lines: [{ id: 'drug', name: '', role: 'auto', values: [{ id: 'x', text: 'Compound X' }] }],
     samples: {
       'p:A1': { drug: { valueId: 'x' } },
@@ -21,7 +21,6 @@ const plateWithReplicates = (
     },
     showsReplicatesAsOne: true,
     counts: {},
-    amountNames: {},
     side: 'stain',
     stain,
     stainedIn,

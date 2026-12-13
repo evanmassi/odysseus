@@ -8,17 +8,18 @@ import { BUILT_IN_CYTOMETERS } from '../../../../utils/flowCytometry/cytometerCa
 import {
   newMarkerMaterial,
   newSecondaryMaterial,
+  reagentStaining,
   SECONDARY_STAINING,
 } from '../../../../utils/flowCytometry/flowCytometryPanel';
 import { keepFluorsUsedBy } from '../../../../utils/fluors/fileFluors';
 import { createId } from '../../../../utils/ids/createId';
 import { materialFields } from '../../../../utils/materials/materialCatalog';
-import { materialCreator, writeMaterialField } from '../../../../utils/materials/materialItems';
 import {
-  displayNameOf,
   ensureMaterial,
-  materialNamed,
-} from '../../../../utils/materials/materialLookup';
+  materialCreator,
+  writeMaterialField,
+} from '../../../../utils/materials/materialItems';
+import { displayNameOf, materialNamed } from '../../../../utils/materials/materialLookup';
 import { materialKnowledge } from '../../../../utils/materials/materialMemory';
 import { unpaintStains } from '../../../../utils/plateMap/stainSide';
 
@@ -57,8 +58,14 @@ export interface FlowCytometryActions {
   renameStain: (stainId: string, name: string) => void;
   toggleStainMarker: (stainId: string, rowId: string) => void;
   removeStain: (stainId: string) => void;
-  addPlus: (stainId: string, materialId: string, staining: string) => void;
-  createPlus: (stainId: string, text: string, staining: string, known: MaterialKnowledge) => void;
+  addPlus: (stainId: string, materialId: string, ownStaining: string | undefined) => void;
+  createPlus: (
+    stainId: string,
+    text: string,
+    ownStaining: string | undefined,
+    known: MaterialKnowledge
+  ) => void;
+  setPlusStaining: (stainId: string, plusId: string, staining: string) => void;
   setPlusAmount: (stainId: string, plusId: string, amount: string) => void;
   setPlusUnit: (stainId: string, plusId: string, unit: string) => void;
   removePlus: (stainId: string, plusId: string) => void;
@@ -99,23 +106,30 @@ function setStainBuffers(
   }
 }
 
-export function useFlowCytometryActions(panelId: string): FlowCytometryActions {
+function addReagent(
+  draft: Protocol,
+  panelId: string,
+  stainId: string,
+  material: MaterialItem,
+  ownStaining: string | undefined
+): void {
+  const panel = draft.flowCytometryPanels.find(candidate => candidate.id === panelId);
+  const stain = panel?.stains.find(candidate => candidate.id === stainId);
+  if (!panel || !stain) return;
+  const staining = reagentStaining(panel, stain.plus, material, ownStaining);
+  const isInStep = stain.plus.some(
+    entry => entry.materialId === material.id && entry.staining === staining
+  );
+  if (!isInStep) stain.plus.push({ id: createId(), materialId: material.id, staining });
+}
+
+export function useFlowCytometryActions(panelId: string, pageId: string): FlowCytometryActions {
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
   const memory = useMaterialMemoryStore(state => state.memory);
 
   return useMemo(() => {
     const ensureGuessed = (draft: Protocol, text: string, known: MaterialKnowledge) =>
-      ensureMaterial(draft, text, materialCreator(draft, known, memory));
-    const markerFor = (protocol: Protocol, text: string, known: MaterialKnowledge) => {
-      const created = newMarkerMaterial(text, known, memory);
-      const existing = materialNamed(protocol, created.name);
-      const panel = protocol.flowCytometryPanels.find(candidate => candidate.id === panelId);
-      const onPanel =
-        existing && panel?.markers.some(row => row.materialId === existing.id)
-          ? existing
-          : undefined;
-      return { created, onPanel };
-    };
+      ensureMaterial(draft, text, materialCreator(draft, known, memory), pageId);
     const updatePanel = (recipe: (panel: FlowCytometryPanel) => void) =>
       updateProtocol(draft => {
         const panel = draft.flowCytometryPanels.find(candidate => candidate.id === panelId);
@@ -148,16 +162,20 @@ export function useFlowCytometryActions(panelId: string): FlowCytometryActions {
         }),
       markerOnPanel: text => {
         const { protocol } = useWorkbenchStore.getState();
-        const marker = markerFor(protocol, text, materialKnowledge(memory, protocol));
-        return marker.onPanel && displayNameOf(marker.onPanel);
+        const { name } = newMarkerMaterial(text, materialKnowledge(memory, protocol), memory);
+        const listed = materialNamed(protocol, name);
+        const panel = protocol.flowCytometryPanels.find(candidate => candidate.id === panelId);
+        const isOnPanel = panel?.markers.some(row => row.materialId === listed?.id);
+        return listed && isOnPanel ? displayNameOf(listed) : undefined;
       },
       createMarker: (text, detectorId, known) =>
         updateProtocol(draft => {
-          const { created, onPanel } = markerFor(draft, text, known);
           const panel = draft.flowCytometryPanels.find(candidate => candidate.id === panelId);
-          if (!panel || onPanel) return;
-          const material = ensureMaterial(draft, created.name, () => created);
+          if (!panel) return;
+          const created = newMarkerMaterial(text, known, memory);
+          const material = ensureMaterial(draft, created.name, () => created, pageId);
           keepFluorsUsedBy(draft, [material], known.fluors);
+          if (panel.markers.some(row => row.materialId === material.id)) return;
           panel.markers.push({
             id: createId(),
             materialId: material.id,
@@ -185,7 +203,7 @@ export function useFlowCytometryActions(panelId: string): FlowCytometryActions {
       createSecondary: (rowId, text, detectorFor, known) =>
         updateProtocol(draft => {
           const created = newSecondaryMaterial(text, known, memory);
-          const material = ensureMaterial(draft, created.name, () => created);
+          const material = ensureMaterial(draft, created.name, () => created, pageId);
           keepFluorsUsedBy(draft, [material], known.fluors);
           const panel = draft.flowCytometryPanels.find(candidate => candidate.id === panelId);
           const row = panel?.markers.find(candidate => candidate.id === rowId);
@@ -232,17 +250,20 @@ export function useFlowCytometryActions(panelId: string): FlowCytometryActions {
           if (panel) panel.stains = panel.stains.filter(stain => stain.id !== stainId);
           unpaintStains(draft.plateMaps, new Set([stainId]));
         }),
-      addPlus: (stainId, materialId, staining) =>
-        updateStain(stainId, stain => {
-          stain.plus.push({ id: createId(), materialId, staining: staining });
+      addPlus: (stainId, materialId, ownStaining) =>
+        updateProtocol(draft => {
+          const material = draft.materials.items.find(item => item.id === materialId);
+          if (material) addReagent(draft, panelId, stainId, material, ownStaining);
         }),
-      createPlus: (stainId, text, staining, known) =>
+      createPlus: (stainId, text, ownStaining, known) =>
         updateProtocol(draft => {
           const material = ensureGuessed(draft, text, known);
-          const panel = draft.flowCytometryPanels.find(candidate => candidate.id === panelId);
-          panel?.stains
-            .find(stain => stain.id === stainId)
-            ?.plus.push({ id: createId(), materialId: material.id, staining });
+          addReagent(draft, panelId, stainId, material, ownStaining);
+        }),
+      setPlusStaining: (stainId, plusId, staining) =>
+        updateStain(stainId, stain => {
+          const plus = stain.plus.find(candidate => candidate.id === plusId);
+          if (plus) plus.staining = staining;
         }),
       setPlusAmount: (stainId, plusId, amount) =>
         updateStain(stainId, stain => {
@@ -278,5 +299,5 @@ export function useFlowCytometryActions(panelId: string): FlowCytometryActions {
           if (panel) setStainBuffers(panel, stainIds, staining, material.id);
         }),
     };
-  }, [panelId, memory, updateProtocol]);
+  }, [panelId, pageId, memory, updateProtocol]);
 }

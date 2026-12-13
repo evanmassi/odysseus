@@ -12,7 +12,8 @@ import {
   isSameInstance,
   rememberedInstancesOf,
 } from './materialInstances';
-import { isKit, kitMemoryKey, kitPartsOf } from './materialKits';
+import { kitMemoryKey, kitPartsOf } from './materialKits';
+import { isKit, listedMaterials } from './materialLookup';
 
 import type {
   FieldDefinition,
@@ -160,7 +161,8 @@ export function rememberKind(
 }
 
 export function learnFromMaterials(memory: LabMemory, items: readonly MaterialItem[]): LabMemory {
-  return learnKitParts(learnInstances(learnMaterials(memory, items), items), items);
+  const listed = listedMaterials({ materials: { items } });
+  return learnKitParts(learnInstances(learnMaterials(memory, listed), listed), listed);
 }
 
 function learnMaterials(memory: LabMemory, items: readonly MaterialItem[]): LabMemory {
@@ -169,7 +171,7 @@ function learnMaterials(memory: LabMemory, items: readonly MaterialItem[]): LabM
   const fields = { ...memory.fields };
   let hasLearned = false;
   for (const item of items) {
-    if (!item.name.trim() || item.isSetAside || item.group === UNSORTED_GROUP) continue;
+    if (item.group === UNSORTED_GROUP) continue;
     const key = normalizeMaterialKey(item.name);
     const scopeOf = fieldScopes(item);
     const learned = {
@@ -212,7 +214,7 @@ function learnInstances(memory: LabMemory, items: readonly MaterialItem[]): LabM
   const listFields = { ...memory.instanceFields };
   let hasLearned = false;
   for (const item of items) {
-    if (!hasInstances(item) || item.isSetAside || !item.name.trim()) continue;
+    if (!hasInstances(item)) continue;
     const key = normalizeMaterialKey(item.name);
     const { isNamedByLot } = instanceListOf(item);
     const isKept = keptOutsideRuns(instanceFields(item));
@@ -247,10 +249,8 @@ function learnKitParts(memory: LabMemory, items: readonly MaterialItem[]): LabMe
   const kitParts = { ...memory.kitParts };
   let hasLearned = false;
   for (const kit of items) {
-    if (!isKit(kit) || kit.isSetAside || !kit.name.trim()) continue;
-    const names = kitPartsOf(items, kit.id)
-      .filter(part => !part.isSetAside && part.name.trim())
-      .map(part => part.name.trim());
+    if (!isKit(kit)) continue;
+    const names = kitPartsOf(items, kit.id).map(part => part.name.trim());
     const key = kitMemoryKey(kit);
     if (!names.length || JSON.stringify(kitParts[key]) === JSON.stringify(names)) continue;
     kitParts[key] = names;
@@ -295,6 +295,15 @@ export function rememberFluors(memory: LabMemory, fluors: readonly ProtocolFluor
     }
   }
   return hasLearned ? { ...memory, fluors: remembered } : memory;
+}
+
+export function replaceFluor(
+  memory: LabMemory,
+  replacedName: string,
+  fluor: ProtocolFluor
+): LabMemory {
+  const { [normalizeMaterialKey(replacedName)]: _replaced, ...fluors } = memory.fluors;
+  return rememberFluors({ ...memory, fluors }, [fluor]);
 }
 
 export function materialKnowledge(

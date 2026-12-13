@@ -6,9 +6,10 @@ import type { ProtocolFluor } from '@odysseus/shared-schemas';
 
 export interface FluorPick {
   name: string;
-  group: string;
+  group?: string;
   peak?: number;
   isNew?: boolean;
+  toEdit?: Fluor;
 }
 
 const NON_FLUOR_CONJUGATES = ['HRP', 'Biotin', 'AP', 'Digoxigenin'];
@@ -37,6 +38,11 @@ export function resolveFluor(
     ? remembered.find(fluor => normalizeMaterialKey(fluor.name) === typedKey)
     : undefined;
   return toKeep ? { name: toKeep.name, toKeep } : { name: typed.trim() };
+}
+
+export function fluorEditPicks(catalog: FluorCatalog, value: string): FluorPick[] {
+  const fluor = catalog.find(value);
+  return fluor?.isYours ? [{ name: fluor.name, toEdit: fluor }] : [];
 }
 
 export function conjugatePicks(

@@ -1,8 +1,20 @@
+import { findReferenced, quantityOfName, type SolvedBoard } from '../formulas/boardCalculation';
 import { readReference } from '../formulas/nameReferences';
-import { DILUTION_FACTOR_NOTATION, readNumber } from '../formulas/quantities';
+import {
+  AUTO_UNIT,
+  autoUnit,
+  DILUTION_FACTOR_NOTATION,
+  isUnreadableAmount,
+  readNumber,
+} from '../formulas/quantities';
 import { LARGEST_PLATE_WELLS } from '../plateMap/labwareCatalog';
 import { seriesTopTerm } from '../plateMap/plateMapNames';
-import { dilutionFactorOf, stepSeriesUnit } from '../plateMap/plateSeries';
+import {
+  dilutionFactorOf,
+  readSeriesPart,
+  stepSeriesUnit,
+  type StepSeries,
+} from '../plateMap/plateSeries';
 import {
   DILUTION_FACTOR,
   POINTS,
@@ -62,7 +74,7 @@ export function seriesNumbers(run: DilutionRun, tag: string): SeriesNumber[] {
   const named = (term: Term) => `${subject} ${lowerLead(term.word)}${tag}`;
   const numbers: SeriesNumber[] = [];
   if (STARTS_WITH_NUMBER.test(series.top)) {
-    const term = seriesTopTerm(series.unit, stepSeriesUnit(series));
+    const term = seriesTopTerm(stepSeriesUnit(series));
     numbers.push({
       field: 'top',
       id: seriesNumberId(run, 'top'),
@@ -106,6 +118,22 @@ export function seriesNumbers(run: DilutionRun, tag: string): SeriesNumber[] {
 export const isTypedCount = (run: DilutionRun, field: CountField): boolean =>
   typedCount(run.series[field]) !== undefined;
 
+function namedTopUnit(board: SolvedBoard, top: string): string | undefined {
+  const entry = findReferenced(board, readReference(top));
+  if (entry?.kind === 'value') return entry.unit;
+  if (entry?.kind !== 'calculation') return undefined;
+  if (entry.unit && entry.unit !== AUTO_UNIT) return entry.unit;
+  const quantity = quantityOfName(board, entry);
+  return quantity && (autoUnit(quantity) ?? '');
+}
+
+export function seriesTopWord(series: StepSeries, board: SolvedBoard): string {
+  const namedUnit = namedTopUnit(board, series.top);
+  const unit = namedUnit ? namedUnit : stepSeriesUnit(series);
+  const hasTop = namedUnit !== undefined || STARTS_WITH_NUMBER.test(series.top);
+  return (unit || hasTop ? seriesTopTerm(unit) : TOP_CONCENTRATION).word;
+}
+
 export interface SeriesCountView {
   value: string;
   counted: number | undefined;
@@ -115,13 +143,15 @@ export interface SeriesCountView {
 export interface SeriesRowView {
   topWord: string;
   top: string;
+  isTopUnreadable: boolean;
   unit: string;
   dilutionFactor: string;
   counts: Record<CountField, SeriesCountView>;
 }
 
-export function seriesRowView(run: DilutionRun): SeriesRowView {
+export function seriesRowView(run: DilutionRun, board: SolvedBoard): SeriesRowView {
   const { series } = run;
+  const topRead = readSeriesPart(board, series.top);
   const counted = plateCounts(run);
   const countView = (field: CountField): SeriesCountView => ({
     value: series[field] ?? '',
@@ -129,10 +159,9 @@ export function seriesRowView(run: DilutionRun): SeriesRowView {
     isTyped: isTypedCount(run, field),
   });
   return {
-    topWord: STARTS_WITH_NUMBER.test(series.top)
-      ? seriesTopTerm(series.unit, stepSeriesUnit(series)).word
-      : TOP_CONCENTRATION.word,
+    topWord: seriesTopWord(series, board),
     top: readReference(series.top).name,
+    isTopUnreadable: !topRead.isName && isUnreadableAmount(topRead.text, series.unit),
     unit: series.unit,
     dilutionFactor: readReference(series.dilutionFactor).name,
     counts: { points: countView('points'), replicates: countView('replicates') },

@@ -57,6 +57,15 @@ describe('splitProse', () => {
     ]);
   });
 
+  it('marks a per-well amount as one quantity', () => {
+    expect(splitProse('of 50 µL/well, 5 min', false)).toEqual([
+      { kind: 'plain', text: 'of ' },
+      { kind: 'quantity', text: '50 µL/well', unitKind: 'volume' },
+      { kind: 'plain', text: ', ' },
+      { kind: 'quantity', text: '5 min', unitKind: 'time' },
+    ]);
+  });
+
   it('marks verbs that start a later sentence but not mid-sentence words', () => {
     expect(splitProse('the plate. Wash it; read it', false)).toEqual([
       { kind: 'plain', text: 'the plate. ' },
@@ -108,7 +117,7 @@ describe('splitProse', () => {
 describe('templateText', () => {
   it('shows live values, item names, missing names and blanks', () => {
     expect(templateText('Add {volume per well} of {PBS} and {Nothing}, ‹time›.', board)).toBe(
-      'Add 50 µL of PBS and Nothing, [time].'
+      'Add 50 µL/well of PBS and Nothing, [time].'
     );
   });
 });

@@ -1,12 +1,16 @@
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 
 import { ProtocolFileService } from '../services/ProtocolFileService';
+import { useMaterialMemoryStore } from '../stores/materialMemoryStore';
 import { selectIsDirty, useWorkbenchStore } from '../stores/workbenchStore';
+import { EMPTY_LAB_MEMORY } from '../utils/materials/materialMemory';
 import { blankProtocol } from '../utils/protocolFile/blankProtocol';
 import { readProtocolFile, writeProtocolFile } from '../utils/protocolFile/protocolFile';
 
 import { useFocusLeave } from './useFocusLeave';
 import { useProtocolFileActions } from './useProtocolFileActions';
+
+import type { MaterialItem } from '@odysseus/shared-schemas';
 
 const { getState } = useWorkbenchStore;
 
@@ -65,6 +69,21 @@ describe('the Workbench page and the recovery copy', () => {
   });
 });
 
+describe('lab memory and the file’s own fluors', () => {
+  it('follows a fluor corrected in the file', async () => {
+    await showWorkbench();
+    getState().updateProtocol(draft => {
+      draft.fluors.push({ name: 'Qx 700', lasers: [640], peak: 700 });
+    });
+    getState().updateProtocol(draft => {
+      draft.fluors[0] = { name: 'Qx 700', lasers: [561], peak: 720 };
+    });
+    expect(Object.values(useMaterialMemoryStore.getState().memory.fluors)).toEqual([
+      { name: 'Qx 700', lasers: [561], peak: 720 },
+    ]);
+  });
+});
+
 function TitleFinishedOnLeave() {
   useProtocolFileActions(() => Promise.resolve(true));
   const leave = useFocusLeave(() => retitle('Finished on leave'));
@@ -88,5 +107,57 @@ describe('saving with Ctrl+S', () => {
     expect(readProtocolFile(savedText).title).toBe('Finished on leave');
     await waitFor(() => expect(getState().protocol.title).toBe('Finished on leave'));
     expect(selectIsDirty(getState())).toBe(false);
+  });
+});
+
+const staurosporine: MaterialItem = {
+  id: 'drug',
+  group: 'chem',
+  type: 'Drug or inhibitor',
+  name: 'Staurosporine',
+  shownFields: [],
+  values: {},
+  units: {},
+  customFields: [],
+  fieldLabels: {},
+  isSetAside: false,
+  recipe: [],
+};
+
+const addStaurosporine = () =>
+  act(() =>
+    getState().updateProtocol(draft => {
+      draft.materials.items.push(staurosporine);
+    })
+  );
+
+const learnedStaurosporine = () =>
+  useMaterialMemoryStore.getState().memory.materials['staurosporine'];
+
+function MaterialTyping() {
+  useProtocolFileActions(() => Promise.resolve(true));
+  return <input aria-label="Lot" />;
+}
+
+describe('lab memory learning the open protocol’s materials', () => {
+  beforeEach(() => useMaterialMemoryStore.setState({ memory: EMPTY_LAB_MEMORY }));
+
+  it('learns with no Materials card on screen', async () => {
+    await showWorkbench();
+    addStaurosporine();
+    await waitFor(() =>
+      expect(learnedStaurosporine()).toMatchObject({ type: 'Drug or inhibitor' })
+    );
+  });
+
+  it('waits while a box is being typed in, and learns once it is left', async () => {
+    render(<MaterialTyping />);
+    const box = screen.getByRole('textbox', { name: 'Lot' });
+    box.focus();
+    addStaurosporine();
+    await act(() => new Promise(resolve => setTimeout(resolve, 400)));
+    expect(learnedStaurosporine()).toBeUndefined();
+    act(() => box.blur());
+    await waitFor(() => expect(learnedStaurosporine()).toBeDefined());
   });
 });

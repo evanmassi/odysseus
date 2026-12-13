@@ -10,9 +10,6 @@ import type { Protocol } from '@odysseus/shared-schemas';
 
 export type FillTarget = { kind: 'cell'; cell: ValueCell } | { kind: 'slot'; routed: RoutedValue };
 
-export const canAddToRow = (row: ValueTableRow): boolean =>
-  !row.isSubRow && (row.valueRow !== undefined || row.material !== undefined);
-
 export const columnUnit = (group: ValueTableGroup, key: string): string =>
   group.rows.flatMap(row => row.cells).find(cell => cell.columnKey === key && cell.unit)?.unit ??
   '';
@@ -41,7 +38,7 @@ export function fillTargets(group: ValueTableGroup, key: string, unit: string): 
   return group.rows.flatMap((row): FillTarget[] => {
     const cell = row.cells.find(candidate => candidate.columnKey === key);
     if (!cell) {
-      return column.origin === 'typed' && canAddToRow(row)
+      return row.addableColumns.includes(key)
         ? [{ kind: 'slot', routed: slotRoute(group, row, column) }]
         : [];
     }

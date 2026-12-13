@@ -12,6 +12,7 @@ import { useStructuralSharing } from '../../../../hooks/useStructuralSharing';
 import { useProtocolData, useWorkbenchData } from '../../../../hooks/useWorkbenchSlice';
 import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
+import { nameKey } from '../../../../utils/formulas/boardCalculation';
 import { nameUsage, usageSummary, usageTitle } from '../../../../utils/formulas/nameUsage';
 import { displayValue } from '../../../../utils/formulas/quantities';
 import { UNSORTED_GROUP, materialGroup } from '../../../../utils/materials/materialCatalog';
@@ -35,6 +36,7 @@ import {
   addValueRow,
   materialsById,
   moveValueToRow,
+  removeMaterialValue,
   removeValue,
   removeValueRow,
   renameValue,
@@ -45,7 +47,7 @@ import {
   type ValueRowTarget,
 } from '../../../../utils/values/valueEdits';
 import { columnUnit, fillBlanks, fillTargets, slotRoute } from '../../../../utils/values/valueFill';
-import { ASSAY_SETUP_TITLE, GENERAL } from '../../../../utils/values/valueNames';
+import { ASSAY_SETUP_TITLE, GENERAL, joinValueName } from '../../../../utils/values/valueNames';
 import { neededForText, valueNeeds } from '../../../../utils/values/valueNeeds';
 import {
   routeValueLine,
@@ -185,6 +187,7 @@ export function WorkbenchValuesPanel() {
   const protocol = useProtocolData();
   const board = useWorkbenchStore(state => state.board);
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
+  const activePageId = useWorkbenchStore(state => state.activePageId);
   const memory = useMaterialMemoryStore(state => state.memory);
   const [generalEdit, setGeneralEdit] = useState<GeneralEdit>();
   const [editingCellId, setEditingCellId] = useState<string>();
@@ -238,9 +241,11 @@ export function WorkbenchValuesPanel() {
     ],
     [generalItems, groups]
   );
-  const usageEntries = useWorkbenchData(state => [
-    ...nameUsage(state.protocol, state.board, usageIds),
-  ]);
+  const usageEntries = useWorkbenchData(state =>
+    [...nameUsage(state.protocol, state.board, usageIds)].map(
+      ([id, use]) => [id, usageSummary(use)] as const
+    )
+  );
   const usage = useMemo(() => new Map(usageEntries), [usageEntries]);
   const readings = useWorkbenchData(state => readStepReadings(state.protocol, state.board).values);
   const readingMaterials = useMemo(
@@ -248,19 +253,12 @@ export function WorkbenchValuesPanel() {
     [readings]
   );
   const known = useMaterialKnowledge(readingMaterials);
-  const takenNames = useMemo(() => new Set(board.names.keys()), [board]);
   const namedIds = useMemo(
     () => new Set([...board.names.values()].map(entry => entry.id)),
     [board]
   );
 
-  const usageText = useCallback(
-    (nameId: string) => {
-      const found = usage.get(nameId);
-      return found ? usageSummary(found) : '';
-    },
-    [usage]
-  );
+  const usageText = useCallback((nameId: string) => usage.get(nameId) ?? '', [usage]);
   const viewsByRow = useStructuralSharing(
     useMemo(
       () =>
@@ -390,16 +388,18 @@ export function WorkbenchValuesPanel() {
   };
 
   const rowSuggestions = (group: ValueTableGroup, row: ValueTableRow): ValueSuggestion[] => {
-    const onRow = new Set(row.cells.map(cell => cell.columnKey));
     const fromColumns = group.columns
-      .filter(column => column.origin === 'typed' && !onRow.has(column.key))
+      .filter(column => row.addableColumns.includes(column.key))
       .map(column => columnSuggestion(group, column));
-    const valueRow = row.valueRow ?? (row.material && { id: row.id, materialId: row.material.id });
-    const usual = valueRow ? valueSuggestions(protocol, valueRow, row.material) : [];
+    const usual = valueSuggestions(protocol, row);
     const seen = new Set(fromColumns.map(suggestion => normalizeMaterialKey(suggestion.label)));
     return [
       ...fromColumns,
-      ...usual.filter(suggestion => !seen.has(normalizeMaterialKey(suggestion.label))),
+      ...usual.filter(
+        ({ label }) =>
+          !seen.has(normalizeMaterialKey(label)) &&
+          !board.names.has(nameKey(joinValueName(row.name, label)))
+      ),
     ];
   };
 
@@ -452,6 +452,8 @@ export function WorkbenchValuesPanel() {
       const source = cellSource(cell);
       if (source?.kind === 'item') {
         remove(draft => removeValue(draft, source.itemId));
+      } else if (source?.kind === 'material') {
+        remove(draft => removeMaterialValue(draft, source.materialId, source.field));
       } else if (source?.kind === 'plate') {
         setEditingCellId(undefined);
         setRemovingPlateRow(source.row);
@@ -492,7 +494,7 @@ export function WorkbenchValuesPanel() {
   const renderAdder = (group: ValueTableGroup, row: ValueTableRow) => (
     <WorkbenchValueAddField
       placeholder={`Add to ${row.shownName || 'this mix'}: ${VOLUME_PER_WELL.word} 50 µL`}
-      guessFor={text => rowValueGuess(text, row.name, takenNames)}
+      guessFor={text => rowValueGuess(text, row.name, board.names)}
       suggestions={rowSuggestions(group, row)}
       isFocusedOnMount
       onAddLines={lines => {
@@ -561,7 +563,7 @@ export function WorkbenchValuesPanel() {
           placeholder={`e.g. ${TOTAL_WELL_VOLUME.word} 80 µL, or paste a list`}
           guessFor={text => {
             const routed = routeValueLine(protocol, text);
-            return routed && routedValueGuess(routed, takenNames);
+            return routed && routedValueGuess(routed, board.names);
           }}
           onAddLines={lines => {
             const routed = lines.flatMap(line => routeValueLine(protocol, line) ?? []);
@@ -674,7 +676,8 @@ export function WorkbenchValuesPanel() {
                 acceptStepReadings(
                   draft,
                   { values: accepted },
-                  materialCreator(draft, known, memory)
+                  materialCreator(draft, known, memory),
+                  activePageId
                 )
               )
             }

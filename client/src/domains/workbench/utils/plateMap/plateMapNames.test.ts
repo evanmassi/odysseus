@@ -14,7 +14,6 @@ const plateMap = (content: Partial<PlateMap>): PlateMap => ({
   lines: [],
   samples: {},
   seriesDirections: {},
-  amountNames: {},
   stain: {},
   stainedIn: {},
   ...content,

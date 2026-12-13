@@ -33,7 +33,7 @@ function assayPlate(stain: Record<string, string> = {}): ShownPlateMap {
   return {
     plates: [{ id: 'p', labware: '96', name: '' }],
     otherLabware: [],
-    activeTab: 0,
+    activeTabId: '',
     lines: [
       {
         id: 'dose',
@@ -51,7 +51,6 @@ function assayPlate(stain: Record<string, string> = {}): ShownPlateMap {
     samples: cells,
     showsReplicatesAsOne: true,
     counts: {},
-    amountNames: {},
     side: 'stain',
     stain,
     stainedIn: {},

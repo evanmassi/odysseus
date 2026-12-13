@@ -13,7 +13,6 @@ const card = {
   samples: {},
   series: {},
   counts: {},
-  amountNames: {},
   side: 'assay',
   stain: {},
   stainedIn: {},

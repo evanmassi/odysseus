@@ -35,6 +35,7 @@ interface WorkbenchFlowCytometryLaserGroupProps {
   amounts: ReadonlyMap<string, readonly StainAmount[]>;
   amountColumnCount: number;
   secondaryPick: SecondaryPick;
+  goneFromMaterials: (materialId: string) => string;
   actions: FlowCytometryActions;
 }
 
@@ -72,6 +73,7 @@ export function WorkbenchFlowCytometryLaserGroup({
   amounts,
   amountColumnCount,
   secondaryPick,
+  goneFromMaterials,
   actions,
 }: WorkbenchFlowCytometryLaserGroupProps) {
   const markers = laser.slots.flatMap(slot => slot.markers);
@@ -207,6 +209,7 @@ export function WorkbenchFlowCytometryLaserGroup({
             amounts={amounts.get(marker.row.id) ?? NO_AMOUNTS}
             secondaryAmounts={amounts.get(secondaryRowId(marker.row.id)) ?? NO_AMOUNTS}
             secondaryPick={secondaryPick}
+            goneFromMaterials={goneFromMaterials}
             actions={actions}
           />
         ));

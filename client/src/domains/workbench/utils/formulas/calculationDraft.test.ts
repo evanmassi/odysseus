@@ -52,6 +52,12 @@ describe('a typed calculation', () => {
     expect(inRaji('= 2')).toBeUndefined();
   });
 
+  it('previews a per-well answer the way its row will show it', () => {
+    const typed = draft('Raji vol./well = 25 µL × 2');
+    if (!typed) throw new Error('expected a draft');
+    expect(checkCalculationDraft(typed, board).answer).toBe('50 µL/well');
+  });
+
   it('numbers a name that is already used', () => {
     expect(draft('Total volume = Wells used × 80 µL')).toMatchObject({
       name: 'Total volume',

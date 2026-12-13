@@ -26,8 +26,15 @@ interface LinkTarget {
 
 const escaped = (name: string) => name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+const NAME_CHARACTER = String.raw`[\p{L}\p{M}\p{N}]`;
+const NOT_NAME_CHARACTER = String.raw`[^\p{L}\p{M}\p{N}]`;
+
+// PITFALL: only a hyphen after a name joins it to the next word (Serum-free); one before it still separates, so CD8-APC names APC.
 export const mentionPattern = (name: string): RegExp =>
-  new RegExp(`(^|[^a-z0-9])(${escaped(name)})(?=$|[^a-z0-9])`, 'i');
+  new RegExp(
+    `(^|${NOT_NAME_CHARACTER})(${escaped(name)})(?!${NAME_CHARACTER}|-${NAME_CHARACTER})`,
+    'iu'
+  );
 
 export const linkTargetName = ({ material, instance }: LinkTarget): string =>
   (instance ?? material).name.trim();
@@ -60,7 +67,8 @@ export function mentionsFinder(
     link,
     patterns: names
       .filter(name => name.trim())
-      .map(name => new RegExp(mentionPattern(name).source, 'gi')),
+      .map(mentionPattern)
+      .map(pattern => new RegExp(pattern, `${pattern.flags}g`)),
   }));
   return text => {
     const found = named.flatMap(({ link, patterns }) => {

@@ -1,8 +1,9 @@
-import { cardShowing, openCard } from '../cards/createCard';
+import { firstCardOrNew } from '../cards/createCard';
 import { nameWithin } from '../formulas/formulaScopes';
 import { createId } from '../ids/createId';
 import { fieldLabel, fieldName, materialFields } from '../materials/materialCatalog';
-import { writeMaterialField } from '../materials/materialItems';
+import { showMaterialField, writeMaterialField } from '../materials/materialItems';
+import { hideSectionField } from '../materials/materialSectionFields';
 
 import { parseValueLine, settledLine, type ParsedValueLine } from './valueLines';
 import { amountFor, fieldPlace } from './valueUnits';
@@ -18,7 +19,7 @@ import type {
   ValueRow,
 } from '@odysseus/shared-schemas';
 
-interface LinkedValue {
+export interface LinkedValue {
   material: MaterialItem;
   field: FieldDefinition;
   value: string;
@@ -27,6 +28,15 @@ interface LinkedValue {
   name: string;
   units: readonly string[];
 }
+
+export const materialValueOf = (material: MaterialItem, field: FieldDefinition): LinkedValue => ({
+  material,
+  field,
+  value: material.values[field.key] ?? '',
+  label: fieldLabel(material, field),
+  name: fieldName(material, field),
+  ...fieldPlace(material, field),
+});
 
 export const materialsById = (protocol: Pick<Protocol, 'materials'>): Map<string, MaterialItem> =>
   new Map(protocol.materials.items.map(item => [item.id, item]));
@@ -42,15 +52,7 @@ export function linkedValueOf(
     valueRow && 'materialId' in valueRow ? materials.get(valueRow.materialId) : undefined;
   const field =
     material && materialFields(material).find(definition => definition.key === item.materialField);
-  if (!material || !field) return undefined;
-  return {
-    material,
-    field,
-    value: material.values[field.key] ?? '',
-    label: fieldLabel(material, field),
-    name: fieldName(material, field),
-    ...fieldPlace(material, field),
-  };
+  return material && field && materialValueOf(material, field);
 }
 
 export const valuesInRow = (values: ProtocolValues, valueRowId: string): ValueItem[] =>
@@ -125,23 +127,26 @@ export function addSuggestedValue(
   valueRowId: string,
   suggestion: ValueSuggestion
 ): string {
-  const id = createId();
-  if (suggestion.kind === 'field') {
-    insertAfterPeers(draft.values, valueRowId, [
-      { id, row: valueRowId, materialField: suggestion.materialField },
-    ]);
-    const valueRow = draft.values.rows.find(candidate => candidate.id === valueRowId);
-    const material =
-      valueRow && 'materialId' in valueRow
-        ? materialsById(draft).get(valueRow.materialId)
-        : undefined;
-    if (material && !material.shownFields.includes(suggestion.materialField)) {
-      material.shownFields.push(suggestion.materialField);
-    }
-  } else {
+  if (suggestion.kind === 'value') {
+    const id = createId();
     const { name, value, unit } = suggestion;
     insertAfterPeers(draft.values, valueRowId, [{ id, row: valueRowId, name, value, unit }]);
+    return id;
   }
+  const { materialField } = suggestion;
+  const valueRow = draft.values.rows.find(candidate => candidate.id === valueRowId);
+  const material =
+    valueRow && 'materialId' in valueRow
+      ? materialsById(draft).get(valueRow.materialId)
+      : undefined;
+  if (material) showMaterialField(material, materialField);
+  const linked = draft.values.items.find(
+    item =>
+      'materialField' in item && item.row === valueRowId && item.materialField === materialField
+  );
+  if (linked) return linked.id;
+  const id = createId();
+  insertAfterPeers(draft.values, valueRowId, [{ id, row: valueRowId, materialField }]);
   return id;
 }
 
@@ -158,18 +163,13 @@ export function materialRowId(draft: Protocol, materialId: string): string {
   return existing?.id ?? addValueRow(draft, materialId);
 }
 
-function showValuesOnPage(draft: Protocol, pageId: string): void {
-  const values = { type: 'values' } as const;
-  if (!cardShowing(draft, values, pageId)) openCard(draft, values, pageId);
-}
-
 export function addNamedValue(
   draft: Protocol,
   line: ParsedValueLine,
   material: MaterialItem | undefined,
   pageId: string
 ): void {
-  showValuesOnPage(draft, pageId);
+  firstCardOrNew(draft, 'values', pageId);
   const valueRowId = material ? materialRowId(draft, material.id) : '';
   insertAfterPeers(draft.values, valueRowId, [
     {
@@ -211,17 +211,11 @@ export function addRoutedValue(draft: Protocol, { line, destination }: RoutedVal
     writeMaterialField(material, field, amount.value);
     if (amount.unit) material.units[field.key] = amount.unit;
   }
-  const linked = draft.values.items.find(
-    item => 'materialField' in item && item.row === valueRowId && item.materialField === field.key
-  );
-  return (
-    linked?.id ??
-    addSuggestedValue(draft, valueRowId, {
-      kind: 'field',
-      materialField: field.key,
-      label: field.label,
-    })
-  );
+  return addSuggestedValue(draft, valueRowId, {
+    kind: 'field',
+    materialField: field.key,
+    label: field.label,
+  });
 }
 
 export type ValueRowTarget =
@@ -252,6 +246,22 @@ export function renameValueRow(draft: Protocol, valueRowId: string, name: string
 
 export function removeValue(draft: Protocol, itemId: string): void {
   draft.values.items = draft.values.items.filter(candidate => candidate.id !== itemId);
+}
+
+export function removeMaterialValue(
+  draft: Protocol,
+  materialId: string,
+  field: FieldDefinition
+): void {
+  const { values } = draft;
+  const materials = materialsById(draft);
+  const material = materials.get(materialId);
+  if (!material) return;
+  values.items = values.items.filter(item => {
+    const linked = linkedValueOf(values, item, materials);
+    return linked?.material !== material || linked.field.key !== field.key;
+  });
+  hideSectionField([material], field.key);
 }
 
 export function removeValueRow(draft: Protocol, valueRowId: string): void {

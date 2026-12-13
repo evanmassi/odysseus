@@ -57,7 +57,6 @@ const names: BoardName[] = [
 
 const calculations: ProtocolCalculations = {
   items: [{ id: 'own', name: 'Needed', materialId: 'm-drug', formula: '2 µL', unit: '' }],
-  materialSections: [],
 };
 
 describe('calculation sections', () => {
@@ -106,7 +105,7 @@ describe('calculation sections', () => {
       },
     ]);
     const sections = calculationSections(calculations, [drug], withKnockOn, 'Assay setup');
-    expect(calculationLayout(sections, withKnockOn, []).missing).toEqual([
+    expect(calculationLayout(sections, withKnockOn).missing).toEqual([
       { message: 'Needs a stain step', subjects: ['Raji'] },
     ]);
   });
@@ -125,7 +124,7 @@ describe('calculation sections', () => {
       },
     ]);
     const sections = calculationSections(calculations, [drug], withGaps, 'Assay setup');
-    const { parts, missing } = calculationLayout(sections, withGaps, []);
+    const { parts, missing } = calculationLayout(sections, withGaps);
     expect(missing).toEqual([{ message: 'Needs a stain step', subjects: ['Raji'] }]);
     expect(parts.map(part => part.kind)).toEqual(['table', 'section']);
     const [table, drugPart] = parts;
@@ -140,6 +139,28 @@ describe('calculation sections', () => {
     expect(drugPart.kind === 'section' && drugPart.section).toMatchObject({
       key: 'm-drug',
       groups: [],
+    });
+  });
+
+  it('keeps the in-between lines of a group laid out as a table, where its warnings sit', () => {
+    const inBetween = (subject: string): BoardName => ({
+      kind: 'calculation',
+      id: `${subject} needed`,
+      name: `${subject} needed`,
+      formula: '5 µL',
+      unit: '',
+      isIntermediate: true,
+      workedOut: prepGroup(subject),
+    });
+    const withSteps = calculateBoard([...names, inBetween('Drug X'), inBetween('Raji')]);
+    const sections = calculationSections(calculations, [drug], withSteps, 'Assay setup');
+    const [table] = calculationLayout(sections, withSteps).parts;
+    expect(table.kind === 'table' && table.table).toMatchObject({
+      columns: ['Transfer'],
+      rows: [
+        { label: 'Drug X (Sigma)', lines: [{ id: 'transfer' }, { id: 'Drug X needed' }] },
+        { label: 'Raji', lines: [{ id: 'raji' }, { id: 'Raji needed' }] },
+      ],
     });
   });
 });

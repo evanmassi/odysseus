@@ -6,16 +6,18 @@ import { Button, Checkbox, Input } from '@shared/ui';
 import { BaseModal } from '@shared/ui/components/overlays/BaseModal';
 
 import { useFluorAddStore } from '../../../stores/fluorAddStore';
+import { useMaterialMemoryStore } from '../../../stores/materialMemoryStore';
 import { useWorkbenchStore } from '../../../stores/workbenchStore';
 import { focusOnMount } from '../../../utils/dom/focusOnMount';
-import { keepFluorInFile } from '../../../utils/fluors/fileFluors';
-import { STANDARD_LASERS_NM, laserLabel } from '../../../utils/fluors/fluorCatalog';
+import { saveFluorInFile } from '../../../utils/fluors/fileFluors';
+import { STANDARD_LASERS_NM, laserLabel, type Fluor } from '../../../utils/fluors/fluorCatalog';
 
 import type { ProtocolFluor } from '@odysseus/shared-schemas';
 
 interface FluorAddFormProps {
   typedName: string;
-  onAdd: (fluor: ProtocolFluor) => void;
+  edited: Fluor | undefined;
+  onSave: (fluor: ProtocolFluor) => void;
   onCancel: () => void;
 }
 
@@ -28,27 +30,29 @@ export function WorkbenchFluorAddDialog() {
   const close = useFluorAddStore(state => state.close);
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
   if (!request) return null;
-  const add = (fluor: ProtocolFluor) => {
-    updateProtocol(draft => keepFluorInFile(draft, fluor));
-    request.onAdded(fluor.name);
+  const { id, typedName, edited, onSaved } = request;
+  const save = (fluor: ProtocolFluor) => {
+    updateProtocol(draft => saveFluorInFile(draft, fluor, edited?.name));
+    if (edited) useMaterialMemoryStore.getState().replaceFluor(edited.name, fluor);
+    onSaved(fluor.name);
     close();
   };
   return (
-    <FluorAddForm key={request.id} typedName={request.typedName} onAdd={add} onCancel={close} />
+    <FluorAddForm key={id} typedName={typedName} edited={edited} onSave={save} onCancel={close} />
   );
 }
 
-function FluorAddForm({ typedName, onAdd, onCancel }: FluorAddFormProps) {
+function FluorAddForm({ typedName, edited, onSave, onCancel }: FluorAddFormProps) {
   const nameId = useId();
   const peakId = useId();
   const [name, setName] = useState(typedName.trim());
-  const [lasers, setLasers] = useState<number[]>([]);
-  const [peakText, setPeakText] = useState('');
+  const [lasers, setLasers] = useState<number[]>([...(edited?.lasers ?? [])]);
+  const [peakText, setPeakText] = useState(edited ? String(edited.peak) : '');
   const peak = Number.parseFloat(peakText);
   const isPeakValid = peak >= LOWEST_PEAK_NM && peak <= HIGHEST_PEAK_NM;
   const isReady = Boolean(name.trim()) && lasers.length > 0 && isPeakValid;
-  const add = () => {
-    if (isReady) onAdd({ name: name.trim(), lasers, peak: Math.round(peak) });
+  const save = () => {
+    if (isReady) onSave({ name: name.trim(), lasers, peak: Math.round(peak) });
   };
   const toggleLaser = (nm: number, isTicked: boolean) =>
     setLasers(current => (isTicked ? [...current, nm] : current.filter(laser => laser !== nm)));
@@ -56,7 +60,7 @@ function FluorAddForm({ typedName, onAdd, onCancel }: FluorAddFormProps) {
   return (
     <BaseModal
       isOpen
-      title="New fluor"
+      title={edited ? 'Edit fluor' : 'New fluor'}
       icon={<Palette className="h-4 w-4" />}
       size="xs"
       onClose={onCancel}
@@ -65,8 +69,8 @@ function FluorAddForm({ typedName, onAdd, onCancel }: FluorAddFormProps) {
           <Button variant="cancel" size="sm" onClick={onCancel}>
             Cancel
           </Button>
-          <Button variant="primary" size="sm" disabled={!isReady} onClick={add}>
-            Add fluor
+          <Button variant="primary" size="sm" disabled={!isReady} onClick={save}>
+            {edited ? 'Save' : 'Add fluor'}
           </Button>
         </div>
       }
@@ -114,7 +118,7 @@ function FluorAddForm({ typedName, onAdd, onCancel }: FluorAddFormProps) {
                 inputClassName="text-right font-mono"
                 onValueChange={setPeakText}
                 onKeyDown={event => {
-                  if (event.key === 'Enter') add();
+                  if (event.key === 'Enter') save();
                 }}
               />
             </span>

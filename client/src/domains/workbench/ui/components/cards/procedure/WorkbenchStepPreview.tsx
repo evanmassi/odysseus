@@ -2,14 +2,12 @@ import { useCallback, useMemo } from 'react';
 
 import { useStoreWithEqualityFn } from 'zustand/traditional';
 
-import { Tooltip } from '@shared/ui';
-
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { describeName, readsNamesAlike } from '../../../../utils/formulas/nameDisplay';
 import { parseStepTemplate, splitProse } from '../../../../utils/steps/stepTemplate';
 
 import { proseClass, STEP_PROSE_CLASSES } from './stepProseClasses';
-import { referenceToneClass } from './stepReferenceTone';
+import { WorkbenchStepReference } from './WorkbenchStepReference';
 
 import type { SolvedBoard } from '../../../../utils/formulas/boardCalculation';
 
@@ -33,12 +31,7 @@ export function WorkbenchStepPreview({ text }: WorkbenchStepPreviewProps) {
     <>
       {parts.map((part, partIndex) => {
         if (part.kind === 'reference') {
-          const display = describeName(board, part);
-          return (
-            <Tooltip content={display.label} key={partIndex}>
-              <span className={`cursor-help ${referenceToneClass(display)}`}>{display.text}</span>
-            </Tooltip>
-          );
+          return <WorkbenchStepReference key={partIndex} display={describeName(board, part)} />;
         }
         if (part.kind === 'blank') {
           return (

@@ -1,5 +1,6 @@
-import { describeName } from '../formulas/nameDisplay';
+import { describeName, type NameDisplay } from '../formulas/nameDisplay';
 import { referenceParts, type ReferencePart } from '../formulas/nameReferences';
+import { SAMPLE_NOUNS } from '../terms/termList';
 import { findAmounts } from '../units/textAmounts';
 
 import { stepVerbBase } from './stepVerbs';
@@ -14,6 +15,8 @@ export type ProsePiece =
   | { kind: 'quantity'; text: string; unitKind: UnitKind | undefined };
 
 const BLANK_TOKEN = /‹([^›]*)›/;
+
+const PER_LABWARE_ENDING = new RegExp(String.raw`/(?:${SAMPLE_NOUNS.join('|')})\b`, 'g');
 
 const SENTENCE_LEAD = /(^\s*|[.;]\s+)([A-Za-z]+)/g;
 
@@ -44,12 +47,17 @@ function verbPieces(text: string, isStepStart: boolean): ProsePiece[] {
 export function splitProse(text: string, isStepStart: boolean): ProsePiece[] {
   const pieces: ProsePiece[] = [];
   let consumed = 0;
-  for (const amount of findAmounts(text)) {
+  const endings = new Map(
+    [...text.matchAll(PER_LABWARE_ENDING)].map(match => [match.index ?? 0, match[0]])
+  );
+  const withoutEndings = text.replace(PER_LABWARE_ENDING, ending => ' '.repeat(ending.length));
+  for (const amount of findAmounts(withoutEndings)) {
     if (amount.start > consumed) {
       pieces.push(...verbPieces(text.slice(consumed, amount.start), isStepStart && consumed === 0));
     }
-    pieces.push({ kind: 'quantity', text: amount.text, unitKind: amount.kind });
-    consumed = amount.end;
+    const quantity = amount.text + (endings.get(amount.end) ?? '');
+    pieces.push({ kind: 'quantity', text: quantity, unitKind: amount.kind });
+    consumed = amount.start + quantity.length;
   }
   if (consumed < text.length) {
     pieces.push(...verbPieces(text.slice(consumed), isStepStart && consumed === 0));
@@ -57,10 +65,14 @@ export function splitProse(text: string, isStepStart: boolean): ProsePiece[] {
   return pieces;
 }
 
-export function templateText(text: string, board: SolvedBoard): string {
+export function templateText(
+  text: string,
+  board: SolvedBoard,
+  nameText = (display: NameDisplay) => display.text
+): string {
   return parseStepTemplate(text)
     .map(part => {
-      if (part.kind === 'reference') return describeName(board, part).text;
+      if (part.kind === 'reference') return nameText(describeName(board, part));
       if (part.kind === 'blank') return `[${part.label}]`;
       return part.text;
     })

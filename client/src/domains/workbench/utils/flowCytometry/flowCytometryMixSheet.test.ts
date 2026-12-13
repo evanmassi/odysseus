@@ -42,7 +42,7 @@ function protocolWith(
         items: [{ id: 'volume', name: 'Staining vol./well', value: '50', unit: 'µL' }],
         rows: [],
       },
-      calculations: { items: [], materialSections: [] },
+      calculations: { items: [] },
       series: {},
       plateMaps: [
         {
@@ -53,7 +53,6 @@ function protocolWith(
           lines: [],
           samples: {},
           seriesDirections: {},
-          amountNames: {},
           stain: { 'p1:A1': 'full', 'p1:A2': 'full', 'p1:A3': 'twin' },
           stainedIn: {},
         },
@@ -99,9 +98,9 @@ describe('mixSheet', () => {
         alsoFor: ['Twin'],
         bufferId: stainBuffer.id,
         wells: '3 wells',
-        perWell: '50 µL',
+        perWell: '50 µL/well',
         make: { text: '150 µL' },
-        buffer: { kind: 'add', perWell: { text: '49.3 µL' } },
+        buffer: { kind: 'add', perWell: { text: '49.3 µL/well' } },
       },
     ]);
     expect(twin.mixes).toMatchObject([
@@ -132,8 +131,8 @@ describe('mixSheet', () => {
       kind: 'mix',
       make: clash,
       items: [
-        { perWell: { text: '0.5 µL' }, toPull: clash },
-        { perWell: { text: '0.25 µL' }, toPull: clash },
+        { perWell: { text: '0.5 µL/well' }, toPull: clash },
+        { perWell: { text: '0.25 µL/well' }, toPull: clash },
       ],
       buffer: { kind: 'add', perWell: clash, toPull: clash },
     });
@@ -160,13 +159,13 @@ describe('mixSheet', () => {
     const [full] = sheetOf(calculated([]));
     expect(full.mixes[0]).toMatchObject({
       kind: 'mix',
-      perWell: '50 µL',
+      perWell: '50 µL/well',
       make: { text: '150 µL' },
     });
     const [over] = sheetOf(
       calculated([{ id: 'bv', materialId: brilliant.id, staining: 'Surface' }])
     );
-    expect(over.mixes[0]).toMatchObject({ perWell: '50 µL', buffer: { kind: 'over' } });
+    expect(over.mixes[0]).toMatchObject({ perWell: '50 µL/well', buffer: { kind: 'over' } });
   });
 });
 
@@ -185,6 +184,16 @@ describe('staining mixes outside Flow cytometry', () => {
         make: { text: '150 µL' },
       },
     ]);
+  });
+
+  it('says a buffer is set aside while the kit it came in is', () => {
+    const inKit = produce(protocol, draft => {
+      const kit = { ...draft.materials.items[0], id: 'kit', name: 'Staining kit' };
+      draft.materials.items.push({ ...kit, group: 'kits', type: 'Assay kit', isSetAside: true });
+      for (const item of draft.materials.items) if (item.id === stainBuffer.id) item.kitId = 'kit';
+    });
+    const lines = stainingMixLines(inKit, calculateBoard(collectBoardNames(inKit)));
+    expect(lines.map(line => line.bufferName)).toEqual(['Stain buffer, set aside in Materials']);
   });
 
   it('says when a mix on another panel already has its name', () => {

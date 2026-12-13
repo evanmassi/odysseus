@@ -62,7 +62,7 @@ function protocolWith(
     pages: [{ id: 'page', name: 'Setup', steps: [] }],
     materials: { items: materials, customGroups: [] },
     values: { items: values.map((line, index) => ({ id: `v${index}`, ...line })), rows: [] },
-    calculations: { items: [], materialSections: [] },
+    calculations: { items: [] },
     series: { s: structuredClone(series) },
     plateMaps: [
       {
@@ -74,7 +74,6 @@ function protocolWith(
         otherLabware: [],
         seriesDirections: {},
         counts: {},
-        amountNames: {},
         stain: {},
         stainedIn: {},
       },
@@ -140,7 +139,7 @@ const resultOf = (protocol: Protocol, name: string) => {
   const board = calculateBoard(collectBoardNames(protocol));
   const entry = board.names.get(name);
   const result = entry && board.results.get(entry.id);
-  return result?.status === 'ok' && 'text' in result.output ? result.output.text : result;
+  return result?.status === 'ok' ? result.output.text : result;
 };
 const antibody = (values: Record<string, string>, units: Record<string, string>) => ({
   ...material('Drug X', values, units),
@@ -477,7 +476,7 @@ describe('dilution prep as calculations', () => {
       const board = calculateBoard(collectBoardNames(protocol));
       const entry = board.names.get(name);
       const result = entry && board.results.get(entry.id);
-      return result?.status === 'ok' && 'text' in result.output ? result.output.text : '';
+      return result?.status === 'ok' ? result.output.text : '';
     };
     const counted = protocolWith(doseSeries, [drugStock]);
     const typed = protocolWith({ ...doseSeries, points: '6', replicates: '6' }, [drugStock]);
@@ -598,8 +597,14 @@ describe('dilution edits', () => {
   it('saves Round to onto the series and answers onto a new material', () => {
     const protocol = protocolWith(doseSeries, []);
     setPrepSetting(protocol, 's', 'roundTo', '10');
-    recordOnMaterial(protocol, 'Drug X', 'stock-concentration', '5', 'mM', name =>
-      material(name, {}, {})
+    recordOnMaterial(
+      protocol,
+      'Drug X',
+      'stock-concentration',
+      '5',
+      'mM',
+      name => material(name, {}, {}),
+      protocol.pages[0].id
     );
     expect(protocol.series['s'].prep).toEqual({ roundTo: '10' });
     expect(protocol.materials.items[0]).toMatchObject({
@@ -607,6 +612,42 @@ describe('dilution edits', () => {
       values: { 'stock-concentration': '5' },
       units: { 'stock-concentration': 'mM' },
     });
+  });
+
+  it('brings back the material set aside instead of adding another, keeping the stock it has', () => {
+    const withStock = (values: Record<string, string>, units: Record<string, string>) => {
+      const protocol = protocolWith(doseSeries, [
+        { ...material('Drug X', values, units), isSetAside: true },
+      ]);
+      recordOnMaterial(
+        protocol,
+        'Drug X',
+        'stock-concentration',
+        '5',
+        'mM',
+        name => ({ ...material(name, { 'stock-concentration': '1' }, {}), id: 'new' }),
+        protocol.pages[0].id
+      );
+      return protocol.materials.items;
+    };
+    expect(withStock({}, {})).toMatchObject([
+      {
+        id: 'Drug X',
+        isSetAside: false,
+        values: { 'stock-concentration': '5' },
+        units: { 'stock-concentration': 'mM' },
+      },
+    ]);
+    expect(
+      withStock({ 'stock-concentration': '10' }, { 'stock-concentration': 'µM' })
+    ).toMatchObject([
+      {
+        id: 'Drug X',
+        isSetAside: false,
+        values: { 'stock-concentration': '10' },
+        units: { 'stock-concentration': 'µM' },
+      },
+    ]);
   });
 
   it('edits the shared number in Values, or adds it where the math looks', () => {
@@ -668,6 +709,43 @@ describe('settings every dilution shares', () => {
     });
     expect(result.shared.extra).toMatchObject({ value: '', inherited: '10' });
     expect(result.roundTo).toEqual({ own: '', inherited: '10' });
+  });
+
+  it('shows a shared number in the unit beside the box, whatever unit it is kept in', () => {
+    const inMilliliters = everyDilution.map(line =>
+      line.name === 'Dilution vol./well' ? { ...line, value: '0.02', unit: 'mL' } : line
+    );
+    const typed = protocolWith(doseSeries, [drugStock], inMilliliters);
+    expect(prepFor(typed).shared.volumePerWell.inherited).toBe('20');
+    const calculated = (formula: string) =>
+      produce(typed, draft => {
+        draft.values.items = draft.values.items.filter(
+          item => !('name' in item) || item.name !== 'Dilution vol./well'
+        );
+        draft.calculations.items = [
+          { id: 'dose', name: 'Dilution vol./well', formula, unit: 'mL' },
+        ];
+        keepRecognizedTerms(draft);
+      });
+    expect(prepFor(calculated('10 µL × 2')).shared.volumePerWell.inherited).toBe('20');
+    expect(prepFor(calculated('10 ng × 2')).shared.volumePerWell.inherited).toBe('?');
+  });
+
+  it('shows the shared Round to in µL when it is calculated or kept in another unit', () => {
+    const roundTo = (value: string, unit: string) =>
+      everyDilution.map(entry => (entry.name === 'Round to' ? { ...entry, value, unit } : entry));
+    const typed = protocolWith(doseSeries, [drugStock], roundTo('0.002', 'mL'));
+    expect(prepFor(typed).roundTo.inherited).toBe('2');
+    const calculated = produce(typed, draft => {
+      draft.values.items = draft.values.items.filter(
+        item => !('name' in item) || item.name !== 'Round to'
+      );
+      draft.calculations.items = [
+        { id: 'round', name: 'Round to', formula: '1 µL × 2', unit: 'µL' },
+      ];
+      keepRecognizedTerms(draft);
+    });
+    expect(prepFor(calculated).roundTo.inherited).toBe('2');
   });
 
   it("sets one series' own number without changing the shared one", () => {

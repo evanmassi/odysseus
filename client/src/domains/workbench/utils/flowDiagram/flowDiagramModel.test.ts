@@ -1,7 +1,9 @@
 import { calculateBoard } from '../formulas/boardCalculation';
+import { groupStepsBySection } from '../steps/stepOutline';
 
 import { flowDiagramLayout } from './flowDiagramLayout';
 import { flowDiagramModel, type FlowDiagramStep } from './flowDiagramModel';
+import { splitGoneNames } from './goneNames';
 
 import type { ProtocolStep } from '@odysseus/shared-schemas';
 
@@ -88,6 +90,7 @@ describe('the flow diagram model', () => {
         number: 'a',
         verb: 'Mix',
         text: '10 µL cells with 10 µL trypan blue.',
+        goneNames: [],
         kind: 'handle',
         subSteps: [],
       },
@@ -127,10 +130,105 @@ describe('the flow diagram model', () => {
     expect(
       model.sections.map(({ numeral, stepCount, minutes }) => [numeral, stepCount, minutes])
     ).toEqual([
-      ['I', 4, 67],
+      ['I', 5, 67],
       ['II', 4, 40],
     ]);
     expect(model.isOvernight).toBe(true);
+  });
+
+  it('counts a section’s numbered steps the way Procedure does', () => {
+    expect(model.sections.map(shown => shown.stepCount)).toEqual(
+      groupStepsBySection(STAINING).map(group => group.stepCount)
+    );
+  });
+
+  it('keeps a section made only of waits as boxes, so its frame shows', () => {
+    const waiting = flowDiagramModel(
+      [
+        section('Coat'),
+        step('Add 100 µL capture antibody.'),
+        section('Overnight'),
+        step('Incubate overnight at 4 °C.'),
+        step('Rest 30 min at RT.'),
+        section('Detect'),
+        step('Wash three times.'),
+        step('Incubate 1 h at RT.'),
+        step('Read the plate.'),
+      ],
+      calculateBoard([])
+    );
+    expect(waiting.boxes.map(box => [box.step.number, box.sectionIndex])).toEqual([
+      ['1', 0],
+      ['2', 1],
+      ['3', 1],
+      ['4', 2],
+      ['6', 2],
+    ]);
+    const layout = flowDiagramLayout(waiting, 2000, NOT_MEASURED);
+    expect(layout.frames.map(frame => frame.sectionIndex)).toEqual([0, 1, 2]);
+  });
+
+  it('keeps a section made only of meanwhile steps as boxes, so its frame shows', () => {
+    const steps = [
+      section('Stain'),
+      step('Spin at 300 ×g for 5 min.'),
+      section('Meanwhile'),
+      step('Warm the medium for 20 min.', 1, true),
+      step('Keep it out of the light.', 2),
+      step('Label the tubes.', 1, true),
+      section('Wash'),
+      step('Coat the plate.', 1, true),
+      step('Wash three times.'),
+    ];
+    const meanwhile = flowDiagramModel(steps, calculateBoard([]));
+    expect(
+      meanwhile.boxes.map(box => [
+        box.step.number,
+        box.sectionIndex,
+        box.step.subSteps.length,
+        box.step.during.map(during => during.number),
+      ])
+    ).toEqual([
+      ['1', 0, 0, ['4']],
+      ['2', 1, 1, []],
+      ['3', 1, 0, []],
+      ['5', 2, 0, []],
+    ]);
+    const layout = flowDiagramLayout(meanwhile, 2000, NOT_MEASURED);
+    expect(layout.frames.map(frame => frame.sectionIndex)).toEqual([0, 1, 2]);
+    expect(meanwhile.minutes).toBe(5);
+  });
+
+  it('never reads a verb or a time out of a name that is gone', () => {
+    const setAside = calculateBoard([
+      {
+        kind: 'item',
+        id: 'kit',
+        name: 'Spin 5 min kit',
+        groupTitle: '',
+        hint: '',
+        label: '',
+        isSetAside: true,
+      },
+    ]);
+    const [first, second] = flowDiagramModel(
+      [step('{Spin 5 min kit|kit} at 4 °C.'), step('Add{Spin 5 min kit|kit} and {EDTA|gone}.')],
+      setAside
+    ).boxes.map(box => box.step);
+    expect(first.actions.map(action => action.verb)).toEqual([undefined]);
+    expect(settingsOf(first)).toEqual([['4 °C']]);
+    expect(second.actions.map(action => action.verb)).toEqual([undefined]);
+    expect(
+      splitGoneNames({ text: second.actions[0].text, goneNames: second.goneNames }).map(part =>
+        typeof part === 'string' ? part : [part.text, part.label]
+      )
+    ).toEqual([
+      'Add',
+      ['Spin 5 min kit', 'Set aside in Materials'],
+      ' and ',
+      ['EDTA', 'was removed'],
+      '.',
+    ]);
   });
 
   it('adds up every part of a time written in parts', () => {

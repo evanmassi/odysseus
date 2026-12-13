@@ -3,9 +3,9 @@ import { memo, useState } from 'react';
 import { ROW_HOVER_GLOW } from '@shared/ui/primitives/table/rowGlow';
 
 import { useFollowedNames } from '../../../../hooks/useFollowedNames';
-import { calculationAnswerText, nameKey } from '../../../../utils/formulas/boardCalculation';
+import { nameKey } from '../../../../utils/formulas/boardCalculation';
 import { nameWithinOwner } from '../../../../utils/formulas/formulaScopes';
-import { withPerLabwareKind } from '../../../../utils/terms/termLookup';
+import { calculationAnswerText } from '../../../../utils/formulas/nameDisplay';
 import { LEADER_LINE } from '../../board/leaderLineClass';
 import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
 
@@ -33,9 +33,7 @@ const ANSWER_LIT = 'bg-primary/15 text-foreground shadow-[inset_0_0_0_1px_hsl(va
 const ANSWER_IDLE = 'hover:shadow-[inset_0_0_0_1px_hsl(var(--line-strong))]';
 
 const lineAnswer = (line: WorkedOutLine): string =>
-  line.result?.status === 'ok'
-    ? withPerLabwareKind(calculationAnswerText(line.result), line.name)
-    : '';
+  line.result?.status === 'ok' ? calculationAnswerText(line.result, line.name) : '';
 
 export const WorkbenchCalculationTableRow = memo(function WorkbenchCalculationTableRow({
   row,
@@ -72,24 +70,26 @@ export const WorkbenchCalculationTableRow = memo(function WorkbenchCalculationTa
   return (
     <>
       <tr className={`${zebra} ${ROW_HOVER_GLOW.primary}`}>
-        {row.lines.map((line, column) =>
-          column ? (
-            <td key={line.id} className="w-px whitespace-nowrap py-1 pl-3 pr-3 text-right">
-              {answerButton(line)}
-            </td>
-          ) : (
-            <td key={line.id} className="py-1 pl-2 pr-3">
-              <span className="flex items-baseline gap-2">
-                <span className="flex self-center">
-                  <WorkbenchIndicatorSwatch swatch={swatch} />
+        {row.lines
+          .filter(line => !line.isIntermediate)
+          .map((line, column) =>
+            column ? (
+              <td key={line.id} className="w-px whitespace-nowrap py-1 pl-3 pr-3 text-right">
+                {answerButton(line)}
+              </td>
+            ) : (
+              <td key={line.id} className="py-1 pl-2 pr-3">
+                <span className="flex items-baseline gap-2">
+                  <span className="flex self-center">
+                    <WorkbenchIndicatorSwatch swatch={swatch} />
+                  </span>
+                  <span className="text-body-sm">{row.label}</span>
+                  <span aria-hidden className={LEADER_LINE} />
+                  <span className="whitespace-nowrap">{answerButton(line)}</span>
                 </span>
-                <span className="text-body-sm">{row.label}</span>
-                <span aria-hidden className={LEADER_LINE} />
-                <span className="whitespace-nowrap">{answerButton(line)}</span>
-              </span>
-            </td>
-          )
-        )}
+              </td>
+            )
+          )}
       </tr>
       {warnings.length > 0 && (
         <tr className={zebra}>

@@ -31,17 +31,23 @@ export function WorkbenchValueAddField({
   onSuggest,
   onClose,
 }: WorkbenchValueAddFieldProps) {
-  const [draft, setDraft] = useState('');
+  const [lines, setLines] = useState<readonly string[]>([]);
+  const [draft = '', ...waiting] = lines;
   const hasText = !!draft.trim();
   const guess = hasText ? guessFor(draft) : undefined;
 
-  const submit = (lines: string[]) => {
-    onAddLines(lines.map(withGreekLetters));
-    setDraft('');
+  const changeDraft = (text: string) => setLines([text, ...waiting]);
+
+  const submit = (typed: readonly string[]) => {
+    const converted = typed.map(withGreekLetters);
+    const isTaken = (line: string) => !!guessFor(line)?.isTaken;
+    const free = converted.filter(line => !isTaken(line));
+    if (free.length) onAddLines(free);
+    setLines(converted.filter(isTaken));
   };
 
   const escape = () => {
-    if (draft) setDraft('');
+    if (draft || waiting.length) setLines(waiting);
     else onClose?.();
   };
 
@@ -49,7 +55,7 @@ export function WorkbenchValueAddField({
     if (event.key === 'Escape') escape();
     if (event.key === 'Enter' && hasText) {
       event.preventDefault();
-      submit([draft]);
+      submit(lines);
     }
   };
 
@@ -57,7 +63,7 @@ export function WorkbenchValueAddField({
     const text = event.clipboardData.getData('text');
     if (!/\n/.test(text.trim())) return;
     event.preventDefault();
-    submit(text.split(/\r?\n/).filter(line => line.trim()));
+    submit([...text.split(/\r?\n/).filter(line => line.trim()), ...waiting]);
   };
 
   return (
@@ -67,8 +73,8 @@ export function WorkbenchValueAddField({
           value={draft}
           placeholder={placeholder}
           itemLabel="Value"
-          onValueChange={setDraft}
-          onSubmit={() => submit([draft])}
+          onValueChange={changeDraft}
+          onSubmit={() => submit(lines)}
           onEscape={escape}
           onPaste={handlePaste}
         />
@@ -82,7 +88,7 @@ export function WorkbenchValueAddField({
             spellCheck={false}
             autoComplete="off"
             className="py-px text-body-sm text-foreground placeholder:text-muted-foreground"
-            onChange={event => setDraft(event.target.value)}
+            onChange={event => changeDraft(event.target.value)}
             onKeyDown={handleKeyDown}
             onPaste={handlePaste}
           />

@@ -1,13 +1,18 @@
 import { useMemo, useState } from 'react';
 
-import { Autocomplete } from '@shared/ui';
+import { Autocomplete, type AutocompleteOption } from '@shared/ui';
 
 import { useFluorCatalog } from '../../../hooks/useFluorCatalog';
 import { useFluorAddStore } from '../../../stores/fluorAddStore';
 import { useMaterialMemoryStore } from '../../../stores/materialMemoryStore';
 import { useWorkbenchStore } from '../../../stores/workbenchStore';
 import { keepFluorInFile } from '../../../utils/fluors/fileFluors';
-import { conjugatePicks, resolveFluor } from '../../../utils/fluors/fluorPicks';
+import {
+  conjugatePicks,
+  fluorEditPicks,
+  resolveFluor,
+  type FluorPick,
+} from '../../../utils/fluors/fluorPicks';
 
 interface WorkbenchConjugateFieldProps {
   value: string;
@@ -19,6 +24,11 @@ interface WorkbenchConjugateFieldProps {
 }
 
 const PICK_ALL = 0;
+
+function pickLabel({ name, isNew, toEdit }: FluorPick): string {
+  if (toEdit) return `Edit "${name}"…`;
+  return isNew ? `Add "${name}" as a new fluor…` : name;
+}
 
 export function WorkbenchConjugateField({
   value,
@@ -32,18 +42,18 @@ export function WorkbenchConjugateField({
   const memoryFluors = useMaterialMemoryStore(state => state.memory.fluors);
   const remembered = useMemo(() => Object.values(memoryFluors), [memoryFluors]);
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
-  const askToAdd = useFluorAddStore(state => state.askToAdd);
   const [typed, setTyped] = useState<string>();
 
-  const picks = useMemo(
-    () => conjugatePicks(catalog, remembered, typed ?? '', { includesOtherConjugates }),
-    [catalog, remembered, typed, includesOtherConjugates]
-  );
-  const options = useMemo(
+  const picks = useMemo(() => {
+    const edits = fluorEditPicks(catalog, value);
+    const listed = conjugatePicks(catalog, remembered, typed ?? '', { includesOtherConjugates });
+    return typed === undefined ? [...edits, ...listed] : [...listed, ...edits];
+  }, [catalog, remembered, value, typed, includesOtherConjugates]);
+  const options = useMemo<AutocompleteOption[]>(
     () =>
       picks.map(pick => ({
         value: pick.name,
-        label: pick.isNew ? `Add "${pick.name}" as a new fluor…` : pick.name,
+        label: pickLabel(pick),
         secondary: pick.peak === undefined ? undefined : `${pick.peak} nm`,
         group: pick.group,
       })),
@@ -70,11 +80,11 @@ export function WorkbenchConjugateField({
         onChange(text);
       }}
       onSelect={option => {
-        const pick = picks.find(candidate => candidate.name === option.value);
-        if (pick?.isNew) {
-          setTyped(undefined);
-          askToAdd(pick.name, onChange);
-        } else settle(option.value);
+        const pick = picks[options.indexOf(option)];
+        const { askToAdd, askToEdit } = useFluorAddStore.getState();
+        settle(option.value);
+        if (pick.toEdit) askToEdit(pick.toEdit, onChange);
+        else if (pick.isNew) askToAdd(pick.name, onChange);
       }}
       onBlur={() => settle(value)}
     />

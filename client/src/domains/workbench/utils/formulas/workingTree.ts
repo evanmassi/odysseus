@@ -1,3 +1,5 @@
+import { withPerLabwareKind } from '../terms/termLookup';
+
 import { OPERATOR_SYMBOLS, type FormulaFunction, type Operator } from './formulaParser';
 
 export interface WorkingRef {
@@ -45,6 +47,7 @@ export function workingFraction(node: WorkingNode): WorkingFraction | undefined 
 function workingTokens(node: WorkingNode): string[] {
   switch (node.kind) {
     case 'ref':
+      return [withPerLabwareKind(node.text, node.name)];
     case 'literal':
       return [node.text];
     case 'group':

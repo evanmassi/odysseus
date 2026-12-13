@@ -20,9 +20,9 @@ import {
   type FormattedQuantity,
   type Quantity,
 } from './quantities';
-import { type WorkingNode } from './workingTree';
 
 import type { NameReference } from './nameReferences';
+import type { WorkingNode } from './workingTree';
 import type { CardTarget } from '../cards/createCard';
 import type { SampleNoun } from '../terms/termList';
 
@@ -165,16 +165,19 @@ const isSameMagnitude = (a: number, b: number) =>
 
 export const nameKey = (name: string): string => name.trim().toLowerCase();
 
-export const findReferenced = (
+const isBlank = (entry: BoardName): boolean => entry.kind === 'value' && !entry.value.trim();
+
+export const takenNameKeys = (entries: readonly BoardName[]): Set<string> =>
+  new Set(entries.filter(entry => !isBlank(entry)).map(entry => nameKey(entry.name)));
+
+export function findReferenced(
   board: Pick<SolvedBoard, 'names' | 'ids'>,
   reference: NameReference
-): BoardName | undefined =>
-  (reference.id === undefined ? undefined : board.ids.get(reference.id)) ??
-  board.names.get(nameKey(reference.name));
-
-export const calculationAnswerText = (
-  result: Extract<CalculationResult, { status: 'ok' }>
-): string => ('text' in result.output ? result.output.text : autoFormat(result.quantity));
+): BoardName | undefined {
+  const linked = reference.id === undefined ? undefined : board.ids.get(reference.id);
+  if (linked && !isBlank(linked)) return linked;
+  return board.names.get(nameKey((linked ?? reference).name)) ?? linked;
+}
 
 export function quantityOfName(board: SolvedBoard, entry: BoardName): Quantity | undefined {
   if (entry.kind === 'value') return quantityOf(entry.value, entry.unit);
@@ -190,8 +193,10 @@ export function calculateBoard(entries: readonly BoardName[]): SolvedBoard {
   for (const entry of entries) {
     const key = nameKey(entry.name);
     if (!key) continue;
-    if (names.has(key)) takenNameIds.add(entry.id);
-    else names.set(key, { ...entry, name: entry.name.trim() });
+    const earlier = names.get(key);
+    const isNameFree = !earlier || (isBlank(earlier) && !isBlank(entry));
+    if (isNameFree) names.set(key, { ...entry, name: entry.name.trim() });
+    else takenNameIds.add(entry.id);
   }
   const calculations = entries.filter(
     (entry): entry is CalculationName => entry.kind === 'calculation'
@@ -259,7 +264,7 @@ export function calculateBoard(entries: readonly BoardName[]): SolvedBoard {
         kind: 'ref',
         id: entry.id,
         name: entry.name,
-        text: calculationAnswerText(result),
+        text: result.output.text,
         source: 'calculation',
         isSetAside: false,
       },

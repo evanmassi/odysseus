@@ -127,6 +127,7 @@ describe('reviewActionLabel', () => {
     item: material('x'),
     why: '',
     alreadyListedId: isAlreadyListed ? 'dupe' : undefined,
+    isSetAside: false,
     isKeptBoth,
     isCorrected: false,
   });
@@ -156,6 +157,39 @@ describe('commitReviewRows', () => {
     expect(protocol.materials.items.map(item => item.name)).toEqual(['DMSO', 'Ethanol']);
     expect(protocol.materials.items[0].values['source']).toBe('Sigma');
     expect(card.foldedGroups).toEqual([]);
+  });
+
+  it('brings back a material set aside, with only its empty fields filled from the paste', () => {
+    const setAside = { ...material('DMSO'), isSetAside: true };
+    setAside.values['purity'] = '99.5%';
+    const { protocol, card } = setup([setAside]);
+    card.foldedGroups = ['chem'];
+    const rows = pastedReviewRows(
+      pastedLines('Name\tCatalog\nDMSO\tD2650\nDMSO\tD2650'),
+      protocol.materials.items,
+      protocol.keptBoth,
+      nothingRemembered,
+      EMPTY_LAB_MEMORY
+    );
+    expect(rows.map(row => [row.alreadyListedId, row.isSetAside])).toEqual([
+      [setAside.id, true],
+      [setAside.id, false],
+    ]);
+    expect(reviewActionLabel(rows)).toBe('Restore 1, merge 1');
+    expect(commitReviewRows(protocol, rows)).toEqual([setAside.id]);
+    expect(protocol.materials.items).toMatchObject([
+      { id: setAside.id, isSetAside: false, values: { purity: '99.5%', catalog: 'D2650' } },
+    ]);
+    expect(card.foldedGroups).toEqual([]);
+  });
+
+  it('merges into the listed one when the same name is also set aside', () => {
+    const setAside = { ...material('DMSO'), isSetAside: true };
+    const listed = material('DMSO');
+    const row = reviewRow([setAside, listed], [], material('DMSO'), '');
+    expect([row.alreadyListedId, row.isSetAside]).toEqual([listed.id, false]);
+    const kept = reviewRow([setAside, listed], ['dmso'], material('DMSO'), '');
+    expect([kept.alreadyListedId, kept.isSetAside]).toEqual([setAside.id, true]);
   });
 
   it('keeps both on request and remembers the name so it is not flagged again', () => {

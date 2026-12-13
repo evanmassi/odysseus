@@ -1,5 +1,4 @@
 import {
-  amountLinePrefix,
   colorLinesOf,
   isFilledEntry,
   lineValueOf,
@@ -63,7 +62,6 @@ export interface PlateAmount {
   key: string;
   name: string;
   label: string;
-  automaticName: string;
   subject: string;
   variant: string;
   value: string;
@@ -71,17 +69,6 @@ export interface PlateAmount {
   source: PlateAmountSource;
   term?: { key: string; noun?: SampleNoun };
   painted?: LineValue;
-}
-
-function labelFromName(name: string, subject: string, variant: string): string {
-  let rest = name.trim();
-  if (rest.toLowerCase().startsWith(`${subject.toLowerCase()} `)) {
-    rest = rest.slice(subject.length + 1);
-  }
-  if (variant && rest.toLowerCase().endsWith(` ${variant.toLowerCase()}`)) {
-    rest = rest.slice(0, -(variant.length + 1));
-  }
-  return upperLead(rest);
 }
 
 const CONCENTRATION_DIMENSIONS = new Set(
@@ -97,8 +84,8 @@ const PER_LABWARE_KIND_TERMS = new Map([
   [dimensionKey({ mass: 1 }), MASS_PER_WELL],
 ]);
 
-export const seriesTopTerm = (notation: string, unit: string): Term =>
-  notation === RATIO_NOTATION
+export const seriesTopTerm = (unit: string): Term =>
+  unit === RATIO_NOTATION
     ? TOP_DILUTION
     : CONCENTRATION_DIMENSIONS.has(dimensionKey(unitScale(unit)?.dimension ?? {}))
       ? TOP_CONCENTRATION
@@ -110,9 +97,8 @@ const LEGEND_WORDS = new Map<Term, string>([
 ]);
 
 export const seriesLegendWord = (series: ProtocolSeries): string =>
-  ('top' in series
-    ? LEGEND_WORDS.get(seriesTopTerm(series.unit, stepSeriesUnit(series)))
-    : undefined) ?? 'amount';
+  ('top' in series ? LEGEND_WORDS.get(seriesTopTerm(stepSeriesUnit(series))) : undefined) ??
+  'amount';
 const keysHolding = (card: PlateMap, line: PlateLine, value: LineValue) =>
   Object.keys(card.samples).filter(key => card.samples[key][line.id]?.valueId === value.id);
 
@@ -242,14 +228,6 @@ const isSameAmount = (cells: PlainCell[]) =>
 
 function amountsOnPlate(card: PlateMap): PlateAmount[] {
   const amounts: PlateAmount[] = [];
-  const add = (amount: Omit<PlateAmount, 'name'>) => {
-    const typedName = card.amountNames[amount.key]?.trim();
-    amounts.push({
-      ...amount,
-      name: typedName || amount.automaticName,
-      label: typedName ? labelFromName(typedName, amount.subject, amount.variant) : amount.label,
-    });
-  };
   const colorLines = colorLinesOf(card);
   const colorValueAt = (key: string) => {
     const line = colorLineAt(card, key, colorLines);
@@ -284,7 +262,7 @@ function amountsOnPlate(card: PlateMap): PlateAmount[] {
     }
 
     for (const [groupKey, { subject, noun, term, painted, cells }] of plain) {
-      const base = `${amountLinePrefix(line.id)}${groupKey}`;
+      const base = `a:${line.id}:${groupKey}`;
       const fromWells = (inWells: PlainCell[]) => ({
         subject,
         label: upperLead(noun),
@@ -293,9 +271,9 @@ function amountsOnPlate(card: PlateMap): PlateAmount[] {
         source: { kind: 'wells' as const, lineId: line.id, keys: inWells.map(cell => cell.key) },
       });
       if (isSameAmount(cells)) {
-        add({
+        amounts.push({
           key: base,
-          automaticName: `${subject} ${noun}`,
+          name: `${subject} ${noun}`,
           variant: '',
           ...fromWells(cells),
           ...(term && { term: { key: term.term.key, noun: term.noun } }),
@@ -306,9 +284,9 @@ function amountsOnPlate(card: PlateMap): PlateAmount[] {
       for (const value of colorLines.flatMap(colorLine => colorLine.values)) {
         const inValue = cells.filter(cell => colorValueAt(cell.key) === value);
         if (inValue.length && isSameAmount(inValue)) {
-          add({
+          amounts.push({
             key: `${base}:${value.id}`,
-            automaticName: `${subject} ${noun} in ${value.text.trim()}`,
+            name: `${subject} ${noun} in ${value.text.trim()}`,
             variant: `in ${value.text.trim()}`,
             ...fromWells(inValue),
           });

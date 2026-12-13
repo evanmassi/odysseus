@@ -105,7 +105,7 @@ export function WorkbenchValueGroupTable({
               />,
               ...(addingRowId === row.id
                 ? [
-                    <tr key={`${row.id}:add`}>
+                    <tr key={`${row.material?.id ?? row.id}:add`}>
                       <td colSpan={span} className="relative pb-2 pl-5 pr-3">
                         {(row.rail.place === 'start' || row.rail.place === 'middle') && (
                           <WorkbenchTreeRail place="passing" color={row.rail.color} />

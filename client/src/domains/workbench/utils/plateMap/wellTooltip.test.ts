@@ -10,6 +10,7 @@ const empty = calculateBoard([]);
 
 const coCulture = () =>
   ({
+    plates: [],
     lines: [
       {
         id: 't',
@@ -32,7 +33,6 @@ const coCulture = () =>
       },
     },
     counts: {},
-    amountNames: {},
     side: 'assay',
     stain: {},
     stainedIn: {},
@@ -76,7 +76,7 @@ describe('well tooltip rows', () => {
       ...coCulture(),
       plates: [{ id: 'p', labware: '96', name: '' }],
       otherLabware: [],
-      activeTab: 0,
+      activeTabId: '',
       stain: { 'p:B1': 'full' },
       stainedIn: { 'p:A1': 'p:B1', 'p:A2': 'p:B1' },
     } as unknown as ShownPlateMap;

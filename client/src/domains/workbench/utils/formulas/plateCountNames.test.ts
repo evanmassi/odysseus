@@ -44,7 +44,6 @@ const plateMap = (id: string, drugWells: string[], role = 'auto') =>
       [`${id}p:H12`]: { l: { valueId: 'w' } },
     },
     counts: {},
-    amountNames: {},
     stain: {},
     stainedIn: {},
   }) as unknown as PlateMap;
@@ -57,7 +56,7 @@ const boardOf = (plateMaps: PlateMap[]) =>
           pages: [{ id: 'page', name: 'Setup', steps: [] }],
           materials: { items: [drugX], customGroups: [] },
           values: { rows: [], items: [] },
-          calculations: { items: [], materialSections: [] },
+          calculations: { items: [] },
           series: {},
           plateMaps,
           flowCytometryPanels: [],

@@ -55,7 +55,11 @@ function AlreadyListedChoice({
 }
 
 function GuessCard({ typed, preview, customGroups, onChooseKind, onNewGroup }: GuessCardProps) {
-  const { guess, item, alreadyListed } = preview;
+  const {
+    guess,
+    row: { item, isSetAside },
+    alreadyListed,
+  } = preview;
   const filled = materialFields(item).filter(
     definition => item.shownFields.includes(definition.key) && item.values[definition.key]?.trim()
   );
@@ -63,7 +67,7 @@ function GuessCard({ typed, preview, customGroups, onChooseKind, onNewGroup }: G
     <>
       {alreadyListed && (
         <p className={`mb-1.5 ${ALREADY_LISTED}`}>
-          {alreadyListed.isSetAside
+          {isSetAside
             ? `${alreadyListed.name} was set aside. Enter restores it`
             : `${alreadyListed.name} is already listed`}
         </p>

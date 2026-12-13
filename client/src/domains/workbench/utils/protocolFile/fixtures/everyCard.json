@@ -1,6 +1,6 @@
 {
   "format": "odysseus-workbench-protocol",
-  "version": 21,
+  "version": 22,
   "savedAt": "2026-11-22T12:00:00.000Z",
   "protocol": {
     "title": "Safety net protocol",
@@ -351,8 +351,7 @@
             "key": "volume-needed"
           }
         }
-      ],
-      "materialSections": ["mat-cells"]
+      ]
     },
     "series": {
       "series-factor": {
@@ -531,9 +530,6 @@
           }
         },
         "otherLabwareTabName": "Culture flasks",
-        "amountNames": {
-          "s:series-factor:top": "Drug X top"
-        },
         "stain": {
           "plate-1:A1": "stain-full",
           "plate-1:B1": "stain-fmo",
@@ -771,7 +767,7 @@
         "type": "plateMap",
         "shows": "card-plate",
         "side": "assay",
-        "activeTab": 1,
+        "activeTabId": "otherLabware",
         "showsReplicatesAsOne": true
       },
       {
@@ -785,7 +781,7 @@
         "type": "plateMap",
         "shows": "card-plate",
         "side": "stain",
-        "activeTab": 0,
+        "activeTabId": "plate-1",
         "showsReplicatesAsOne": false
       },
       {

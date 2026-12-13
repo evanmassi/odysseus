@@ -3,6 +3,7 @@ const PICKABLE_COLORS = [
   '#e8875a',
   '#d97a7a',
   '#e88fbf',
+  '#d07edb',
   '#b48ee6',
   '#8b9cf0',
   '#6fa8e8',
@@ -15,6 +16,7 @@ const PICKABLE_COLORS = [
   '#b85a32',
   '#a84848',
   '#b5568a',
+  '#9a4aa6',
   '#7d58b3',
   '#5565c2',
   '#3d73b8',
@@ -32,7 +34,11 @@ interface WorkbenchColorSwatchListProps {
 
 export function WorkbenchColorSwatchList({ current, onPick }: WorkbenchColorSwatchListProps) {
   return (
-    <div className="grid w-max grid-cols-12 gap-1.5" role="group" aria-label="Pick a color">
+    <div
+      className="grid w-max grid-cols-[repeat(13,auto)] gap-1.5"
+      role="group"
+      aria-label="Pick a color"
+    >
       {PICKABLE_COLORS.map(color => (
         <button
           key={color}

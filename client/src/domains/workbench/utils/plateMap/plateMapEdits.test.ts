@@ -10,12 +10,14 @@ import {
   labwareCountOf,
   newPlateMap,
   removePlateMap,
+  renamePlateMap,
   wellsLostTo,
   withoutPlate,
   withLabwareCount,
   withPlateFormat,
 } from './plateMapEdits';
-import { plateMapTabs } from './plateMapTabs';
+import { activeTabOf, plateMapTabs } from './plateMapTabs';
+import { shownPlateMap } from './shownPlateMap';
 
 const plateMap = (): PlateMap => ({
   id: 'map',
@@ -29,12 +31,11 @@ const plateMap = (): PlateMap => ({
     's#2:1': { l: { valueId: 'v' } },
   },
   seriesDirections: {},
-  amountNames: {},
   stain: {},
   stainedIn: {},
 });
 
-const cardShowing = (plateMapId: string): PlateMapCard => ({
+const cardShowing = (plateMapId: string, activeTabId = ''): PlateMapCard => ({
   id: 'card',
   type: 'plateMap',
   page: 'page',
@@ -45,9 +46,11 @@ const cardShowing = (plateMapId: string): PlateMapCard => ({
   isCollapsed: false,
   shows: plateMapId,
   side: 'assay',
-  activeTab: 1,
+  activeTabId,
   showsReplicatesAsOne: true,
 });
+
+const titles = (plateMaps: readonly PlateMap[]) => plateMaps.map(plateMap => plateMap.title);
 
 describe('plate map edits', () => {
   it('add and remove plates and other labware by count', () => {
@@ -131,15 +134,50 @@ describe('plate map edits', () => {
     const card = plateMap();
     card.samples['p:B1'] = { l: { valueId: 'v', seriesId: 'ser', seriesPoint: 0 } };
     card.stain = { 'p:A1': 'full' };
-    const copyTab = duplicatePlateAsTab(card, card.plates[0]);
+    const copyId = duplicatePlateAsTab(card, card.plates[0]);
     const [original, copy] = card.plates;
     expect(original.id).toBe('p');
     expect(copy).toMatchObject({ labware: '96', name: 'Day 1 copy' });
-    expect(copyTab).toBe(1);
+    expect(copyId).toBe(copy.id);
     expect(card.samples[`${copy.id}:A1`]).toEqual({ l: { valueId: 'v' } });
     expect(card.stain).toEqual({ 'p:A1': 'full', [`${copy.id}:A1`]: 'full' });
     expect(card.samples[`${copy.id}:B1`]['l'].seriesId).toBe('ser');
     expect(card.samples['s#2:1']).toEqual({ l: { valueId: 'v' } });
+  });
+});
+
+describe('the tab another card shows', () => {
+  const threePlates = (): PlateMap => ({
+    ...newPlateMap(),
+    plates: ['p1', 'p2', 'p3'].map(id => ({ id, labware: '96', name: '' })),
+    otherLabware: [{ id: 's', labware: 'T75', count: 1 }],
+  });
+  const shownTabId = (shown: PlateMap, card: PlateMapCard) =>
+    activeTabOf(shownPlateMap(shown, card)).id;
+
+  it('stays when a plate before it is duplicated as a tab', () => {
+    const shown = threePlates();
+    const card = cardShowing(shown.id, 'p2');
+    duplicatePlateAsTab(shown, shown.plates[0]);
+    expect(shownTabId(shown, card)).toBe('p2');
+  });
+
+  it('stays when a plate is added, also on a card whose tab was never picked', () => {
+    const shown = { ...threePlates(), plates: [] };
+    const cards = [cardShowing(shown.id, 'otherLabware'), cardShowing(shown.id)];
+    applyLabware({ cards, plateMaps: [shown] }, shown.id, withLabwareCount(shown, '96', 1));
+    expect(cards.map(card => shownTabId(shown, card))).toEqual(['otherLabware', 'otherLabware']);
+  });
+
+  it('stays when a plate before it is removed, and is the first tab once its own plate is', () => {
+    const shown = threePlates();
+    const card = cardShowing(shown.id, 'p2');
+    const remove = (plateId: string) =>
+      applyLabware({ cards: [card], plateMaps: [shown] }, shown.id, withoutPlate(shown, plateId));
+    remove('p1');
+    expect(shownTabId(shown, card)).toBe('p2');
+    remove('p2');
+    expect(shownTabId(shown, card)).toBe('p3');
   });
 });
 
@@ -157,8 +195,6 @@ describe('removePlateMap', () => {
 });
 
 describe('addPlateMap', () => {
-  const titles = (plateMaps: PlateMap[]) => plateMaps.map(plateMap => plateMap.title);
-
   it('leaves a lone plate map unnumbered, and numbers it 1 when a second arrives as 2', () => {
     const plateMaps: PlateMap[] = [];
     addPlateMap(plateMaps, newPlateMap());
@@ -175,11 +211,50 @@ describe('addPlateMap', () => {
     addPlateMap(plateMaps, { ...newPlateMap(), title: 'P1' });
     expect(titles(plateMaps)).toEqual(['Plate map 2', 'Plate map 1', 'P1', 'P1 2']);
   });
+
+  it('numbers a map whose title was cleared apart from the one already numbered', () => {
+    const plateMaps: PlateMap[] = [
+      { ...newPlateMap(), title: 'Plate map 1' },
+      { ...newPlateMap(), title: '' },
+    ];
+    addPlateMap(plateMaps, newPlateMap());
+    expect(titles(plateMaps)).toEqual(['Plate map 1', 'Plate map 2', 'Plate map 3']);
+  });
+
+  it('numbers an untitled map whose new labware gives it another map’s title', () => {
+    const tubes = (id: string) => [{ id, labware: 'tube15' as const, count: 2 }];
+    const plateMaps: PlateMap[] = [];
+    addPlateMap(plateMaps, { ...newPlateMap(), otherLabware: tubes('t1') });
+    addPlateMap(plateMaps, newPlateMap());
+    expect(titles(plateMaps)).toEqual(['', '']);
+    applyLabware({ cards: [], plateMaps }, plateMaps[1].id, {
+      plates: [],
+      otherLabware: tubes('t2'),
+    });
+    expect(titles(plateMaps)).toEqual(['Tubes 1', 'Tubes 2']);
+  });
+});
+
+describe('renamePlateMap', () => {
+  it('gives each map its own automatic title when both titles are cleared', () => {
+    const plateMaps = [
+      { ...newPlateMap(), title: 'Day 1' },
+      { ...newPlateMap(), title: 'Day 2' },
+    ];
+    for (const { id } of [...plateMaps]) renamePlateMap(plateMaps, id, '');
+    expect(titles(plateMaps)).toEqual(['Plate map 1', 'Plate map 2']);
+  });
+
+  it('keeps a typed title as typed, and leaves a lone map unnumbered when cleared', () => {
+    const plateMaps = [{ ...newPlateMap(), title: 'Day 1' }];
+    renamePlateMap(plateMaps, plateMaps[0].id, 'Day 2');
+    expect(titles(plateMaps)).toEqual(['Day 2']);
+    renamePlateMap(plateMaps, plateMaps[0].id, '');
+    expect(titles(plateMaps)).toEqual(['']);
+  });
 });
 
 describe('addPlateMapCopy', () => {
-  const titles = (plateMaps: PlateMap[]) => plateMaps.map(plateMap => plateMap.title);
-
   it('names a copy for the map it came from, numbering a second copy', () => {
     const plateMaps: PlateMap[] = [];
     addPlateMap(plateMaps, newPlateMap());

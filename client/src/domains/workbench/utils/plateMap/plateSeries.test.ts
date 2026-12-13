@@ -82,6 +82,15 @@ describe('reading the top as the board does', () => {
     expect(seriesTop(series, board)).toEqual({ value: 1000, unit: 'nM' });
   });
 
+  it('reads a top naming a per-well calculation as its amount', () => {
+    const board = calculateBoard([
+      { kind: 'calculation', id: 'top', name: 'Drug mass/well', formula: '50 ng × 2', unit: 'ng' },
+    ]);
+    const series = { top: 'Drug mass/well', unit: '', dilutionFactor: '10' };
+    expect(amounts(series, board)).toEqual(['100 ng', '10 ng', '1 ng']);
+    expect(seriesTop(series, board)).toEqual({ value: 100, unit: 'ng' });
+  });
+
   it('gives the prep a top typed with thousands commas', () => {
     expect(seriesTop({ top: '1,000', unit: 'nM', dilutionFactor: '3' }, empty)).toEqual({
       value: 1000,

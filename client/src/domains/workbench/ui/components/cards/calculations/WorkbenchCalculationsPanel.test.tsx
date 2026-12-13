@@ -25,17 +25,14 @@ const material = (id: string, name: string): MaterialItem => ({
   recipe: [],
 });
 
-function openWith(
-  calculations: Protocol['calculations']['items'],
-  materialSections: string[] = []
-) {
+function openWith(calculations: Protocol['calculations']['items']) {
   const protocol = blankProtocol();
   protocol.materials.items = [
     material('pbmc', 'PBMC'),
     material('cd3', 'CD3'),
     material('cd3-beads', 'CD3 beads'),
   ];
-  protocol.calculations = { items: calculations, materialSections };
+  protocol.calculations = { items: calculations };
   getState().openProtocol(protocol, 'calculations.json');
 }
 
@@ -52,6 +49,18 @@ const savedCalculation = (id: string) =>
 const boardName = (id: string) => getState().board.ids.get(id)?.name;
 const boardNames = () =>
   getState().protocol.calculations.items.map(item => getState().board.ids.get(item.id)?.name);
+
+describe("a calculation's row", () => {
+  it('shows a per-well answer per well, and ? when its unit does not fit', () => {
+    openWith([
+      { id: 'c1', name: 'Spike vol./well', formula: '25 µL × 2', unit: 'µL' },
+      { id: 'c2', name: 'Spike count', formula: '25 µL × 2', unit: 'cells' },
+    ]);
+    showPanel();
+    expect(screen.getByRole('button', { name: 'Spike vol./well 50 µL/well' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Spike count ?' })).toBeInTheDocument();
+  });
+});
 
 describe('renaming in the calculation editor', () => {
   it('keeps a calculation in its own section while a typed name starts with a material', () => {
@@ -85,6 +94,14 @@ describe('renaming in the calculation editor', () => {
 });
 
 describe("a material section's add box", () => {
+  const pbmcCalculation = {
+    id: 'c1',
+    name: 'Count',
+    materialId: 'pbmc',
+    materialName: 'PBMC',
+    formula: '2',
+    unit: 'auto',
+  };
   const addToPbmc = (text: string) => {
     const box = screen.getByRole('textbox', { name: 'Add to PBMC' });
     fireEvent.change(box, { target: { value: text } });
@@ -92,18 +109,18 @@ describe("a material section's add box", () => {
   };
 
   it('does not name the material twice when the typed name already starts with it', () => {
-    openWith([], ['pbmc']);
+    openWith([pbmcCalculation]);
     showPanel();
     addToPbmc('PBMC  total = 2');
-    expect(boardNames()).toEqual(['PBMC total']);
-    expect(getState().protocol.calculations.items[0].materialId).toBe('pbmc');
+    expect(boardNames()).toEqual(['PBMC count', 'PBMC total']);
+    expect(getState().protocol.calculations.items[1].materialId).toBe('pbmc');
   });
 
   it('adds nothing for a formula without a name', () => {
-    openWith([], ['pbmc']);
+    openWith([pbmcCalculation]);
     showPanel();
     addToPbmc('= 2');
-    expect(getState().protocol.calculations.items).toEqual([]);
+    expect(boardNames()).toEqual(['PBMC count']);
   });
 });
 

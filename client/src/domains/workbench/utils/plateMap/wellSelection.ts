@@ -3,6 +3,7 @@ import {
   type LineValue,
   type PlateLine,
   type PlateMap,
+  type Protocol,
   type SampleEntry,
 } from '@odysseus/shared-schemas';
 
@@ -129,19 +130,27 @@ function pastedLine(card: PlateMap, copied: PlateLine): PlateLine {
 const pastedValue = (line: PlateLine, copied: LineValue): LineValue =>
   line.values.find(value => value.id === copied.id) ?? valueOnLine(line, copied);
 
+function withExistingSeries(entry: SampleEntry, seriesById: Protocol['series']): SampleEntry {
+  if (entry.seriesId === undefined || seriesById[entry.seriesId]) return { ...entry };
+  const { seriesId: _seriesId, seriesPoint: _seriesPoint, ...withoutSeries } = entry;
+  return withoutSeries;
+}
+
 export function pasteWells(
   card: PlateMap,
+  seriesById: Protocol['series'],
   copiedLines: readonly PlateLine[],
   targets: readonly PasteTarget[]
 ): void {
   for (const target of targets) {
     const lines: Record<string, SampleEntry> = {};
-    for (const [lineId, entry] of Object.entries(target.lines)) {
+    for (const [lineId, copiedEntry] of Object.entries(target.lines)) {
       const copied = copiedLines.find(line => line.id === lineId);
       if (!copied) continue;
       const line = pastedLine(card, copied);
+      const entry = withExistingSeries(copiedEntry, seriesById);
       const value = copied.values.find(candidate => candidate.id === entry.valueId);
-      lines[lineId] = value ? { ...entry, valueId: pastedValue(line, value).id } : { ...entry };
+      lines[lineId] = value ? { ...entry, valueId: pastedValue(line, value).id } : entry;
     }
     card.samples[target.key] = lines;
   }

@@ -50,7 +50,7 @@ const protocol = {
       { id: 'k562-vol', row: 'sec-k562', name: 'Volume per well', value: '50', unit: 'µL' },
     ],
   },
-  calculations: { items: [], materialSections: [] },
+  calculations: { items: [] },
   series: {},
   plateMaps: [],
 } as unknown as Protocol;

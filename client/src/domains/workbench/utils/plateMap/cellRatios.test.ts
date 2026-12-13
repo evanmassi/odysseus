@@ -12,6 +12,7 @@ const noSeries = {};
 
 const coCulture = (content: Partial<PlateMap> = {}) =>
   ({
+    plates: [],
     lines: [
       { id: 't', name: '', role: 'auto', values: [{ id: 'tv', text: 'T cells' }] },
       { id: 'r', name: '', role: 'auto', values: [{ id: 'rv', text: 'Raji' }] },
@@ -28,7 +29,6 @@ const coCulture = (content: Partial<PlateMap> = {}) =>
     },
     seriesDirections: {},
     counts: {},
-    amountNames: {},
     side: 'assay',
     stain: {},
     stainedIn: {},

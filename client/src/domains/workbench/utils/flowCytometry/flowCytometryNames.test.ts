@@ -1,6 +1,6 @@
 import { produce } from 'immer';
 
-import { calculateBoard, calculationAnswerText, nameKey } from '../formulas/boardCalculation';
+import { calculateBoard, nameKey } from '../formulas/boardCalculation';
 import { collectBoardNames } from '../formulas/boardNames';
 import { materialFromGuess } from '../materials/materialItems';
 import { EMPTY_LAB_MEMORY } from '../materials/materialMemory';
@@ -54,7 +54,6 @@ const plateMap: PlateMap = {
   lines: [],
   samples: {},
   seriesDirections: {},
-  amountNames: {},
   stain: { 'p1:A1': 'full', 'p1:A2': 'full', 'p1:A3': 'fmo' },
   stainedIn: {},
 };
@@ -72,7 +71,7 @@ const plateCard: ProtocolCard = {
   type: 'plateMap',
   shows: 'plate',
   side: 'stain',
-  activeTab: 0,
+  activeTabId: '',
   showsReplicatesAsOne: true,
 };
 
@@ -93,7 +92,7 @@ const protocol = (
       diluent: '',
       materials: { items, customGroups: [] },
       values: data.values ?? { items: [], rows: [] },
-      calculations: data.calculations ?? { items: [], materialSections: [] },
+      calculations: data.calculations ?? { items: [] },
       series: {},
       plateMaps: [plateMap],
       flowCytometryPanels: [panel],
@@ -119,7 +118,7 @@ const protocol = (
 const answer = (board: ReturnType<typeof calculateBoard>, name: string) => {
   const entry = board.names.get(nameKey(name));
   const result = entry && board.results.get(entry.id);
-  return result?.status === 'ok' ? calculationAnswerText(result) : result?.status;
+  return result?.status === 'ok' ? result.output.text : result?.status;
 };
 
 describe('flow cytometry names', () => {
@@ -158,7 +157,6 @@ describe('flow cytometry names', () => {
   it('leaves a name that is already the scientist’s own to them', () => {
     const calculations = {
       items: [{ id: 'mine', name: 'Full stain Surface mix to make', formula: '2', unit: '' }],
-      materialSections: [],
     };
     const board = calculateBoard(collectBoardNames(protocol({ calculations })));
     expect(board.names.get(nameKey('Full stain Surface mix to make'))?.id).toBe('mine');
@@ -503,7 +501,7 @@ describe('an antibody on more than one panel', () => {
   };
   const amountOf = (board: ReturnType<typeof calculateBoard>, row: DosedRow) => {
     const result = board.results.get(stainAmountId(row, 'well'));
-    return result?.status === 'ok' ? calculationAnswerText(result) : result?.status;
+    return result?.status === 'ok' ? result.output.text : result?.status;
   };
   const withSecondPanel = (staining: string) =>
     produce(protocol(volume), draft => {

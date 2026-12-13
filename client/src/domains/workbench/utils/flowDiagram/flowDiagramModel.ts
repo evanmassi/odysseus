@@ -1,7 +1,8 @@
 import { stepNumbers } from '../steps/stepNumbering';
-import { templateText } from '../steps/stepTemplate';
+import { groupStepsBySection } from '../steps/stepOutline';
 import { stepVerbBase } from '../steps/stepVerbs';
 
+import { hasGoneName, markGoneNames, type MarkedText } from './goneNames';
 import {
   actionProse,
   isFlowDiagramVerb,
@@ -21,6 +22,7 @@ export interface FlowDiagramSubStep {
   number: string;
   verb: string | undefined;
   text: string;
+  goneNames: MarkedText['goneNames'];
   kind: StepKind;
   subSteps: FlowDiagramSubStep[];
 }
@@ -36,6 +38,7 @@ export interface FlowDiagramStep {
   id: string;
   number: string;
   fullText: string;
+  goneNames: MarkedText['goneNames'];
   actions: FlowDiagramAction[];
   kind: StepKind;
   subSteps: FlowDiagramSubStep[];
@@ -80,9 +83,10 @@ interface MainStep {
 function headline(text: string): { verb: string | undefined; base: string; text: string } {
   const words = text.trim().split(/\s+/);
   const { base, wordCount } = leadVerb(text);
-  if (!isFlowDiagramVerb(base)) return { verb: undefined, base, text };
+  const verb = words.slice(0, wordCount).join(' ');
+  if (!isFlowDiagramVerb(base) || hasGoneName(verb)) return { verb: undefined, base, text };
   return {
-    verb: words.slice(0, wordCount).join(' '),
+    verb,
     base,
     text: words.slice(wordCount).join(' '),
   };
@@ -135,22 +139,28 @@ function actionsOf(shownText: string, fullText: string): UnsetAction[] {
   return actions;
 }
 
-function flowDiagramSubStep(id: string, number: string, fullText: string): FlowDiagramSubStep {
+function flowDiagramSubStep(
+  id: string,
+  number: string,
+  { text: fullText, goneNames }: MarkedText
+): FlowDiagramSubStep {
   const { verb, base, text } = headline(fullText);
-  return { id, number, verb, text, kind: stepLook(verb && base, fullText).kind, subSteps: [] };
+  const { kind } = stepLook(verb && base, fullText);
+  return { id, number, verb, text, goneNames, kind, subSteps: [] };
 }
 
 function flowDiagramStep(
   id: string,
   number: string,
-  fullText: string,
-  shownText: string
+  { text: fullText, goneNames }: MarkedText,
+  shownText = fullText
 ): FlowDiagramStep {
   const actions = flowDiagramActions(shownText, fullText);
   return {
     id,
     number,
     fullText,
+    goneNames,
     actions,
     kind: actions[0].look.kind,
     subSteps: [],
@@ -174,66 +184,59 @@ export function flowDiagramModel(
   const numberOf = (id: string) => (numbers.get(id) ?? '').replace('.', '');
   const sections: FlowDiagramSection[] = [];
   const mains: MainStep[] = [];
-  const sectionIndex = () => {
-    if (!sections.length) {
-      sections.push({
-        numeral: undefined,
-        title: '',
-        stepCount: 0,
-        minutes: 0,
-        isOvernight: false,
-      });
-    }
-    return sections.length - 1;
-  };
   let lastOnTrack: MainStep | undefined;
   let lastMain: FlowDiagramStep | undefined;
 
-  for (const step of steps) {
-    if (step.kind === 'section') {
-      sections.push({
-        numeral: numberOf(step.id),
-        title: step.text.trim(),
-        stepCount: 0,
-        minutes: 0,
-        isOvernight: false,
-      });
-      continue;
-    }
-    const text = templateText(step.text, board).trim();
-    if (step.level > 1) {
-      const parent = lastMain?.subSteps[lastMain.subSteps.length - 1];
-      const siblings = step.level === 3 && parent ? parent.subSteps : lastMain?.subSteps;
-      siblings?.push(flowDiagramSubStep(step.id, numberOf(step.id), text));
-      continue;
-    }
-    if (step.isMeanwhile && lastOnTrack) {
-      lastMain = flowDiagramStep(step.id, numberOf(step.id), text, text);
-      lastOnTrack.step.during.push(lastMain);
-      continue;
-    }
-    const split = splitStepWait(text);
-    const main: MainStep = {
-      step: flowDiagramStep(step.id, numberOf(step.id), text, split.action ?? text),
-      sectionIndex: sectionIndex(),
-      split,
+  for (const group of groupStepsBySection(steps)) {
+    const section: FlowDiagramSection = {
+      numeral: group.section && numberOf(group.section.id),
+      title: group.section?.text.trim() ?? '',
+      stepCount: group.stepCount,
+      minutes: 0,
+      isOvernight: false,
     };
-    const section = sections[main.sectionIndex];
-    section.stepCount++;
-    const times = [split.wait?.time, split.action ? stepTime(split.action) : undefined];
-    section.minutes += times.reduce((sum, time) => sum + (time?.minutes ?? 0), 0);
-    section.isOvernight ||= times.some(time => time?.isOvernight);
-    mains.push(main);
-    lastOnTrack = main;
-    lastMain = main.step;
+    const sectionIndex = sections.push(section) - 1;
+    const hasOwnBox = group.steps.some(step => step.level === 1 && !step.isMeanwhile);
+    for (const step of group.steps) {
+      const marked = markGoneNames(step.text, board);
+      if (step.level > 1) {
+        const parent = lastMain?.subSteps[lastMain.subSteps.length - 1];
+        const siblings = step.level === 3 && parent ? parent.subSteps : lastMain?.subSteps;
+        siblings?.push(flowDiagramSubStep(step.id, numberOf(step.id), marked));
+        continue;
+      }
+      const runsDuring = step.isMeanwhile ? lastOnTrack : undefined;
+      if (runsDuring && hasOwnBox) {
+        lastMain = flowDiagramStep(step.id, numberOf(step.id), marked);
+        runsDuring.step.during.push(lastMain);
+        continue;
+      }
+      const split = splitStepWait(marked.text);
+      const main: MainStep = {
+        step: flowDiagramStep(step.id, numberOf(step.id), marked, split.action),
+        sectionIndex,
+        split,
+      };
+      mains.push(main);
+      lastMain = main.step;
+      if (runsDuring) continue;
+      const times = [split.wait?.time, split.action ? stepTime(split.action) : undefined];
+      section.minutes += times.reduce((sum, time) => sum + (time?.minutes ?? 0), 0);
+      section.isOvernight ||= times.some(time => time?.isOvernight);
+      lastOnTrack = main;
+    }
   }
 
+  const canRide = mains.map((main, index) => ridesArrow(main, index, mains.length));
+  const sectionsWithBoxes = new Set(
+    mains.filter((_, index) => !canRide[index]).map(main => main.sectionIndex)
+  );
   const boxes: FlowDiagramBox[] = [];
   const boxed: MainStep[] = [];
   let riding: FlowDiagramWait[] = [];
   mains.forEach((main, index) => {
     const { step, split } = main;
-    if (split.wait && ridesArrow(main, index, mains.length)) {
+    if (split.wait && canRide[index] && sectionsWithBoxes.has(main.sectionIndex)) {
       riding.push({
         step: { id: step.id, verb: step.actions[0].verb ?? '' },
         number: step.number,

@@ -1,5 +1,7 @@
 import { withGreekLetters } from '@odysseus/shared-schemas';
 
+import { normalizeStepLevels } from './stepOrder';
+
 import type { ProtocolStep } from '@odysseus/shared-schemas';
 
 type WithoutId<Step> = Step extends unknown ? Omit<Step, 'id'> : never;
@@ -86,5 +88,7 @@ export function parseProtocolText(raw: string): ParsedProtocolStep[] {
     isAfterGap = false;
     bulletLevel = 0;
   }
-  return parsed.map(item => ({ ...item, text: withGreekLetters(item.text.trim()) }));
+  return normalizeStepLevels(
+    parsed.map(item => ({ ...item, text: withGreekLetters(item.text.trim()) }))
+  );
 }

@@ -1,7 +1,9 @@
+import { withPerLabwareKind } from '../terms/termLookup';
+
 import {
-  calculationAnswerText,
   findReferenced,
   type BoardName,
+  type CalculationResult,
   type SolvedBoard,
 } from './boardCalculation';
 import { displayValue } from './quantities';
@@ -14,6 +16,14 @@ export interface NameDisplay {
   kind: BoardName['kind'] | 'missing';
   isSetAside: boolean;
 }
+
+export const isGoneName = ({ kind, isSetAside }: NameDisplay): boolean =>
+  kind === 'missing' || isSetAside;
+
+export const calculationAnswerText = (
+  result: CalculationResult | undefined,
+  name: string
+): string => (result?.status === 'ok' ? withPerLabwareKind(result.output.text, name) : '?');
 
 export function describeName(board: SolvedBoard, reference: NameReference): NameDisplay {
   const entry = findReferenced(board, reference);
@@ -38,7 +48,7 @@ export function describeName(board: SolvedBoard, reference: NameReference): Name
     case 'value': {
       const isDropped = !!entry.isSetAside;
       return {
-        text: displayValue(entry.value, entry.unit),
+        text: withPerLabwareKind(displayValue(entry.value, entry.unit), entry.name),
         label: isDropped ? `${entry.name}, set aside in Materials` : entry.name,
         kind: 'value',
         isSetAside: isDropped,
@@ -48,12 +58,10 @@ export function describeName(board: SolvedBoard, reference: NameReference): Name
       return { text: String(entry.count), label: entry.name, kind: 'count', isSetAside: false };
     case 'calculation': {
       const result = board.results.get(entry.id);
-      if (result?.status !== 'ok')
-        return { text: '?', label: entry.name, kind: 'missing', isSetAside: false };
       return {
-        text: calculationAnswerText(result),
+        text: calculationAnswerText(result, entry.name),
         label: entry.name,
-        kind: 'calculation',
+        kind: result?.status === 'ok' ? 'calculation' : 'missing',
         isSetAside: false,
       };
     }

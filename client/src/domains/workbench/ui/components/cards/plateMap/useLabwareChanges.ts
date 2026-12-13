@@ -57,13 +57,13 @@ export function useLabwareChanges(
       const original = target?.plates.find(candidate => candidate.id === plateId);
       const shown = draft.cards.find(candidate => candidate.id === card.id);
       if (!target || !original || shown?.type !== 'plateMap') return;
-      shown.activeTab = duplicatePlateAsTab(target, original);
+      shown.activeTabId = duplicatePlateAsTab(target, original);
       normalizePlateMap(target);
     });
 
   const duplicateAsCard = () =>
     updateProtocol(draft => {
-      const { side: _side, activeTab: _tab, showsReplicatesAsOne: _asOne, ...stored } = plateMap;
+      const { side: _side, activeTabId: _tab, showsReplicatesAsOne: _asOne, ...stored } = plateMap;
       const copy = duplicateOfTab(stored, tab);
       normalizePlateMap(copy);
       addPlateMapCopy(draft.plateMaps, copy);

@@ -4,8 +4,8 @@ import { useFluorCatalog } from '../../../../hooks/useFluorCatalog';
 import { fluorEmissionColor } from '../../../../utils/fluors/fluorCatalog';
 import { displayValue } from '../../../../utils/formulas/quantities';
 import { workedCountsByKey } from '../../../../utils/materials/cellCounts';
-import { CONJUGATE_FIELD } from '../../../../utils/materials/conjugateConflicts';
 import {
+  CONJUGATE_FIELD,
   LOT_FIELD,
   RECIPE_FIELD,
   fieldUnit,

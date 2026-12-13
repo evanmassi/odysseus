@@ -53,6 +53,10 @@ async function openNoteEditor() {
   return { editor, selectAll, undo };
 }
 
+beforeAll(async () => {
+  await import('./WorkbenchNoteEditor');
+});
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   const protocol = blankProtocol();

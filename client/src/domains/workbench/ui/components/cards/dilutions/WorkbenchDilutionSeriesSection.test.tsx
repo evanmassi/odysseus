@@ -50,6 +50,7 @@ const section = (prep: DilutionPrep) => (
       seriesRow={{
         topWord: 'Top conc.',
         top: '300',
+        isTopUnreadable: false,
         unit: 'nM',
         dilutionFactor: '3',
         counts: {

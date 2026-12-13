@@ -34,7 +34,6 @@ import { WorkbenchMaterialRow, type MaterialRowActions } from './WorkbenchMateri
 
 import type { MaterialCellEditing } from './useMaterialCellEditing';
 import type { DiluentUse } from '../../../../utils/dilutions/dilutionDiluents';
-import type { NameUsage } from '../../../../utils/formulas/nameUsage';
 import type { ConjugateConflict } from '../../../../utils/materials/conjugateConflicts';
 import type { RecipeLine } from '../../../../utils/materials/materialRecipe';
 import type { FieldChoice } from '../../../../utils/materials/materialSectionFields';
@@ -73,13 +72,11 @@ interface WorkbenchMaterialTableProps {
   items: readonly MaterialItem[];
   columns: readonly FieldDefinition[];
   conflicts: readonly ConjugateConflict[];
+  conflictingIds: ReadonlySet<string>;
   customGroups: readonly string[];
-  usage: ReadonlyMap<string, NameUsage>;
+  usage: ReadonlyMap<string, string>;
   recipeOf: (item: MaterialItem) => readonly RecipeLine[];
-  recipeUsers: ReadonlyMap<string, readonly string[]>;
-  plateWells: ReadonlyMap<string, number>;
   diluentUses: ReadonlyMap<string, DiluentUse>;
-  panelDetectors: ReadonlyMap<string, string>;
   takenNameIds: ReadonlySet<string>;
   inUseIds: ReadonlySet<string>;
   fresh: { ids: ReadonlySet<string>; stamp: number };
@@ -97,13 +94,11 @@ export function WorkbenchMaterialTable({
   items,
   columns,
   conflicts,
+  conflictingIds,
   customGroups,
   usage,
   recipeOf,
-  recipeUsers,
-  plateWells,
   diluentUses,
-  panelDetectors,
   takenNameIds,
   inUseIds,
   fresh,
@@ -122,9 +117,6 @@ export function WorkbenchMaterialTable({
 }: WorkbenchMaterialTableProps) {
   const fieldButtonRef = useRef<HTMLButtonElement>(null);
   const swatchOf = usePlateSwatches();
-  const conflictingIds = new Set(
-    conflicts.flatMap(conflict => conflict.items.map(item => item.id))
-  );
   const rowOf = (
     item: MaterialItem,
     index: number,
@@ -139,12 +131,9 @@ export function WorkbenchMaterialTable({
       previous={previous}
       columns={rowColumns}
       customGroups={customGroups}
-      usage={usage.get(item.id)}
+      usage={usage.get(item.id) ?? ''}
       recipe={recipeOf(item)}
-      recipeUsers={recipeUsers.get(item.id) ?? []}
-      plateWellCount={plateWells.get(item.id) ?? 0}
       diluentUse={diluentUses.get(item.id)}
-      panelDetectors={panelDetectors.get(item.id) ?? ''}
       hasConjugateConflict={conflictingIds.has(item.id)}
       isNameTaken={takenNameIds.has(item.id)}
       swatch={swatchOf(item.name)}

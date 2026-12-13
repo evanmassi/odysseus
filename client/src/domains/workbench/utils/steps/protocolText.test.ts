@@ -83,6 +83,13 @@ describe('parseProtocolText', () => {
     expect(outline('Note: work on ice.')).toEqual(['Note: work on ice.']);
   });
 
+  it('reads lettered lines with no step above them as main steps', () => {
+    const levels = (raw: string) =>
+      parseProtocolText(raw).map(item => (item.kind === 'step' ? item.level : '§'));
+    expect(levels('a. Thaw.\nb. Count.')).toEqual([1, 1]);
+    expect(levels('1. Thaw.\nWASH\na. Spin.\nb. Pour off.')).toEqual([1, '§', 1, 1]);
+  });
+
   it('capitalizes note labels it folds into a step', () => {
     expect(outline('1. Add the dye.\nCAUTION - light sensitive.')).toEqual([
       'Add the dye. Caution: light sensitive.',

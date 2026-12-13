@@ -1,5 +1,6 @@
 import {
   nameKey,
+  takenNameKeys,
   type BoardName,
   type SolvedBoard,
   type WorkedOutGroup,
@@ -9,7 +10,7 @@ import { boardKind } from '../terms/savedTerms';
 import { termOfName } from '../terms/termLookup';
 import { joinValueName } from '../values/valueNames';
 
-import { CELL_COUNT_FIELDS, CELL_TYPES, type CellCount } from './materialCatalog';
+import { CELL_COUNT_FIELDS, CELL_TYPES, materialValueId, type CellCount } from './materialCatalog';
 import { instanceSubjectNames } from './materialInstances';
 import { listedMaterials, nameWithoutNotes } from './materialLookup';
 import { platedCells } from './platedCells';
@@ -159,7 +160,7 @@ type CellSubject = Pick<CountSubject, 'material' | 'instance'>;
 const cellSubjectId = ({ material, instance }: CellSubject) => instance?.id ?? material.id;
 
 export const countId = (subject: CellSubject, count: CellCount): string =>
-  `${cellSubjectId(subject)}:${CELL_COUNT_FIELDS[count].key}`;
+  materialValueId(cellSubjectId(subject), CELL_COUNT_FIELDS[count].key);
 
 export const countName = (subject: CountSubject, count: CellCount): string =>
   joinValueName(subject.owner, labelOf(count));
@@ -176,12 +177,7 @@ export function countSubjects(
   const platedMaterials = new Set(plated.map(entry => entry.material.id));
   const subjectNameOf = instanceSubjectNames(protocol);
   return listedMaterials(protocol)
-    .filter(
-      material =>
-        !material.isSetAside &&
-        material.name.trim() &&
-        (CELL_TYPES.includes(material.type) || platedMaterials.has(material.id))
-    )
+    .filter(material => CELL_TYPES.includes(material.type) || platedMaterials.has(material.id))
     .flatMap(material => {
       const instances = (material.instances?.rows ?? []).filter(instance => instance.name.trim());
       const subjects = instances.length
@@ -208,7 +204,7 @@ export function cellCountNames(
   subjects: readonly CountSubject[],
   taken: readonly BoardName[]
 ): BoardName[] {
-  const takenKeys = new Set(taken.map(entry => nameKey(entry.name)));
+  const takenKeys = takenNameKeys(taken);
   return subjects.flatMap(subject => {
     const values = countValues(subject);
     const { readings } = solveCounts(values);
@@ -223,7 +219,7 @@ export function cellCountNames(
     return CELL_COUNTS.flatMap((count): BoardName[] => {
       const reading = readings.get(count);
       const name = countName(subject, count);
-      if (!reading || takenKeys.has(nameKey(name))) return [];
+      if (!reading || (reading.rule && takenKeys.has(nameKey(name)))) return [];
       const id = countId(subject, count);
       const { key, unit } = CELL_COUNT_FIELDS[count];
       const kindOf = boardKind(termOfName(labelOf(count), unit), cellSubjectId(subject));

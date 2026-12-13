@@ -1,32 +1,45 @@
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
+import { dosedRows } from '../flowCytometry/flowCytometryPanel';
+
+import { CONJUGATE_FIELD } from './materialCatalog';
 import { findFluorName, isNonFluorConjugate } from './materialGuesser';
 
-import type { MaterialItem } from '@odysseus/shared-schemas';
+import type { FlowCytometryPanel, MaterialItem } from '@odysseus/shared-schemas';
 
 export interface ConjugateConflict {
   color: string;
+  panelId: string;
   panel: string;
   items: MaterialItem[];
 }
 
 const ISOTYPE_CONTROL = 'Isotype control';
-export const CONJUGATE_FIELD = 'conjugate';
-const PANEL_FIELD = 'panel';
 
-export function conjugateConflicts(items: readonly MaterialItem[]): ConjugateConflict[] {
-  const sharing = new Map<string, ConjugateConflict>();
-  for (const item of items) {
-    const conjugate = (item.values[CONJUGATE_FIELD] ?? '').trim();
-    if (!conjugate || item.type === ISOTYPE_CONTROL || isNonFluorConjugate(conjugate)) {
-      continue;
+export function conjugateConflicts(
+  items: readonly MaterialItem[],
+  flowCytometryPanels: readonly FlowCytometryPanel[]
+): ConjugateConflict[] {
+  const byId = new Map(items.map(item => [item.id, item]));
+  return flowCytometryPanels.flatMap(panel => {
+    const sharing = new Map<string, ConjugateConflict>();
+    const onPanel = new Set(dosedRows(panel).map(row => row.materialId));
+    for (const item of [...onPanel].flatMap(id => byId.get(id) ?? [])) {
+      const conjugate = (item.values[CONJUGATE_FIELD] ?? '').trim();
+      if (!conjugate || item.type === ISOTYPE_CONTROL || isNonFluorConjugate(conjugate)) {
+        continue;
+      }
+      const color = findFluorName(conjugate) ?? conjugate;
+      const key = normalizeMaterialKey(color);
+      const conflict = sharing.get(key) ?? {
+        color,
+        panelId: panel.id,
+        panel: panel.title.trim(),
+        items: [],
+      };
+      conflict.items.push(item);
+      sharing.set(key, conflict);
     }
-    const color = findFluorName(conjugate) ?? conjugate;
-    const panel = (item.values[PANEL_FIELD] ?? '').trim();
-    const key = `${normalizeMaterialKey(panel)}|${normalizeMaterialKey(color)}`;
-    const conflict = sharing.get(key) ?? { color, panel, items: [] };
-    conflict.items.push(item);
-    sharing.set(key, conflict);
-  }
-  return [...sharing.values()].filter(conflict => conflict.items.length > 1);
+    return [...sharing.values()].filter(conflict => conflict.items.length > 1);
+  });
 }

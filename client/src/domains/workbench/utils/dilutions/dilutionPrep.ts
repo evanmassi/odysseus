@@ -1,9 +1,15 @@
 import { unitScale, type Protocol } from '@odysseus/shared-schemas';
 
 import { quantityOfName, type BoardName, type SolvedBoard } from '../formulas/boardCalculation';
-import { describeName } from '../formulas/nameDisplay';
 import { readReference } from '../formulas/nameReferences';
-import { formatNumber, RATIO_NOTATION, readableAmount, shortNumber } from '../formulas/quantities';
+import {
+  formatNumber,
+  formatQuantityIn,
+  numbersInText,
+  RATIO_NOTATION,
+  readableAmount,
+  shortNumber,
+} from '../formulas/quantities';
 import { displayNameOf } from '../materials/materialLookup';
 import { linkOwner } from '../materials/plateLinks';
 import { seriesDilutionFactor, seriesTop } from '../plateMap/plateSeries';
@@ -14,7 +20,6 @@ import {
   POINTS,
   REPLICATES,
   ROUND_TO,
-  TOP_AMOUNT,
   TOP_POSITION,
   TOTAL_WELL_VOLUME,
   VOLUME_PER_WELL,
@@ -39,7 +44,7 @@ import {
 import { diluentChoice } from './dilutionDiluents';
 import { runMaterial, stockFor, type StockReading } from './dilutionStock';
 import { dialNumber, pipetteFor, type PipetteUse } from './pipettes';
-import { plateCounts, runCounts } from './seriesNumbers';
+import { plateCounts, runCounts, seriesTopWord } from './seriesNumbers';
 
 import type { DilutionRun } from './dilutionRuns';
 
@@ -112,7 +117,7 @@ function answerOf(board: SolvedBoard, id: string): LineAnswer {
       problem: result?.message ?? 'Name this treatment in its wells to work out its prep.',
     };
   }
-  return 'error' in result.output
+  return result.output.error
     ? { problem: result.output.error }
     : { magnitude: result.quantity.magnitude };
 }
@@ -123,8 +128,13 @@ const lineAnswer = (board: SolvedBoard, run: DilutionRun, line: PrepLine) =>
 const inMicroliters = (answer: LineAnswer) =>
   'magnitude' in answer ? answer.magnitude / MICROLITER : undefined;
 
-const shownNumber = (board: SolvedBoard, entry: BoardName) =>
-  entry.kind === 'value' ? entry.value : describeName(board, entry).text;
+function numberIn(board: SolvedBoard, entry: BoardName, unit: string): string {
+  if (entry.kind === 'value' && entry.unit === unit) return entry.value;
+  const quantity = quantityOfName(board, entry);
+  if (!quantity) return entry.kind === 'calculation' ? '?' : '';
+  const { text } = formatQuantityIn(quantity, unit);
+  return numbersInText(text)[0]?.text ?? text;
+}
 
 function sharedPrepField(
   protocol: Pick<Protocol, 'materials' | 'plateMaps' | 'series' | 'values'>,
@@ -138,7 +148,7 @@ function sharedPrepField(
   const found = sharedPrepSource(board.kinds, owner, key);
   return {
     key,
-    inherited: found?.isAssaySetup ? shownNumber(board, found.entry) : '',
+    inherited: found?.isAssaySetup ? numberIn(board, found.entry, unit) : '',
     ...settingOf(protocol, board, own, { name: ownPrepValueName(run.subject, key), unit }),
   };
 }
@@ -212,10 +222,13 @@ export function dilutionPrep(
       ? '? points'
       : `${pointCount} ${pointCount === 1 ? 'point' : 'points'}`,
   ].join(' · ');
+  const inheritedRoundTo = roundToSetting.shared
+    ? numberIn(board, roundToSetting.shared, 'µL')
+    : roundToShown(roundToSetting);
   const base = {
     roundTo: {
       own: roundToSetting.own,
-      inherited: roundToSetting.own ? '' : roundToShown(roundToSetting),
+      inherited: roundToSetting.own ? '' : inheritedRoundTo,
     },
     shared: Object.fromEntries(
       SERIES_PREP_KEYS.map(key => [key, sharedPrepField(protocol, board, run, key)])
@@ -226,7 +239,7 @@ export function dilutionPrep(
     return {
       ...base,
       kind: 'problem',
-      problem: `Give this series a ${lowerLead(TOP_AMOUNT.word)} with a unit, and a ${lowerLead(DILUTION_FACTOR.word)}.`,
+      problem: `Give this series a ${lowerLead(seriesTopWord(run.series, board))} with a unit, and a ${lowerLead(DILUTION_FACTOR.word)}.`,
     };
   }
   if (dilutionFactor <= 1) return { ...base, kind: 'problem', problem: DILUTION_FACTOR_TOO_SMALL };

@@ -1,12 +1,12 @@
 import type { PlateMap, PlateMapCard } from '@odysseus/shared-schemas';
 
-export type PlateMapDisplay = Pick<PlateMapCard, 'side' | 'activeTab' | 'showsReplicatesAsOne'>;
+export type PlateMapDisplay = Pick<PlateMapCard, 'side' | 'activeTabId' | 'showsReplicatesAsOne'>;
 
 export type ShownPlateMap = PlateMap & PlateMapDisplay;
 
 export const shownPlateMap = (plateMap: PlateMap, card: PlateMapCard): ShownPlateMap => ({
   ...plateMap,
   side: card.side,
-  activeTab: card.activeTab,
+  activeTabId: card.activeTabId,
   showsReplicatesAsOne: card.showsReplicatesAsOne,
 });

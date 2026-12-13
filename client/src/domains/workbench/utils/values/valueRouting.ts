@@ -1,6 +1,6 @@
 import { withGreekLetters } from '@odysseus/shared-schemas';
 
-import { nameKey } from '../formulas/boardCalculation';
+import { nameKey, type BoardName } from '../formulas/boardCalculation';
 import { displayValue } from '../formulas/quantities';
 import {
   EQUIPMENT_GROUP,
@@ -8,6 +8,7 @@ import {
   fieldLabel,
   fieldName,
   materialFields,
+  materialValueId,
 } from '../materials/materialCatalog';
 import { materialText } from '../materials/materialItems';
 import {
@@ -40,6 +41,8 @@ export interface RoutedValue {
   destination: ValueDestination;
   fullName: string;
 }
+
+type UsedNames = ReadonlyMap<string, Pick<BoardName, 'id'>>;
 
 export interface ValueLineGuess {
   full: string;
@@ -169,24 +172,31 @@ function shownAmount({ value, unit }: ParsedValueLine): string {
 export function rowValueGuess(
   text: string,
   ownerName: string,
-  takenNames: ReadonlySet<string>
+  usedNames: UsedNames
 ): ValueLineGuess | undefined {
   const parsed = parseValueLine(text);
   if (!parsed) return undefined;
   const line = settledLine(parsed);
   const full = ownerName ? joinValueName(ownerName, line.name) : line.name;
-  return { full, shown: shownAmount(line), place: '', isTaken: takenNames.has(nameKey(full)) };
+  return { full, shown: shownAmount(line), place: '', isTaken: usedNames.has(nameKey(full)) };
 }
 
 export function routedValueGuess(
   { line, destination, fullName }: RoutedValue,
-  takenNames: ReadonlySet<string>
+  usedNames: UsedNames
 ): ValueLineGuess {
   const shown = shownAmount(line);
+  const usedBy = usedNames.get(nameKey(fullName));
   if (destination.kind === 'field') {
+    const ownId = materialValueId(destination.materialId, destination.field.key);
     const replaces = destination.current && line.value ? `, replacing ${destination.current}` : '';
-    return { full: fullName, shown, place: `in Materials${replaces}`, isTaken: false };
+    return {
+      full: fullName,
+      shown,
+      place: `in Materials${replaces}`,
+      isTaken: !!usedBy && usedBy.id !== ownId,
+    };
   }
   const place = destination.kind === 'row' ? `on the ${destination.shownOwner} row` : '';
-  return { full: fullName, shown, place, isTaken: takenNames.has(nameKey(fullName)) };
+  return { full: fullName, shown, place, isTaken: !!usedBy };
 }

@@ -9,6 +9,7 @@ import {
   rememberFluors,
   rememberKind,
   rememberName,
+  replaceFluor,
   toggleStartingField,
   withLoadedMemory,
   type PinnedFields,
@@ -36,6 +37,7 @@ interface MaterialMemoryState {
   rememberName: (from: string, to: string) => void;
   learnFromMaterials: (items: readonly MaterialItem[]) => void;
   rememberFluors: (fluors: readonly ProtocolFluor[]) => void;
+  replaceFluor: (replacedName: string, fluor: ProtocolFluor) => void;
   toggleStartingField: (
     pins: PinnedFields,
     pinKey: string,
@@ -67,6 +69,8 @@ export const useMaterialMemoryStore = create<MaterialMemoryState>()(
           const memory = rememberFluors(state.memory, fluors);
           return memory === state.memory ? state : { memory };
         }),
+      replaceFluor: (replacedName, fluor) =>
+        set(state => ({ memory: replaceFluor(state.memory, replacedName, fluor) })),
       toggleStartingField: (pins, pinKey, key, current) =>
         set(state => ({ memory: toggleStartingField(state.memory, pins, pinKey, key, current) })),
     }),

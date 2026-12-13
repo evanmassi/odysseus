@@ -6,8 +6,9 @@ import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { keepFluorsUsedBy } from '../../../../utils/fluors/fileFluors';
 import { guessMaterial, type MaterialGuess } from '../../../../utils/materials/materialGuesser';
-import { findAlreadyListed, materialFromGuess } from '../../../../utils/materials/materialItems';
-import { addUsualParts, isKit } from '../../../../utils/materials/materialKits';
+import { materialFromGuess } from '../../../../utils/materials/materialItems';
+import { addUsualParts } from '../../../../utils/materials/materialKits';
+import { isKit, setAsideIdsOf } from '../../../../utils/materials/materialLookup';
 import {
   commitReviewRows,
   hasMultipleLines,
@@ -31,7 +32,7 @@ export interface PasteReview {
 
 export interface MaterialPreview {
   guess: MaterialGuess;
-  item: MaterialItem;
+  row: MaterialReviewRow;
   alreadyListed: MaterialItem | undefined;
 }
 
@@ -61,8 +62,8 @@ export function useMaterialAdding(onAdded: (freshIds: readonly string[]) => void
   const preview = useMemo((): MaterialPreview | undefined => {
     if (!text.trim()) return undefined;
     const guess = guessMaterial(text, known, { chosenKind });
-    const item = materialFromGuess(guess, memory);
-    return { guess, item, alreadyListed: findAlreadyListed(items, item, keptBoth) };
+    const row = reviewRow(items, keptBoth, materialFromGuess(guess, memory), '');
+    return { guess, row, alreadyListed: items.find(item => item.id === row.alreadyListedId) };
   }, [text, chosenKind, known, memory, items, keptBoth]);
 
   const pasteLookupNames = useMemo(
@@ -109,11 +110,12 @@ export function useMaterialAdding(onAdded: (freshIds: readonly string[]) => void
   const commit = (rows: readonly MaterialReviewRow[]) => {
     let freshIds: string[] = [];
     updateProtocol(draft => {
+      const setAsideIds = setAsideIdsOf(draft.materials.items);
       const committedIds = commitReviewRows(draft, rows);
       const partIds = committedIds.flatMap(id => {
         const kit = draft.materials.items.find(item => item.id === id);
         const hasParts = draft.materials.items.some(item => item.kitId === id);
-        return kit && isKit(kit) && !hasParts
+        return kit && isKit(kit) && !hasParts && !setAsideIds.has(id)
           ? addUsualParts(draft, id, kitPartLabel(kit), usualPartsOf(kit, memory, known))
           : [];
       });
@@ -142,18 +144,9 @@ export function useMaterialAdding(onAdded: (freshIds: readonly string[]) => void
 
   const submit = () => {
     if (!preview) return;
-    const row = reviewRow(items, keptBoth, preview.item, '');
+    const { row } = preview;
     if (chosenKind) rememberKind(row.item.name, row.item.group, row.item.type);
-    if (preview.alreadyListed?.isSetAside) {
-      const { id } = preview.alreadyListed;
-      updateProtocol(draft => {
-        const setAsideItem = draft.materials.items.find(item => item.id === id);
-        if (setAsideItem) setAsideItem.isSetAside = false;
-      });
-      finishAdding([id]);
-      return;
-    }
-    if (row.alreadyListedId) setPendingAlreadyListed(row);
+    if (row.alreadyListedId && !row.isSetAside) setPendingAlreadyListed(row);
     else commit([row]);
   };
 

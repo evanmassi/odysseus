@@ -33,7 +33,7 @@ import {
 import { findTerm } from '../terms/termLookup';
 import { GENERAL, joinValueName, lowerLead } from '../values/valueNames';
 
-import { TITER_DEFINITION, fieldUnit } from './materialCatalog';
+import { TITER_DEFINITION, fieldUnit, materialValueId } from './materialCatalog';
 import { instanceSubjectNames } from './materialInstances';
 import { nameWithoutNotes } from './materialLookup';
 import { namedTarget } from './plateLinks';
@@ -123,29 +123,22 @@ function doseNames(dose: VirusDose, kinds: KindIndex, takenKeys: Set<string>): B
     title: MOI.word,
     settings: { type: 'plateMap', shows: dose.plateMapId },
   };
-  const claim = (name: string) => {
-    const key = nameKey(name);
-    if (takenKeys.has(key)) return false;
-    takenKeys.add(key);
-    return true;
-  };
-  const names: BoardName[] = [];
+  const inputs: BoardName[] = [];
+  const calculations: BoardName[] = [];
 
   const ownTiter = instance?.values[TITER_DEFINITION.key]?.trim();
   let titer = instance ? filledName(kinds, TITER, [instance.id]) : undefined;
   if (!titer && instance && ownTiter) {
     titer = joinValueName(subject, TITER.word);
-    if (claim(titer)) {
-      names.push({
-        kind: 'value',
-        id: `moi:${subjectId}:titer`,
-        name: titer,
-        value: ownTiter,
-        unit: fieldUnit(instance, TITER_DEFINITION),
-        workedOut,
-        kindOf: { term: TITER.key, owner: subjectId },
-      });
-    }
+    inputs.push({
+      kind: 'value',
+      id: materialValueId(subjectId, TITER_DEFINITION.key),
+      name: titer,
+      value: ownTiter,
+      unit: fieldUnit(instance, TITER_DEFINITION),
+      workedOut,
+      kindOf: { term: TITER.key, owner: subjectId },
+    });
   }
   titer ??= filledName(kinds, TITER, [material.id]);
   const titerGap: CalculationGap | undefined = titer
@@ -160,35 +153,43 @@ function doseNames(dose: VirusDose, kinds: KindIndex, takenKeys: Set<string>): B
       groups.length === 1
         ? { term: VOLUME_PER_WELL.key, noun: group.noun, owner: subjectId }
         : undefined;
-    if (claim(name)) {
-      names.push({
-        kind: 'calculation',
-        id: `moi:${subjectId}:${group.noun}:${group.moi}:${group.cells ?? 'none'}`,
-        name,
-        formula: gap ? '' : `${group.moi} × ${group.cells} ${CELLS} ÷ ${titer}`,
-        unit: VOLUME_UNIT,
-        workedOut,
-        ...gap,
-        ...(kindOf && { kindOf }),
-      });
-    }
+    calculations.push({
+      kind: 'calculation',
+      id: `moi:${subjectId}:${group.noun}:${group.moi}:${group.cells ?? 'none'}`,
+      name,
+      formula: gap ? '' : `${group.moi} × ${group.cells} ${CELLS} ÷ ${titer}`,
+      unit: VOLUME_UNIT,
+      workedOut,
+      ...gap,
+      ...(kindOf && { kindOf }),
+    });
     return `${name} × ${group.wells}`;
   });
 
   const total = joinValueName(subject, TOTAL_NEEDED.word);
   const extra = findTerm(kinds, EXTRA, [subjectId, material.id, GENERAL])?.name;
   const sum = volumes.length > 1 ? `(${volumes.join(' + ')})` : volumes[0];
-  if (claim(total)) {
-    names.push({
-      kind: 'calculation',
-      id: `moi:${subjectId}:needed`,
-      name: total,
-      formula: extra ? `${sum} × (1 + ${extra})` : sum,
-      unit: VOLUME_UNIT,
-      workedOut,
-      kindOf: { term: TOTAL_NEEDED.key, owner: subjectId },
-    });
-  }
+  calculations.push({
+    kind: 'calculation',
+    id: `moi:${subjectId}:needed`,
+    name: total,
+    formula: extra ? `${sum} × (1 + ${extra})` : sum,
+    unit: VOLUME_UNIT,
+    workedOut,
+    kindOf: { term: TOTAL_NEEDED.key, owner: subjectId },
+  });
+
+  const isTaken = (entry: BoardName) => takenKeys.has(nameKey(entry.name));
+  const takenName = [...inputs, ...calculations].find(isTaken)?.name;
+  const names = takenName
+    ? calculations
+        .filter(entry => !isTaken(entry))
+        .map(entry => ({
+          ...entry,
+          problem: `Rename "${takenName}": the ${MOI.word} for ${subject} needs that name.`,
+        }))
+    : [...inputs, ...calculations];
+  for (const entry of names) takenKeys.add(nameKey(entry.name));
   return names;
 }
 

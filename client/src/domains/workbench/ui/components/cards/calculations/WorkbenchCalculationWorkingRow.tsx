@@ -2,15 +2,11 @@ import { Fragment, useMemo, useState, type ReactNode } from 'react';
 
 import { Plus } from 'lucide-react';
 
-import {
-  calculationAnswerText,
-  nameKey,
-  type CalculationResult,
-} from '../../../../utils/formulas/boardCalculation';
+import { nameKey, type CalculationResult } from '../../../../utils/formulas/boardCalculation';
 import { OPERATOR_SYMBOLS, type FormulaFunction } from '../../../../utils/formulas/formulaParser';
+import { calculationAnswerText } from '../../../../utils/formulas/nameDisplay';
 import { workingFraction, type WorkingNode } from '../../../../utils/formulas/workingTree';
 import { cancelledUnits, type UnitPart } from '../../../../utils/formulas/workingUnits';
-import { withPerLabwareKind } from '../../../../utils/terms/termLookup';
 
 import { WorkbenchCalculationWorkingQuantity } from './WorkbenchCalculationWorkingQuantity';
 import { WORKING_HOT, WorkbenchCalculationWorkingTerm } from './WorkbenchCalculationWorkingTerm';
@@ -353,8 +349,7 @@ export function WorkbenchCalculationWorkingRow({
 
   const view: WorkingView = { shortName, refIndex, hotIndex, setHotIndex, followed, onFollow };
   const label = shortName(name);
-  const outputError = 'error' in result.output ? result.output.error : undefined;
-  const answer = withPerLabwareKind(calculationAnswerText(result), name);
+  const outputError = result.output.error;
   const rounding = working?.kind === 'call' ? working : undefined;
   const formula = rounding ? rounding.args[0] : working;
   const isRounded = !!rounding && rounding.isChanged;
@@ -370,7 +365,9 @@ export function WorkbenchCalculationWorkingRow({
           <Mark>→</Mark>
         </>
       )}
-      <span className="whitespace-nowrap font-semibold text-action">{answer}</span>
+      <span className="whitespace-nowrap font-semibold text-action">
+        {calculationAnswerText(result, name)}
+      </span>
       {rounding && (
         <span className="ml-2 inline-flex items-center text-label-xs text-muted-foreground">
           <RoundingNumbers node={rounding} view={view} lead="" />

@@ -7,6 +7,8 @@ import {
   type ProtocolFile,
 } from '@odysseus/shared-schemas';
 
+import { normalizeStepLevels } from '../steps/stepOrder';
+
 import { readWorkbenchFile, workbenchFileText } from './workbenchFile';
 
 export function readProtocolFile(text: string): Protocol {
@@ -17,6 +19,7 @@ export function readProtocolFile(text: string): Protocol {
     schema: protocolFileSchema,
   });
   for (const plateMap of protocol.plateMaps) normalizePlateMap(plateMap);
+  for (const page of protocol.pages) page.steps = normalizeStepLevels(page.steps);
   return protocol;
 }
 

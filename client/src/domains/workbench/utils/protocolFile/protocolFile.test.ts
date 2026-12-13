@@ -85,6 +85,20 @@ describe('opening a file', () => {
     expect(lines).toHaveLength(1);
     expect(lines[0].values.map(value => value.text)).toEqual(['Donor 1', 'Donor 2']);
   });
+
+  it('makes a sub-step with no step above it in its section a main step', () => {
+    const file = JSON.parse(writeProtocolFile(read(cytotoxSample)));
+    file.protocol.pages[0].steps = [
+      { id: 'a', kind: 'step', level: 1, text: 'Thaw.', isMeanwhile: false },
+      { id: 's', kind: 'section', text: 'Stain' },
+      { id: 'b', kind: 'step', level: 2, text: 'Block.', isMeanwhile: false },
+      { id: 'c', kind: 'step', level: 3, text: 'Mix.', isMeanwhile: false },
+    ];
+    const levels = read(file).pages[0].steps.map(step =>
+      step.kind === 'step' ? step.level : step.kind
+    );
+    expect(levels).toEqual([1, 'section', 1, 2]);
+  });
 });
 
 const cardOf = <Type extends ProtocolCardType>(protocol: Protocol, type: Type) => {
@@ -181,7 +195,6 @@ function savedFacts(protocol: Protocol) {
         })
       ),
     },
-    renamedTopName: plateMap.amountNames['s:series-factor:top'],
     indicators: plateMap.lines.map(line => ({
       line: line.name,
       look: line.role,
@@ -290,7 +303,6 @@ const EVERY_CARD_FACTS = {
     dilutionsSettings: { roundTo: '1', diluent: 'Medium A' },
     sharedValues: { totalWellVolume: '200 µL', volumePerWell: '20 µL', extra: '10 %' },
   },
-  renamedTopName: 'Drug X top',
   indicators: [
     { line: 'Cells', look: 'band', hidden: ['bracket'], ratioTo: undefined },
     { line: 'Drug', look: 'fill', hidden: undefined, ratioTo: undefined },

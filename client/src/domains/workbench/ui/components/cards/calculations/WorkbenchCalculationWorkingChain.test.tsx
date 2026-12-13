@@ -6,6 +6,7 @@ import { RestingTooltipProvider } from '@shared/ui';
 import { useFollowedNames } from '../../../../hooks/useFollowedNames';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { nameKey } from '../../../../utils/formulas/boardCalculation';
+import { newPlateMap } from '../../../../utils/plateMap/plateMapEdits';
 import { blankProtocol } from '../../../../utils/protocolFile/blankProtocol';
 
 import { WorkbenchCalculationWorkingChain } from './WorkbenchCalculationWorkingChain';
@@ -63,7 +64,9 @@ beforeEach(() => {
           name: 'Dose per well',
           formula: 'round(Total well vol. / 2, 5 µL)',
           unit: 'µL',
-        }
+        },
+        { id: 'misfit', name: 'Misfit', formula: 'Total well vol. / 4', unit: 'cells' },
+        { id: 'quoting', name: 'Quoting', formula: 'Misfit × 3', unit: 'µL' }
       );
     }),
     'test.json'
@@ -96,6 +99,13 @@ describe('a working', () => {
     fireEvent.click(halfWell);
     expect(screen.queryByRole('button', { name: '80 µL' })).toBeNull();
     expect(savedValue()).toBe('80');
+  });
+
+  it("quotes ? for a number its unit can't show, and gives the reason in that number's own working", () => {
+    renderWorking('Quoting');
+    expect(screen.getByText('60 µL')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '?' }));
+    expect(screen.getByText('Works out to a volume (20 µL), not cells')).toBeInTheDocument();
   });
 
   it('reads a rounding as the number before it, then what it rounds to', () => {
@@ -173,5 +183,149 @@ describe('a working that uses a calculation with no name yet', () => {
     renderWorking('Eighth well');
     fireEvent.click(screen.getByRole('button', { name: '20 µL' }));
     expect(screen.getByRole('button', { name: '80 µL' })).toBeInTheDocument();
+  });
+});
+
+describe('a Materials number changed in a working', () => {
+  const ofMaterial = (id: string) => ({
+    id,
+    shownFields: [],
+    values: {},
+    units: {},
+    customFields: [],
+    fieldLabels: {},
+    isSetAside: false,
+    recipe: [],
+  });
+
+  beforeEach(() => {
+    useWorkbenchStore.getState().openProtocol(
+      produce(blankProtocol(), draft => {
+        draft.materials.items.push(
+          {
+            ...ofMaterial('drug'),
+            group: 'chem',
+            type: 'Drug or inhibitor',
+            name: 'Drug',
+            shownFields: ['stock-concentration'],
+            values: { 'stock-concentration': '10' },
+            units: { 'stock-concentration': 'mM' },
+          },
+          {
+            ...ofMaterial('raji'),
+            group: 'bio',
+            type: 'Cell line',
+            name: 'Raji',
+            shownFields: ['total-cell-conc'],
+            values: { 'total-cell-conc': '2' },
+          }
+        );
+        draft.calculations.items.push(
+          { id: 'double', name: 'Double dose', formula: 'Drug stock conc. × 2', unit: 'auto' },
+          { id: 'cells', name: 'Cells in a mL', formula: 'Raji total cell conc. × 1 mL', unit: '' }
+        );
+      }),
+      'test.json'
+    );
+  });
+
+  const unitBox = () => screen.queryByRole('combobox', { name: 'Amount, unit' });
+
+  it('writes a picked unit back to Materials', () => {
+    renderWorking('Double dose');
+    fireEvent.click(screen.getByRole('button', { name: '10 mM' }));
+    fireEvent.click(unitBox() as HTMLElement);
+    fireEvent.click(screen.getByRole('option', { name: 'µM' }));
+    const [drug] = useWorkbenchStore.getState().protocol.materials.items;
+    expect(drug.units['stock-concentration']).toBe('µM');
+  });
+
+  it('offers no other unit for a number Materials keeps in one unit', () => {
+    renderWorking('Cells in a mL');
+    fireEvent.click(screen.getByRole('button', { name: /^2 cells/ }));
+    expect(unitBox()).toBeNull();
+  });
+});
+
+describe("a lot's or vial's number changed in a working", () => {
+  const listed = (
+    id: string,
+    type: string,
+    name: string,
+    row: { id: string; name: string; values: Record<string, string> }
+  ) => ({
+    id,
+    group: 'bio',
+    type,
+    name,
+    shownFields: [],
+    values: {},
+    units: {},
+    customFields: [],
+    fieldLabels: {},
+    isSetAside: false,
+    recipe: [],
+    instances: {
+      label: 'List',
+      shownFields: Object.keys(row.values),
+      customFields: [],
+      rows: [{ ...row, units: {} }],
+    },
+  });
+
+  beforeEach(() => {
+    useWorkbenchStore.getState().openProtocol(
+      produce(blankProtocol(), draft => {
+        draft.materials.items.push(
+          listed('lenti', 'Virus or vector', 'Lenti-GFP', {
+            id: 'prep',
+            name: 'Prep 2',
+            values: { 'titer-per-ml': '1e8' },
+          }),
+          listed('pbmc', 'Primary cells', 'PBMC', {
+            id: 'donor',
+            name: 'Donor 1',
+            values: { 'cells-per-vial': '5e6' },
+          })
+        );
+        draft.plateMaps.push({
+          ...newPlateMap(),
+          plates: [{ id: 'p', labware: '96', name: '' }],
+          lines: [
+            { id: 'v', name: '', role: 'auto', values: [{ id: 'vv', text: 'Prep 2' }] },
+            { id: 'c', name: '', role: 'auto', values: [{ id: 'cv', text: 'Donor 1' }] },
+          ],
+          samples: {
+            'p:A1': {
+              v: { valueId: 'vv', amount: '5', unit: 'MOI' },
+              c: { valueId: 'cv', amount: '4e4', unit: 'cells' },
+            },
+          },
+        });
+      }),
+      'test.json'
+    );
+  });
+
+  const savedOnRow = (materialAt: number) =>
+    useWorkbenchStore.getState().protocol.materials.items[materialAt].instances?.rows[0];
+
+  const changeIn = (name: string, shown: string, was: string, value: string) => {
+    renderWorking(name);
+    fireEvent.click(screen.getByRole('button', { name: shown }));
+    fireEvent.change(screen.getByDisplayValue(was), { target: { value } });
+  };
+
+  it("saves a lot's titer on the lot, in a unit a titer can have", () => {
+    changeIn('Prep 2 vol./well', '1.00E+8 TU/mL', '1e8', '2e8');
+    expect(savedOnRow(0)?.values).toEqual({ 'titer-per-ml': '2e8' });
+    fireEvent.click(screen.getByRole('combobox', { name: 'Amount, unit' }));
+    fireEvent.click(screen.getByRole('option', { name: 'PFU/mL' }));
+    expect(savedOnRow(0)?.units).toEqual({ 'titer-per-ml': 'PFU/mL' });
+  });
+
+  it("saves a donor's cells per vial on the donor", () => {
+    changeIn('Donor 1 vials to thaw', '5.00E+6 cells', '5e6', '1e7');
+    expect(savedOnRow(1)?.values).toEqual({ 'cells-per-vial': '1e7' });
   });
 });

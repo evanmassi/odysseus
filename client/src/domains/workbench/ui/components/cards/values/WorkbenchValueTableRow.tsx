@@ -7,7 +7,7 @@ import { Button, Tooltip } from '@shared/ui';
 import { ROW_HOVER_GLOW } from '@shared/ui/primitives/table/rowGlow';
 
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
-import { canAddToRow } from '../../../../utils/values/valueFill';
+import { canAddToRow } from '../../../../utils/values/valueTable';
 import { WorkbenchTreeRail } from '../../board/WorkbenchTreeRail';
 import { wellTooltipContent } from '../plateMap/wellTooltipContent';
 import { WorkbenchIndicatorSwatch } from '../plateMap/WorkbenchIndicatorSwatch';
@@ -174,7 +174,7 @@ export const WorkbenchValueTableRow = memo(function WorkbenchValueTableRow({
             />
           );
         }
-        const canFill = canAdd && column.origin === 'typed';
+        const canFill = row.addableColumns.includes(column.key);
         return (
           <td key={column.key} className={`${VALUE_CELL} text-muted-foreground/40`}>
             {canFill ? (

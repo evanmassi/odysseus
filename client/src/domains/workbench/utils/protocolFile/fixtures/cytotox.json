@@ -1,6 +1,6 @@
 {
   "format": "odysseus-workbench-protocol",
-  "version": 21,
+  "version": 22,
   "savedAt": "2026-11-24T00:00:00.000Z",
   "protocol": {
     "title": "T cell killing assay",
@@ -596,8 +596,7 @@
             "key": "total-needed"
           }
         }
-      ],
-      "materialSections": []
+      ]
     },
     "series": {
       "c61a7yx": {
@@ -1014,7 +1013,6 @@
             }
           }
         },
-        "amountNames": {},
         "stain": {},
         "stainedIn": {},
         "seriesDirections": {
@@ -1060,7 +1058,7 @@
         "type": "plateMap",
         "shows": "y6sx73w",
         "side": "assay",
-        "activeTab": 0,
+        "activeTabId": "jhbeh6n",
         "showsReplicatesAsOne": true
       },
       {

@@ -7,6 +7,7 @@ import { ROW_HOVER_GLOW, ROW_LIT_HOVER } from '@shared/ui/primitives/table/rowGl
 
 import { useFollowedNames } from '../../../../hooks/useFollowedNames';
 import { nameWithin } from '../../../../utils/formulas/formulaScopes';
+import { calculationAnswerText } from '../../../../utils/formulas/nameDisplay';
 import { LEADER_LINE } from '../../board/leaderLineClass';
 
 import { CALCULATION_WORKING_INDENT } from './calculationLineClasses';
@@ -25,9 +26,6 @@ interface WorkbenchCalculationRowProps {
 }
 
 export const CALCULATION_ROW_ATTRIBUTE = 'data-calculation-row';
-
-const answerOf = (result: CalculationResult | undefined) =>
-  result?.status === 'ok' && 'text' in result.output ? result.output.text : '?';
 
 export const WorkbenchCalculationRow = memo(function WorkbenchCalculationRow({
   calculationId,
@@ -61,7 +59,9 @@ export const WorkbenchCalculationRow = memo(function WorkbenchCalculationRow({
             {shortName || <span className="text-muted-foreground">Unnamed</span>}
           </span>
           <span aria-hidden className={LEADER_LINE} />
-          <span className="font-mono text-data-sm text-action">{answerOf(result)}</span>
+          <span className="font-mono text-data-sm text-action">
+            {calculationAnswerText(result, name)}
+          </span>
         </button>
         <span className="row-tools">
           <span>

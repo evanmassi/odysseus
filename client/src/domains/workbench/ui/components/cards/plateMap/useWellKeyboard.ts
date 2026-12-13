@@ -147,9 +147,9 @@ export function useWellKeyboard(
       confirmText: 'Replace',
       describe: filled => `Replace what's in ${filled}?`,
       apply: () => {
-        updatePlateMap(draft => {
+        updatePlateMap((draft, protocol) => {
           forgetStainOf(draft, new Set(pasted.filter(key => isWellFilled(draft, key))));
-          pasteWells(draft, copied.lines, targets);
+          pasteWells(draft, protocol.series, copied.lines, targets);
         });
         finishPaste();
       },

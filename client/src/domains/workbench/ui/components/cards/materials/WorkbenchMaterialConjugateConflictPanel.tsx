@@ -24,7 +24,6 @@ export function WorkbenchMaterialConjugateConflictPanel({
   const catalog = useFluorCatalog();
   if (!conflicts.length) return null;
   const hasPanels = conflicts.some(conflict => conflict.panel);
-  const hasConflictsWithoutPanel = conflicts.some(conflict => !conflict.panel);
   return (
     <div className="mb-2.5 ml-5 text-body-sm">
       <button
@@ -44,16 +43,14 @@ export function WorkbenchMaterialConjugateConflictPanel({
       </button>
       {isOpen && (
         <div className="mt-1.5 pl-5">
-          {hasConflictsWithoutPanel && (
-            <p className="mb-1.5 flex items-center gap-1.5 text-info-text">
-              <Info aria-hidden className={ICON} />
-              Stained in separate tubes? Give each tube its own panel and these clear.
-            </p>
-          )}
+          <p className="mb-1.5 flex items-center gap-1.5 text-info-text">
+            <Info aria-hidden className={ICON} />
+            Stained in separate tubes? Give each tube its own panel and these clear.
+          </p>
           <table>
             <tbody>
-              {conflicts.map(({ color, panel, items }) => (
-                <tr key={`${panel}|${color}`}>
+              {conflicts.map(({ color, panelId, panel, items }) => (
+                <tr key={`${panelId}|${color}`}>
                   <td className={`${CONFLICT_CELL} whitespace-nowrap text-foreground`}>
                     <span className="inline-flex items-center gap-1.5">
                       <span

@@ -2,13 +2,9 @@ import { withGreekLetters } from '@odysseus/shared-schemas';
 
 import { joinValueName } from '../values/valueNames';
 
-import {
-  calculateBoard,
-  calculationAnswerText,
-  nameKey,
-  type SolvedBoard,
-} from './boardCalculation';
+import { calculateBoard, nameKey, type SolvedBoard } from './boardCalculation';
 import { namesInFull, nameWithin, uniqueName } from './formulaScopes';
+import { calculationAnswerText } from './nameDisplay';
 
 import type { MaterialItem } from '@odysseus/shared-schemas';
 
@@ -82,7 +78,7 @@ export function checkCalculationDraft(
     },
   ]).results.get(PREVIEW_ID);
   if (preview?.status === 'ok')
-    return { answer: calculationAnswerText(preview), problem: undefined };
+    return { answer: calculationAnswerText(preview, draft.savedName), problem: undefined };
   if (preview?.status !== 'error') return { answer: undefined, problem: undefined };
   const closest = preview.missingName && closestName(preview.missingName, board);
   return {

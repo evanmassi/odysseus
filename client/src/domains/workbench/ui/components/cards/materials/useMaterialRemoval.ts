@@ -1,33 +1,28 @@
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
+import { restoreMaterial } from '../../../../utils/materials/materialItems';
 import { kitPartsOf } from '../../../../utils/materials/materialKits';
 
-import type { MaterialItem, ProtocolMaterials } from '@odysseus/shared-schemas';
+import type { MaterialItem } from '@odysseus/shared-schemas';
 
 export function useMaterialRemoval(onRestored: (id: string) => void) {
-  const items = useWorkbenchStore(state => state.protocol.materials.items);
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
-  const updateMaterials = (recipe: (materials: ProtocolMaterials) => void) =>
-    updateProtocol(draft => recipe(draft.materials));
 
-  const idsWithParts = (item: MaterialItem) =>
-    new Set([item.id, ...kitPartsOf(items, item.id).map(part => part.id)]);
-
-  const setAsideOf = (ids: ReadonlySet<string>, isSetAside: boolean) =>
-    updateMaterials(draft => {
-      for (const target of draft.items) if (ids.has(target.id)) target.isSetAside = isSetAside;
+  const setAside = (item: MaterialItem) =>
+    updateProtocol(draft => {
+      const listed = draft.materials.items.find(candidate => candidate.id === item.id);
+      if (listed) listed.isSetAside = true;
     });
 
-  const setAside = (item: MaterialItem) => setAsideOf(idsWithParts(item), true);
-
-  const remove = (item: MaterialItem) => {
-    const ids = idsWithParts(item);
-    updateMaterials(draft => {
-      draft.items = draft.items.filter(candidate => !ids.has(candidate.id));
+  const remove = (item: MaterialItem) =>
+    updateProtocol(draft => {
+      const parts = new Set(kitPartsOf(draft.materials.items, item.id));
+      draft.materials.items = draft.materials.items.filter(
+        candidate => candidate.id !== item.id && !parts.has(candidate)
+      );
     });
-  };
 
   const restoreSetAside = (item: MaterialItem) => {
-    setAsideOf(idsWithParts(item), false);
+    updateProtocol(draft => restoreMaterial(draft, item.id));
     onRestored(item.id);
   };
 

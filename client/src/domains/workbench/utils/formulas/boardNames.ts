@@ -3,15 +3,15 @@ import { flowCytometryCalculationNames } from '../flowCytometry/flowCytometryNam
 import { cellCalculationNames } from '../materials/cellCalculations';
 import { cellCountNames, countSubjects } from '../materials/cellCounts';
 import {
-  CELL_COUNT_KEYS,
   fieldName,
   fieldUnit,
+  isMaterialValue,
   materialFields,
   materialGroup,
   materialLabel,
   materialValueId,
 } from '../materials/materialCatalog';
-import { shortNameOf } from '../materials/materialLookup';
+import { setAsideIdsOf, shortNameOf } from '../materials/materialLookup';
 import { recipeCalculationNames } from '../materials/materialRecipeCalculations';
 import { moiCalculationNames } from '../materials/moiCalculations';
 import { linkOwner, ownerNamed } from '../materials/plateLinks';
@@ -31,7 +31,13 @@ import { termOfName } from '../terms/termLookup';
 import { valueRowName } from '../values/valueEdits';
 import { GENERAL, joinValueName, lowerLead } from '../values/valueNames';
 
-import { calculateBoard, nameKey, type BoardName, type SolvedBoard } from './boardCalculation';
+import {
+  calculateBoard,
+  nameKey,
+  takenNameKeys,
+  type BoardName,
+  type SolvedBoard,
+} from './boardCalculation';
 import { calculationFullName } from './calculationEdits';
 
 import type { CardTarget } from '../cards/createCard';
@@ -47,15 +53,14 @@ import type {
 
 function materialNames(
   materials: readonly MaterialItem[],
+  setAsideIds: ReadonlySet<string>,
   cellMaterialIds: ReadonlySet<string>
 ): BoardName[] {
   return materials.flatMap(item => {
+    const isSetAside = setAsideIds.has(item.id);
     const isCounted = cellMaterialIds.has(item.id);
-    const numbers = materialFields(item).filter(
-      definition =>
-        definition.kind === 'number' &&
-        item.shownFields.includes(definition.key) &&
-        !(isCounted && CELL_COUNT_KEYS.has(definition.key))
+    const numbers = materialFields(item).filter(definition =>
+      isMaterialValue(item, definition, isCounted)
     );
     const shownName = shortNameOf(item);
     const entry: BoardName = {
@@ -66,7 +71,7 @@ function materialNames(
       groupTitle: materialGroup(item.group).label,
       hint: numbers[0] ? fieldName(item, numbers[0]) : '',
       label: materialLabel(item),
-      isSetAside: item.isSetAside,
+      isSetAside,
     };
     const values = numbers.map((definition): BoardName => {
       const unit = fieldUnit(item, definition);
@@ -77,7 +82,7 @@ function materialNames(
         name: fieldName(item, definition),
         value: item.values[definition.key] ?? '',
         unit,
-        isSetAside: item.isSetAside,
+        isSetAside,
         kindOf: boardKind(term, item.id),
       };
     });
@@ -161,7 +166,7 @@ function wellCountNames(
   taken: readonly BoardName[],
   materials: readonly MaterialItem[]
 ) {
-  const takenKeys = new Set(taken.map(entry => nameKey(entry.name)));
+  const takenKeys = takenNameKeys(taken);
   return [...materialSampleCounts(protocol.plateMaps, materials)].flatMap(([material, byNoun]) =>
     [...byNoun].flatMap(([noun, count]): BoardName[] => {
       const plural = lowerLead(perLabwareKind(WELLS, noun).word);
@@ -191,7 +196,7 @@ const plateTotalId = (count: PlateMapCount): string => {
 
 function plateTotalNames(protocol: Protocol, taken: readonly BoardName[]): BoardName[] {
   if (!isOneOfSeveralPlates(protocol.plateMaps)) return [];
-  const takenKeys = new Set(taken.map(entry => nameKey(entry.name)));
+  const takenKeys = takenNameKeys(taken);
   const totals = new Map<string, Extract<BoardName, { kind: 'count' }>>();
   for (const plateMap of protocol.plateMaps) {
     for (const count of plateMapCounts(plateMap)) {
@@ -231,11 +236,12 @@ export function collectBoardNames(protocol: Protocol): BoardName[] {
 
 function boardNamesReading(protocol: Protocol, board: SolvedBoard): BoardName[] {
   const materials = protocol.materials.items.filter(item => item.name.trim());
+  const setAsideIds = setAsideIdsOf(protocol.materials.items);
   const materialsById = new Map(materials.map(item => [item.id, item]));
   const subjects = countSubjects(protocol, board);
   const cellMaterialIds = new Set(subjects.map(subject => subject.material.id));
   const cardNames = [
-    ...setIn(materialNames(materials, cellMaterialIds), { type: 'materials' }),
+    ...setIn(materialNames(materials, setAsideIds, cellMaterialIds), { type: 'materials' }),
     ...setIn(valueNames(protocol, protocol.values, materialsById), { type: 'values' }),
     ...setIn(calculationNames(protocol, protocol.calculations, materialsById), {
       type: 'calculations',

@@ -4,8 +4,7 @@ import { defaultCardTitle } from '../cards/cardTypes';
 import { closeCardsShowing } from '../cards/createCard';
 import { fluorEmissionColor, type FluorCatalog } from '../fluors/fluorCatalog';
 import { createId } from '../ids/createId';
-import { CONJUGATE_FIELD } from '../materials/conjugateConflicts';
-import { ANTIBODY_GROUP, materialFields } from '../materials/materialCatalog';
+import { ANTIBODY_GROUP, CONJUGATE_FIELD, materialFields } from '../materials/materialCatalog';
 import { type MaterialKnowledge } from '../materials/materialGuesser';
 import { applyMaterialType, materialFromName } from '../materials/materialItems';
 import { unpaintStains } from '../plateMap/stainSide';
@@ -20,6 +19,7 @@ import type {
   Cytometer,
   MaterialItem,
   Protocol,
+  Stain,
 } from '@odysseus/shared-schemas';
 
 type PanelRow = FlowCytometryPanel['markers'][number];
@@ -98,7 +98,8 @@ export interface PanelLayout {
 const MARKER_KEYS = ['target', 'specificity', 'target-species-and-isotype'];
 const NON_MARKER_TYPES = new Set(['Fc block', 'Beads']);
 const MARKER_FALLBACK_TYPE = 'Antibody';
-const STAININGS = ['Viability', 'Fc block', 'Surface', SECONDARY_STAINING, 'Intracellular'];
+const SURFACE_STAINING = 'Surface';
+const STAININGS = ['Viability', 'Fc block', SURFACE_STAINING, SECONDARY_STAINING, 'Intracellular'];
 
 const hasField = (item: MaterialItem, key: string) =>
   materialFields(item).some(definition => definition.key === key);
@@ -218,7 +219,8 @@ export const secondaryCandidates = (materials: readonly MaterialItem[]): Materia
 
 export function panelStainings(panel: FlowCytometryPanel): string[] {
   const spellings = new Map<string, string>();
-  for (const staining of [...dosedRows(panel).map(row => row.staining), ...STAININGS]) {
+  const inUse = [...dosedRows(panel), ...panel.stains.flatMap(stain => stain.plus)];
+  for (const staining of [...inUse.map(entry => entry.staining), ...STAININGS]) {
     const key = normalizeMaterialKey(staining);
     if (key && !spellings.has(key)) spellings.set(key, staining.trim());
   }
@@ -227,27 +229,32 @@ export function panelStainings(panel: FlowCytometryPanel): string[] {
   return [...spellings].sort(([a], [b]) => order(a) - order(b)).map(([, spelling]) => spelling);
 }
 
+export function reagentStaining(
+  panel: FlowCytometryPanel,
+  plus: Stain['plus'],
+  material: MaterialItem,
+  ownStaining: string | undefined
+): string {
+  const stainings = panelStainings(panel);
+  const stainingNamed = (name: string | undefined) => {
+    const key = normalizeMaterialKey(name ?? '');
+    return stainings.find(staining => normalizeMaterialKey(staining) === key);
+  };
+  const guessed = stainingNamed(material.type) ?? stainingNamed(material.values['target']);
+  const isAlreadyThere = plus.some(
+    entry => entry.materialId === material.id && stainingNamed(entry.staining) === guessed
+  );
+  return (
+    (isAlreadyThere ? undefined : guessed) ??
+    stainingNamed(ownStaining ?? SURFACE_STAINING) ??
+    SURFACE_STAINING
+  );
+}
+
 export const dilutionFactor = (typed: string): string => typed.replace(/^\s*1\s*:\s*/, '');
 
 export const firstOpenDetector = (laser: LaserGroup): string | undefined =>
   (laser.slots.find(slot => !slot.markers.length) ?? laser.slots[0])?.detector.id;
-
-export function panelDetectorLabels(
-  protocol: Pick<Protocol, 'flowCytometryPanels'>
-): Map<string, string> {
-  const detectors = new Map<string, string[]>();
-  for (const panel of protocol.flowCytometryPanels) {
-    for (const row of panel.markers) {
-      detectors.set(row.materialId, [...(detectors.get(row.materialId) ?? []), row.detectorId]);
-    }
-  }
-  return new Map(
-    [...detectors].map(([materialId, ids]) => [
-      materialId,
-      `${ids.length === 1 ? 'Detector' : 'Detectors'}: ${ids.join(', ')}`,
-    ])
-  );
-}
 
 export function newMarkerMaterial(
   text: string,

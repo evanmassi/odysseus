@@ -15,7 +15,7 @@ const plateMap = {
     { id: 's2', labware: 'T25', count: 1 },
     { id: 's3', labware: 'tube15', count: 2 },
   ],
-  activeTab: 9,
+  activeTabId: 'otherLabware',
 } as ShownPlateMap;
 
 describe('plate map tabs', () => {
@@ -23,6 +23,10 @@ describe('plate map tabs', () => {
     expect(plateMapTabs(plateMap).map(tab => tab.id)).toEqual(['p1', 'otherLabware']);
     expect(activeTabOf(plateMap).kind).toBe('otherLabware');
     expect(otherLabwareKinds(plateMap)).toBe('Flasks & tubes');
+  });
+
+  it('fall back to the first tab when the open one is gone', () => {
+    expect(activeTabOf({ ...plateMap, activeTabId: 'gone' }).id).toBe('p1');
   });
 
   it('names the card after what it holds unless it was renamed', () => {

@@ -30,7 +30,7 @@ const resultOf = (entries: BoardName[], name: string): CalculationResult => {
 const answerOf = (entries: BoardName[], name: string): string => {
   const result = resultOf(entries, name);
   if (result.status !== 'ok') throw new Error(`${name}: ${result.message}`);
-  return 'text' in result.output ? result.output.text : result.output.error;
+  return result.output.error ?? result.output.text;
 };
 
 const errorOf = (entries: BoardName[], name: string): string => {
@@ -38,6 +38,29 @@ const errorOf = (entries: BoardName[], name: string): string => {
   if (result.status === 'ok') throw new Error(`${name} unexpectedly worked`);
   return result.message;
 };
+
+describe('a blank number sharing its name with a filled one', () => {
+  const blank: BoardName = { ...value('Raji vol./well', '', 'µL'), id: 'blank' };
+  const plate: BoardName = { ...value('Raji vol./well', '50', 'µL'), id: 'plate' };
+  const other: BoardName = { ...value('Raji vol./well', '20', 'µL'), id: 'other' };
+  const total = (reference: string) => calculation('Total', `${reference} × 2`);
+
+  it('steps aside for it, whether quoted by name or linked to the blank', () => {
+    expect(answerOf([blank, plate, total('{Raji vol./well}')], 'Total')).toBe('100 µL');
+    expect(answerOf([blank, plate, total('{Raji vol./well|blank}')], 'Total')).toBe('100 µL');
+  });
+
+  it('marks neither as already used', () => {
+    expect([...calculateBoard([blank, plate]).takenNameIds]).toEqual([]);
+  });
+
+  it('still marks a second filled one, and asks for a number when every one is blank', () => {
+    expect([...calculateBoard([blank, plate, other]).takenNameIds]).toEqual(['other']);
+    expect(errorOf([blank, total('{Raji vol./well}')], 'Total')).toBe(
+      'Raji vol./well has no number yet'
+    );
+  });
+});
 
 describe('calculateBoard', () => {
   it('multiplies a volume per well by a count and picks a readable unit', () => {

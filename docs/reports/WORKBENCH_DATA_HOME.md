@@ -53,7 +53,7 @@ painting → stain, linked plate copy → plate card.
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Materials    | every material (fields, units, custom fields, labels, set aside, recipe, donors); custom groups                                                                                                                    |
 | Values       | loose values, material and mix rows, Assay setup title                                                                                                                                                             |
-| Calculations | formulas (name, formula, unit); which materials have a section (`materialSections`)                                                                                                                                |
+| Calculations | formulas (name, formula, unit)                                                                                                                                                                                     |
 | Plate map    | plates and other labware, its tab name, lines and their values, what's painted where, amounts, series and prep, typed counts, amount names, stain painting, stained-in moves (kept only when a linked copy exists) |
 | Flow panel   | cytometer, markers, stains; removing it leaves the plate's stain painting pointing at missing stains                                                                                                               |
 
@@ -202,7 +202,7 @@ working.
 The protocol gains one home per kind of data; a card keeps only its window settings.
 
 - **One each:** `protocol.materials` (`items`, `customGroups`), `protocol.values` (`items`,
-  `rows`, `assaySetupTitle`), `protocol.calculations` (`items`, `materialSections`).
+  `rows`, `assaySetupTitle`), `protocol.calculations` (`items`; `materialSections` was dropped in v22).
 - **Lists:** `protocol.plateMaps` (`PlateMap`: `id` and today's plate content) and
   `protocol.flowCytometryPanels` (`FlowCytometryPanel`: `id`, `cytometer`, `markers`, `stains`).
   Their cards, `PlateMapCard` and `FlowCytometryPanelCard`, keep only window settings and gain

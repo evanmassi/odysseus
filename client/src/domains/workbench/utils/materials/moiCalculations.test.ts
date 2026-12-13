@@ -89,7 +89,7 @@ const answer = (board: SolvedBoard, name: string) => {
   if (!entry) return 'MISSING';
   if (entry.kind === 'calculation' && entry.problem) return entry.problem;
   const result = board.results.get(entry.id);
-  return result?.status === 'ok' && 'text' in result.output ? result.output.text : result;
+  return result?.status === 'ok' ? result.output.text : result;
 };
 
 const twoWells = (virus: Partial<SampleEntry>) => ({
@@ -127,6 +127,20 @@ describe('virus dosed by MOI', () => {
     );
     expect(board.names.get(nameKey('Prep 2 titer'))).toMatchObject({ value: '1e8', unit: 'TU/mL' });
     expect(answer(board, 'Prep 2 vol./well')).toBe('2 µL');
+  });
+
+  it('steps aside for a name the scientist already uses instead of reading it', () => {
+    const board = solve(
+      protocolWith({
+        materials: [lenti('2e8'), JURKAT()],
+        lines: [line('v', 'Lenti-GFP'), line('c', 'Jurkat')],
+        wells: twoWells({ amount: '5', unit: 'MOI' }),
+        values: [['Lenti-GFP vol./well', '999', 'µL']],
+      })
+    );
+    expect(answer(board, 'Lenti-GFP total needed')).toBe(
+      'Rename "Lenti-GFP vol./well": the MOI for Lenti-GFP needs that name.'
+    );
   });
 
   it('says what is missing: the titer, cells in the wells, or which cells the MOI is for', () => {

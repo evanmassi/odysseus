@@ -4,6 +4,7 @@ import { createId } from '../ids/createId';
 
 import { instanceListOf, canListInstances } from './instanceLists';
 import {
+  INSTANCE_VALUE_FIELDS,
   INTERNAL_ID_FIELD,
   LOT_FIELD,
   SOURCE_ID_FIELD,
@@ -244,6 +245,18 @@ export function instancesIn(protocol: Pick<Protocol, 'materials'>): KnownInstanc
     namedInstancesOf(material).map(instance => ({ material, instance }))
   );
 }
+
+export const instanceValueFields = ({
+  material,
+  instance,
+}: KnownInstanceMatch): FieldDefinition[] => {
+  const shownKeys = new Set(
+    (hasInstances(material) ? instanceColumns(material) : []).map(column => column.key)
+  );
+  return INSTANCE_VALUE_FIELDS.filter(
+    ({ key }) => shownKeys.has(key) || instance.values[key]?.trim()
+  );
+};
 
 export const findInstance = (
   matches: readonly KnownInstanceMatch[],

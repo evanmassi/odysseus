@@ -9,12 +9,13 @@ import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { firstCardOrNew } from '../../../../utils/cards/createCard';
 import { listsAnswered, lookUpListed } from '../../../../utils/materials/fixtures/listedNames';
-import { KITS_GROUP } from '../../../../utils/materials/materialCatalog';
+import { ANTIBODY_GROUP, KITS_GROUP } from '../../../../utils/materials/materialCatalog';
 import { EMPTY_LAB_MEMORY } from '../../../../utils/materials/materialMemory';
 import { newPlateMap } from '../../../../utils/plateMap/plateMapEdits';
 import { setWellsText } from '../../../../utils/plateMap/wellEdits';
 import { blankProtocol } from '../../../../utils/protocolFile/blankProtocol';
 
+import { MATERIAL_WARNING_TEXT } from './materialTableStyles';
 import { WorkbenchMaterialsPanel } from './WorkbenchMaterialsPanel';
 
 import type { MaterialItem, PlateMap } from '@odysseus/shared-schemas';
@@ -44,7 +45,8 @@ function openMaterials(items: MaterialItem[], plateMaps: PlateMap[] = []) {
   const protocol = produce(blankProtocol(), draft => {
     draft.materials.items.push(...items);
     draft.plateMaps.push(...plateMaps);
-    firstCardOrNew(draft, 'materials');
+    firstCardOrNew(draft, 'materials', draft.pages[0].id);
+    for (const card of draft.cards) if (card.type === 'materials') card.isSetAsideOpen = true;
   });
   useWorkbenchStore.getState().openProtocol(protocol, 'test.json');
   const card = protocol.cards.find(candidate => candidate.type === 'materials');
@@ -129,6 +131,166 @@ describe('renaming a material in the Materials table', () => {
     expect(useWorkbenchStore.getState().protocol.materials.items.map(item => item.name)).toEqual([
       'Drug A',
     ]);
+  });
+});
+
+describe('a kit changed to another type', () => {
+  it('lets its parts go, so they are loose materials again', () => {
+    openMaterials([
+      material('kit', 'Annexin V kit', { group: KITS_GROUP, type: 'Assay kit' }),
+      material('part', 'Annexin V binding buffer', { kitId: 'kit' }),
+    ]);
+    fireEvent.mouseDown(screen.getByText('Assay kit'), { button: 0 });
+    fireEvent.click(screen.getByRole('combobox', { name: 'Type' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Antibody' }));
+    expect(itemOf('kit')?.type).toBe('Antibody');
+    expect(itemOf('part')?.kitId).toBeUndefined();
+  });
+});
+
+describe('two antibodies on one Flow cytometry panel sharing a color', () => {
+  const antibody = (id: string, name: string, more: Partial<MaterialItem> = {}) =>
+    material(id, name, {
+      group: ANTIBODY_GROUP,
+      type: 'Antibody',
+      shownFields: ['conjugate'],
+      values: { conjugate: 'BV421' },
+      ...more,
+    });
+  const kit = material('kit', 'T cell kit', { group: KITS_GROUP, type: 'Antibody panel' });
+  const openOnPanel = (items: MaterialItem[], markerIds: string[]) => {
+    openMaterials(items);
+    act(() =>
+      useWorkbenchStore.getState().updateProtocol(draft => {
+        draft.flowCytometryPanels.push({
+          id: 'panel',
+          title: 'T cells',
+          markers: markerIds.map(id => ({
+            id: `row-${id}`,
+            materialId: id,
+            detectorId: '',
+            staining: 'Surface',
+          })),
+          stains: [],
+        });
+      })
+    );
+  };
+  const warning = () => screen.queryAllByRole('button', { name: /more than one material/ });
+  const isMarked = (color: HTMLElement) => color.closest(`.${MATERIAL_WARNING_TEXT}`) !== null;
+
+  it('warns once and marks both when they are parts of a kit', () => {
+    openOnPanel(
+      [kit, antibody('a', 'CD4', { kitId: 'kit' }), antibody('b', 'CD8', { kitId: 'kit' })],
+      ['a', 'b']
+    );
+    expect(warning()).toHaveLength(1);
+    for (const name of ['CD4', 'CD8']) {
+      fireEvent.click(screen.getByRole('button', { name: `Show the fields of ${name}` }));
+    }
+    expect(screen.getAllByText('BV421').map(isMarked)).toEqual([true, true]);
+  });
+
+  it('warns once, under Antibodies, when a kit part shares a color with a loose antibody', () => {
+    openOnPanel([kit, antibody('a', 'CD4', { kitId: 'kit' }), antibody('b', 'CD8')], ['a', 'b']);
+    expect(warning()).toHaveLength(1);
+    expect(isMarked(screen.getByText('BV421'))).toBe(true);
+  });
+});
+
+describe('a kit set aside', () => {
+  const kitWithParts = () => [
+    material('kit', 'Annexin V kit', { group: KITS_GROUP, type: 'Assay kit' }),
+    material('buffer', 'Annexin V binding buffer', { kitId: 'kit' }),
+    material('fitc', 'Annexin V FITC', { kitId: 'kit' }),
+  ];
+  const setAside = (name: string) =>
+    fireEvent.click(screen.getByRole('button', { name: `Set aside ${name}` }));
+  const marks = () =>
+    useWorkbenchStore
+      .getState()
+      .protocol.materials.items.map(item => [item.id, item.isSetAside] as const);
+
+  it('leaves a part that was set aside on its own there when the kit comes back', () => {
+    Element.prototype.animate = vi.fn();
+    openMaterials(kitWithParts());
+    setAside('Annexin V FITC');
+    setAside('Annexin V kit');
+    expect(screen.queryByText('Annexin V FITC')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
+    expect(marks()).toEqual([
+      ['kit', false],
+      ['buffer', false],
+      ['fitc', true],
+    ]);
+    expect(screen.getByText('Binding buffer')).toBeInTheDocument();
+    expect(screen.getByText('Annexin V FITC')).toBeInTheDocument();
+  });
+
+  it('marks only itself and hides its parts with it', () => {
+    openMaterials(kitWithParts());
+    setAside('Annexin V kit');
+    expect(marks()).toEqual([
+      ['kit', true],
+      ['buffer', false],
+      ['fitc', false],
+    ]);
+    expect(screen.getByRole('button', { name: 'Restore' }).closest('tr')).toHaveTextContent(
+      'Annexin V kit'
+    );
+    expect(screen.queryByText(/binding buffer/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('a material set aside', () => {
+  it('is brought back by a pasted list, and the review says so', () => {
+    Element.prototype.animate = vi.fn();
+    openMaterials([material('pbs', 'PBS', { group: 'media', type: 'Buffer', isSetAside: true })]);
+    fireEvent.paste(screen.getByPlaceholderText('e.g. RPMI 1640, or paste a list'), {
+      clipboardData: { getData: () => 'PBS\nDMSO' },
+    });
+    expect(screen.getByText('Set aside: will restore')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add 1 material, restore 1' }));
+    const { items } = useWorkbenchStore.getState().protocol.materials;
+    expect(items.map(item => [item.name, item.isSetAside])).toEqual([
+      ['PBS', false],
+      ['DMSO', false],
+    ]);
+  });
+
+  it('says every place it is still in', () => {
+    const protocol = produce(blankProtocol(), draft => {
+      draft.materials.items.push(
+        material('fc', 'Fc block X', { group: 'ab', type: 'Fc block', isSetAside: true })
+      );
+      draft.flowCytometryPanels.push({
+        id: 'panel',
+        title: 'Flow cytometry',
+        markers: [],
+        stains: [
+          {
+            id: 'full',
+            name: 'Full stain',
+            markerIds: [],
+            plus: [{ id: 'plus', materialId: 'fc', staining: 'Fc block' }],
+          },
+        ],
+      });
+      firstCardOrNew(draft, 'materials', draft.pages[0].id);
+      const materialsCard = draft.cards.find(candidate => candidate.type === 'materials');
+      if (materialsCard?.type === 'materials') materialsCard.isSetAsideOpen = true;
+    });
+    useWorkbenchStore.getState().openProtocol(protocol, 'test.json');
+    const card = protocol.cards.find(candidate => candidate.type === 'materials');
+    if (card?.type !== 'materials') throw new Error('no Materials card');
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RestingTooltipProvider>
+          <WorkbenchMaterialsPanel card={card} />
+        </RestingTooltipProvider>
+      </QueryClientProvider>
+    );
+    expect(screen.getByText('Still in stain: Full stain')).toBeInTheDocument();
   });
 });
 

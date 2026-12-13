@@ -7,7 +7,7 @@ import elisaSample from '../protocolFile/fixtures/elisa.json';
 import everyCardSample from '../protocolFile/fixtures/everyCard.json';
 import { readProtocolFile } from '../protocolFile/protocolFile';
 
-import { calculateBoard, calculationAnswerText, type CalculationResult } from './boardCalculation';
+import { calculateBoard, type CalculationResult } from './boardCalculation';
 import { collectBoardNames } from './boardNames';
 
 const EXAMPLES = {
@@ -19,7 +19,7 @@ const EXAMPLES = {
 const answerText = (result: CalculationResult | undefined) => {
   if (!result) return 'MISSING';
   if (result.status !== 'ok') return `ERR ${result.message}`;
-  return 'error' in result.output ? `OUTERR ${result.output.error}` : calculationAnswerText(result);
+  return result.output.error ? `OUTERR ${result.output.error}` : result.output.text;
 };
 
 describe.each(Object.entries(EXAMPLES))('formulas in the %s example', (_, [file, answers]) => {

@@ -10,9 +10,11 @@ import { isUnreadableAmount } from '../../../../utils/formulas/quantities';
 import { withPerLabwareKind } from '../../../../utils/terms/termLookup';
 import {
   valueSourceOf,
+  valueSourceUnits,
   writeValueSource,
   writeValueSourceUnit,
 } from '../../../../utils/values/valueSources';
+import { unitChoices } from '../../../../utils/values/valueUnits';
 import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 
 import { WorkbenchCalculationWorkingQuantity } from './WorkbenchCalculationWorkingQuantity';
@@ -81,6 +83,7 @@ export function WorkbenchCalculationWorkingTerm({
 
   if (source && entry?.kind === 'value') {
     if (isEditing) {
+      const units = valueSourceUnits(protocol, source);
       return framed(
         // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Enter, Escape and leaving bubble up from the field's own inputs
         <span
@@ -99,6 +102,7 @@ export function WorkbenchCalculationWorkingTerm({
             unit={entry.unit}
             placeholder="0"
             inputRef={focusOnMount}
+            unitOptions={units && unitChoices(units)}
             isInvalid={isUnreadableAmount(entry.value, entry.unit)}
             onValueChange={value => updateProtocol(draft => writeValueSource(draft, source, value))}
             onUnitChange={unit =>

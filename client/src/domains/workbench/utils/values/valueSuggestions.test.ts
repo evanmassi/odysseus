@@ -21,11 +21,10 @@ const protocolWith = (materials: MaterialItem[], titles: string[]) =>
   ({
     materials: { items: materials, customGroups: [] },
     plateMaps: titles.map(title => ({ id: title, title }) as PlateMap),
-    values: { rows: [], items: [] },
   }) as unknown as Protocol;
 
 const suggestedFor = (protocol: Protocol, material: MaterialItem) =>
-  valueSuggestions(protocol, { id: `row-${material.id}`, materialId: material.id }, material).map(
+  valueSuggestions(protocol, { material, status: 'current', cells: [] }).map(
     suggestion => suggestion.label
   );
 

@@ -88,11 +88,7 @@ export function calculationSections(
     else section.groups.push({ group: line.workedOut, lines: [line] });
   }
   return [...sections.values()].filter(
-    section =>
-      section.key === GENERAL ||
-      section.items.length ||
-      section.groups.length ||
-      (section.material && calculations.materialSections.includes(section.material.id))
+    section => section.key === GENERAL || section.items.length || section.groups.length
   );
 }
 
@@ -135,8 +131,7 @@ const tableSignature = (view: WorkedOutView) =>
 
 export function calculationLayout(
   sections: readonly CalculationSection[],
-  board: SolvedBoard,
-  keptSectionIds: readonly string[]
+  board: SolvedBoard
 ): CalculationLayout {
   const missing = new Map<string, Set<string>>();
   const waiting = new Map<string, Set<string>>();
@@ -187,15 +182,12 @@ export function calculationLayout(
         key: `${section.key}/${view.group.key}`,
         label: section.title,
         subject: view.group.subject,
-        lines: shownLines(view),
+        lines: view.lines,
       });
     }
     const groups = section.groups.filter(view => !isTabled(view));
-    const isKept =
-      section.items.length > 0 ||
-      groups.length > 0 ||
-      (!!section.material && keptSectionIds.includes(section.material.id));
-    if (isKept) parts.push({ kind: 'section', section: { ...section, groups } });
+    if (section.items.length || groups.length)
+      parts.push({ kind: 'section', section: { ...section, groups } });
   }
 
   const explained = new Set([...missing.values()].flatMap(subjects => [...subjects]));

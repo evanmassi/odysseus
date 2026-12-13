@@ -15,6 +15,10 @@ const board = calculateBoard([
   },
 ]);
 
+const perWellBoard = calculateBoard([
+  { kind: 'calculation', id: 'c1', name: 'Raji vol./well', formula: '25 µL × 2', unit: 'µL' },
+]);
+
 const texts = (label: string, typed: string) =>
   blankOptions(board, label, typed).map(option => option.text);
 
@@ -27,6 +31,12 @@ describe('blankOptions', () => {
       '1 h',
       'overnight',
       'Spin time',
+    ]);
+  });
+
+  it('offers a per-well calculation for a volume', () => {
+    expect(blankOptions(perWellBoard, 'volume', 'raji')).toEqual([
+      { text: 'Raji vol./well', name: 'Raji vol./well' },
     ]);
   });
 

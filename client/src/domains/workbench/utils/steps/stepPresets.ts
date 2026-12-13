@@ -1,7 +1,8 @@
 import { describeName } from '../formulas/nameDisplay';
 import { matchesWordStarts } from '../formulas/nameMatching';
+import { perSampleNounOf } from '../terms/termLookup';
 
-import type { SolvedBoard } from '../formulas/boardCalculation';
+import type { BoardName, SolvedBoard } from '../formulas/boardCalculation';
 
 interface StepPreset {
   label: string;
@@ -42,6 +43,12 @@ const BLANK_CHOICES: Readonly<Record<string, BlankChoices>> = {
   readout: { common: ['absorbance at 450 nm', 'luminescence', 'fluorescence'] },
 };
 
+function isShownIn(board: SolvedBoard, entry: BoardName, unit: string): boolean {
+  const { text } = describeName(board, entry);
+  const noun = perSampleNounOf(entry.name);
+  return text.endsWith(` ${unit}`) || (!!noun && text.endsWith(` ${unit}/${noun}`));
+}
+
 export function blankOptions(board: SolvedBoard, label: string, typed: string): BlankOption[] {
   const choices = BLANK_CHOICES[label];
   const query = typed.trim() === label ? '' : typed.trim().toLowerCase();
@@ -50,8 +57,7 @@ export function blankOptions(board: SolvedBoard, label: string, typed: string): 
   const fromBoard = [...board.names.values()]
     .filter(entry =>
       choices
-        ? entry.kind !== 'item' &&
-          units.some(unit => describeName(board, entry).text.endsWith(` ${unit}`))
+        ? entry.kind !== 'item' && units.some(unit => isShownIn(board, entry, unit))
         : entry.kind === 'item'
     )
     .filter(entry => entry.name.toLowerCase().includes(query))

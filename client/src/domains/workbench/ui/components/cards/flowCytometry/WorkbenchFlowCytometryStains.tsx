@@ -33,6 +33,7 @@ interface WorkbenchFlowCytometryStainsProps {
   panel: FlowCytometryPanel;
   layout: PanelLayout;
   materials: readonly MaterialItem[];
+  goneFromMaterials: (materialId: string) => string;
   stainPlaces: ReadonlyMap<string, readonly StainedPlace[]>;
   stainings: readonly string[];
   actions: FlowCytometryActions;
@@ -42,6 +43,7 @@ export function WorkbenchFlowCytometryStains({
   panel,
   layout,
   materials,
+  goneFromMaterials,
   stainPlaces,
   stainings,
   actions,
@@ -172,8 +174,9 @@ export function WorkbenchFlowCytometryStains({
                   columns={columns}
                   places={stainPlaces.get(stain.id) ?? []}
                   materials={materialsById}
+                  goneFromMaterials={goneFromMaterials}
                   materialOptions={materialOptions}
-                  firstStep={stainings[0] ?? ''}
+                  stainings={stainings}
                   actions={actions}
                 />
               ))}

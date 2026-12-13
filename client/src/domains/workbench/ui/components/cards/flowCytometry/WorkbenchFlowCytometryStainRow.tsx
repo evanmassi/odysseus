@@ -22,6 +22,7 @@ import {
   HOVER_ROW,
   stepColor,
 } from './flowCytometryTableStyles';
+import { WorkbenchFlowCytometryStainingSelector } from './WorkbenchFlowCytometryStainingSelector';
 import { WorkbenchFlowCytometryTextCell } from './WorkbenchFlowCytometryTextCell';
 
 import type { FlowCytometryActions } from './useFlowCytometryActions';
@@ -38,8 +39,9 @@ interface WorkbenchFlowCytometryStainRowProps {
   columns: readonly MarkerColumn[];
   places: readonly StainedPlace[];
   materials: ReadonlyMap<string, MaterialItem>;
+  goneFromMaterials: (materialId: string) => string;
   materialOptions: SelectOption[];
-  firstStep: string;
+  stainings: readonly string[];
   actions: FlowCytometryActions;
 }
 
@@ -58,8 +60,9 @@ export function WorkbenchFlowCytometryStainRow({
   columns,
   places,
   materials,
+  goneFromMaterials,
   materialOptions,
-  firstStep,
+  stainings,
   actions,
 }: WorkbenchFlowCytometryStainRowProps) {
   const showTarget = useShowTarget();
@@ -102,18 +105,24 @@ export function WorkbenchFlowCytometryStainRow({
     );
   };
 
-  const reagents = (plus: Stain['plus'], step: string) => {
+  const reagents = (plus: Stain['plus'], ownStaining: string | undefined) => {
     const usedHere = new Set(plus.map(entry => entry.materialId));
     return (
       <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
         {plus.map(entry => {
           const material = materials.get(entry.materialId);
-          const name = material?.name.trim() ?? 'removed from Materials';
+          const name = material?.name.trim() ?? goneFromMaterials(entry.materialId);
           const unit = reagentUnit(entry, material);
           const fallback = material && markerAmount(material);
           return (
             <span key={entry.id} className="inline-flex items-center gap-1.5">
               <span>{name}</span>
+              <WorkbenchFlowCytometryStainingSelector
+                value={entry.staining}
+                stainings={stainings}
+                label={`Staining of ${name} in ${stainName}`}
+                onPick={staining => actions.setPlusStaining(stain.id, entry.id, staining)}
+              />
               <WorkbenchAmountField
                 size="inline"
                 value={entry.amount ?? ''}
@@ -148,8 +157,8 @@ export function WorkbenchFlowCytometryStainRow({
           newLabel="New material…"
           example="Fc block"
           options={materialOptions.filter(option => !usedHere.has(String(option.value)))}
-          onPick={materialId => actions.addPlus(stain.id, materialId, step)}
-          onCreate={(text, known) => actions.createPlus(stain.id, text, step, known)}
+          onPick={materialId => actions.addPlus(stain.id, materialId, ownStaining)}
+          onCreate={(text, known) => actions.createPlus(stain.id, text, ownStaining, known)}
         />
       </span>
     );
@@ -169,7 +178,7 @@ export function WorkbenchFlowCytometryStainRow({
         </td>
         {columns.map(column => tick(column, !isTree || !inBranches.has(column.marker.row.id)))}
         <td className={FLOW_CYTOMETRY_CELL}>
-          {!isTree && reagents(stain.plus, branches[0]?.step ?? firstStep)}
+          {!isTree && reagents(stain.plus, branches[0]?.step)}
         </td>
         <td className={`${FLOW_CYTOMETRY_CELL} text-right`}>
           {places.length ? (

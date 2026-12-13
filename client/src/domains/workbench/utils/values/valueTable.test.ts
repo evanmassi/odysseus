@@ -5,6 +5,7 @@ import { produce } from 'immer';
 import { calculateBoard } from '../formulas/boardCalculation';
 import { collectBoardNames } from '../formulas/boardNames';
 import { DILUTION_FACTOR_NOTATION } from '../formulas/quantities';
+import { materialValueId } from '../materials/materialCatalog';
 import { linkPlateNames } from '../materials/renameFollowing';
 import { keepRecognizedTerms } from '../terms/savedTerms';
 
@@ -74,7 +75,6 @@ const plateMap = (id: string, title: string, content: Partial<PlateMap>): PlateM
   lines: [],
   samples: {},
   seriesDirections: {},
-  amountNames: {},
   stain: {},
   stainedIn: {},
   ...content,
@@ -137,7 +137,7 @@ const protocolOf = (
     series: SERIES,
     materials: { items: materials, customGroups: [] },
     values,
-    calculations: { items: [], materialSections: [] },
+    calculations: { items: [] },
     diluent: '',
   }) as unknown as Protocol;
 
@@ -170,6 +170,9 @@ const cellsByLabel = (group: ValueTableGroup, rowName: string) =>
       .find(row => row.name === rowName)!
       .cells.map(cell => [cell.label, `${cell.value}${cell.unit ? ` ${cell.unit}` : ''}`])
   );
+
+const cellsNamed = (group: ValueTableGroup, label: string) =>
+  group.rows.flatMap(row => row.cells).filter(cell => cell.label === label);
 
 const isCountCell = (cell: ValueCell) => {
   const source = cellSource(cell);
@@ -238,6 +241,34 @@ describe('the values table', () => {
     ]);
     expect(cellsByLabel(supplies, 'Assay plate')).toEqual({ 'Wells used': '4' });
     expect(supplies.rows[1].swatch).toMatchObject({ kind: 'fill' });
+  });
+
+  it('says a part is set aside while its kit is, and names it that way on the board', () => {
+    const kit = {
+      ...material('m-kit', 'Viability kit', 'kits', 'Assay kit'),
+      isSetAside: true,
+      recipe: [],
+    };
+    const part = {
+      ...material('m-dye', 'Viability dye', 'chem', 'Dye', { 'stock-concentration': '5' }),
+      kitId: kit.id,
+      recipe: [{ id: 'r', materialId: 'm-dmso', amount: '1', unit: '%' }],
+    };
+    const protocol = protocolOf([], valuesWith({ rows: [{ id: 'row', materialId: part.id }] }), [
+      kit,
+      part,
+    ]);
+    const rows = tableOf(protocol).flatMap(group => group.rows);
+    expect(rows.map(row => [row.name, row.status])).toEqual([
+      ['Viability dye', 'setAside'],
+      ['Removed from Materials', 'current'],
+    ]);
+    const names = collectBoardNames(protocol).filter(entry => 'isSetAside' in entry);
+    expect(names.map(entry => [entry.name, 'isSetAside' in entry && entry.isSetAside])).toEqual([
+      ['Viability kit', true],
+      ['Viability dye', true],
+      ['Viability dye stock conc.', true],
+    ]);
   });
 
   it('puts the plate counts on the Plate material named like the map', () => {
@@ -486,6 +517,20 @@ describe('the values table', () => {
       .filter(row => row !== rowsBefore.get(row.id))
       .map(row => row.name);
     expect(changed).toEqual(['Raji']);
+  });
+});
+
+describe('a Materials number hidden in Materials', () => {
+  const hiddenStock = MATERIALS.map(item =>
+    item.id === 'm-drug' ? { ...item, shownFields: [] } : item
+  );
+
+  it('is a value on neither the board nor the Values card', () => {
+    const protocol = protocolOf([killingPlate], mainValues, hiddenStock);
+    const board = calculateBoard(collectBoardNames(protocol));
+    expect(board.ids.has(materialValueId('m-drug', 'stock-concentration'))).toBe(false);
+    const chem = groupNamed(tableOf(protocol), 'Chemicals & proteins');
+    expect(cellsByLabel(chem, 'Drug X')).not.toHaveProperty(['Stock conc.']);
   });
 });
 
@@ -772,6 +817,90 @@ describe('cells on the values table', () => {
     expect(item.instances?.rows[1].values['volume']).toBe('2');
     expect(item.instances?.shownFields).toContain('volume');
   });
+
+  describe('the numbers of a lot or a vial', () => {
+    const withShown = (item: MaterialItem, shownFields: string[]) =>
+      produce(item, draft => {
+        if (draft.instances) draft.instances.shownFields = shownFields;
+      });
+    const lenti: MaterialItem = {
+      ...material('m-lenti', 'Lenti-GFP', 'bio', 'Virus or vector'),
+      instances: {
+        label: 'Batches',
+        shownFields: ['titer-per-ml'],
+        customFields: [],
+        rows: [
+          { id: 'b1', name: 'Prep 1', values: { 'titer-per-ml': '1e8' }, units: {} },
+          { id: 'b2', name: 'Prep 2', values: {}, units: { 'titer-per-ml': 'IU/mL' } },
+        ],
+      },
+    };
+    const vials = withShown(
+      tCells([
+        { id: 'd1', name: 'D1', values: { 'cells-per-vial': '5e6' } },
+        { id: 'd2', name: 'D2', values: {} },
+      ]),
+      ['cells-per-vial']
+    );
+
+    it("shows each lot's titer on its own sub-row, on a plate or not", () => {
+      const bio = cellTable([lenti]);
+      expect(rowOf(bio, 'Prep 1').isSubRow).toBe(true);
+      expect(cellOf(bio, 'Prep 1', 'Titer')).toMatchObject({
+        fullName: 'Prep 1 titer',
+        value: '1e8',
+        unit: 'TU/mL',
+        units: ['TU/mL', 'IU/mL', 'PFU/mL'],
+        isEditable: true,
+      });
+      expect(cellOf(bio, 'Prep 2', 'Titer')).toMatchObject({ value: '', unit: 'IU/mL' });
+    });
+
+    it("shows each donor's cells per vial on its own sub-row", () => {
+      const bio = cellTable([vials]);
+      expect(cellOf(bio, 'D1', 'Cells per vial')).toMatchObject({
+        fullName: 'D1 cells per vial',
+        value: '5e6',
+        unit: 'cells',
+        isEditable: true,
+      });
+      expect(cellOf(bio, 'D2', 'Cells per vial')?.value).toBe('');
+      expect(cellOf(cellTable([instances]), 'D1', 'Cells per vial')).toBeUndefined();
+    });
+
+    it('is the same number the math uses, so it shows what uses it', () => {
+      const protocol = protocolOf([cellPlate], plating, [vials]);
+      const cell = cellOf(
+        groupNamed(tableOf(protocol), 'Biological material'),
+        'D1',
+        'Cells per vial'
+      );
+      const board = calculateBoard(
+        collectBoardNames(produce(protocol, draft => void linkPlateNames(draft)))
+      );
+      expect(board.names.get('d1 cells per vial')?.id).toBe(cell?.nameId);
+    });
+
+    it('writes them back to the lot or donor in Materials', () => {
+      const protocol = protocolOf([cellPlate], plating, [lenti, vials]);
+      const bio = groupNamed(tableOf(protocol), 'Biological material');
+      const write = (rowName: string, label: string, value: string) => (draft: Protocol) => {
+        const cell = cellOf(bio, rowName, label);
+        const source = cell && cellSource(cell);
+        if (source) writeValueSource(draft, source, value);
+      };
+      const written = produce(protocol, draft => {
+        write('Prep 2', 'Titer', '3e8')(draft);
+        write('D2', 'Cells per vial', '1e7')(draft);
+      });
+      expect(
+        written.materials.items.map(item => item.instances?.rows.map(row => row.values))
+      ).toEqual([
+        [{ 'titer-per-ml': '1e8' }, { 'titer-per-ml': '3e8' }],
+        [{ 'cells-per-vial': '5e6' }, { 'cells-per-vial': '1e7' }],
+      ]);
+    });
+  });
 });
 
 describe('the values table with a drug on two plate maps', () => {
@@ -808,5 +937,125 @@ describe('the values table with a drug on two plate maps', () => {
       ['Second', 'Wells used 4'],
       ['Targets only · Second', 'Wells 1'],
     ]);
+  });
+});
+
+describe('two values for one column on one row', () => {
+  const rajiOn = (wells: string[]) =>
+    plateMap('map', 'Assay plate map', {
+      lines: [line('cells', ['Raji', 'Jurkat'])],
+      samples: {
+        ...Object.fromEntries(wells.map(well => [`p:${well}`, { cells: { valueId: 'Raji' } }])),
+        'p:H1': { cells: { valueId: 'Jurkat' } },
+      },
+    });
+  const rajiWithWells = (wells: string): MaterialItem => ({
+    ...material('m-raji', 'Raji', 'bio', 'Cell line', { passage: wells }),
+    fieldLabels: { passage: 'Wells' },
+  });
+  const jurkat = material('m-jurkat', 'Jurkat', 'bio', 'Cell line');
+  const raji = material('m-raji', 'Raji', 'bio', 'Cell line');
+  const rajiRow = { rows: [{ id: 'sec-raji', materialId: 'm-raji' }] };
+  const typedWells = { id: 'typed', row: 'sec-raji', name: 'Wells', value: '12', unit: '' };
+
+  const shownFor = (protocol: Protocol) => {
+    const bio = groupNamed(tableOf(protocol), 'Biological material');
+    const board = calculateBoard(collectBoardNames(protocol));
+    const columns = bio.columns.filter(column => column.label === 'Wells');
+    const shownOn = (rowName: string) =>
+      columns.map(column => {
+        const cells = bio.rows
+          .find(row => row.name === rowName)!
+          .cells.filter(cell => cell.columnKey === column.key);
+        return cells.map(cell =>
+          board.takenNameIds.has(cell.nameId) ? `${cell.value} already used` : cell.value
+        );
+      });
+    return { columns: bio.columns, shownOn };
+  };
+
+  it.each<[string, Partial<ProtocolValues>]>([
+    [
+      'added to Values',
+      { ...rajiRow, items: [{ id: 'linked', row: 'sec-raji', materialField: 'passage' }] },
+    ],
+    ['never added to Values', {}],
+  ])('shows a Materials number %s beside the plate count it takes the name of', (_, values) => {
+    const { columns, shownOn } = shownFor(
+      protocolOf([rajiOn(['A1', 'A2'])], valuesWith(values), [rajiWithWells('12'), jurkat])
+    );
+    expect(shownOn('Raji')).toEqual([['12'], ['2 already used']]);
+    expect(shownOn('Jurkat')).toEqual([['1'], []]);
+    const at = columns.findIndex(column => column.label === 'Wells');
+    expect(columns[at + 1].label).toBe('Wells');
+  });
+
+  it('shows only the plate count while the Materials field of that name is blank', () => {
+    const values = valuesWith({
+      ...rajiRow,
+      items: [{ id: 'linked', row: 'sec-raji', materialField: 'passage' }],
+    });
+    const { shownOn } = shownFor(
+      protocolOf([rajiOn(['A1', 'A2'])], values, [rajiWithWells(''), jurkat])
+    );
+    expect(shownOn('Raji')).toEqual([['2']]);
+  });
+
+  it('shows a typed number beside the plate count it takes the name of', () => {
+    const values = valuesWith({ ...rajiRow, items: [typedWells] });
+    const { shownOn } = shownFor(protocolOf([rajiOn(['A1', 'A2'])], values, [raji, jurkat]));
+    expect(shownOn('Raji')).toEqual([['12'], ['2 already used']]);
+  });
+
+  it('shows a cell count typed in Materials beside the one typed in Values', () => {
+    const counted = material('m-raji', 'Raji', 'bio', 'Cell line', { viability: '95' });
+    const typed = { id: 'typed', row: 'sec-raji', name: 'Viability', value: '90', unit: '%' };
+    const protocol = protocolOf([], valuesWith({ ...rajiRow, items: [typed] }), [counted]);
+    const board = calculateBoard(collectBoardNames(protocol));
+    const shown = cellsNamed(groupNamed(tableOf(protocol), 'Biological material'), 'Viability');
+    expect(shown.map(cell => [cell.value, board.takenNameIds.has(cell.nameId)])).toEqual([
+      ['90', false],
+      ['95', true],
+    ]);
+    expect(new Set(shown.map(cell => cell.columnKey)).size).toBe(2);
+  });
+
+  it('never offers the second column to another row', () => {
+    const values = valuesWith({
+      rows: [...rajiRow.rows, { id: 'sec-jurkat', materialId: 'm-jurkat' }],
+      items: [typedWells, { ...typedWells, id: 'again', value: '14' }],
+    });
+    const protocol = protocolOf([], values, [raji, jurkat]);
+    const bio = groupNamed(tableOf(protocol), 'Biological material');
+    const [first, second] = bio.columns.filter(column => column.label === 'Wells');
+    expect(fillTargets(bio, first.key, '')).toHaveLength(1);
+    expect(fillTargets(bio, second.key, '')).toEqual([]);
+  });
+
+  it('shows a typed Vol./well still to fill in without the one every dilution shares', () => {
+    const blank = { id: 'own', row: 'sec-drug', name: 'Vol./well', value: '', unit: 'µL' };
+    const shared = valuesWith({
+      rows: [{ id: 'sec-drug', materialId: 'm-drug' }],
+      items: [{ id: 'every', name: 'Dilution vol./well', value: '20', unit: 'µL' }, blank],
+    });
+    const chem = groupNamed(tableFor([killingPlate], shared), 'Chemicals & proteins');
+    expect(cellsNamed(chem, 'Vol./well').map(cell => cell.id)).toEqual(['own']);
+  });
+
+  it("never offers a column whose name the row's plates already supply", () => {
+    const platedIn = (id: string) =>
+      plateMap(id, id, {
+        lines: [line(`${id}-cells`, ['Raji'])],
+        samples: {
+          'p:A1': { [`${id}-cells`]: { valueId: 'Raji', amount: '50', unit: 'µL' } },
+        },
+      });
+    const values = valuesWith({
+      rows: [{ id: 'sec-jurkat', materialId: 'm-jurkat' }],
+      items: [{ id: 'vol', row: 'sec-jurkat', name: 'Vol./well', value: '40', unit: 'µL' }],
+    });
+    const protocol = protocolOf([platedIn('one'), platedIn('two')], values, [raji, jurkat]);
+    const bio = groupNamed(tableOf(protocol), 'Biological material');
+    expect(fillTargets(bio, 'vol./well', 'µL')).toEqual([]);
   });
 });

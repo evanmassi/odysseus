@@ -2,10 +2,12 @@ import { normalizePlateMap } from '@odysseus/shared-schemas';
 import { produce } from 'immer';
 
 import { showPlateMap } from '../utils/cards/createCard';
+import { dilutionRuns } from '../utils/dilutions/dilutionRuns';
+import { nameKey } from '../utils/formulas/boardCalculation';
 import { referenceParts } from '../utils/formulas/nameReferences';
 import { linkReferences } from '../utils/formulas/referenceLinks';
 import { startInstances } from '../utils/materials/materialInstances';
-import { newPlateMap } from '../utils/plateMap/plateMapEdits';
+import { newPlateMap, removePlateMap } from '../utils/plateMap/plateMapEdits';
 import { removeSeriesEverywhere } from '../utils/plateMap/seriesEdits';
 import { setWellsInstance, setWellsText } from '../utils/plateMap/wellEdits';
 import { blankProtocol } from '../utils/protocolFile/blankProtocol';
@@ -214,20 +216,6 @@ describe('workbenchStore', () => {
       const [after] = referenceParts(calculationItems()[1].formula);
       expect(after).toEqual({ ...before, name: 'D1 total needed' });
       expect(getState().board.results.get('f2')).toMatchObject({ status: 'ok' });
-    });
-
-    it('keeps the name given to its amount on the plate', () => {
-      const amountId = [...getState().board.names.values()].find(
-        entry => entry.name === 'Donor 1 cells/well'
-      )?.id;
-      getState().updateProtocol(draft => {
-        const [plateMap] = draft.plateMaps;
-        if (amountId) plateMap.amountNames[amountId.slice(plateMap.id.length + 1)] = 'Seeding';
-      });
-      const names = () => [...getState().board.names.values()].map(entry => entry.name);
-      expect(names()).toContain('Seeding');
-      renameInstance('D1');
-      expect(names()).toContain('Seeding');
     });
   });
 });
@@ -609,5 +597,60 @@ describe('a well emptied by any edit', () => {
     getState().updateProtocol(draft => removePlateRow(draft, row));
     expect(plate().stain).toEqual({ 'p:A2': 'fmo' });
     expect(plate().stainedIn).toEqual({});
+  });
+});
+
+describe('a series left on no well', () => {
+  const paintedWith = (id: string, seriesIds: string[]): PlateMap => ({
+    ...newPlateMap(),
+    id,
+    plates: [{ id: `${id}p`, labware: '96', name: '' }],
+    lines: [{ id: 'drug', name: '', role: 'auto', values: [{ id: 'y', text: 'Compound Y' }] }],
+    samples: Object.fromEntries(
+      seriesIds.map((seriesId, index) => [
+        `${id}p:A${index + 1}`,
+        { drug: { valueId: 'y', seriesId, seriesPoint: 0 } },
+      ])
+    ),
+  });
+
+  beforeEach(() =>
+    getState().openProtocol(
+      produce(boardWith(), draft => {
+        draft.series['typed'] = { typedValues: ['10:1', '5:1'] };
+        draft.series['nameless'] = { top: '10', unit: 'µM', dilutionFactor: '3' };
+        draft.series['named'] = { top: '10', unit: 'µM', dilutionFactor: '3', materialId: 'm1' };
+        draft.series['shared'] = { top: '1', unit: 'µM', dilutionFactor: '2' };
+        draft.plateMaps.push(
+          paintedWith('map', ['typed', 'nameless', 'named', 'shared']),
+          paintedWith('other', ['shared'])
+        );
+      }),
+      'series.json'
+    )
+  );
+
+  const seriesIds = () => Object.keys(getState().protocol.series);
+  const dilutionSubjects = () => dilutionRuns(getState().protocol).map(run => run.subject);
+
+  it('goes with its last wells when nothing but the wells names it', () => {
+    getState().updateProtocol(draft => {
+      const [plateMap] = draft.plateMaps;
+      for (const key of ['mapp:A1', 'mapp:A2', 'mapp:A3', 'mapp:A4']) delete plateMap.samples[key];
+      normalizePlateMap(plateMap);
+    });
+    expect(seriesIds()).toEqual(['named', 'shared']);
+    expect(dilutionSubjects()).toEqual(['Compound Y', 'Drug']);
+  });
+
+  it('goes with its plate map, and stays while another plate map still holds it', () => {
+    getState().updateProtocol(draft => removePlateMap(draft, 'map'));
+    expect(seriesIds()).toEqual(['named', 'shared']);
+    expect(dilutionSubjects()).toEqual(['Compound Y', 'Drug']);
+  });
+
+  it('stays in Dilutions under its material, with its names on the board', () => {
+    getState().updateProtocol(draft => removePlateMap(draft, 'map'));
+    expect(getState().board.names.has(nameKey('Drug top conc.'))).toBe(true);
   });
 });

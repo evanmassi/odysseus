@@ -1,10 +1,17 @@
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
-import { nameKey, quantityOfName, type SolvedBoard } from '../formulas/boardCalculation';
+import {
+  nameKey,
+  quantityOfName,
+  type BoardName,
+  type SolvedBoard,
+} from '../formulas/boardCalculation';
+import { calculationAnswerText } from '../formulas/nameDisplay';
 import { displayValue, autoFormat } from '../formulas/quantities';
-import { listedMaterials } from '../materials/materialLookup';
+import { goneFromMaterials, listedMaterials } from '../materials/materialLookup';
 import { stainedSampleCounts } from '../plateMap/stainSide';
 import { perLabwareKind, WELLS, type SampleNoun } from '../terms/termList';
+import { withPerLabwareKind } from '../terms/termLookup';
 import { lowerLead } from '../values/valueNames';
 
 import { panelMixes, type Mix } from './flowCytometryMixes';
@@ -85,8 +92,17 @@ const pluralOf = (noun: SampleNoun) => lowerLead(perLabwareKind(WELLS, noun).wor
 
 function answerOf(board: SolvedBoard, id: string): SheetAnswer {
   const result = board.results.get(id);
-  if (result?.status === 'ok') return { text: autoFormat(result.quantity) };
+  if (result?.status === 'ok')
+    return { text: calculationAnswerText(result, board.ids.get(id)?.name ?? '') };
   return { problem: result?.status === 'error' ? result.message : 'Not worked out yet' };
+}
+
+function volumeText(board: SolvedBoard, entry: BoardName | undefined): string {
+  const quantity = entry && quantityOfName(board, entry);
+  if (!quantity) return '';
+  return entry.kind === 'calculation'
+    ? calculationAnswerText(board.results.get(entry.id), entry.name)
+    : withPerLabwareKind(autoFormat(quantity), entry.name);
 }
 
 function nameClashOf(board: SolvedBoard, panelId: string, mix: Mix): SheetAnswer | undefined {
@@ -126,17 +142,17 @@ export function mixSheet({
       mix.stains.reduce((sum, stain) => sum + (samples.get(stain.id)?.get(noun) ?? 0), 0);
     const clash = nameClashOf(board, panel.id, mix);
     const mixAnswerOf = (id: string) => clash ?? answerOf(board, id);
-    const volumes = nouns.map(noun => {
-      const entry = stainingVolume(protocol, board.kinds, staining, nouns, noun);
-      const quantity = entry && quantityOfName(board, entry);
-      return quantity ? autoFormat(quantity) : '';
-    });
+    const volumes = nouns.map(noun =>
+      volumeText(board, stainingVolume(protocol, board.kinds, staining, nouns, noun))
+    );
     const itemOf = (item: Mix['rows'][number] | Mix['plus'][number]): MixSheetItem => {
       const material = materials.get(item.materialId);
       const look = looks.get(item.id);
       return {
         id: item.id,
-        label: [look?.label, material?.name.trim()].find(Boolean) ?? 'removed from Materials',
+        label:
+          [look?.label, material?.name.trim()].find(Boolean) ??
+          goneFromMaterials(protocol.materials.items, item.materialId),
         color: look?.color,
         material,
         amount: undefined,
@@ -233,7 +249,10 @@ export function stainingMixLines(
     if (!bufferId) return '';
     const buffer = everyMaterial.get(bufferId);
     if (!buffer) return 'Removed from Materials';
-    return buffer.isSetAside ? `${buffer.name.trim()} (set aside)` : buffer.name.trim();
+    const name = buffer.name.trim();
+    return materials.has(bufferId)
+      ? name
+      : `${name}, ${goneFromMaterials(protocol.materials.items, bufferId)}`;
   };
   const samples = stainedSampleCounts(protocol.plateMaps);
   return protocol.flowCytometryPanels.flatMap(panel =>

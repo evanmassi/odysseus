@@ -65,10 +65,3 @@ export function updateCalculation(
 export function removeCalculation(draft: Protocol, itemId: string): void {
   draft.calculations.items = draft.calculations.items.filter(item => item.id !== itemId);
 }
-
-export function setCalculationSection(draft: Protocol, materialId: string, isShown: boolean): void {
-  const { calculations } = draft;
-  calculations.materialSections = isShown
-    ? [...new Set([...calculations.materialSections, materialId])]
-    : calculations.materialSections.filter(id => id !== materialId);
-}

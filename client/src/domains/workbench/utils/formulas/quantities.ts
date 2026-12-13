@@ -13,7 +13,10 @@ export interface Quantity {
   dimension: UnitDimension;
 }
 
-export type FormattedQuantity = { text: string } | { error: string };
+export interface FormattedQuantity {
+  text: string;
+  error?: string;
+}
 
 export const AUTO_UNIT = 'auto';
 export const RATIO_NOTATION = '1:N';
@@ -215,18 +218,20 @@ export function autoFormat(quantity: Quantity): string {
 
 const isNotation = (unit: string) => unit === RATIO_NOTATION || unit === PAIR_NOTATION;
 
+const misfit = (error: string): FormattedQuantity => ({ text: '?', error });
+
 export function formatQuantityIn(quantity: Quantity, unit: string): FormattedQuantity {
   if (!unit || unit === AUTO_UNIT) return { text: autoFormat(quantity) };
   const target = isNotation(unit) ? NO_DIMENSION : unitScale(unit)?.dimension;
-  if (!target) return { error: `${unit} can't be calculated with` };
+  if (!target) return misfit(`${unit} can't be calculated with`);
   if (!isSameDimension(target, quantity.dimension)) {
-    return {
-      error: `Works out to a ${describeDimension(quantity.dimension)} (${autoFormat(quantity)}), not ${unit}`,
-    };
+    return misfit(
+      `Works out to a ${describeDimension(quantity.dimension)} (${autoFormat(quantity)}), not ${unit}`
+    );
   }
   const { magnitude } = quantity;
   if (isNotation(unit) && !(magnitude > 0)) {
-    return { error: 'The ratio needs to be greater than 0' };
+    return misfit('The ratio needs to be greater than 0');
   }
   if (unit === RATIO_NOTATION) return { text: `1:${shortNumber(1 / magnitude)}` };
   if (unit === PAIR_NOTATION) {

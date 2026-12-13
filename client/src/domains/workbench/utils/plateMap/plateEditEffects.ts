@@ -19,6 +19,26 @@ export function forgetStainsOfEmptiedWells(draft: Protocol, before: Protocol): v
   }
 }
 
+const paintedSeriesIds = (protocol: Protocol): Set<string> =>
+  new Set(
+    protocol.plateMaps.flatMap(plateMap =>
+      Object.values(plateMap.samples).flatMap(lines =>
+        Object.values(lines).flatMap(cell => (cell.seriesId === undefined ? [] : [cell.seriesId]))
+      )
+    )
+  );
+
+export function forgetSeriesOfEmptiedWells(draft: Protocol, before: Protocol): void {
+  const stillPainted = paintedSeriesIds(draft);
+  for (const seriesId of paintedSeriesIds(before)) {
+    const series = draft.series[seriesId];
+    if (!series || stillPainted.has(seriesId)) continue;
+    const isNamedByMaterial =
+      'top' in series && draft.materials.items.some(item => item.id === series.materialId);
+    if (!isNamedByMaterial) delete draft.series[seriesId];
+  }
+}
+
 export function removeValuesTwinnedByPlate(
   draft: Protocol,
   knownNames: ReadonlyMap<string, string>

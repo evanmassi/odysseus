@@ -1,8 +1,6 @@
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
-import { firstCardOrNew } from '../cards/createCard';
-
-import { SHORT_NAME_FIELD } from './materialCatalog';
+import { KITS_GROUP, SHORT_NAME_FIELD } from './materialCatalog';
 
 import type { MaterialItem, Protocol } from '@odysseus/shared-schemas';
 
@@ -42,27 +40,36 @@ export const findMaterial = (
   findNamed(materials, name, item => item.name) ??
   findNamed(materials.filter(shortNameOf), name, shortNameOf);
 
-export const listedMaterials = (protocol: Pick<Protocol, 'materials'>): MaterialItem[] =>
-  protocol.materials.items.filter(item => !item.isSetAside && item.name.trim());
+export const isKit = (item: MaterialItem): boolean => item.group === KITS_GROUP && !item.kitId;
+
+export const kitIdsOf = (items: readonly MaterialItem[]): ReadonlySet<string> =>
+  new Set(items.filter(isKit).map(item => item.id));
+
+export const isKitPart = (item: MaterialItem, kitIds: ReadonlySet<string>): boolean =>
+  !!item.kitId && kitIds.has(item.kitId);
+
+export function setAsideIdsOf(items: readonly MaterialItem[]): ReadonlySet<string> {
+  const setAsideKitIds = kitIdsOf(items.filter(item => item.isSetAside));
+  return new Set(
+    items.filter(item => item.isSetAside || isKitPart(item, setAsideKitIds)).map(item => item.id)
+  );
+}
+
+export function listedMaterials(protocol: {
+  materials: { items: readonly MaterialItem[] };
+}): MaterialItem[] {
+  const { items } = protocol.materials;
+  const setAsideIds = setAsideIdsOf(items);
+  return items.filter(item => !setAsideIds.has(item.id) && item.name.trim());
+}
+
+export const goneFromMaterials = (items: readonly MaterialItem[], materialId: string): string =>
+  setAsideIdsOf(items).has(materialId) ? 'set aside in Materials' : 'removed from Materials';
 
 export const materialNamed = (
   protocol: Pick<Protocol, 'materials'>,
   name: string
 ): MaterialItem | undefined => findMaterial(listedMaterials(protocol), name);
-
-export function ensureMaterial(
-  draft: Protocol,
-  name: string,
-  createMaterial: (name: string) => MaterialItem
-): MaterialItem {
-  const existing = materialNamed(draft, name);
-  if (existing) return existing;
-  const created = createMaterial(name);
-  draft.materials.items.push(created);
-  firstCardOrNew(draft, 'materials');
-  unfoldGroup(draft, created.group);
-  return created;
-}
 
 export function unfoldGroup(draft: Pick<Protocol, 'cards'>, group: string): void {
   for (const card of draft.cards) {

@@ -3,8 +3,13 @@ import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 import { createId } from '../ids/createId';
 
 import { guessMaterial, type MaterialKnowledge } from './materialGuesser';
-import { findAlreadyListed, materialFromGuess, mergeMaterialInto } from './materialItems';
-import { unfoldGroup } from './materialLookup';
+import {
+  findAlreadyListed,
+  materialFromGuess,
+  mergeMaterialInto,
+  restoreMaterial,
+} from './materialItems';
+import { setAsideIdsOf, unfoldGroup } from './materialLookup';
 import { splitPastedMaterials, type PastedMaterialRow } from './pastedMaterials';
 
 import type { LabMemory, MaterialItem, Protocol } from '@odysseus/shared-schemas';
@@ -20,6 +25,7 @@ export interface MaterialReviewRow {
   item: MaterialItem;
   why: string;
   alreadyListedId?: string;
+  isSetAside: boolean;
   isKeptBoth: boolean;
   isCorrected: boolean;
 }
@@ -29,13 +35,17 @@ export const reviewRow = (
   keptBoth: readonly string[],
   item: MaterialItem,
   why: string
-): MaterialReviewRow => ({
-  item,
-  why,
-  alreadyListedId: findAlreadyListed(items, item, keptBoth)?.id,
-  isKeptBoth: false,
-  isCorrected: false,
-});
+): MaterialReviewRow => {
+  const alreadyListed = findAlreadyListed(items, item, keptBoth);
+  return {
+    item,
+    why,
+    alreadyListedId: alreadyListed?.id,
+    isSetAside: !!alreadyListed && setAsideIdsOf(items).has(alreadyListed.id),
+    isKeptBoth: false,
+    isCorrected: false,
+  };
+};
 
 export const hasMultipleLines = (text: string): boolean => /\n/.test(text.trim());
 
@@ -56,14 +66,19 @@ export function pastedReviewRows(
   memory: LabMemory
 ): MaterialReviewRow[] {
   const rows: MaterialReviewRow[] = [];
-  for (const { id, row, chosenKind, isKeptBoth } of lines) {
-    const guess = guessMaterial(row.text, known, { ...row.context, chosenKind });
+  for (const { id, row: pasted, chosenKind, isKeptBoth } of lines) {
+    const guess = guessMaterial(pasted.text, known, { ...pasted.context, chosenKind });
     const item = { ...materialFromGuess(guess, memory), id };
-    const listedSoFar = [...items, ...rows.map(earlier => earlier.item)];
+    const row = reviewRow(items, keptBoth, item, guess.why);
+    const earlierItems = rows.map(earlier => earlier.item);
     rows.push({
-      item,
-      why: guess.why,
-      alreadyListedId: findAlreadyListed(listedSoFar, item, keptBoth)?.id,
+      ...row,
+      alreadyListedId: row.alreadyListedId ?? findAlreadyListed(earlierItems, item, keptBoth)?.id,
+      isSetAside:
+        row.isSetAside &&
+        !rows.some(
+          earlier => earlier.alreadyListedId === row.alreadyListedId && !earlier.isKeptBoth
+        ),
       isKeptBoth,
       isCorrected: !!chosenKind,
     });
@@ -76,8 +91,13 @@ export const materialCount = (count: number): string =>
 
 export function reviewActionLabel(rows: readonly MaterialReviewRow[]): string {
   const added = rows.filter(row => !row.alreadyListedId || row.isKeptBoth).length;
-  const merged = rows.length - added;
-  const action = [added ? `Add ${materialCount(added)}` : '', merged ? `merge ${merged}` : '']
+  const restored = rows.filter(row => row.isSetAside && !row.isKeptBoth).length;
+  const merged = rows.length - added - restored;
+  const action = [
+    added ? `Add ${materialCount(added)}` : '',
+    restored ? `restore ${restored}` : '',
+    merged ? `merge ${merged}` : '',
+  ]
     .filter(Boolean)
     .join(', ');
   return `${action.charAt(0).toUpperCase()}${action.slice(1)}`;
@@ -86,9 +106,10 @@ export function reviewActionLabel(rows: readonly MaterialReviewRow[]): string {
 export function commitReviewRows(protocol: Protocol, rows: readonly MaterialReviewRow[]): string[] {
   const { items } = protocol.materials;
   const freshIds = new Set<string>();
-  for (const { item, alreadyListedId, isKeptBoth } of rows) {
+  for (const { item, alreadyListedId, isSetAside, isKeptBoth } of rows) {
     const alreadyListed = items.find(candidate => candidate.id === alreadyListedId);
     if (alreadyListed && !isKeptBoth) {
+      if (isSetAside) restoreMaterial(protocol, alreadyListed.id);
       mergeMaterialInto(alreadyListed, item);
       freshIds.add(alreadyListed.id);
       continue;

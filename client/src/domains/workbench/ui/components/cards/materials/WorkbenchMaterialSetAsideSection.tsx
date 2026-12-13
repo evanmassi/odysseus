@@ -1,6 +1,5 @@
 import { Button, ScrollArea } from '@shared/ui';
 
-import { usageSummary, type NameUsage } from '../../../../utils/formulas/nameUsage';
 import { UNSORTED_GROUP } from '../../../../utils/materials/materialCatalog';
 
 import {
@@ -19,7 +18,7 @@ import type { MaterialItem } from '@odysseus/shared-schemas';
 
 interface WorkbenchMaterialSetAsideSectionProps {
   items: readonly MaterialItem[];
-  usage: ReadonlyMap<string, NameUsage>;
+  usage: ReadonlyMap<string, string>;
   isOpen: boolean;
   onToggleOpen: () => void;
   onRestore: (item: MaterialItem) => void;
@@ -37,9 +36,7 @@ export function WorkbenchMaterialSetAsideSection({
   onRemove,
 }: WorkbenchMaterialSetAsideSectionProps) {
   const rows = items.map((item, index) => {
-    const used = usageSummary(
-      usage.get(item.id) ?? { steps: [], calculationCount: 0, noteCount: 0 }
-    );
+    const used = usage.get(item.id) ?? '';
     return (
       <tr key={item.id} className={materialRowClass(index)}>
         <td className={`${MATERIAL_CELL} text-muted-foreground line-through`}>{item.name}</td>

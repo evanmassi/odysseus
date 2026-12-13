@@ -10,27 +10,29 @@ export type ReferencePart =
 export const REFERENCE_TOKEN = /\{[^{}]+\}/g;
 const WHOLE_REFERENCE = /^\{([^{}]+)\}$/;
 const ID_BREAK = '|';
-const ID_ESCAPES: Readonly<Record<string, string>> = {
+const ESCAPES: Readonly<Record<string, string>> = {
   '%': '%25',
   '|': '%7C',
   '{': '%7B',
   '}': '%7D',
 };
-const ID_CHARACTERS: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(ID_ESCAPES).map(([character, escape]) => [escape, character])
+const CHARACTERS: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(ESCAPES).map(([character, escape]) => [escape, character])
 );
+const NEEDS_ESCAPE = /[|{}]|%(?=25|7C|7B|7D)/g;
+const ESCAPE = /%25|%7C|%7B|%7D/g;
 
-const escapeId = (id: string) => id.replace(/[%|{}]/g, character => ID_ESCAPES[character]);
-const unescapeId = (id: string) => id.replace(/%25|%7C|%7B|%7D/g, escape => ID_CHARACTERS[escape]);
+const escaped = (text: string) => text.replace(NEEDS_ESCAPE, character => ESCAPES[character]);
+const unescaped = (text: string) => text.replace(ESCAPE, escape => CHARACTERS[escape]);
 
 export function readReferenceBody(body: string): NameReference {
   const at = body.lastIndexOf(ID_BREAK);
-  if (at < 0) return { name: body.trim() };
-  return { name: body.slice(0, at).trim(), id: unescapeId(body.slice(at + 1)) };
+  if (at < 0) return { name: unescaped(body.trim()) };
+  return { name: unescaped(body.slice(0, at).trim()), id: unescaped(body.slice(at + 1)) };
 }
 
 export const referenceBody = ({ name, id }: NameReference): string =>
-  id === undefined ? name : `${name}${ID_BREAK}${escapeId(id)}`;
+  id === undefined ? escaped(name) : `${escaped(name)}${ID_BREAK}${escaped(id)}`;
 
 export const referenceText = (reference: NameReference): string => `{${referenceBody(reference)}}`;
 

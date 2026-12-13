@@ -1,6 +1,6 @@
 import { materialFields } from '../materials/materialCatalog';
-import { showMaterialField, writeMaterialField } from '../materials/materialItems';
-import { ensureMaterial } from '../materials/materialLookup';
+import { ensureMaterial, showMaterialField, writeMaterialField } from '../materials/materialItems';
+import { materialNamed } from '../materials/materialLookup';
 import { writeSetting } from '../values/valueSettings';
 
 import { runMaterial } from './dilutionStock';
@@ -15,16 +15,22 @@ export function recordOnMaterial(
   field: string,
   value: string,
   unit: string,
-  createMaterial: (name: string) => MaterialItem
+  createMaterial: (name: string) => MaterialItem,
+  pageId: string
 ): void {
-  const material = ensureMaterial(draft, subject, createMaterial);
-  const definition = materialFields(material).find(candidate => candidate.key === field);
-  if (definition) writeMaterialField(material, definition, value);
-  else {
-    material.values[field] = value;
-    showMaterialField(material, field);
-  }
-  material.units[field] = unit;
+  const record = (material: MaterialItem): MaterialItem => {
+    const definition = materialFields(material).find(candidate => candidate.key === field);
+    if (definition) writeMaterialField(material, definition, value);
+    else {
+      material.values[field] = value;
+      showMaterialField(material, field);
+    }
+    material.units[field] = unit;
+    return material;
+  };
+  const listed = materialNamed(draft, subject);
+  if (listed) record(listed);
+  else ensureMaterial(draft, subject, name => record(createMaterial(name)), pageId);
 }
 
 export function setSharedPrepValue(

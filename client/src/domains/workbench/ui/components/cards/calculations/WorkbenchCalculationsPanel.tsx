@@ -23,7 +23,6 @@ import {
 import {
   insertCalculation,
   removeCalculation,
-  setCalculationSection,
   updateCalculation,
 } from '../../../../utils/formulas/calculationEdits';
 import {
@@ -159,10 +158,7 @@ export function WorkbenchCalculationsPanel() {
       [board]
     )
   );
-  const layout = useMemo(
-    () => calculationLayout(sections, board, protocol.calculations.materialSections),
-    [sections, board, protocol.calculations.materialSections]
-  );
+  const layout = useMemo(() => calculationLayout(sections, board), [sections, board]);
   const workedOut = useStructuralSharing(
     useMemo(() => {
       const settingsOf = (target: CardTarget): WorkedOutSettings | undefined => {
@@ -290,7 +286,7 @@ export function WorkbenchCalculationsPanel() {
       );
     }
     const { section } = part;
-    const { material, items, groups } = section;
+    const { material, groups } = section;
     const { title } = section;
     return (
       <WorkbenchCalculationSection
@@ -301,14 +297,8 @@ export function WorkbenchCalculationsPanel() {
         addPlaceholder={`Add to ${title}`}
         suggestions={material ? calculationSuggestions(board, material) : []}
         suggestionTitle={suggestion => namesWithin(suggestion.formula, board, material)}
-        isEmpty={!items.length && !groups.length}
         onAdd={material ? text => addCalculation(material, text) : undefined}
         onSuggest={suggestion => addSuggestion(material, suggestion)}
-        onRemoveSection={
-          material && !items.length && !groups.length
-            ? () => edit(draft => setCalculationSection(draft, material.id, false))
-            : undefined
-        }
       >
         {groups.map(({ group }) => {
           const view = workedOut.groups[`${section.key}/${group.key}`];

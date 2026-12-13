@@ -1,5 +1,6 @@
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
+import { calculationAnswerText } from '../formulas/nameDisplay';
 import { readReference } from '../formulas/nameReferences';
 import { materialNamed } from '../materials/materialLookup';
 
@@ -37,8 +38,11 @@ export function diluentChoice(protocol: Pick<Protocol, 'materials'>, saved: stri
 export const diluentNeedId = (choice: DiluentChoice): string => `dilutions:diluent:${choice.key}`;
 
 function needText(board: SolvedBoard, choice: DiluentChoice): string {
-  const result = board.results.get(diluentNeedId(choice));
-  return result?.status === 'ok' && 'text' in result.output ? result.output.text : '';
+  const id = diluentNeedId(choice);
+  const result = board.results.get(id);
+  return result?.status === 'ok'
+    ? calculationAnswerText(result, board.ids.get(id)?.name ?? '')
+    : '';
 }
 
 export function diluentUses(

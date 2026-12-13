@@ -42,7 +42,7 @@ export const plateMapTabs = (card: PlateMap): PlateMapTab[] => [
 
 export function activeTabOf(card: ShownPlateMap): PlateMapTab {
   const tabs = plateMapTabs(card);
-  return tabs[Math.min(card.activeTab, tabs.length - 1)];
+  return tabs.find(tab => tab.id === card.activeTabId) ?? tabs[0];
 }
 
 export const plateNameOf = (card: PlateMap, plate: Plate) =>

@@ -1,8 +1,11 @@
 import { Autocomplete, DatePicker, Input, Select } from '@shared/ui';
 
 import { RATIO_NOTATION } from '../../../../utils/formulas/quantities';
-import { CONJUGATE_FIELD } from '../../../../utils/materials/conjugateConflicts';
-import { UNIT_PER_ITEM, fieldUnit } from '../../../../utils/materials/materialCatalog';
+import {
+  CONJUGATE_FIELD,
+  UNIT_PER_ITEM,
+  fieldUnit,
+} from '../../../../utils/materials/materialCatalog';
 import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 import { WorkbenchConjugateField } from '../../fluors/WorkbenchConjugateField';
 

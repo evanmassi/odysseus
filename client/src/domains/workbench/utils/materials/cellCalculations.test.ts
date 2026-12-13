@@ -50,7 +50,7 @@ function protocolWith(
       rows: [],
       items: values.map(([name, value, unit]) => ({ id: name, name, value, unit })),
     },
-    calculations: { items: [], materialSections: [] },
+    calculations: { items: [] },
     series: {},
     plateMaps: [
       {
@@ -61,7 +61,6 @@ function protocolWith(
         lines: [{ id: 'd', name: 'Donors', role: 'auto', values: [{ id: 'v1', text: 'Donor 1' }] }],
         samples: cells,
         counts: {},
-        amountNames: {},
         stain: {},
         stainedIn: {},
       },
@@ -78,7 +77,7 @@ function protocolWith(
 
 const answer = (board: SolvedBoard, part: string) => {
   const result = board.results.get(`cells:d1:${part}`);
-  return result?.status === 'ok' && 'text' in result.output ? result.output.text : result;
+  return result?.status === 'ok' ? result.output.text : result;
 };
 
 const calculate = (protocol: Protocol) =>
@@ -283,7 +282,7 @@ describe('cell math for cells diluted from a stock', () => {
 
   const stockAnswer = (board: SolvedBoard, part: string) => {
     const result = board.results.get(`cells:hkca:${part}`);
-    return result?.status === 'ok' && 'text' in result.output ? result.output.text : result;
+    return result?.status === 'ok' ? result.output.text : result;
   };
 
   it('reads the volume per well filed under the full name, and takes stock instead of counting', () => {
@@ -360,7 +359,7 @@ describe('cell math from the counts', () => {
 
   const rajiAnswer = (board: SolvedBoard, part: string) => {
     const result = board.results.get(`cells:raji:${part}`);
-    return result?.status === 'ok' && 'text' in result.output ? result.output.text : result;
+    return result?.status === 'ok' ? result.output.text : result;
   };
 
   it('takes from the culture by its live cell conc., worked out from total and viability', () => {
@@ -474,7 +473,7 @@ describe('cell math from wells and cells/well typed in Values', () => {
 
   const rajiAnswer = (board: SolvedBoard, part: string) => {
     const result = board.results.get(`cells:raji:${part}`);
-    return result?.status === 'ok' && 'text' in result.output ? result.output.text : result;
+    return result?.status === 'ok' ? result.output.text : result;
   };
 
   it('prepares cells with no plate from the typed wells and cells/well', () => {

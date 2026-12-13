@@ -88,7 +88,13 @@ describe('groupStepsBySection', () => {
   });
 
   it('keeps an empty section as its own group', () => {
-    expect(groupStepsBySection([section('s1')])).toEqual([{ section: section('s1'), steps: [] }]);
+    expect(groupStepsBySection([section('s1')])).toEqual([
+      { section: section('s1'), steps: [], stepCount: 0 },
+    ]);
+  });
+
+  it('counts the numbered steps of each group, meanwhile steps in and sub-steps out', () => {
+    expect(groupStepsBySection(steps).map(group => group.stepCount)).toEqual([1, 2, 1]);
   });
 });
 

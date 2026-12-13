@@ -14,7 +14,7 @@ export function blankProtocol(): Protocol {
     pages: [page],
     materials: { items: [], customGroups: [] },
     values: { items: [], rows: [] },
-    calculations: { items: [], materialSections: [] },
+    calculations: { items: [] },
     series: {},
     plateMaps: [],
     flowCytometryPanels: [],

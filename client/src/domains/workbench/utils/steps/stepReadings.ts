@@ -2,9 +2,10 @@ import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
 import { firstCardOrNew } from '../cards/createCard';
 import { nameKey, type SolvedBoard } from '../formulas/boardCalculation';
-import { readReferenceBody, REFERENCE_TOKEN } from '../formulas/nameReferences';
+import { readReferenceBody, REFERENCE_TOKEN, referenceText } from '../formulas/nameReferences';
 import { createId } from '../ids/createId';
-import { ensureMaterial, shortNameOf } from '../materials/materialLookup';
+import { ensureMaterial } from '../materials/materialItems';
+import { shortNameOf } from '../materials/materialLookup';
 import {
   CELLS_PER_WELL,
   CONDITION_NOUNS,
@@ -19,14 +20,14 @@ import { findAmounts } from '../units/textAmounts';
 import { insertAfterPeers, materialRowId } from '../values/valueEdits';
 import { joinValueName } from '../values/valueNames';
 
-import { stepNumbers } from './stepNumbering';
+import { stepLabels } from './stepNumbering';
 import { stepVerbBase } from './stepVerbs';
 
 import type { MaterialItem, Protocol } from '@odysseus/shared-schemas';
 
 interface ReadingUse {
   stepId: string;
-  stepNumber: string;
+  stepLabel: string;
   start: number;
   end: number;
 }
@@ -216,8 +217,8 @@ export function readStepReadings(protocol: Protocol, board: SolvedBoard): StepRe
     values.set(key, reading);
   };
 
+  const labels = stepLabels(protocol.pages);
   for (const page of protocol.pages) {
-    const numbers = stepNumbers(page.steps);
     for (const step of page.steps) {
       if (step.kind !== 'step') continue;
       const { text } = step;
@@ -226,7 +227,7 @@ export function readStepReadings(protocol: Protocol, board: SolvedBoard): StepRe
         (match.index ?? 0) + match[0].length,
       ]);
       const isLocked = (index: number) => locked.some(([from, to]) => index >= from && index < to);
-      const at = { stepId: step.id, stepNumber: (numbers.get(step.id) ?? '').replace('.', '') };
+      const at = { stepId: step.id, stepLabel: labels.get(step.id) ?? '' };
 
       for (const amount of findAmounts(text)) {
         const { start: index, end, unit, kind } = amount;
@@ -312,16 +313,17 @@ export function readStepReadings(protocol: Protocol, board: SolvedBoard): StepRe
 }
 
 export function readingStepsText(uses: readonly ReadingUse[]): string {
-  const numbers = [...new Set(uses.map(use => use.stepNumber))];
-  return `step${numbers.length === 1 ? '' : 's'} ${numbers.join(', ')}`;
+  const labels = [...new Set(uses.map(use => use.stepLabel))];
+  return `step${labels.length === 1 ? '' : 's'} ${labels.join(', ')}`;
 }
 
 function addValueFor(
   draft: Protocol,
   material: MaterialItem | undefined,
-  reading: ValueReading
+  reading: ValueReading,
+  pageId: string
 ): string {
-  firstCardOrNew(draft, 'values');
+  firstCardOrNew(draft, 'values', pageId);
   const valueRowId = material ? materialRowId(draft, material.id) : '';
   insertAfterPeers(draft.values, valueRowId, [
     {
@@ -338,23 +340,24 @@ function addValueFor(
 export function acceptStepReadings(
   draft: Protocol,
   readings: { materials?: readonly MaterialReading[]; values?: readonly ValueReading[] },
-  createMaterial: (name: string) => MaterialItem
+  createMaterial: (name: string) => MaterialItem,
+  pageId: string
 ): void {
   const edits = new Map<string, ReadingUse & { text: string }>();
   const replace = (uses: readonly ReadingUse[], text: string) => {
     for (const use of uses) edits.set(`${use.stepId}:${use.start}`, { ...use, text });
   };
   for (const reading of readings.materials ?? []) {
-    const material = ensureMaterial(draft, reading.name, createMaterial);
-    replace(reading.uses, `{${material.name.trim()}}`);
+    const material = ensureMaterial(draft, reading.name, createMaterial, pageId);
+    replace(reading.uses, referenceText({ name: material.name.trim() }));
   }
   for (const reading of readings.values ?? []) {
     const material = reading.material
-      ? ensureMaterial(draft, reading.material, createMaterial)
+      ? ensureMaterial(draft, reading.material, createMaterial, pageId)
       : undefined;
-    const name = addValueFor(draft, material, reading);
-    replace(reading.uses, `{${name}}`);
-    if (material) replace(reading.materialUses, `{${material.name.trim()}}`);
+    const name = addValueFor(draft, material, reading, pageId);
+    replace(reading.uses, referenceText({ name }));
+    if (material) replace(reading.materialUses, referenceText({ name: material.name.trim() }));
   }
   const steps = new Map(draft.pages.flatMap(page => page.steps).map(step => [step.id, step]));
   for (const edit of [...edits.values()].sort((x, y) => y.start - x.start)) {

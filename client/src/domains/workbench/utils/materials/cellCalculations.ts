@@ -37,6 +37,7 @@ import { GENERAL, joinValueName, lowerLead } from '../values/valueNames';
 
 import { cellPartId, CELLS_TO_PREPARE } from './cellCounts';
 import { instanceListOf } from './instanceLists';
+import { CELLS_PER_VIAL_DEFINITION, materialValueId } from './materialCatalog';
 import { instanceListName } from './materialInstances';
 import { nameWithoutNotes } from './materialLookup';
 import { platedCells, soleInstanceOf, type PlatedCells } from './platedCells';
@@ -45,7 +46,6 @@ const isCellConcentration = (unit: string) =>
   UNIT_REGISTRY.some(entry => entry.id === unit && entry.kind === 'count-conc');
 const CELLS = 'cells';
 const CELLS_PER_ML = 'cells/mL';
-const PER_VIAL_FIELD = 'cells-per-vial';
 const VOLUME_TO_TAKE = 'Vol. to take';
 const CELL_STOCK_TOO_WEAK = 'The stock concentration is below the plating concentration';
 
@@ -93,10 +93,16 @@ function subjectNames(
   };
   const inputs: BoardName[] = [];
   const calculations: CalculationName[] = [];
-  const input = (part: string, name: string, value: string, unit: string, kindOf?: BoardKind) => {
+  const input = (
+    inputId: string,
+    name: string,
+    value: string,
+    unit: string,
+    kindOf?: BoardKind
+  ) => {
     inputs.push({
       kind: 'value',
-      id: id(part),
+      id: inputId,
       name,
       value,
       unit,
@@ -157,7 +163,7 @@ function subjectNames(
       (placement?.perWell.size === 1
         ? (find(CELLS_PER_WELL, owners) ??
           input(
-            part('per-well'),
+            id(part('per-well')),
             joinValueName(subject, word(CELLS_PER_WELL)),
             String(onlyPerWell),
             CELLS,
@@ -177,7 +183,7 @@ function subjectNames(
     const cellsPlaced = `${subject} cells ${placed}`;
     const isCounted = placement && !typedWells && !typedPerWell;
     if (isCounted) {
-      input(part('plated'), cellsPlaced, String(placement.cells), CELLS);
+      input(id(part('plated')), cellsPlaced, String(placement.cells), CELLS);
     } else {
       addCalculation(
         part('plated'),
@@ -229,11 +235,17 @@ function subjectNames(
       kindFor(TOTAL_NEEDED)
     );
   }
-  const perVialValue = instance?.values[PER_VIAL_FIELD]?.trim();
+  const perVialValue = instance?.values[CELLS_PER_VIAL_DEFINITION.key]?.trim();
   const perVial =
     findTerm(kinds, CELLS_PER_VIAL, owners)?.name ??
     (perVialValue
-      ? input('per-vial', `${subject} cells per vial`, perVialValue, CELLS, kindFor(CELLS_PER_VIAL))
+      ? input(
+          materialValueId(subjectId, CELLS_PER_VIAL_DEFINITION.key),
+          joinValueName(subject, CELLS_PER_VIAL.word),
+          perVialValue,
+          CELLS,
+          kindFor(CELLS_PER_VIAL)
+        )
       : undefined);
   const liveCells = filled(LIVE_CELLS);
   const liveConcentration = filled(LIVE_CELL_CONCENTRATION);

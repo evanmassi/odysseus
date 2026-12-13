@@ -1,7 +1,8 @@
 import { createId } from '../ids/createId';
 import { parseValueLine } from '../values/valueLines';
 
-import { displayNameOf, ensureMaterial } from './materialLookup';
+import { ensureMaterial } from './materialItems';
+import { displayNameOf } from './materialLookup';
 
 import type { MaterialItem, Protocol } from '@odysseus/shared-schemas';
 
@@ -25,12 +26,13 @@ export function addRecipeLine(
   draft: Protocol,
   itemId: string,
   text: string,
-  createMaterial: (name: string) => MaterialItem
+  createMaterial: (name: string) => MaterialItem,
+  pageId: string
 ): void {
   const parsed = parseValueLine(text);
   const item = materialIn(draft, itemId);
   if (!parsed || !item) return;
-  const ingredient = ensureMaterial(draft, parsed.name, createMaterial);
+  const ingredient = ensureMaterial(draft, parsed.name, createMaterial, pageId);
   if (ingredient.id === item.id) return;
   const existing = item.recipe.find(entry => entry.materialId === ingredient.id);
   if (existing) {

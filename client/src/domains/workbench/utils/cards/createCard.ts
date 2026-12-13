@@ -40,8 +40,6 @@ export function createCard<Type extends TitledCardType>(
   } as ProtocolCard;
 }
 
-const NEW_CARD_WIDTH = 12;
-
 export const pageBottom = (draft: Pick<Protocol, 'cards'>, pageId: string): number =>
   Math.max(0, ...draft.cards.filter(card => card.page === pageId).map(card => card.y + card.h));
 
@@ -121,22 +119,11 @@ export function openCard(
     : showInNewCard(draft, target.type, target.shows, shownPlacement);
 }
 
-export function firstCardOrNew<Type extends TitledCardType>(
-  draft: Protocol,
-  type: Type
-): Extract<ProtocolCard, { type: Type }> {
-  const isWanted = (card: ProtocolCard): card is Extract<ProtocolCard, { type: Type }> =>
-    card.type === type;
-  const existing = draft.cards.find(isWanted);
-  if (existing) return existing;
-  const page = draft.pages[0].id;
-  const created = createCard(type, {
-    page,
-    x: 0,
-    y: pageBottom(draft, page),
-    w: NEW_CARD_WIDTH,
-    h: CARD_TYPES[type].size[1],
-  });
-  draft.cards.push(created);
-  return created as Extract<ProtocolCard, { type: Type }>;
+export function firstCardOrNew(
+  draft: Pick<Protocol, 'cards'>,
+  type: TitledCardType,
+  pageId: string
+): void {
+  const target = { type };
+  if (!cardShowing(draft, target, pageId)) openCard(draft, target, pageId);
 }

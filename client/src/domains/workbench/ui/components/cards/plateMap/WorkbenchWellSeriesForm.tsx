@@ -4,9 +4,9 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, type LucideIcon } from 'luci
 
 import { Button, Input, Select, Tooltip, type SelectOption } from '@shared/ui';
 
+import { seriesTopWord } from '../../../../utils/dilutions/seriesNumbers';
 import { nameKey, type SolvedBoard } from '../../../../utils/formulas/boardCalculation';
 import { describeName } from '../../../../utils/formulas/nameDisplay';
-import { seriesTopTerm } from '../../../../utils/plateMap/plateMapNames';
 import { DILUTION_FACTOR } from '../../../../utils/terms/termList';
 import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 import { WorkbenchSetting, WorkbenchSettingLabel } from '../../board/WorkbenchSetting';
@@ -121,7 +121,7 @@ export function WorkbenchWellSeriesForm({
   onFitChoice,
 }: WorkbenchWellSeriesFormProps) {
   const topLink = linkedText(board, form.top);
-  const topWord = seriesTopTerm(form.unit, form.unit).word;
+  const topWord = seriesTopWord(form, board);
   const dilutionFactorLink = linkedText(board, form.dilutionFactor);
 
   const suggestionsFor = (part: 'top' | 'dilutionFactor') => {

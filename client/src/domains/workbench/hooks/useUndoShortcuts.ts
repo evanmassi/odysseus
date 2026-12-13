@@ -1,11 +1,7 @@
 import { useEffect } from 'react';
 
 import { useWorkbenchStore } from '../stores/workbenchStore';
-
-const TEXT_ENTRY = 'input, textarea, select, [contenteditable="true"]';
-
-const isTypingIn = (target: EventTarget | null) =>
-  target instanceof Element && target.closest(TEXT_ENTRY) !== null;
+import { isTypingIn } from '../utils/dom/textEntry';
 
 export function useUndoShortcuts() {
   useEffect(() => {

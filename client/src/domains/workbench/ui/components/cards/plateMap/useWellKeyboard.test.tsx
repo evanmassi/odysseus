@@ -6,6 +6,7 @@ import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { BUILT_IN_CYTOMETERS } from '../../../../utils/flowCytometry/cytometerCatalog';
 import { newPlateMap } from '../../../../utils/plateMap/plateMapEdits';
 import { plateMapTabs, sheetOf } from '../../../../utils/plateMap/plateMapTabs';
+import { removeSeriesEverywhere } from '../../../../utils/plateMap/seriesEdits';
 import { unpaintStains } from '../../../../utils/plateMap/stainSide';
 import { wellRows } from '../../../../utils/plateMap/wellEdits';
 import { blankProtocol } from '../../../../utils/protocolFile/blankProtocol';
@@ -22,7 +23,7 @@ type Side = ShownPlateMap['side'];
 const shownOf = (plateMap: PlateMap, side: Side = 'assay'): ShownPlateMap => ({
   ...plateMap,
   side,
-  activeTab: 0,
+  activeTabId: '',
   showsReplicatesAsOne: false,
 });
 
@@ -135,6 +136,27 @@ describe('pasting wells', () => {
       })
     );
     expect(wellRows(storedPlate(), ['p:B1'])).toMatchObject([{ text: 'Drug X' }]);
+  });
+
+  it('pastes no series once the copied series was removed', () => {
+    openPlate({
+      lines: [{ id: 'drug', name: '', role: 'auto', values: [{ id: 'x', text: 'Drug X' }] }],
+      samples: {
+        'p:A1': { drug: { valueId: 'x', seriesId: 's', seriesPoint: 0 } },
+        'p:A2': { drug: { valueId: 'x' } },
+      },
+    });
+    act(() =>
+      useWorkbenchStore.getState().updateProtocol(draft => {
+        draft.series['s'] = { top: '10', unit: 'µM', dilutionFactor: '3' };
+      })
+    );
+    copyThenPaste('A1', 'B1', () =>
+      act(() =>
+        useWorkbenchStore.getState().updateProtocol(draft => removeSeriesEverywhere(draft, ['s']))
+      )
+    );
+    expect(storedPlate().samples['p:B1']).toEqual({ drug: { valueId: 'x' } });
   });
 
   it('pastes no stain once the copied stain was removed from its panel', () => {
