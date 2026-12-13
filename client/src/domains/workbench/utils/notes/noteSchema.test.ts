@@ -41,11 +41,6 @@ describe('copying and pasting in a note', () => {
     expect(pasteOverAll(copyAll().dom.innerHTML)).toEqual(quoted);
   });
 
-  it('copies a quote as its name in plain text', () => {
-    openNote(quoted);
-    expect(copyAll().text).toBe('Add Per well');
-  });
-
   it('pastes from Google Docs keeping only the bold and italic that were there', () => {
     openNote([]);
     const span = (style: string, words: string) =>
@@ -77,9 +72,27 @@ describe('copying and pasting in a note', () => {
     expect(view.dom.querySelector('ol')).not.toHaveAttribute('start');
   });
 
+  it('keeps a quote copied from a step, with or without its link', () => {
+    openNote([]);
+    const quote = (body: string) =>
+      `<span contenteditable="false" data-ref="${body}" title="PBS">PBS</span>`;
+    expect(pasteOverAll(`Wash with ${quote('PBS|pbs')}, then ${quote('PBS')}`)).toEqual([
+      {
+        kind: 'paragraph',
+        runs: [
+          { kind: 'text', text: 'Wash with ' },
+          { kind: 'reference', name: 'PBS', id: 'pbs' },
+          { kind: 'text', text: ', then ' },
+          { kind: 'reference', name: 'PBS' },
+        ],
+      },
+    ]);
+  });
+
   it('pastes a quote without a name as the text it shows', () => {
     openNote([]);
-    expect(pasteOverAll('<p>Add <span data-reference="">10 µL</span></p>')).toEqual([
+    const unnamed = '<span contenteditable="false" data-ref="">10 µL</span>';
+    expect(pasteOverAll(`<p>Add ${unnamed}</p>`)).toEqual([
       { kind: 'paragraph', runs: [{ kind: 'text', text: 'Add 10 µL' }] },
     ]);
   });

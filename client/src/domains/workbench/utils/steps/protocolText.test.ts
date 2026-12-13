@@ -48,6 +48,74 @@ describe('parseProtocolText', () => {
     ]);
   });
 
+  describe('lettered sub-steps', () => {
+    const leveled = (raw: string) =>
+      parseProtocolText(raw).map(item =>
+        item.kind === 'section' ? `§ ${item.text}` : `${item.level} ${item.text}`
+      );
+    const lettered = (labels: readonly string[]) =>
+      ['1. Prepare.', ...labels.map(label => `${label}. Do ${label}`)].join('\n');
+    const subSteps = (labels: readonly string[]) => [
+      '1 Prepare.',
+      ...labels.map(label => `2 Do ${label}`),
+    ];
+
+    it('run past h to z, aa and ab', () => {
+      const labels = [...'abcdefghijklmnopqrstuvwxyz', 'aa', 'ab'];
+      expect(leveled(lettered(labels))).toEqual(subSteps(labels));
+    });
+
+    it('end on i when nothing under h follows', () => {
+      const labels = [...'abcdefghi'];
+      expect(leveled(lettered(labels))).toEqual(subSteps(labels));
+    });
+
+    it('can start partway through the alphabet', () => {
+      expect(leveled(lettered(['i', 'j', 'k']))).toEqual(subSteps(['i', 'j', 'k']));
+    });
+
+    it('hold roman numerals under them, also under h', () => {
+      expect(
+        leveled(
+          '1. Stain.\na. Wash.\ni. Spin.\nii. Pour off.\nb. Block.\ng. Read.\nh. Fix.\n' +
+            'i. Add PFA.\nii. Rinse.\ni. Store.\nj. Label.\n2. Read.'
+        )
+      ).toEqual([
+        '1 Stain.',
+        '2 Wash.',
+        '3 Spin.',
+        '3 Pour off.',
+        '2 Block.',
+        '2 Read.',
+        '2 Fix.',
+        '3 Add PFA.',
+        '3 Rinse.',
+        '2 Store.',
+        '2 Label.',
+        '1 Read.',
+      ]);
+    });
+
+    it('count v as the fifth roman numeral after iv and as a letter after u', () => {
+      const romans = ['i', 'ii', 'iii', 'iv', 'v', 'vi'];
+      expect(leveled(lettered(['a', ...romans]))).toEqual([
+        '1 Prepare.',
+        '2 Do a',
+        ...romans.map(label => `3 Do ${label}`),
+      ]);
+      const letters = [...'abcdefghijklmnopqrstu'];
+      expect(leveled(lettered([...letters, ...romans.slice(0, 5)])).slice(-5)).toEqual(
+        romans.slice(0, 5).map(label => `3 Do ${label}`)
+      );
+    });
+
+    it('leave a wrapped line that only looks lettered in its step', () => {
+      expect(leveled('1. Spin for 30\ns. Then pour off.')).toEqual([
+        '1 Spin for 30 s. Then pour off.',
+      ]);
+    });
+  });
+
   it('accepts step-prefixed and colon numbering', () => {
     expect(outline('Step 1: Thaw cells.\nStep 2) Count them.')).toEqual([
       'Thaw cells.',

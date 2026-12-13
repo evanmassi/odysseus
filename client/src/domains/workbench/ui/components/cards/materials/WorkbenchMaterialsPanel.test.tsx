@@ -8,8 +8,13 @@ import { RestingTooltipProvider } from '@shared/ui';
 import { useMaterialMemoryStore } from '../../../../stores/materialMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { firstCardOrNew } from '../../../../utils/cards/createCard';
+import { PAIR_NOTATION } from '../../../../utils/formulas/quantities';
 import { listsAnswered, lookUpListed } from '../../../../utils/materials/fixtures/listedNames';
-import { ANTIBODY_GROUP, KITS_GROUP } from '../../../../utils/materials/materialCatalog';
+import {
+  ANTIBODY_GROUP,
+  KITS_GROUP,
+  RECIPE_FIELD,
+} from '../../../../utils/materials/materialCatalog';
 import { EMPTY_LAB_MEMORY } from '../../../../utils/materials/materialMemory';
 import { newPlateMap } from '../../../../utils/plateMap/plateMapEdits';
 import { setWellsText } from '../../../../utils/plateMap/wellEdits';
@@ -98,6 +103,15 @@ describe('renaming a material in the Materials table', () => {
     expect(nameOf('a')).toBe('Drug Z');
   });
 
+  it('puts the old name back on Escape and remembers nothing', () => {
+    openMaterials([material('a', 'Drug A')]);
+    fireEvent.keyDown(typeName('Drug A', 'Drug Z'), { key: 'Escape' });
+    expect(screen.queryByRole('textbox', { name: 'Material name' })).not.toBeInTheDocument();
+    expect(nameOf('a')).toBe('Drug A');
+    expect(screen.getByText('Drug A')).toBeInTheDocument();
+    expect(useMaterialMemoryStore.getState().memory.names).toEqual({});
+  });
+
   it('writes Greek letters and keeps a kit part under its kit when Tab leaves', () => {
     openMaterials([
       material('kit', 'Annexin V kit', { group: KITS_GROUP, type: 'Assay kit' }),
@@ -145,6 +159,41 @@ describe('a kit changed to another type', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Antibody' }));
     expect(itemOf('kit')?.type).toBe('Antibody');
     expect(itemOf('part')?.kitId).toBeUndefined();
+  });
+});
+
+describe('moving a material beside a kit', () => {
+  const openMoves = () => {
+    openMaterials([
+      material('kit', 'Annexin V kit', { group: KITS_GROUP, type: 'Assay kit' }),
+      material('part', 'Binding buffer', { kitId: 'kit' }),
+      material('loose', 'Annexin V 24A11'),
+    ]);
+    const box = screen.getByRole('combobox', { name: /^Move Annexin V 24A11/ });
+    fireEvent.click(box);
+    const choices = document.getElementById(box.getAttribute('aria-controls') ?? '');
+    if (!choices) throw new Error('no choices');
+    return within(choices);
+  };
+
+  it('offers the kit’s parts and its lots once each, and no list inside a kit part', () => {
+    const choices = openMoves().getAllByRole('option');
+    expect(choices.map(option => option.textContent)).toEqual([
+      'Annexin V kit · Parts',
+      'Annexin V kit · Lots',
+    ]);
+  });
+
+  it('makes it one of the kit’s lots when Lots is chosen', () => {
+    fireEvent.click(openMoves().getByRole('option', { name: 'Annexin V kit · Lots' }));
+    expect(itemOf('loose')).toBeUndefined();
+    expect(itemOf('kit')?.instances?.rows.map(row => row.name)).toEqual(['Annexin V 24A11']);
+  });
+
+  it('makes it a part of the kit when Parts is chosen', () => {
+    fireEvent.click(openMoves().getByRole('option', { name: 'Annexin V kit · Parts' }));
+    expect(itemOf('loose')?.kitId).toBe('kit');
+    expect(itemOf('kit')?.instances).toBeUndefined();
   });
 });
 
@@ -341,12 +390,110 @@ describe('renaming a donor in a material’s list', () => {
     expect(plateText()).toBe('D2045-α');
   });
 
+  it('puts the old name back on Escape', () => {
+    openMaterials([pbmc()], [paintedPlate()]);
+    const box = retype('', 'D2045');
+    fireEvent.keyDown(box, { key: 'Escape' });
+    expect(box).toHaveValue('D2044');
+    fireEvent.blur(box);
+    expect(donorName()).toBe('D2044');
+    expect(plateText()).toBe('D2044');
+  });
+
   it('saves the retyped name when the card closes before the box is left', () => {
     const { unmount } = openMaterials([pbmc()], [paintedPlate()]);
     retype('', 'D2045');
     unmount();
     expect(donorName()).toBe('D2045');
     expect(plateText()).toBe('D2045');
+  });
+});
+
+describe('pinning a field', () => {
+  const pinIn = (opener: HTMLElement) => {
+    fireEvent.click(opener);
+    const [first] = screen.getAllByRole('button', { name: /^(Pin|Unpin) / });
+    const field = first.getAttribute('aria-label')?.replace(/^\w+ /, '');
+    const pin = () =>
+      screen.getByRole('button', {
+        name: name => /^(Un)?pin /i.test(name) && name.endsWith(` ${field}`),
+      });
+    const isPinned = () => pin().getAttribute('aria-pressed');
+    const before = isPinned();
+    fireEvent.click(pin());
+    expect(isPinned()).not.toBe(before);
+    fireEvent.click(pin());
+    expect(isPinned()).toBe(before);
+  };
+  const addFieldButtons = () => screen.getAllByRole('button', { name: 'Add field' });
+
+  it('shows at once in a section', () => {
+    openMaterials([material('a', 'Drug A')]);
+    pinIn(addFieldButtons()[0]);
+  });
+
+  it('shows at once in a material’s list', () => {
+    openMaterials([
+      material('pbmc', 'PBMC', {
+        group: 'bio',
+        type: 'Primary cells',
+        instances: {
+          label: 'Donors',
+          shownFields: [],
+          customFields: [],
+          rows: [{ id: 'd1', name: 'D2044', values: {}, units: {} }],
+        },
+      }),
+    ]);
+    pinIn(addFieldButtons()[1]);
+  });
+
+  it('shows at once in a kit part’s fields', () => {
+    openMaterials([
+      material('kit', 'Annexin V kit', { group: KITS_GROUP, type: 'Assay kit' }),
+      material('part', 'Annexin V binding buffer', { kitId: 'kit' }),
+    ]);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Show the fields of Annexin V binding buffer' })
+    );
+    pinIn(addFieldButtons()[1]);
+  });
+});
+
+describe('the fields a section shows', () => {
+  const withSource = (id: string, name: string, more: Partial<MaterialItem> = {}) =>
+    material(id, name, { shownFields: ['source'], values: { source: 'Tocris' }, ...more });
+  const shows = (id: string) => itemOf(id)?.shownFields.includes('source');
+  const everyKind = () => [
+    withSource('shown', 'Drug A'),
+    withSource('aside', 'Drug B', { isSetAside: true }),
+    material('kit', 'Annexin V kit', { group: KITS_GROUP, type: 'Assay kit' }),
+    withSource('part', 'Annexin V inhibitor', { kitId: 'kit' }),
+  ];
+
+  it('hides a column only for what the section shows', () => {
+    openMaterials(everyKind());
+    fireEvent.click(screen.getByRole('button', { name: 'Hide Source' }));
+    expect(['shown', 'aside', 'part'].map(shows)).toEqual([false, true, true]);
+  });
+
+  it('adds a field the section does not show, though a set-aside material shows it', () => {
+    openMaterials([material('shown', 'Drug A'), ...everyKind().slice(1)]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add field' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Source' }));
+    expect(['shown', 'aside', 'part'].map(shows)).toEqual([true, true, true]);
+  });
+
+  it('adds a field of your own only to what the section shows', () => {
+    openMaterials(everyKind());
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add field' })[0]);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Find or name a field' }), {
+      target: { value: 'Shelf' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add "Shelf" as a field' }));
+    expect(
+      ['shown', 'aside', 'part'].map(id => itemOf(id)?.customFields.map(field => field.label))
+    ).toEqual([['Shelf'], [], []]);
   });
 });
 
@@ -427,5 +574,73 @@ describe('naming a new material from the card', () => {
     await listsAnswered('ectoine');
     fireEvent.keyDown(box, { key: 'Enter' });
     expect(kindOf('Ectoine')).toEqual(['chem', 'Chemical']);
+  });
+});
+
+describe('moving through the Materials table from the keyboard', () => {
+  const tab = (from: HTMLElement, shiftKey = false) =>
+    fireEvent.keyDown(from, { key: 'Tab', shiftKey });
+  const openCell = (shown: string) => fireEvent.mouseDown(screen.getByText(shown));
+  const ratioBox = (part: 'first' | 'second') =>
+    screen.getByRole('textbox', { name: `Stock conc., ${part} part` });
+  const unitBox = () => screen.getByRole('combobox', { name: 'Stock conc., unit' });
+
+  beforeEach(() => {
+    openMaterials([
+      material('drug', 'Drug', {
+        shownFields: ['source', 'stock-concentration', 'storage'],
+        values: { source: 'Supplier A', 'stock-concentration': '10:1', storage: 'Freezer' },
+        units: { 'stock-concentration': PAIR_NOTATION },
+      }),
+    ]);
+  });
+
+  it('stops at both boxes of an amount and at its unit', () => {
+    openCell('10:1');
+    expect(ratioBox('first')).toHaveFocus();
+    expect(tab(ratioBox('first'))).toBe(true);
+    expect(tab(ratioBox('second'))).toBe(true);
+    expect(tab(unitBox())).toBe(false);
+    expect(screen.queryByRole('combobox', { name: 'Stock conc., unit' })).toBeNull();
+    expect(document.activeElement?.tagName).toBe('INPUT');
+  });
+
+  it('moves on from the search box of an open list', () => {
+    openCell('Drug or inhibitor');
+    fireEvent.click(screen.getByRole('combobox', { name: 'Type' }));
+    const search = screen.getByRole('textbox', { name: 'Search Type' });
+    expect(tab(search)).toBe(false);
+    expect(screen.queryByRole('combobox', { name: 'Type' })).toBeNull();
+  });
+
+  it('leaves the table from its first and last cells', () => {
+    openCell('Drug');
+    expect(tab(screen.getByRole('textbox', { name: 'Material name' }), true)).toBe(true);
+    openCell('Freezer');
+    expect(tab(screen.getByRole('combobox', { name: 'Storage' }))).toBe(true);
+  });
+});
+
+describe('a recipe opened in the Materials table', () => {
+  const openRecipe = () => {
+    openMaterials([
+      material('dmso', 'DMSO'),
+      material('mix', 'Master mix', {
+        shownFields: [RECIPE_FIELD],
+        recipe: [{ id: 'line', materialId: 'dmso', amount: '1', unit: 'mL' }],
+      }),
+    ]);
+    fireEvent.mouseDown(
+      within(screen.getByRole('row', { name: /^Master mix/ })).getByRole('cell', { name: 'DMSO' })
+    );
+  };
+
+  it('tabs through its lines, and lets Enter press their ×', () => {
+    openRecipe();
+    const amount = screen.getByRole('textbox', { name: 'Amount of DMSO in the mix' });
+    expect(fireEvent.keyDown(amount, { key: 'Tab' })).toBe(true);
+    const remove = screen.getByRole('button', { name: 'Remove DMSO from the recipe' });
+    expect(fireEvent.keyDown(remove, { key: 'Enter' })).toBe(true);
+    expect(remove).toBeInTheDocument();
   });
 });

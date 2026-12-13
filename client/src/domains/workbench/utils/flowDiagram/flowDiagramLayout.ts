@@ -17,14 +17,16 @@ export const FLOW_DIAGRAM_METRICS = {
   columnGap: 30,
   waitGap: 230,
   stackGap: 26,
-  stackWaitGap: 86,
+  stackWaitSpace: 44,
+  rightWaitLabel: 32,
+  downWaitLabel: 42,
   lead: 26,
   framePad: 10,
   header: 30,
   duringGap: 22,
   duringSpacing: 10,
   rowGap: 30,
-  waitRowGap: 62,
+  rowWaitSpace: 20,
   arrowY: 32,
   turnOut: 14,
 } as const;
@@ -50,8 +52,10 @@ export interface FlowDiagramFrame {
 export interface FlowDiagramArrow {
   path: string;
   waits: FlowDiagramWait[];
+  labelId: string;
   labelX: number;
   labelY: number;
+  labelWidth: number;
   labelAnchor: 'middle' | 'start';
   direction: 'right' | 'down';
   isStraight: boolean;
@@ -73,7 +77,6 @@ export interface FlowDiagramLayout {
 
 interface Row {
   sectionIndex: number;
-  incoming: FlowDiagramWait[];
   items: FlowDiagramBox[];
 }
 
@@ -85,8 +88,7 @@ const lineCount = (subSteps: readonly FlowDiagramSubStep[]): number =>
 const estimatedHeight = (step: FlowDiagramStep) =>
   M.boxHeight + (step.actions.length - 1) * M.actionRow + lineCount(step.subSteps) * M.subStepLine;
 const gapAfter = (box: FlowDiagramBox) => (box.waitsAfter.length ? M.waitGap : M.columnGap);
-const gapBefore = (incoming: readonly FlowDiagramWait[] | undefined) =>
-  incoming?.length ? M.waitRowGap : M.rowGap;
+const waitLabelId = (box: FlowDiagramBox) => `waits-after-${box.step.id}`;
 
 function rowsOf(
   boxes: readonly FlowDiagramBox[],
@@ -96,7 +98,7 @@ function rowsOf(
 ): Row[] {
   const rows: Row[] = [];
   let x = 0;
-  boxes.forEach((box, index) => {
+  boxes.forEach(box => {
     const row = rows[rows.length - 1];
     const last = row?.items[row.items.length - 1];
     if (row && last && row.sectionIndex === box.sectionIndex) {
@@ -107,11 +109,7 @@ function rowsOf(
         return;
       }
     }
-    rows.push({
-      sectionIndex: box.sectionIndex,
-      incoming: index > 0 ? boxes[index - 1].waitsAfter : [],
-      items: [box],
-    });
+    rows.push({ sectionIndex: box.sectionIndex, items: [box] });
     x = M.lead;
   });
   return rows;
@@ -134,6 +132,10 @@ export function flowDiagramLayout(
     const measured = contentHeights.get(step.id);
     return measured === undefined ? estimatedHeight(step) : measured + M.boxChrome;
   };
+  const waitLabelHeight = (box: FlowDiagramBox, oneLine: number) =>
+    box.waitsAfter.length ? (contentHeights.get(waitLabelId(box)) ?? oneLine) : 0;
+  const gapBelow = (box: FlowDiagramBox, plainGap: number, waitSpace: number) =>
+    box.waitsAfter.length ? waitLabelHeight(box, M.downWaitLabel) + waitSpace : plainGap;
   const baseWidth = Math.max(M.minBoxWidth, Math.min(M.boxWidth, width - M.lead - M.framePad));
   const isStacked = M.lead + 2 * baseWidth + M.columnGap > width;
   const rows = rowsOf(model.boxes, width, baseWidth, isStacked);
@@ -174,23 +176,30 @@ export function flowDiagramLayout(
   rows.forEach((row, rowIndex) => {
     const top = y + headerOf(row) + M.framePad;
     let bottom = top;
-    let exit = { path: '', labelX: 0 };
-    const returnAnchor = isStacked ? 'start' : 'middle';
+    const lastItem = row.items[row.items.length - 1];
+    let exit = { path: '', labelX: 0, labelWidth: 0 };
 
     if (isStacked) {
       let cursor = top;
-      row.items.forEach((box, itemIndex) => {
+      row.items.forEach(box => {
         const boxBottom = placeBox(box, M.lead, cursor);
         const centerX = M.lead + boxWidth / 2;
         bottom = boxBottom;
-        exit = { path: `M${centerX} ${boxBottom + 3}`, labelX: M.lead - M.framePad };
-        if (itemIndex === row.items.length - 1) return;
-        const gap = box.waitsAfter.length ? M.stackWaitGap : M.stackGap;
+        const frameLeft = M.lead - M.framePad;
+        exit = {
+          path: `M${centerX} ${boxBottom + 3}`,
+          labelX: frameLeft,
+          labelWidth: width - frameLeft,
+        };
+        if (box === lastItem) return;
+        const gap = gapBelow(box, M.stackGap, M.stackWaitSpace);
         arrows.push({
           path: `M${centerX} ${boxBottom + 3} V${boxBottom + gap - 5}`,
           waits: box.waitsAfter,
+          labelId: waitLabelId(box),
           labelX: centerX,
           labelY: boxBottom + gap / 2,
+          labelWidth: boxWidth + 2 * M.framePad,
           labelAnchor: 'middle',
           direction: 'down',
           isStraight: true,
@@ -199,7 +208,10 @@ export function flowDiagramLayout(
       });
     } else {
       const arrowY = top + M.arrowY;
-      const rowHeight = Math.max(...row.items.map(box => heightOf(box.step)));
+      const rowHeight = Math.max(
+        ...row.items.map(box => heightOf(box.step)),
+        ...row.items.slice(0, -1).map(box => waitLabelHeight(box, M.rightWaitLabel))
+      );
       let x = M.lead;
       row.items.forEach((box, itemIndex) => {
         const previous = row.items[itemIndex - 1];
@@ -209,8 +221,10 @@ export function flowDiagramLayout(
           arrows.push({
             path: `M${x1} ${arrowY} H${x2}`,
             waits: previous.waitsAfter,
+            labelId: waitLabelId(previous),
             labelX: (x1 + x2) / 2,
             labelY: previous.waitsAfter.length ? top + rowHeight / 2 : arrowY,
+            labelWidth: x2 - x1,
             labelAnchor: 'middle',
             direction: 'right',
             isStraight: true,
@@ -219,9 +233,14 @@ export function flowDiagramLayout(
         bottom = Math.max(bottom, placeBox(box, x, top, rowHeight));
         x += boxWidth + gapAfter(box);
       });
-      const lastRight = x - gapAfter(row.items[row.items.length - 1]);
+      const lastRight = x - gapAfter(lastItem);
       const turnX = Math.min(width + 6, lastRight + M.turnOut);
-      exit = { path: `M${lastRight + 3} ${arrowY} H${turnX}`, labelX: (turnX + 6) / 2 };
+      const labelX = (turnX + 6) / 2;
+      exit = {
+        path: `M${lastRight + 3} ${arrowY} H${turnX}`,
+        labelX,
+        labelWidth: 2 * (lastRight - labelX),
+      };
     }
 
     frames.push({
@@ -235,25 +254,27 @@ export function flowDiagramLayout(
     seenSections.add(row.sectionIndex);
 
     const next = rows[rowIndex + 1];
+    const gap = gapBelow(lastItem, M.rowGap, M.rowWaitSpace);
     if (next) {
-      const gap = gapBefore(next.incoming);
       const midY = bottom + M.framePad + gap / 2;
       const nextArrowY = bottom + M.framePad + gap + headerOf(next) + M.framePad + M.arrowY;
       arrows.push({
         path: `${exit.path} V${midY} H6 V${nextArrowY} H${M.lead - M.framePad - 4}`,
-        waits: next.incoming,
+        waits: lastItem.waitsAfter,
+        labelId: waitLabelId(lastItem),
         labelX: exit.labelX,
         labelY: midY,
-        labelAnchor: returnAnchor,
+        labelWidth: exit.labelWidth,
+        labelAnchor: isStacked ? 'start' : 'middle',
         direction: 'down',
         isStraight: false,
       });
     }
-    y = bottom + M.framePad + gapBefore(next?.incoming);
+    y = bottom + M.framePad + gap;
   });
 
   return {
-    height: Math.max(0, y - gapBefore(undefined)),
+    height: Math.max(0, y - M.rowGap),
     frames,
     steps,
     arrows,

@@ -10,7 +10,7 @@ import { applyMaterialType, materialFromName } from '../materials/materialItems'
 import { unpaintStains } from '../plateMap/stainSide';
 
 import { markerAmount, type MarkerAmount } from './markerAmount';
-import { misplacementText, type Misplacement } from './markerPlacement';
+import { bestDetector, misplacementText, type Misplacement } from './markerPlacement';
 import { filterCenter, wavelengthColor, wavelengthTone } from './wavelengthColor';
 
 import type {
@@ -250,6 +250,24 @@ export function reagentStaining(
     SURFACE_STAINING
   );
 }
+
+export function bestDetectorId(
+  panel: FlowCytometryPanel,
+  material: MaterialItem,
+  catalog: FluorCatalog
+): string | undefined {
+  const fluor = catalog.find(markerFluor(material));
+  return panel.cytometer && fluor && bestDetector(panel.cytometer, fluor)?.detector.id;
+}
+
+export const newMarkerDetectorId = (
+  panel: FlowCytometryPanel,
+  material: MaterialItem,
+  catalog: FluorCatalog,
+  chosenId: string
+): string =>
+  (panel.cytometer?.kind === 'spectral' ? bestDetectorId(panel, material, catalog) : undefined) ??
+  chosenId;
 
 export const dilutionFactor = (typed: string): string => typed.replace(/^\s*1\s*:\s*/, '');
 

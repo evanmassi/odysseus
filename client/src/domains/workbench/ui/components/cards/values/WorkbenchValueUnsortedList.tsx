@@ -1,3 +1,5 @@
+import type { MutableRefObject } from 'react';
+
 import {
   WorkbenchValueItem,
   type GeneralValueActions,
@@ -10,6 +12,7 @@ interface WorkbenchValueUnsortedListProps {
   rows: readonly ValueRowData[];
   editing: { itemId: string; cell: ValueItemField } | undefined;
   actions: GeneralValueActions;
+  movedItemRef: MutableRefObject<string | undefined>;
   moveTargets: readonly ValueMoveTarget[];
 }
 
@@ -17,6 +20,7 @@ export function WorkbenchValueUnsortedList({
   rows,
   editing,
   actions,
+  movedItemRef,
   moveTargets,
 }: WorkbenchValueUnsortedListProps) {
   return (
@@ -28,6 +32,7 @@ export function WorkbenchValueUnsortedList({
             row={row}
             editingCell={editing?.itemId === row.id ? editing.cell : undefined}
             actions={actions}
+            movedItemRef={movedItemRef}
             moveTargets={moveTargets}
           />
         ))}

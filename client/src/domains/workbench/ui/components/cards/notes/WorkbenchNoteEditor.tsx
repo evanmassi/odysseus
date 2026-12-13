@@ -10,6 +10,7 @@ import 'prosemirror-view/style/prosemirror.css';
 
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { findReferenced, type SolvedBoard } from '../../../../utils/formulas/boardCalculation';
+import { noteClipboardProps } from '../../../../utils/notes/noteClipboard';
 import { noteBodyOf, noteDocOf, withNoteBody } from '../../../../utils/notes/noteDocument';
 import { formatCommand, type NoteFormat } from '../../../../utils/notes/noteFormatting';
 import {
@@ -19,7 +20,7 @@ import {
   noteDelete,
 } from '../../../../utils/notes/noteListKeys';
 import { quoteInPlaceOf, typedQuoteAt, type TypedQuote } from '../../../../utils/notes/noteQuotes';
-import { NOTE_MARKS, NOTE_NODES } from '../../../../utils/notes/noteSchema';
+import { NOTE_MARKS, NOTE_NODES, quotedReference } from '../../../../utils/notes/noteSchema';
 import { referenceOptions, type BlankOption } from '../../../../utils/steps/stepPresets';
 import { chipNode } from '../procedure/stepEditorContent';
 import { WorkbenchStepSuggestionList } from '../procedure/WorkbenchStepSuggestionList';
@@ -27,6 +28,7 @@ import { WorkbenchStepSuggestionList } from '../procedure/WorkbenchStepSuggestio
 import { WorkbenchNoteFormatBar } from './WorkbenchNoteFormatBar';
 
 import type { NotePart } from '@odysseus/shared-schemas';
+import type { Node as NoteNode } from 'prosemirror-model';
 
 interface WorkbenchNoteEditorProps {
   body: readonly NotePart[];
@@ -71,9 +73,7 @@ const PLUGINS = [
 ];
 
 const quoteViews = (board: SolvedBoard) => ({
-  reference: (node: { attrs: Record<string, string> }) => ({
-    dom: chipNode({ name: node.attrs['name'], id: node.attrs['id'] || undefined }, board),
-  }),
+  reference: (quote: NoteNode) => ({ dom: chipNode(quotedReference(quote), board) }),
 });
 
 export function WorkbenchNoteEditor({ body, emptyState, onChange }: WorkbenchNoteEditorProps) {
@@ -156,6 +156,7 @@ export function WorkbenchNoteEditor({ body, emptyState, onChange }: WorkbenchNot
     const view = new EditorView(mount, {
       state: EditorState.create({ doc: noteDocOf(initialBody.current), plugins: PLUGINS }),
       nodeViews: quoteViews(latest.current.board),
+      ...noteClipboardProps(() => latest.current.board),
       attributes: {
         role: 'textbox',
         'aria-label': 'Note',

@@ -50,15 +50,27 @@ export function keysOnSheet(sheet: PlateMapSheet, keys: ReadonlySet<string>): Re
   return kept.length === keys.size ? keys : new Set(kept);
 }
 
-export const movedPoint = (
+const lastColIn = (sheet: PlateMapSheet, row: number) =>
+  Math.max(
+    ...sheet.positions.filter(position => position.row === row).map(position => position.col)
+  );
+
+export function movedPoint(
   sheet: PlateMapSheet,
   from: GridPoint,
   rowStep: number,
-  colStep: number
-): GridPoint => ({
-  row: Math.max(0, Math.min(sheet.rows - 1, from.row + rowStep)),
-  col: Math.max(0, Math.min(sheet.cols - 1, from.col + colStep)),
-});
+  colStep: number,
+  isExtending: boolean
+): GridPoint {
+  const row = Math.max(0, Math.min(sheet.rows - 1, from.row + rowStep));
+  const lastCol = lastColIn(sheet, row);
+  const col = Math.max(0, Math.min(lastCol, from.col + colStep));
+  const nextRow = row + colStep;
+  const isPastRowEnd =
+    colStep !== 0 && col !== from.col + colStep && nextRow >= 0 && nextRow < sheet.rows;
+  if (sheet.isPlate || isExtending || !isPastRowEnd) return { row, col };
+  return { row: nextRow, col: colStep > 0 ? 0 : lastColIn(sheet, nextRow) };
+}
 
 export function selectionName(sheet: PlateMapSheet, keys: ReadonlySet<string>): string {
   const positions = sheet.positions.filter(position => keys.has(position.key));
@@ -79,7 +91,7 @@ export function selectionName(sheet: PlateMapSheet, keys: ReadonlySet<string>): 
 export const isWellFilled = (card: PlateMap, key: string) =>
   Object.values(card.samples[key] ?? {}).some(isFilledEntry);
 
-function cornerOf(sheet: PlateMapSheet, keys: ReadonlySet<string>): GridPoint {
+export function cornerOf(sheet: PlateMapSheet, keys: ReadonlySet<string>): GridPoint {
   const positions = sheet.positions.filter(position => keys.has(position.key));
   return {
     row: Math.min(...positions.map(position => position.row)),

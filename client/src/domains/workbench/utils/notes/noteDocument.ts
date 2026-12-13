@@ -1,4 +1,4 @@
-import { NOTE_MARKS, NOTE_NODES, noteSchema } from './noteSchema';
+import { NOTE_MARKS, NOTE_NODES, noteSchema, quotedReference } from './noteSchema';
 
 import type { NotePart, NoteRun } from '@odysseus/shared-schemas';
 import type { Mark, Node, NodeType } from 'prosemirror-model';
@@ -77,8 +77,7 @@ function runsOf(block: Node): NoteRun[] {
   const runs: NoteRun[] = [];
   block.forEach(child => {
     if (child.type === NOTE_NODES.reference) {
-      const { name, id } = child.attrs as { name: string; id: string };
-      runs.push({ kind: 'reference', name, ...(id && { id }) });
+      runs.push({ kind: 'reference', ...quotedReference(child) });
     } else if (child.text) {
       runs.push({
         kind: 'text',

@@ -19,7 +19,7 @@ import {
   secondaryCandidates,
   secondaryRowId,
 } from '../../../../utils/flowCytometry/flowCytometryPanel';
-import { bestDetector, markerCandidatesOn } from '../../../../utils/flowCytometry/markerPlacement';
+import { markerCandidatesOn } from '../../../../utils/flowCytometry/markerPlacement';
 import { calculationAnswerText } from '../../../../utils/formulas/nameDisplay';
 import {
   displayNameOf,
@@ -49,7 +49,6 @@ import { WorkbenchFlowCytometryDetectorPicker } from './WorkbenchFlowCytometryDe
 import { WorkbenchFlowCytometryLaserGroup } from './WorkbenchFlowCytometryLaserGroup';
 import {
   WorkbenchFlowCytometryMarkerRow,
-  type SecondaryPick,
   type StainAmount,
 } from './WorkbenchFlowCytometryMarkerRow';
 import { WorkbenchFlowCytometryMixes } from './WorkbenchFlowCytometryMixes';
@@ -96,15 +95,9 @@ export function WorkbenchFlowCytometryPanel({ panel, pageId }: WorkbenchFlowCyto
     ])
   );
   const amounts = useMemo(() => new Map(amountEntries), [amountEntries]);
-  const secondaryPick = useMemo(
-    (): SecondaryPick => ({
-      options: secondaryCandidates(materials).map(materialPickOption),
-      detectorFor: material => {
-        const fluor = catalog.find(markerFluor(material));
-        return panel.cytometer && fluor && bestDetector(panel.cytometer, fluor)?.detector.id;
-      },
-    }),
-    [materials, catalog, panel.cytometer]
+  const secondaryOptions = useMemo(
+    () => secondaryCandidates(materials).map(materialPickOption),
+    [materials]
   );
   const candidates = useMemo(
     () =>
@@ -217,7 +210,7 @@ export function WorkbenchFlowCytometryPanel({ panel, pageId }: WorkbenchFlowCyto
                   candidates={candidates}
                   stainings={stainings}
                   amounts={amounts}
-                  secondaryPick={secondaryPick}
+                  secondaryOptions={secondaryOptions}
                   goneFromMaterials={goneNote}
                   amountColumnCount={amountNouns.length}
                   actions={actions}
@@ -259,7 +252,7 @@ export function WorkbenchFlowCytometryPanel({ panel, pageId }: WorkbenchFlowCyto
                       stainings={stainings}
                       amounts={amounts.get(marker.row.id) ?? []}
                       secondaryAmounts={amounts.get(secondaryRowId(marker.row.id)) ?? []}
-                      secondaryPick={secondaryPick}
+                      secondaryOptions={secondaryOptions}
                       goneFromMaterials={goneNote}
                       subLead={<td className={FLOW_CYTOMETRY_CELL} />}
                       actions={actions}

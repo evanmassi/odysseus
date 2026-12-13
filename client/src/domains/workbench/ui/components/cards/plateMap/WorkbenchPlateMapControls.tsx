@@ -4,6 +4,7 @@ import { Combine, Copy, Eraser, Pencil, Plus, X } from 'lucide-react';
 
 import { Button, DropdownMenu, HeaderStrip, MenuItem, Tab, Tooltip } from '@shared/ui';
 
+import { useFocusReturn } from '../../../../hooks/useFocusReturn';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { WorkbenchTabStrip } from '../../board/WorkbenchTabStrip';
 
@@ -59,8 +60,9 @@ export function WorkbenchPlateMapControls({
   editLabel,
   onEdit,
 }: WorkbenchPlateMapControlsProps) {
-  const pickerAnchorRef = useRef<HTMLSpanElement>(null);
-  const duplicateAnchorRef = useRef<HTMLSpanElement>(null);
+  const addLabwareRef = useRef<HTMLButtonElement>(null);
+  const duplicateRef = useRef<HTMLButtonElement>(null);
+  const { returnFocus, returnRef } = useFocusReturn();
   const [isPicking, setIsPicking] = useState(false);
   const [isDuplicateMenuOpen, setIsDuplicateMenuOpen] = useState(false);
   const [renamingId, setRenamingId] = useState<string>();
@@ -91,8 +93,12 @@ export function WorkbenchPlateMapControls({
               onFocus={event => event.currentTarget.select()}
               onBlur={event => finishRename(tab.id, event.currentTarget.value)}
               onKeyDown={event => {
+                if (event.key !== 'Enter' && event.key !== 'Escape') return;
+                // PITFALL: Firefox sends the rest of this key press to the tab that takes focus.
+                event.preventDefault();
+                returnFocus();
                 if (event.key === 'Enter') event.currentTarget.blur();
-                if (event.key === 'Escape') setRenamingId(undefined);
+                else setRenamingId(undefined);
               }}
             />
           ) : (
@@ -104,37 +110,34 @@ export function WorkbenchPlateMapControls({
                 if (event.key === 'F2') setRenamingId(tab.id);
               }}
             >
-              <Tab id={tab.id}>
-                <span className="inline-flex items-center gap-1">
-                  <span>
-                    {tab.name}
-                    {tab.format && tab.id === activeId ? (
-                      <WorkbenchPlateFormatSelector
-                        format={tab.format}
-                        onChange={format => onChangeFormat(tab.id, format)}
-                      />
-                    ) : (
-                      <span className="ml-1.5 text-label-2xs opacity-65">{tab.kind}</span>
-                    )}
-                  </span>
-                  {(!!tab.format || isLastTab) && tab.id === activeId && (
-                    <span
-                      role="button"
-                      tabIndex={0}
-                      aria-label={isLastTab ? 'Remove this plate map' : `Remove ${tab.name}`}
-                      className="inline-flex text-muted-foreground hover:text-danger-text"
-                      onClick={event => {
-                        event.stopPropagation();
-                        removeTab(tab);
-                      }}
-                      onKeyDown={event => {
-                        if (event.key === 'Enter') removeTab(tab);
-                      }}
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </span>
-                  )}
-                </span>
+              <Tab
+                ref={returnRef}
+                id={tab.id}
+                trailing={
+                  tab.id === activeId && (!!tab.format || isLastTab) ? (
+                    <>
+                      {tab.format && (
+                        <WorkbenchPlateFormatSelector
+                          format={tab.format}
+                          onChange={format => onChangeFormat(tab.id, format)}
+                        />
+                      )}
+                      <button
+                        type="button"
+                        aria-label={isLastTab ? 'Remove this plate map' : `Remove ${tab.name}`}
+                        className="ml-1 text-muted-foreground hover:text-danger-text"
+                        onClick={() => removeTab(tab)}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </>
+                  ) : undefined
+                }
+              >
+                {tab.name}
+                {!(tab.format && tab.id === activeId) && (
+                  <span className="ml-1.5 text-label-2xs opacity-65">{tab.kind}</span>
+                )}
               </Tab>
             </span>
           )
@@ -187,26 +190,26 @@ export function WorkbenchPlateMapControls({
           </Button>
         </Tooltip>
         <Tooltip content="Add or remove labware">
-          <span ref={pickerAnchorRef} className="inline-flex">
-            <Button
-              variant={isPicking ? 'secondary' : 'ghost'}
-              size="sm"
-              iconOnly
-              aria-label="Add labware"
-              aria-expanded={isPicking}
-              onClick={() => setIsPicking(!isPicking)}
-            >
-              <Plus className="h-4 w-4" />
-            </Button>
-          </span>
+          <Button
+            ref={addLabwareRef}
+            variant={isPicking ? 'secondary' : 'ghost'}
+            size="sm"
+            iconOnly
+            aria-label="Add labware"
+            aria-expanded={isPicking}
+            onClick={() => setIsPicking(!isPicking)}
+          >
+            <Plus className="h-4 w-4" />
+          </Button>
         </Tooltip>
         <Tooltip
           content={
             isPlateTab ? 'Duplicate this plate' : 'Duplicate these into a new card beside this one'
           }
         >
-          <span ref={duplicateAnchorRef} className="relative inline-flex">
+          <span className="relative inline-flex">
             <Button
+              ref={duplicateRef}
               variant={isDuplicateMenuOpen ? 'secondary' : 'ghost'}
               size="sm"
               iconOnly
@@ -221,7 +224,7 @@ export function WorkbenchPlateMapControls({
             <DropdownMenu
               isOpen={isDuplicateMenuOpen}
               onClose={() => setIsDuplicateMenuOpen(false)}
-              triggerRef={duplicateAnchorRef}
+              triggerRef={duplicateRef}
               align="end"
               aria-label="Duplicate this plate"
               className="top-9 w-48 normal-case tracking-normal"
@@ -243,7 +246,7 @@ export function WorkbenchPlateMapControls({
       {isPicking && (
         <WorkbenchLabwarePickerPanel
           card={card}
-          anchorRef={pickerAnchorRef}
+          anchorRef={addLabwareRef}
           onCountChange={onSetCount}
           onClose={() => setIsPicking(false)}
         />

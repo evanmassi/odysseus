@@ -23,7 +23,13 @@ import {
 import { findTerm, findTermOn } from '../terms/termLookup';
 import { GENERAL, joinValueName, lowerLead } from '../values/valueNames';
 
-import { panelMixes, STAINING_MIXES_TITLE } from './flowCytometryMixes';
+import { panelMixes, STAINING_MIXES_TITLE, type Mix } from './flowCytometryMixes';
+import {
+  distinctNames,
+  nameLengths,
+  nameSaidOnce,
+  type NameLengths,
+} from './flowCytometryNameParts';
 import { dosedRows, type DosedRow } from './flowCytometryPanel';
 import {
   isUnitWithoutAmount,
@@ -80,6 +86,13 @@ export function stainingVolume(
   return find(kinds, MIX_VOLUME_PER_WELL, [ownerNamed(protocol, staining), GENERAL], noun);
 }
 
+function pullNameLengths(mix: Mix, materialName: string): NameLengths {
+  const full = `${mix.name} ${materialName} to pull`;
+  const saidOnce = nameSaidOnce([...mix.parts, materialName]);
+  const isRepeat = saidOnce !== `${nameSaidOnce(mix.parts)} ${materialName}`;
+  return { short: isRepeat ? `${saidOnce} to pull` : full, full };
+}
+
 function panelNames(
   protocol: Protocol,
   panel: FlowCytometryPanel,
@@ -88,7 +101,7 @@ function panelNames(
   taken: Set<string>,
   ownNames: ReadonlyMap<string, BoardName>,
   kinds: KindIndex,
-  isDosedAtSeveralSteps: (materialId: string) => boolean
+  ownerNames: ReadonlyMap<string, NameLengths>
 ): BoardName[] {
   const origin = { type: 'flowCytometryPanel', shows: panel.id } as const;
   const claim = (name: string) => {
@@ -112,18 +125,18 @@ function panelNames(
     stainingVolume(protocol, kinds, staining, nounsFor(staining), noun)?.name.trim();
   const missingVolume = (noun: SampleNoun) =>
     `Needs a ${perLabwareKind(MIX_VOLUME_PER_WELL, noun).word}`;
-  const plusUses = panel.stains.flatMap(stain =>
-    stain.plus.map(plus => ({
-      ...plus,
-      owner: `${stain.name.trim()} ${plus.staining.trim()}`.trim(),
-    }))
-  );
+  const nameOwnedBy = (itemId: string, nameFor: (owner: string) => string) => {
+    const { short, full } = ownerNames.get(itemId) ?? { short: '', full: '' };
+    const name = nameFor(short);
+    return ownNames.has(nameKey(name)) ? nameFor(full) : name;
+  };
+  const plusUses = panel.stains.flatMap(stain => stain.plus);
   const plusAmounts: BoardName[] = [];
   const ownAmounts = new Map<string, { name: string; unit: string }>();
   for (const plus of plusUses) {
     const material = materials.get(plus.materialId);
     if (!material || !plus.amount?.trim()) continue;
-    const name = `${plus.owner} ${material.name.trim()} amount`;
+    const name = nameOwnedBy(plus.id, owner => `${owner} amount`);
     if (!claim(name)) continue;
     const unit = reagentUnit(plus, material);
     plusAmounts.push({
@@ -142,7 +155,7 @@ function panelNames(
       const material = materials.get(item.materialId);
       const staining = item.staining.trim();
       if (!material) return [];
-      const needsAmount = 'owner' in item && isUnitWithoutAmount(item, material);
+      const needsAmount = !('stainedWith' in item) && isUnitWithoutAmount(item, material);
       const byNoun = new Map<SampleNoun, MarkerDose>(
         nounsFor(staining).map(noun => [
           noun,
@@ -245,14 +258,18 @@ function panelNames(
           origin,
         });
       }
-      for (const item of items) {
+      const pullNames = items.map(item =>
+        pullNameLengths(mix, materials.get(item.materialId)?.name.trim() ?? '')
+      );
+      distinctNames(pullNames).forEach((name, at) => {
+        const item = items[at];
         add(
           mixPullId(panel.id, mix.key, item.id),
-          `${mix.name} ${materials.get(item.materialId)?.name.trim()} to pull`,
+          isMakeNamed && taken.has(nameKey(name)) ? pullNames[at].full : name,
           scaled(noun => doseOf(item.id, noun)?.perWell ?? ''),
           itemProblem(item)
         );
-      }
+      });
       const bufferProblem = volumeMissing ?? items.map(itemProblem).find(Boolean);
       const bufferPerWell = (noun: SampleNoun) => {
         const volume = volumeFor(staining, noun) ?? '';
@@ -284,13 +301,7 @@ function panelNames(
     const staining = row.staining.trim();
     return [...byNoun].flatMap(([noun, dose]): BoardName[] => {
       const { word } = perLabwareKind(VOLUME_PER_WELL, noun);
-      const owner =
-        'owner' in row
-          ? `${row.owner} ${materialName}`
-          : isDosedAtSeveralSteps(row.materialId)
-            ? `${staining} ${materialName}`.trim()
-            : materialName;
-      const name = joinValueName(owner, word);
+      const name = nameOwnedBy(row.id, owner => joinValueName(owner, word));
       if (!claim(name)) return [];
       const problem = !staining
         ? 'Needs a staining step'
@@ -319,14 +330,10 @@ function panelNames(
   return [...plusAmounts, ...mixes, ...perWell];
 }
 
-export function flowCytometryCalculationNames(
+function ownerNamesByUse(
   protocol: Protocol,
-  taken: readonly BoardName[]
-): BoardName[] {
-  const materials = new Map(listedMaterials(protocol).map(item => [item.id, item]));
-  const samples = stainedSampleCounts(protocol.plateMaps);
-  const takenKeys = new Set(taken.map(entry => nameKey(entry.name)));
-  const ownNames = new Map(taken.map(entry => [nameKey(entry.name), entry]));
+  materials: ReadonlyMap<string, MaterialItem>
+): Map<string, NameLengths> {
   const stepsByMaterial = new Map<string, Set<string>>();
   for (const row of protocol.flowCytometryPanels.flatMap(dosedRows)) {
     const steps = stepsByMaterial.get(row.materialId) ?? new Set<string>();
@@ -335,6 +342,32 @@ export function flowCytometryCalculationNames(
   }
   const isDosedAtSeveralSteps = (materialId: string) =>
     (stepsByMaterial.get(materialId)?.size ?? 0) > 1;
+  const uses = protocol.flowCytometryPanels.flatMap(panel => [
+    ...dosedRows(panel).map(row => ({
+      ...row,
+      lead: isDosedAtSeveralSteps(row.materialId) ? [row.staining] : [],
+    })),
+    ...panel.stains.flatMap(stain =>
+      stain.plus.map(plus => ({ ...plus, lead: [stain.name, plus.staining] }))
+    ),
+  ]);
+  const owners = uses.flatMap(({ id, materialId, lead }) => {
+    const material = materials.get(materialId);
+    return material ? [{ id, ...nameLengths([...lead, material.name]) }] : [];
+  });
+  const names = distinctNames(owners);
+  return new Map(owners.map(({ id, full }, at) => [id, { short: names[at], full }]));
+}
+
+export function flowCytometryCalculationNames(
+  protocol: Protocol,
+  taken: readonly BoardName[]
+): BoardName[] {
+  const materials = new Map(listedMaterials(protocol).map(item => [item.id, item]));
+  const samples = stainedSampleCounts(protocol.plateMaps);
+  const takenKeys = new Set(taken.map(entry => nameKey(entry.name)));
+  const ownNames = new Map(taken.map(entry => [nameKey(entry.name), entry]));
+  const ownerNames = ownerNamesByUse(protocol, materials);
   return protocol.flowCytometryPanels.flatMap(panel =>
     panelNames(
       protocol,
@@ -344,7 +377,7 @@ export function flowCytometryCalculationNames(
       takenKeys,
       ownNames,
       kindIndex(taken, false),
-      isDosedAtSeveralSteps
+      ownerNames
     )
   );
 }

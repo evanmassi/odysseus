@@ -58,7 +58,9 @@ const TYPED_OPERATORS: Readonly<Record<string, string>> = {
   '·': '*',
   '÷': '/',
 };
-const UNKNOWN_RUN = /^[^+\-*/(),{−×·÷]+/;
+const UNKNOWN_NAME = /^[^+\-*/(),{−×·÷]+/;
+const UNKNOWN_WORD = /^[^\s+\-*/(),{−×·÷]+/;
+const TIMES_TYPED_AS_X = /^x(?=[\s\d({])/i;
 const MICRO_TYPED_AS_U = /^u(?=[LgM])/;
 const REFERENCE_AT_START = /^\{([^{}]+)\}/;
 
@@ -81,6 +83,9 @@ function numberAtStart(rest: string) {
     length: unit ? unitStart + unit.length : number[0].length,
   };
 }
+
+const endsAmount = (token: Token | undefined): boolean =>
+  token?.kind === 'op' ? token.text === ')' : !!token && token.kind !== 'function';
 
 function tokenize(source: string, names: readonly string[]): Token[] {
   const longestFirst = [...names].sort((a, b) => b.length - a.length);
@@ -127,7 +132,13 @@ function tokenize(source: string, names: readonly string[]): Token[] {
       take({ kind: 'number', value: number.value, unit: number.unit }, number.length);
       continue;
     }
-    const unknown = UNKNOWN_RUN.exec(rest)?.[0] ?? character;
+    const isSignExpected = endsAmount(tokens.at(-1));
+    if (isSignExpected && TIMES_TYPED_AS_X.test(rest)) {
+      take({ kind: 'op', text: '*' }, 1);
+      continue;
+    }
+    const unknownPattern = isSignExpected ? UNKNOWN_WORD : UNKNOWN_NAME;
+    const unknown = unknownPattern.exec(rest)?.[0] ?? character;
     take({ kind: 'unknown', text: unknown.trim() }, unknown.length);
   }
   return tokens;
@@ -223,6 +234,15 @@ export const parseFormula = (source: string, names: readonly string[]): FormulaN
 export const formulaNameReferences = (source: string, names: readonly string[]): NameReference[] =>
   tokenize(source, names).flatMap(token =>
     token.kind === 'name' || token.kind === 'reference' ? [{ name: token.name, id: token.id }] : []
+  );
+
+export const withTimesSigns = (source: string, names: readonly string[]): string =>
+  tokenize(source, names).reduce(
+    (text, { kind, start, end }) =>
+      kind === 'op' && /x/i.test(source[start])
+        ? `${text.slice(0, start)}${OPERATOR_SYMBOLS['*']}${text.slice(end)}`
+        : text,
+    source
   );
 
 export const formulaNameSpans = (source: string, names: readonly string[]) =>

@@ -1,5 +1,10 @@
 import { describeName } from '../../../../utils/formulas/nameDisplay';
-import { referenceBody, type NameReference } from '../../../../utils/formulas/nameReferences';
+import {
+  REFERENCE_ATTRIBUTE,
+  REFERENCE_ELEMENT,
+  referenceBody,
+  type NameReference,
+} from '../../../../utils/formulas/nameReferences';
 import { parseStepTemplate } from '../../../../utils/steps/stepTemplate';
 
 import { referenceToneClass } from './stepReferenceTone';
@@ -7,10 +12,13 @@ import { referenceToneClass } from './stepReferenceTone';
 import type { SolvedBoard } from '../../../../utils/formulas/boardCalculation';
 import type { BlankOption } from '../../../../utils/steps/stepPresets';
 
-const REFERENCE_ATTRIBUTE = 'data-ref';
 const BLANK_ATTRIBUTE = 'data-blank';
+const QUOTE_OR_BLANK = `${REFERENCE_ELEMENT}, [${BLANK_ATTRIBUTE}]`;
+const LINES = 'p, li, h1, h2, h3, h4, h5, h6, div, br';
 const NO_BREAK_SPACES = new RegExp(String.fromCharCode(0xa0), 'g');
 const TYPED_REFERENCE = /\{([^{}]*)$/;
+const OUTER_LINE_BREAKS = /^[\r\n]+|[\r\n]+$/g;
+const INNER_LINE_BREAKS = /\s*[\r\n\t]+\s*/g;
 
 const CHIP = 'cursor-default select-all border-b border-dotted border-primary/70';
 const BLANK_SLOT = 'border-b border-dashed border-warning-text/75 bg-warning-text/[0.12] px-0.5';
@@ -65,9 +73,19 @@ function caretRange(editor: HTMLElement): Range {
   return range;
 }
 
+const closestTo = (node: Node, selector: string): HTMLElement | null | undefined =>
+  (node instanceof Element ? node : node.parentElement)?.closest<HTMLElement>(selector);
+
 const blanksIn = (editor: HTMLElement) => [
   ...editor.querySelectorAll<HTMLElement>(`[${BLANK_ATTRIBUTE}]`),
 ];
+
+export const blankLabel = (blank: HTMLElement): string => blank.getAttribute(BLANK_ATTRIBUTE) ?? '';
+
+function isUntouched(blank: HTMLElement): boolean {
+  const shown = (blank.textContent ?? '').trim();
+  return !shown || shown === blankLabel(blank);
+}
 
 export function fillEditor(editor: HTMLElement, text: string, board: SolvedBoard) {
   editor.replaceChildren(...templateNodes(text, board));
@@ -80,9 +98,8 @@ export function readEditor(node: Node): string {
       if (!(child instanceof HTMLElement)) return '';
       const reference = child.getAttribute(REFERENCE_ATTRIBUTE);
       if (reference) return `{${reference}}`;
-      const blank = child.getAttribute(BLANK_ATTRIBUTE);
-      const shown = (child.textContent ?? '').trim();
-      if (blank !== null && (shown === blank || !shown)) return `‹${blank}›`;
+      const isOpenBlank = child.hasAttribute(BLANK_ATTRIBUTE) && isUntouched(child);
+      if (isOpenBlank) return `‹${blankLabel(child)}›`;
       return child.nodeName === 'BR' ? '' : readEditor(child);
     })
     .join('')
@@ -101,7 +118,15 @@ export function placeCaretAtPoint(editor: HTMLElement, x: number, y: number) {
   const caretPosition = document.caretPositionFromPoint?.(x, y);
   const range = caretPosition ? document.createRange() : document.caretRangeFromPoint?.(x, y);
   if (caretPosition && range) range.setStart(caretPosition.offsetNode, caretPosition.offset);
-  if (range && editor.contains(range.startContainer)) select(range);
+  if (!range || !editor.contains(range.startContainer)) return;
+  const quote = closestTo(range.startContainer, `[${REFERENCE_ATTRIBUTE}]`);
+  if (quote) {
+    const { left, width } = quote.getBoundingClientRect();
+    if (x < left + width / 2) range.setStartBefore(quote);
+    else range.setStartAfter(quote);
+    range.collapse(true);
+  }
+  select(range);
 }
 
 export function insertReference(editor: HTMLElement, name: string, board: SolvedBoard) {
@@ -133,21 +158,74 @@ export function insertTemplate(editor: HTMLElement, text: string, board: SolvedB
   if (firstBlank) selectContents(firstBlank);
 }
 
+function pastedTemplate(clipboard: DataTransfer): string {
+  const copied = new DOMParser().parseFromString(clipboard.getData('text/html'), 'text/html').body;
+  const hasQuotes = !!copied.querySelector(QUOTE_OR_BLANK);
+  for (const block of copied.querySelectorAll(LINES)) block.after('\n');
+  return (hasQuotes ? readEditor(copied) : clipboard.getData('text/plain'))
+    .replace(OUTER_LINE_BREAKS, '')
+    .replace(INNER_LINE_BREAKS, ' ');
+}
+
+export function pasteIntoEditor(clipboard: DataTransfer, board: SolvedBoard) {
+  const template = pastedTemplate(clipboard);
+  if (!template) return;
+  const pasted = document.createElement('div');
+  fillEditor(pasted, template, board);
+  // PITFALL: Ctrl+Z can't undo nodes placed by hand, only what the browser's own insert commands put in.
+  document.execCommand('insertHTML', false, pasted.innerHTML);
+}
+
+export function dropIntoEditor(
+  editor: HTMLElement,
+  { dataTransfer, clientX, clientY, ctrlKey }: DragEvent,
+  isOwnText: boolean,
+  board: SolvedBoard
+) {
+  if (!dataTransfer) return;
+  const dragged = isOwnText && !ctrlKey ? caretInside(editor) : undefined;
+  editor.focus();
+  placeCaretAtPoint(editor, clientX, clientY);
+  const dropPoint = caretInside(editor);
+  if (dragged && dropPoint) {
+    select(dragged);
+    if (dragged.isPointInRange(dropPoint.startContainer, dropPoint.startOffset)) return;
+    document.execCommand('delete');
+    select(dropPoint);
+  }
+  pasteIntoEditor(dataTransfer, board);
+}
+
 export function jumpToNextBlank(editor: HTMLElement) {
   const blanks = blanksIn(editor);
-  if (!blanks.length) return;
   const selection = getSelection();
   const caret = selection?.rangeCount ? selection.getRangeAt(0) : undefined;
   const isAhead = (blank: HTMLElement) =>
     !caret || (!blank.contains(caret.startContainer) && caret.comparePoint(blank, 0) === 1);
-  selectContents(blanks.find(isAhead) ?? blanks[0]);
+  const next = blanks.find(isAhead) ?? blanks.find(isUntouched);
+  if (next) selectContents(next);
+}
+
+export function moveFromBlank(editor: HTMLElement, shift: 1 | -1): boolean {
+  const blank = blankAtCaret(editor);
+  if (!blank) return false;
+  const blanks = blanksIn(editor);
+  const next = blanks[blanks.indexOf(blank) + shift];
+  if (next) {
+    selectContents(next);
+    return true;
+  }
+  const beside = document.createRange();
+  if (shift > 0) beside.setStartAfter(blank);
+  else beside.setStartBefore(blank);
+  select(beside);
+  return true;
 }
 
 export function blankAtCaret(editor: HTMLElement): HTMLElement | undefined {
   const node = getSelection()?.anchorNode;
   if (!node) return undefined;
-  const element = node instanceof Element ? node : node.parentElement;
-  const blank = element?.closest<HTMLElement>(`[${BLANK_ATTRIBUTE}]`);
+  const blank = closestTo(node, `[${BLANK_ATTRIBUTE}]`);
   return blank && editor.contains(blank) ? blank : undefined;
 }
 
@@ -160,8 +238,6 @@ export function fillBlank(blank: HTMLElement, option: BlankOption, board: Solved
   caret.setStartAfter(filled);
   select(caret);
 }
-
-export const blankLabel = (blank: HTMLElement): string => blank.getAttribute(BLANK_ATTRIBUTE) ?? '';
 
 export function caretInside(editor: HTMLElement): Range | undefined {
   const selection = getSelection();

@@ -38,7 +38,6 @@ import {
   instanceTargetsOf,
   materialIdsInUse,
   moveIntoInstances,
-  instanceFieldChoices,
   recallInstance,
   startInstances,
   toggleInstanceField,
@@ -66,10 +65,10 @@ import {
   isKitPart,
   kitIdsOf,
   listedMaterials,
+  looseMaterials,
   setAsideIdsOf,
 } from '../../../../utils/materials/materialLookup';
 import {
-  knownInstances,
   learnedInstanceFields,
   materialKindKey,
   startingInstanceFieldsOf,
@@ -213,28 +212,24 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
     () => new Set(conflicts.flatMap(conflict => conflict.items.map(item => item.id))),
     [conflicts]
   );
-  const sections = useMemo(
-    () =>
-      materialGroupsOf(materials.customGroups)
-        .map(group => {
-          const items = materials.items.filter(
-            item =>
-              item.group === group.key && !setAsideIds.has(item.id) && !isKitPart(item, kitIds)
-          );
-          return {
-            group,
-            items,
-            columns: materialColumns(items),
-            conflicts: conflicts.filter(conflict => conflict.group === group.key),
-            isFolded: card.foldedGroups.includes(group.key),
-          };
-        })
-        .filter(section => section.items.length)
-        .sort(
-          (x, y) => Number(y.group.key === UNSORTED_GROUP) - Number(x.group.key === UNSORTED_GROUP)
-        ),
-    [materials, card.foldedGroups, kitIds, setAsideIds, conflicts]
-  );
+  const sections = useMemo(() => {
+    const loose = looseMaterials(materials.items);
+    return materialGroupsOf(materials.customGroups)
+      .map(group => {
+        const items = loose.filter(item => item.group === group.key);
+        return {
+          group,
+          items,
+          columns: materialColumns(items),
+          conflicts: conflicts.filter(conflict => conflict.group === group.key),
+          isFolded: card.foldedGroups.includes(group.key),
+        };
+      })
+      .filter(section => section.items.length)
+      .sort(
+        (x, y) => Number(y.group.key === UNSORTED_GROUP) - Number(x.group.key === UNSORTED_GROUP)
+      );
+  }, [materials, card.foldedGroups, conflicts]);
   const setAsideItems = materials.items.filter(
     item =>
       item.isSetAside && !(item.kitId && kitIds.has(item.kitId) && setAsideIds.has(item.kitId))
@@ -511,19 +506,18 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
         key,
         startingInstanceFieldsOf(memory, item)
       ),
-    known: (item, typed) => knownInstances(memory, item, typed, item.instances.rows),
-    fieldChoices: item => instanceFieldChoices(item, learnedInstanceFields(memory, item)),
-    pinnedKeys: item => new Set(startingInstanceFieldsOf(memory, item)),
   });
   const plateNames = useMemo(() => plateOffers.map(offer => offer.name), [plateOffers]);
   const removingKitName = removingKit?.name.trim() ? removingKit.name.trim() : 'This kit';
 
-  const updateGroupItems = (group: string, recipe: (items: MaterialItem[]) => void) =>
-    updateProtocol(draft => recipe(draft.materials.items.filter(item => item.group === group)));
+  const updateSectionItems = (group: string, recipe: (items: MaterialItem[]) => void) =>
+    updateProtocol(draft =>
+      recipe(looseMaterials(draft.materials.items).filter(item => item.group === group))
+    );
 
   const sectionActions = useStableActions<MaterialSectionActions>({
     hideColumn: (group, fieldKey) =>
-      updateGroupItems(group, items => hideSectionField(items, fieldKey)),
+      updateSectionItems(group, items => hideSectionField(items, fieldKey)),
     toggleFieldMenu: group =>
       setFieldMenu(current => (current?.group === group ? undefined : { group, query: '' })),
   });
@@ -608,6 +602,7 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
                   kitView={kitView}
                   kitActions={kitActions}
                   instanceActions={instanceActions}
+                  memory={memory}
                   plateNames={plateNames}
                   openedInstancesId={openedInstancesId}
                   fieldMenu={{
@@ -623,7 +618,7 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
                     query,
                     onQueryChange: next => setFieldMenu({ group: key, query: next }),
                     onToggle: fieldKey =>
-                      updateGroupItems(key, items => toggleSectionField(items, fieldKey, memory)),
+                      updateSectionItems(key, items => toggleSectionField(items, fieldKey, memory)),
                     onTogglePin: fieldKey =>
                       toggleStartingField(
                         'startingFields',
@@ -634,7 +629,7 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
                     onAddCustom: () => {
                       const label = withGreekLetters(query.trim());
                       if (!label) return;
-                      updateGroupItems(key, items => addCustomSectionField(items, label));
+                      updateSectionItems(key, items => addCustomSectionField(items, label));
                       setFieldMenu({ group: key, query: '' });
                     },
                     onClose: () => setFieldMenu(undefined),

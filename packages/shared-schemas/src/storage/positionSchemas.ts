@@ -21,22 +21,16 @@ export const positionDisplayPreferenceSchema = z.object({
 
 export type PositionDisplayPreference = z.infer<typeof positionDisplayPreferenceSchema>;
 
-function generateAlphabeticLabels(count: number): string[] {
-  const labels: string[] = [];
+export function alphabeticLabel(index: number): string {
+  let num = index;
+  let label = '';
 
-  for (let i = 0; i < count; i++) {
-    let num = i;
-    let label = '';
+  do {
+    label = String.fromCharCode(65 + (num % 26)) + label;
+    num = Math.floor(num / 26) - 1;
+  } while (num >= 0);
 
-    do {
-      label = String.fromCharCode(65 + (num % 26)) + label;
-      num = Math.floor(num / 26) - 1;
-    } while (num >= 0);
-
-    labels.push(label);
-  }
-
-  return labels;
+  return label;
 }
 
 function generateNumericLabels(count: number): string[] {
@@ -48,7 +42,7 @@ export function createAlphanumericConfig(
   gridCols: number,
   format: 'row-col' | 'col-row' = 'row-col'
 ): PositionDisplayConfig {
-  const rowLabels = generateAlphabeticLabels(gridRows);
+  const rowLabels = Array.from({ length: gridRows }, (_, row) => alphabeticLabel(row));
   const colLabels = generateNumericLabels(gridCols);
 
   return {

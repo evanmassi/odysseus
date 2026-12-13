@@ -8,7 +8,6 @@ import {
   formulaCompletions,
   calculationMaterial,
   formulaTextParts,
-  formulaWordAt,
   linkNames,
   namesInFull,
   namesWithin,
@@ -160,12 +159,38 @@ describe('formula scopes', () => {
     expect(uniqueName(board, 'Mix')).toBe('Mix');
   });
 
-  it('finds the word being typed after the last operator', () => {
-    expect(formulaWordAt('Wells used × Raji pe', 20)).toEqual({
-      start: 13,
-      end: 20,
-      text: 'Raji pe',
-    });
+  it('replaces the word typed after the last operator', () => {
+    const [option] = formulaCompletions(board, undefined, 'Wells used × Raji pe', '');
+    expect(option).toMatchObject({ name: 'Raji per well', start: 13 });
+  });
+
+  it('replaces a name from its start when it holds a hyphen or another sign', () => {
+    const signed = calculateBoard([
+      value('anti-CD3 conc.', '2', 'µg/mL'),
+      value('CD4+ T cells', '3', 'cells'),
+      value('CD28 conc.', '1', 'µg/mL'),
+      value('Total', '9'),
+      value('Total volume', '8', 'mL'),
+      value('To take', '4', 'mL'),
+    ]);
+    const offered = (before: string) =>
+      formulaCompletions(signed, undefined, before, '').map(({ name, start }) => [
+        name,
+        before.slice(0, start),
+      ]);
+    expect(offered('2 × anti-CD')).toEqual([
+      ['anti-CD3 conc.', '2 × '],
+      ['CD4+ T cells', '2 × anti-'],
+      ['CD28 conc.', '2 × anti-'],
+    ]);
+    expect(offered('anti-CD con')[0]).toEqual(['anti-CD3 conc.', '']);
+    expect(offered('CD4+ T')[0]).toEqual(['CD4+ T cells', '']);
+    expect(offered('Total-Tot')).toEqual([
+      ['Total', 'Total-'],
+      ['Total volume', 'Total-'],
+    ]);
+    expect(offered('Total - To').every(([, kept]) => kept === 'Total - ')).toBe(true);
+    expect(offered('anti-CD3 conc.')).toEqual([]);
   });
 
   it('completes by word starts, local names first, functions included', () => {

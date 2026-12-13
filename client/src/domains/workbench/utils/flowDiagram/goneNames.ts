@@ -1,5 +1,5 @@
-import { isGoneName, type NameDisplay } from '../formulas/nameDisplay';
-import { templateText } from '../steps/stepTemplate';
+import { describeName, isGoneName, type NameDisplay } from '../formulas/nameDisplay';
+import { referenceParts } from '../formulas/nameReferences';
 
 import type { SolvedBoard } from '../formulas/boardCalculation';
 
@@ -16,12 +16,14 @@ export const hasGoneName = (text: string): boolean => MARK.test(text);
 
 export function markGoneNames(template: string, board: SolvedBoard): MarkedText {
   const goneNames: NameDisplay[] = [];
-  const text = templateText(template, board, display =>
-    isGoneName(display)
+  const pieces = referenceParts(template).map(part => {
+    if (part.kind === 'text') return part.text;
+    const display = describeName(board, part);
+    return isGoneName(display)
       ? String.fromCharCode(FIRST_MARK + goneNames.push(display) - 1)
-      : display.text
-  );
-  return { text: text.trim(), goneNames };
+      : display.text;
+  });
+  return { text: pieces.join('').trim(), goneNames };
 }
 
 export const splitGoneNames = ({ text, goneNames }: MarkedText): Array<string | NameDisplay> =>

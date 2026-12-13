@@ -1,10 +1,7 @@
 import { downloadBlob } from '@shared/utils/downloadBlob';
 
-const RECOVERY_KEY = 'odysseus-workbench-recovery';
 const HANDLE_DATABASE = 'odysseus-workbench-files';
 const HANDLE_STORE = 'handles';
-const RECENT_KEY = 'recent';
-const CURRENT_KEY = 'current';
 const RECENT_LIMIT = 8;
 const FILE_TYPES = [
   { description: 'Workbench protocol', accept: { 'application/json': ['.json'] } },
@@ -25,11 +22,13 @@ interface FilePickerWindow {
   }) => Promise<ProtocolFileHandle>;
 }
 
-interface RecoveryCopy {
-  fileText: string;
-  fileName: string;
-  isDirty: boolean;
+interface FileOwner {
+  userId: string;
+  recoverySlot: string;
 }
+
+const recentKey = (userId: string) => `${userId}:recent`;
+const currentKey = ({ userId, recoverySlot }: FileOwner) => `${userId}:current:${recoverySlot}`;
 
 const pickerWindow = () => window as unknown as Window & FilePickerWindow;
 
@@ -103,53 +102,45 @@ export class ProtocolFileService {
     downloadBlob(new Blob([text], { type: 'application/json' }), fileName);
   }
 
-  static async recentFiles(): Promise<ProtocolFileHandle[]> {
+  static async recentFiles(userId: string): Promise<ProtocolFileHandle[]> {
     if (!this.canSaveInPlace) return [];
     return (
       (await runHandleStore<ProtocolFileHandle[] | undefined>('readonly', store =>
-        store.get(RECENT_KEY)
+        store.get(recentKey(userId))
       )) ?? []
     );
   }
 
-  static async currentFile(): Promise<ProtocolFileHandle | undefined> {
+  static async currentFile(owner: FileOwner): Promise<ProtocolFileHandle | undefined> {
     if (!this.canSaveInPlace) return undefined;
     return runHandleStore<ProtocolFileHandle | undefined>('readonly', store =>
-      store.get(CURRENT_KEY)
+      store.get(currentKey(owner))
     );
   }
 
-  static async remember(handle: ProtocolFileHandle): Promise<ProtocolFileHandle[]> {
+  static async remember(
+    handle: ProtocolFileHandle,
+    owner: FileOwner
+  ): Promise<ProtocolFileHandle[]> {
     const others: ProtocolFileHandle[] = [];
-    for (const recent of await this.recentFiles()) {
+    for (const recent of await this.recentFiles(owner.userId)) {
       if (!(await recent.isSameEntry(handle))) others.push(recent);
     }
     const recent = [handle, ...others].slice(0, RECENT_LIMIT);
-    await runHandleStore('readwrite', store => store.put(recent, RECENT_KEY));
-    await runHandleStore('readwrite', store => store.put(handle, CURRENT_KEY));
+    await runHandleStore('readwrite', store => store.put(recent, recentKey(owner.userId)));
+    await runHandleStore('readwrite', store => store.put(handle, currentKey(owner)));
     return recent;
   }
 
-  static async forgetCurrentFile(): Promise<void> {
+  static async forgetCurrentFile(owner: FileOwner): Promise<void> {
     if (!this.canSaveInPlace) return;
-    await runHandleStore('readwrite', store => store.delete(CURRENT_KEY));
+    await runHandleStore('readwrite', store => store.delete(currentKey(owner)));
   }
 
-  static saveRecoveryCopy(copy: RecoveryCopy): void {
-    try {
-      localStorage.removeItem(RECOVERY_KEY);
-      localStorage.setItem(RECOVERY_KEY, JSON.stringify(copy));
-    } catch {
-      // PITFALL: the old copy goes first, so a full or blocked localStorage leaves none to restore, never a stale one, and never interrupts editing.
-    }
-  }
-
-  static loadRecoveryCopy(): RecoveryCopy | undefined {
-    try {
-      const stored = localStorage.getItem(RECOVERY_KEY);
-      return stored ? (JSON.parse(stored) as RecoveryCopy) : undefined;
-    } catch {
-      return undefined;
-    }
+  static async forgetFiles(userId: string): Promise<void> {
+    if (!this.canSaveInPlace) return;
+    await runHandleStore('readwrite', store =>
+      store.delete(IDBKeyRange.bound(`${userId}:`, `${userId}:\uffff`))
+    );
   }
 }

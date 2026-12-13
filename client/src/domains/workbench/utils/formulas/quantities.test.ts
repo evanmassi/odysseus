@@ -40,6 +40,7 @@ describe('number display', () => {
     expect(formatNumberIn(12000, 'µL')).toBe('12000');
     expect(formatQuantityIn({ magnitude: 0.012, dimension: { volume: 1 } }, 'µL')).toEqual({
       text: '12000 µL',
+      unrounded: '12000 µL',
     });
     expect(displayValue('12000', '× g')).toBe('12000×g');
     expect(workingValue('10000', DILUTION_FACTOR_NOTATION)).toBe('10000');
@@ -47,6 +48,7 @@ describe('number display', () => {
 
   it('shows typed plain numbers the same way, and leaves anything else as typed', () => {
     expect(displayValue('40000', 'cells')).toBe('4.00E+4 cells');
+    expect(displayValue('3333.3333333333335', 'cells')).toBe('3330 cells');
     expect(displayValue('1.2M', 'cells/mL')).toBe('1.2M cells/mL');
     expect(displayValue('10000', '1:N')).toBe('1:10000');
   });
@@ -59,15 +61,33 @@ describe('number display', () => {
 
   it('keeps ratios as plain numbers', () => {
     const quantity = quantityOf('10000', '1:N');
-    expect(quantity && formatQuantityIn(quantity, '1:N')).toEqual({ text: '1:10000' });
+    expect(quantity && formatQuantityIn(quantity, '1:N')).toEqual({
+      text: '1:10000',
+      unrounded: '1:10000',
+    });
+  });
+
+  it('keeps the whole number beside the rounded one, without float noise', () => {
+    const volume = { volume: 1 };
+    expect(formatQuantityIn({ magnitude: 0.1 / 3, dimension: volume }, 'auto')).toEqual({
+      text: '33.3 mL',
+      unrounded: '33.3333333333 mL',
+    });
+    expect(formatQuantityIn({ magnitude: 0.1 + 0.2, dimension: volume }, 'auto').unrounded).toBe(
+      '300 mL'
+    );
+    expect(formatQuantityIn({ magnitude: 0.3, dimension: {} }, 'N:N')).toEqual({
+      text: '1:3.33',
+      unrounded: '1:3.33333333333',
+    });
   });
 
   it('will not write zero or less as a ratio', () => {
-    expect(formatQuantityIn({ magnitude: 0, dimension: {} }, '1:N')).toEqual({
+    expect(formatQuantityIn({ magnitude: 0, dimension: {} }, '1:N')).toMatchObject({
       text: '?',
       error: 'The ratio needs to be greater than 0',
     });
-    expect(formatQuantityIn({ magnitude: -2, dimension: {} }, 'N:N')).toEqual({
+    expect(formatQuantityIn({ magnitude: -2, dimension: {} }, 'N:N')).toMatchObject({
       text: '?',
       error: 'The ratio needs to be greater than 0',
     });

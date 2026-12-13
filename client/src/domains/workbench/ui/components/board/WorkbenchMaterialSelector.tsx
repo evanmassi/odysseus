@@ -18,6 +18,7 @@ interface WorkbenchMaterialSelectorProps {
   onPick: (materialId: string) => void;
   onCreate: (text: string, known: MaterialKnowledge) => void;
   typedNote?: (text: string) => string | undefined;
+  onTypingLeft?: () => void;
   clear?: { label: string; onClear: () => void };
   value?: string;
   isQuiet?: boolean;
@@ -44,6 +45,7 @@ export function WorkbenchMaterialSelector({
   onPick,
   onCreate,
   typedNote,
+  onTypingLeft,
   clear,
   value,
   isQuiet = true,
@@ -92,7 +94,10 @@ export function WorkbenchMaterialSelector({
           onCreate(typed, known);
           setSavedPhase('shown');
         }}
-        onDone={() => setIsTyping(false)}
+        onDone={() => {
+          setIsTyping(false);
+          onTypingLeft?.();
+        }}
       />
     );
   }

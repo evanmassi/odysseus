@@ -8,6 +8,7 @@ import {
   usePasswordRequirementsQuery,
   PasswordRequirements,
 } from '@domains/authentication';
+import { WorkbenchClearComputerButton } from '@domains/workbench';
 import { logger } from '@infra/logger';
 import { AlertBanner, AuthInput, Button, Subsection } from '@shared/ui';
 import { DemoModeBanner } from '@shared/ui/components/info-display/DemoModeBanner';
@@ -226,6 +227,10 @@ export function SecurityTab() {
           <SessionListPanel />
         </div>
       </Subsection>
+
+      <div className="flex justify-end pt-4 empty:hidden">
+        <WorkbenchClearComputerButton />
+      </div>
     </div>
   );
 }

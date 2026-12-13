@@ -4,38 +4,28 @@ import { notifications } from '@shared/utils/notifications';
 
 import { ProtocolFileService, type ProtocolFileHandle } from '../services/ProtocolFileService';
 import { useMaterialMemoryStore } from '../stores/materialMemoryStore';
+import { useWorkbenchAccountStore } from '../stores/workbenchAccountStore';
 import { selectIsDirty, useWorkbenchStore } from '../stores/workbenchStore';
 import { isTypingIn } from '../utils/dom/textEntry';
 import { blankProtocol } from '../utils/protocolFile/blankProtocol';
-import { experimentId } from '../utils/protocolFile/experimentId';
-import {
-  readProtocolFile,
-  writeCompactProtocolFile,
-  writeProtocolFile,
-} from '../utils/protocolFile/protocolFile';
+import { readProtocolFile, writeProtocolFile } from '../utils/protocolFile/protocolFile';
+import { protocolFileName } from '../utils/protocolFile/protocolFileName';
 import { WorkbenchFileError } from '../utils/protocolFile/workbenchFile';
 
 import { afterPendingLeaves } from './useFocusLeave';
 
-const RECOVERY_DELAY_MS = 250;
 const LEARN_DELAY_MS = 250;
+
+const fileOwner = () => {
+  const { userId = '', recoverySlot = '' } = useWorkbenchAccountStore.getState();
+  return { userId, recoverySlot };
+};
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-function restoreRecoveryCopy() {
-  // PITFALL: WorkbenchPage remounts on every visit while the store lives on; only a store nothing has opened or edited yet takes the copy.
-  if (useWorkbenchStore.getState().newestRevision > 0) return;
-  const copy = ProtocolFileService.loadRecoveryCopy();
-  if (!copy) return;
-  try {
-    useWorkbenchStore
-      .getState()
-      .openProtocol(readProtocolFile(copy.fileText), copy.fileName, !copy.isDirty);
-  } catch {
-    notifications.warning(
-      'The last unsaved copy could not be restored, so a blank protocol is open.'
-    );
-  }
+async function finishTyping() {
+  (document.activeElement as HTMLElement | null)?.blur();
+  await afterPendingLeaves();
 }
 
 export function useProtocolFileActions(confirmDiscard: () => Promise<boolean>) {
@@ -43,7 +33,7 @@ export function useProtocolFileActions(confirmDiscard: () => Promise<boolean>) {
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let hasUnlearned = false;
+    let hasUnlearned = true;
     const learnMaterials = () => {
       if (!hasUnlearned || isTypingIn(document.activeElement)) return;
       hasUnlearned = false;
@@ -63,6 +53,8 @@ export function useProtocolFileActions(confirmDiscard: () => Promise<boolean>) {
         learnSoon();
       }
     });
+    useMaterialMemoryStore.getState().rememberFluors(useWorkbenchStore.getState().protocol.fluors);
+    learnSoon();
     document.addEventListener('focusout', learnSoon);
     return () => {
       unsubscribe();
@@ -72,39 +64,15 @@ export function useProtocolFileActions(confirmDiscard: () => Promise<boolean>) {
   }, []);
 
   useEffect(() => {
-    restoreRecoveryCopy();
-    ProtocolFileService.recentFiles()
+    ProtocolFileService.recentFiles(fileOwner().userId)
       .then(setRecentFiles)
       .catch(() => setRecentFiles([]));
   }, []);
 
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const writeRecoveryCopy = () => {
-      timer = undefined;
-      const state = useWorkbenchStore.getState();
-      ProtocolFileService.saveRecoveryCopy({
-        fileText: writeCompactProtocolFile(state.protocol),
-        fileName: state.fileName,
-        isDirty: selectIsDirty(state),
-      });
-    };
-    const unsubscribe = useWorkbenchStore.subscribe(() => {
-      clearTimeout(timer);
-      timer = setTimeout(writeRecoveryCopy, RECOVERY_DELAY_MS);
-    });
-    return () => {
-      unsubscribe();
-      if (timer === undefined) return;
-      clearTimeout(timer);
-      writeRecoveryCopy();
-    };
-  }, []);
-
-  const okToDiscard = useCallback(
-    () => (selectIsDirty(useWorkbenchStore.getState()) ? confirmDiscard() : Promise.resolve(true)),
-    [confirmDiscard]
-  );
+  const okToDiscard = useCallback(async () => {
+    await finishTyping();
+    return !selectIsDirty(useWorkbenchStore.getState()) || confirmDiscard();
+  }, [confirmDiscard]);
 
   const openText = useCallback(
     async (text: string, fileName: string, handle?: ProtocolFileHandle) => {
@@ -118,8 +86,8 @@ export function useProtocolFileActions(confirmDiscard: () => Promise<boolean>) {
         return;
       }
       if (!(await okToDiscard())) return;
-      if (handle) setRecentFiles(await ProtocolFileService.remember(handle));
-      else await ProtocolFileService.forgetCurrentFile();
+      if (handle) setRecentFiles(await ProtocolFileService.remember(handle, fileOwner()));
+      else await ProtocolFileService.forgetCurrentFile(fileOwner());
       useWorkbenchStore.getState().openProtocol(protocol, fileName);
     },
     [okToDiscard]
@@ -153,27 +121,26 @@ export function useProtocolFileActions(confirmDiscard: () => Promise<boolean>) {
 
   const startNew = useCallback(async () => {
     if (!(await okToDiscard())) return;
-    await ProtocolFileService.forgetCurrentFile();
+    await ProtocolFileService.forgetCurrentFile(fileOwner());
     useWorkbenchStore.getState().openProtocol(blankProtocol(), '');
   }, [okToDiscard]);
 
   const save = useCallback(async (asNewFile: boolean) => {
-    (document.activeElement as HTMLElement | null)?.blur();
-    await afterPendingLeaves();
+    await finishTyping();
     const { protocol, markSaved } = useWorkbenchStore.getState();
-    const suggestedName = `${experimentId(protocol)}.json`;
+    const suggestedName = protocolFileName(protocol);
     if (!ProtocolFileService.canSaveInPlace) {
       ProtocolFileService.download(suggestedName, writeProtocolFile(protocol));
       markSaved(suggestedName);
       return;
     }
     try {
-      const current = asNewFile ? undefined : await ProtocolFileService.currentFile();
+      const current = asNewFile ? undefined : await ProtocolFileService.currentFile(fileOwner());
       const handle = current ?? (await ProtocolFileService.pickToSave(suggestedName));
       if (!handle) return;
       if (!(await ProtocolFileService.write(handle, writeProtocolFile(protocol)))) return;
       markSaved(handle.name);
-      if (!current) setRecentFiles(await ProtocolFileService.remember(handle));
+      if (!current) setRecentFiles(await ProtocolFileService.remember(handle, fileOwner()));
     } catch (error) {
       notifications.error(`Could not save: ${errorText(error)}. Try Save as (Ctrl+Shift+S).`);
     }

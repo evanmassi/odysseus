@@ -1,7 +1,12 @@
 import { produce } from 'immer';
 
 import { dilutionRuns, isDilutionRun } from '../dilutions/dilutionRuns';
-import { calculateBoard, nameKey, type SolvedBoard } from '../formulas/boardCalculation';
+import {
+  calculateBoard,
+  nameKey,
+  quantityOfName,
+  type SolvedBoard,
+} from '../formulas/boardCalculation';
 import { collectBoardNames } from '../formulas/boardNames';
 import { displayValue } from '../formulas/quantities';
 import { newPlateMap } from '../plateMap/plateMapEdits';
@@ -202,6 +207,42 @@ describe('virus dosed by MOI', () => {
     expect(dilutionRuns(protocol).map(run => [run.key, isDilutionRun(run)])).toEqual([
       ['s', false],
     ]);
+  });
+
+  const seriesWells = {
+    'p:A1': { v: virusIn({ seriesId: 's', seriesPoint: 0 }), ...cellsIn('c', '3e5') },
+    'p:A2': { v: virusIn({ seriesId: 's', seriesPoint: 1 }), ...cellsIn('c', '3e5') },
+  };
+  const magnitudeOf = (board: SolvedBoard, name: string) => {
+    const entry = board.names.get(nameKey(name));
+    return entry && quantityOfName(board, entry)?.magnitude;
+  };
+
+  it('doses a diluted MOI by the whole number, not the one it shows', () => {
+    const board = solve(
+      protocolWith({
+        materials: [lenti('1e8'), JURKAT()],
+        lines: [line('v', 'Lenti-GFP'), line('c', 'Jurkat')],
+        wells: seriesWells,
+        series: { s: { top: '10', unit: 'MOI', dilutionFactor: '3' } },
+      })
+    );
+    expect(magnitudeOf(board, 'Lenti-GFP vol./well at MOI 3.33')).toBeCloseTo(1e-5, 9);
+    expect(answer(board, 'Lenti-GFP vol./well at MOI 3.33')).toBe('10 µL');
+  });
+
+  it('doses a series whose top MOI is named in Values', () => {
+    const board = solve(
+      protocolWith({
+        materials: [lenti('1e8'), JURKAT()],
+        lines: [line('v', 'Lenti-GFP'), line('c', 'Jurkat')],
+        wells: seriesWells,
+        values: [['First MOI', '10', 'MOI']],
+        series: { s: { top: 'First MOI', unit: '', dilutionFactor: '2' } },
+      })
+    );
+    expect(answer(board, 'Lenti-GFP vol./well at MOI 10')).toBe('30 µL');
+    expect(answer(board, 'Lenti-GFP vol./well at MOI 5')).toBe('15 µL');
   });
 
   it('shows an MOI before its number and names it on the plate', () => {

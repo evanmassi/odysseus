@@ -92,6 +92,7 @@ interface WorkbenchMaterialRowProps {
   isPartOpen: boolean | undefined;
 }
 
+const KIT_MOVE = 'kit:';
 const IN_USE_HINT = "In use elsewhere, so it can't go into a list";
 
 const COMPARED_PROPS = new Set<keyof WorkbenchMaterialRowProps>(['columns', 'recipe', 'swatch']);
@@ -144,7 +145,11 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
   const instanceChoices = instanceTargets
     .filter(target => target.value !== item.id)
     .map(target => (isInUse ? { ...target, disabled: true } : target));
-  const kitChoices = hasParts ? [] : kitTargets.filter(target => target.value !== item.id);
+  const kitChoices = hasParts
+    ? []
+    : kitTargets
+        .filter(target => target.value !== item.id)
+        .map(target => ({ ...target, value: `${KIT_MOVE}${target.value}` }));
   const moveChoices = item.instances?.rows.length ? [] : [...kitChoices, ...instanceChoices];
   const canGoInList = instanceChoices.length > 0 && !isInUse;
   const moveHint = [
@@ -306,11 +311,11 @@ export const WorkbenchMaterialRow = memo(function WorkbenchMaterialRow({
                 options={moveChoices}
                 onChange={choice => {
                   if (!choice) return;
-                  const targetId = String(choice);
-                  if (kitChoices.some(target => target.value === targetId)) {
-                    actions.moveToKit(item.id, targetId);
+                  const target = String(choice);
+                  if (target.startsWith(KIT_MOVE)) {
+                    actions.moveToKit(item.id, target.slice(KIT_MOVE.length));
                   } else {
-                    actions.makeInstanceOf(item.id, targetId);
+                    actions.makeInstanceOf(item.id, target);
                   }
                 }}
               />

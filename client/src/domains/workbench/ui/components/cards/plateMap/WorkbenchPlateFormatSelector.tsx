@@ -18,42 +18,33 @@ export function WorkbenchPlateFormatSelector({
   format,
   onChange,
 }: WorkbenchPlateFormatSelectorProps) {
-  const triggerRef = useRef<HTMLSpanElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const toggle = () => setIsOpen(open => !open);
 
   return (
     <span
       role="presentation"
-      className="ml-1.5 inline-flex align-middle"
-      onClick={keepInsideSelector}
+      className="ml-1.5 mt-0.5 inline-flex"
       onDoubleClick={keepInsideSelector}
       onPointerDown={keepInsideSelector}
       onKeyDown={keepInsideSelector}
     >
-      <span
+      <button
         ref={triggerRef}
-        role="button"
-        tabIndex={0}
+        type="button"
         aria-label="Plate size"
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        className={`inline-flex items-center gap-0.5 border px-1 text-label-2xs transition-colors ${
+        className={`inline-flex items-center gap-0.5 border px-1 text-label-2xs [text-shadow:inherit] transition-colors ${
           isOpen
             ? 'border-primary/60 bg-primary/10 text-foreground'
             : 'border-transparent text-muted-foreground hover:border-primary/60 hover:text-foreground'
         }`}
-        onClick={toggle}
-        onKeyDown={event => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            toggle();
-          }
-        }}
+        onClick={() => setIsOpen(open => !open)}
       >
         {labwareLabelInGroup(format)}
         <ChevronDown aria-hidden className="h-3 w-3" />
-      </span>
+      </button>
       <DropdownMenu
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}

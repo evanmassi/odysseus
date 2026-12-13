@@ -17,9 +17,15 @@ import {
 } from '../../../../utils/materials/materialCatalog';
 import {
   instanceColumns,
+  instanceFieldChoices,
   instanceIdsOf,
   type ListedMaterial,
 } from '../../../../utils/materials/materialInstances';
+import {
+  knownInstances,
+  learnedInstanceFields,
+  startingInstanceFieldsOf,
+} from '../../../../utils/materials/materialMemory';
 import { capsKeepingGreek } from '../../board/capsKeepingGreek';
 import { META_LABEL } from '../../board/metaLabelClass';
 import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
@@ -39,9 +45,9 @@ import { WorkbenchMaterialFieldSelector } from './WorkbenchMaterialFieldSelector
 import { WorkbenchMaterialHideColumnButton } from './WorkbenchMaterialHideColumnButton';
 import { WorkbenchMaterialRemoveButton } from './WorkbenchMaterialRemoveButton';
 
-import type { FieldChoice } from '../../../../utils/materials/materialSectionFields';
 import type {
   FieldDefinition,
+  LabMemory,
   MaterialInstance,
   RememberedInstance,
 } from '@odysseus/shared-schemas';
@@ -58,14 +64,12 @@ export interface InstanceTableActions {
   toggleField: (itemId: string, key: string) => void;
   addCustomField: (itemId: string, label: string) => void;
   togglePin: (item: ListedMaterial, key: string) => void;
-  known: (item: ListedMaterial, typed: string) => RememberedInstance[];
-  fieldChoices: (item: ListedMaterial) => FieldChoice[];
-  pinnedKeys: (item: ListedMaterial) => ReadonlySet<string>;
 }
 
 interface WorkbenchMaterialInstanceTableProps {
   item: ListedMaterial;
   span: number;
+  memory: LabMemory;
   plateNames: readonly string[];
   isJustOpened: boolean;
   actions: InstanceTableActions;
@@ -107,6 +111,7 @@ function InstanceNameField({ name, label, onRename }: InstanceNameFieldProps) {
       onBlur={nameBox.finish}
       onKeyDown={event => {
         if (event.key === 'Enter') nameBox.finish();
+        if (event.key === 'Escape') nameBox.discard();
       }}
     />
   );
@@ -212,6 +217,7 @@ function InstanceCell({ instance, column, workedOut, onChange, onUnitChange }: I
 export const WorkbenchMaterialInstanceTable = memo(function WorkbenchMaterialInstanceTable({
   item,
   span,
+  memory,
   plateNames,
   isJustOpened,
   actions,
@@ -222,7 +228,7 @@ export const WorkbenchMaterialInstanceTable = memo(function WorkbenchMaterialIns
   const swatchOf = usePlateSwatches();
   const { instances } = item;
   const columns = instanceColumns(item);
-  const known = actions.known(item, draft);
+  const known = knownInstances(memory, item, draft, instances.rows);
   const knownByLabel = new Map(known.map(remembered => [rememberedLabel(remembered), remembered]));
 
   const hasRows = instances.rows.length > 0;
@@ -266,8 +272,12 @@ export const WorkbenchMaterialInstanceTable = memo(function WorkbenchMaterialIns
           <WorkbenchMaterialFieldSelector
             isOpen={fieldQuery !== undefined}
             triggerRef={fieldButtonRef}
-            choices={fieldQuery === undefined ? [] : actions.fieldChoices(item)}
-            pinnedKeys={actions.pinnedKeys(item)}
+            choices={
+              fieldQuery === undefined
+                ? []
+                : instanceFieldChoices(item, learnedInstanceFields(memory, item))
+            }
+            pinnedKeys={new Set(startingInstanceFieldsOf(memory, item))}
             query={fieldQuery ?? ''}
             onQueryChange={setFieldQuery}
             onToggle={key => actions.toggleField(item.id, key)}

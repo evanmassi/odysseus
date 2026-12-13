@@ -5,6 +5,8 @@ import { Tooltip } from '@shared/ui';
 import { useFocusLeave } from '../../../../hooks/useFocusLeave';
 import { useTypedText } from '../../../../hooks/useTypedText';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
+import { isFinishingEdit } from '../../../../utils/dom/isFinishingEdit';
+import { isTabbingOut } from '../../../../utils/dom/tabStops';
 import { displayValue, isUnreadableAmount } from '../../../../utils/formulas/quantities';
 import { withPerLabwareKind } from '../../../../utils/terms/termLookup';
 import { unitChoices } from '../../../../utils/values/valueUnits';
@@ -35,7 +37,7 @@ interface WorkbenchValueCellProps {
   fillCount: number;
   onEdit: (isEditing: boolean) => void;
   onFillOthers: () => void;
-  onMoveEdit: (step: 1 | -1) => void;
+  onMoveEdit: (step: 1 | -1) => boolean;
   onValueChange: (value: string) => void;
   onUnitChange: (unit: string) => void;
   onRemove: () => void;
@@ -72,20 +74,20 @@ export function WorkbenchValueCell({
             : ' text-foreground/60';
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === 'Enter' || event.key === 'Escape') {
+    if (event.defaultPrevented) return;
+    if (isFinishingEdit(event)) {
       event.preventDefault();
       finish();
-    } else if (event.key === 'Tab' && (event.target as HTMLElement).tagName === 'INPUT') {
-      event.preventDefault();
+    } else if (isTabbingOut(event)) {
       draft.finish();
-      onMoveEdit(event.shiftKey ? -1 : 1);
+      if (onMoveEdit(event.shiftKey ? -1 : 1)) event.preventDefault();
     }
   };
 
   return (
     <td
       className={`${VALUE_CELL}${tone}`}
-      onKeyDown={handleKeyDown}
+      onKeyDown={isEditing ? handleKeyDown : undefined}
       onBlur={isEditing ? leave.onBlur : undefined}
       onFocus={leave.onFocus}
     >
@@ -106,6 +108,7 @@ export function WorkbenchValueCell({
             <Tooltip content="Remove">
               <button
                 type="button"
+                tabIndex={0}
                 aria-label="Remove this value"
                 className="text-muted-foreground hover:text-danger-text"
                 onMouseDown={event => event.preventDefault()}

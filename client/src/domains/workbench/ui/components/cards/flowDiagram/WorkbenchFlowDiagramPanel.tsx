@@ -205,15 +205,12 @@ export function WorkbenchFlowDiagramPanel({ card }: WorkbenchFlowDiagramPanelPro
                 .filter(arrow => arrow.waits.length > 0)
                 .map(arrow => (
                   <WorkbenchFlowDiagramWaitLabel
-                    key={arrow.path}
-                    waits={arrow.waits}
-                    x={arrow.labelX}
-                    y={arrow.labelY}
-                    anchor={arrow.labelAnchor}
-                    direction={arrow.direction}
+                    key={arrow.labelId}
+                    arrow={arrow}
                     placeId={placeId}
                     isDone={isDone}
                     onSelect={selectStep}
+                    onOpen={openStep}
                   />
                 ))}
               {layout.steps.map(placed => (

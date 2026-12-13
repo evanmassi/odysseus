@@ -1,14 +1,19 @@
-import { findReferenced, type SolvedBoard } from '../formulas/boardCalculation';
+import { findReferenced, quantityOfName, type SolvedBoard } from '../formulas/boardCalculation';
 import { readReference } from '../formulas/nameReferences';
 import {
+  AUTO_UNIT,
+  autoUnit,
   displayValue,
   formatRatio,
+  isNotation,
+  MOI_NOTATION,
   numbersInText,
   PAIR_NOTATION,
   RATIO_NOTATION,
   readNumber,
   readPair,
   shortNumber,
+  unroundedValue,
 } from '../formulas/quantities';
 import { amountUnit, readTypedAmount } from '../units/textAmounts';
 
@@ -19,6 +24,7 @@ export type StepSeries = Extract<ProtocolSeries, { top: string }>;
 export interface PointAmount {
   amount: string;
   unit: string;
+  unrounded?: number;
 }
 
 const RATIO_LEAD = /1\s*:\s*(?=\d)/;
@@ -29,13 +35,37 @@ export function dilutionFactorOf(text: string): number {
   return number?.value ?? NaN;
 }
 
-export function readSeriesPart(board: SolvedBoard, text: string) {
+interface SeriesPart {
+  text: string;
+  unrounded: string;
+  isName: boolean;
+}
+
+export function readSeriesPart(board: SolvedBoard, text: string): SeriesPart {
   const reference = readReference(text);
   const entry = findReferenced(board, reference);
   const result = entry && board.results.get(entry.id);
-  if (entry?.kind === 'value') return { text: displayValue(entry.value, entry.unit), isName: true };
-  if (result?.status === 'ok') return { text: result.output.text, isName: true };
-  return { text: reference.name, isName: false };
+  if (entry?.kind === 'value') {
+    return {
+      text: displayValue(entry.value, entry.unit),
+      unrounded: unroundedValue(entry.value, entry.unit),
+      isName: true,
+    };
+  }
+  if (result?.status === 'ok') {
+    const { text: shown, unrounded } = result.output;
+    return { text: shown, unrounded, isName: true };
+  }
+  return { text: reference.name, unrounded: reference.name, isName: false };
+}
+
+export function namedUnit(board: SolvedBoard, text: string): string | undefined {
+  const entry = findReferenced(board, readReference(text));
+  if (entry?.kind === 'value') return entry.unit;
+  if (entry?.kind !== 'calculation') return undefined;
+  if (entry.unit && entry.unit !== AUTO_UNIT) return entry.unit;
+  const quantity = quantityOfName(board, entry);
+  return quantity && (autoUnit(quantity) ?? '');
 }
 
 export const readsSeriesAlike = (
@@ -50,9 +80,12 @@ export const readsSeriesAlike = (
       [series.top, series.dilutionFactor].every(text => {
         const before = readSeriesPart(a, text);
         const after = readSeriesPart(b, text);
-        return before.text === after.text && before.isName === after.isName;
+        return before.unrounded === after.unrounded && before.isName === after.isName;
       })
   );
+
+export const seriesDilutionFactor = (series: StepSeries, board: SolvedBoard): number =>
+  dilutionFactorOf(readSeriesPart(board, series.dilutionFactor).unrounded);
 
 export type SeriesDirection = PlateMap['seriesDirections'][string];
 
@@ -63,17 +96,42 @@ const DIRECTION_ARROWS: Readonly<Record<SeriesDirection, string>> = {
   up: '↑',
 };
 
+const NUMBER_STAND_IN = '#';
+
+function withoutUnit(shown: string, unit: string): string | undefined {
+  const [before, after] = unroundedValue(NUMBER_STAND_IN, unit).split(NUMBER_STAND_IN);
+  return shown.startsWith(before) && shown.endsWith(after)
+    ? shown.slice(before.length, shown.length - after.length)
+    : undefined;
+}
+
+function topAmount(series: StepSeries, board: SolvedBoard) {
+  const { text, unrounded, isName } = readSeriesPart(board, series.top);
+  if (!isName) {
+    const typed = series.unit ? undefined : readTypedAmount(text);
+    return typed
+      ? { text: typed.value, unrounded: typed.value, unit: typed.unit }
+      : { text, unrounded, unit: series.unit };
+  }
+  if (isNotation(series.unit)) return { text, unrounded, unit: series.unit };
+  const unit = namedUnit(board, series.top) ?? '';
+  const bareText = withoutUnit(text, unit);
+  const bareUnrounded = withoutUnit(unrounded, unit);
+  return bareText !== undefined && bareUnrounded !== undefined
+    ? { text: bareText, unrounded: bareUnrounded, unit }
+    : { text, unrounded, unit: '' };
+}
+
 function readTop(series: StepSeries, board: SolvedBoard) {
-  const { text, isName } = readSeriesPart(board, series.top);
-  const isRatio = series.unit === RATIO_NOTATION;
-  const typedWhole = isName || readTypedAmount(text) ? undefined : readNumber(text);
+  const { text, unrounded, unit } = topAmount(series, board);
+  const whole = readTypedAmount(unrounded) ? undefined : readNumber(unrounded);
   const numbers =
-    typedWhole === undefined ? numbersInText(text) : [{ index: 0, text, value: typedWhole }];
+    whole === undefined ? numbersInText(unrounded) : [{ index: 0, text: unrounded, value: whole }];
   return {
     text,
-    isRatio,
-    unit: isName && !isRatio ? '' : series.unit,
-    number: isRatio ? numbers.at(-1) : numbers[0],
+    unrounded,
+    unit,
+    number: unit === RATIO_NOTATION ? numbers.at(-1) : numbers[0],
   };
 }
 
@@ -83,21 +141,17 @@ export function pointAmount(
   board: SolvedBoard
 ): PointAmount {
   if ('typedValues' in series) return { amount: series.typedValues[point] ?? '', unit: '' };
-  const { text, isRatio, unit, number } = readTop(series, board);
-  const dilutionFactor = dilutionFactorOf(readSeriesPart(board, series.dilutionFactor).text);
-  if (series.unit === PAIR_NOTATION) {
-    const ratio = readPair(text);
-    return ratio && dilutionFactor > 0
-      ? { amount: formatRatio(ratio / dilutionFactor ** point), unit: series.unit }
-      : { amount: text, unit: series.unit };
-  }
-  if (!number || !(dilutionFactor > 0)) return { amount: text, unit };
-  if (isRatio) return { amount: shortNumber(number.value * dilutionFactor ** point), unit };
-  const amount =
-    text.slice(0, number.index) +
-    shortNumber(number.value / dilutionFactor ** point) +
-    text.slice(number.index + number.text.length);
-  return { amount, unit };
+  const { text, unrounded, unit, number } = readTop(series, board);
+  const top = unit === PAIR_NOTATION ? readPair(unrounded) : number?.value;
+  const dilutionFactor = seriesDilutionFactor(series, board);
+  if (!top || !number || !(dilutionFactor > 0)) return { amount: text, unit, unrounded: top };
+  const step = dilutionFactor ** point;
+  const value = unit === RATIO_NOTATION ? top * step : top / step;
+  if (unit === PAIR_NOTATION) return { amount: formatRatio(value), unit, unrounded: value };
+  if (unit === RATIO_NOTATION) return { amount: shortNumber(value), unit, unrounded: value };
+  const before = unrounded.slice(0, number.index);
+  const after = unrounded.slice(number.index + number.text.length);
+  return { amount: `${before}${shortNumber(value)}${after}`, unit, unrounded: value };
 }
 
 export function wellAmount(
@@ -125,7 +179,7 @@ export function seriesSummary(
     return [series.typedValues.join(', '), arrow].filter(Boolean).join(' ');
   const top = pointAmount(series, 0, board);
   const dilutionFactor = readSeriesPart(board, series.dilutionFactor).text;
-  if (series.unit === PAIR_NOTATION) {
+  if (top.unit === PAIR_NOTATION) {
     return [
       top.amount,
       dilutionFactor && `÷${dilutionFactorOf(dilutionFactor) || dilutionFactor}`,
@@ -143,9 +197,6 @@ export function seriesSummary(
     .join(', ');
 }
 
-export const seriesDilutionFactor = (series: StepSeries, board: SolvedBoard) =>
-  dilutionFactorOf(readSeriesPart(board, series.dilutionFactor).text);
-
 export const stepSeriesUnit = (series: StepSeries): string =>
   series.unit || (readTypedAmount(series.top)?.unit ?? '');
 
@@ -153,12 +204,13 @@ export function seriesTop(
   series: StepSeries,
   board: SolvedBoard
 ): { value: number; unit: string } | undefined {
-  const { text, isRatio, unit, number } = readTop(series, board);
-  if (series.unit === PAIR_NOTATION) {
-    const ratio = readPair(text);
-    return ratio === undefined ? undefined : { value: ratio, unit: series.unit };
+  const { unrounded, unit, number } = readTop(series, board);
+  if (unit === PAIR_NOTATION) {
+    const ratio = readPair(unrounded);
+    return ratio === undefined ? undefined : { value: ratio, unit };
   }
-  if (!number || (!isRatio && text.slice(0, number.index).trim())) return undefined;
-  const typedUnit = text.slice(number.index + number.text.length).trim();
+  const lead = number && unrounded.slice(0, number.index).trim();
+  if (!number || unit === MOI_NOTATION || (lead && unit !== RATIO_NOTATION)) return undefined;
+  const typedUnit = unrounded.slice(number.index + number.text.length).trim();
   return { value: number.value, unit: unit || (amountUnit(typedUnit, number.value) ?? typedUnit) };
 }

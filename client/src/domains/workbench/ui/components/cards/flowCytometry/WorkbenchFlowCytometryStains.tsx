@@ -52,7 +52,7 @@ export function WorkbenchFlowCytometryStains({
   const materialOptions = useMemo(() => materials.map(materialPickOption), [materials]);
   const materialsById = useMemo(() => new Map(materials.map(item => [item.id, item])), [materials]);
   const [isFmoMenuOpen, setIsFmoMenuOpen] = useState(false);
-  const fmoRef = useRef<HTMLSpanElement>(null);
+  const fmoRef = useRef<HTMLButtonElement>(null);
 
   return (
     <section aria-label="Stains" className="mt-4 flex flex-col gap-2.5">
@@ -96,18 +96,17 @@ export function WorkbenchFlowCytometryStains({
           >
             Single stain
           </Button>
-          <span ref={fmoRef} className="inline-flex">
-            <Button
-              size="xs"
-              variant="ghost"
-              disabled={!columns.length}
-              aria-haspopup="menu"
-              aria-expanded={isFmoMenuOpen}
-              onClick={() => setIsFmoMenuOpen(isOpen => !isOpen)}
-            >
-              FMO
-            </Button>
-          </span>
+          <Button
+            ref={fmoRef}
+            size="xs"
+            variant="ghost"
+            disabled={!columns.length}
+            aria-haspopup="menu"
+            aria-expanded={isFmoMenuOpen}
+            onClick={() => setIsFmoMenuOpen(isOpen => !isOpen)}
+          >
+            FMO
+          </Button>
           <DropdownMenu
             isOpen={isFmoMenuOpen}
             onClose={() => setIsFmoMenuOpen(false)}

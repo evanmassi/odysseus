@@ -4,6 +4,7 @@ import { Tooltip } from '@shared/ui';
 
 import { useFocusLeave } from '../../../../hooks/useFocusLeave';
 import { useShowTarget } from '../../../../hooks/useShowTarget';
+import { useTypedText } from '../../../../hooks/useTypedText';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { isUnreadableAmount } from '../../../../utils/formulas/quantities';
@@ -13,12 +14,14 @@ import {
   valueSourceUnits,
   writeValueSource,
   writeValueSourceUnit,
+  type ValueSource,
 } from '../../../../utils/values/valueSources';
 import { unitChoices } from '../../../../utils/values/valueUnits';
 import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 
 import { WorkbenchCalculationWorkingQuantity } from './WorkbenchCalculationWorkingQuantity';
 
+import type { BoardName } from '../../../../utils/formulas/boardCalculation';
 import type { WorkingRef } from '../../../../utils/formulas/workingTree';
 import type { UnitPart } from '../../../../utils/formulas/workingUnits';
 
@@ -30,6 +33,60 @@ const TERM_SOURCE_CLASS: Record<WorkingRef['source'], string> = {
 
 export const WORKING_HOT = 'bg-primary/15 text-foreground';
 const FOLLOWED = 'bg-primary/15 shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.5)]';
+
+function WorkingAmountField({
+  entry,
+  source,
+  units,
+  onClose,
+}: {
+  entry: Extract<BoardName, { kind: 'value' }>;
+  source: ValueSource;
+  units: readonly string[] | undefined;
+  onClose: () => void;
+}) {
+  const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
+  const valueBox = useTypedText(value =>
+    updateProtocol(draft => writeValueSource(draft, source, value))
+  );
+  const unitBox = useTypedText(unit =>
+    updateProtocol(draft => writeValueSourceUnit(draft, source, unit))
+  );
+  const finish = () => {
+    valueBox.finish();
+    unitBox.finish();
+    onClose();
+  };
+  const leave = useFocusLeave(finish);
+  const value = valueBox.typed ?? entry.value;
+  const unit = unitBox.typed ?? entry.unit;
+
+  return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Enter, Escape and leaving bubble up from the field's own inputs
+    <span
+      className="inline-flex"
+      onBlur={leave.onBlur}
+      onFocus={leave.onFocus}
+      onKeyDown={event => {
+        if (event.defaultPrevented || (event.key !== 'Enter' && event.key !== 'Escape')) return;
+        event.preventDefault();
+        finish();
+      }}
+    >
+      <WorkbenchAmountField
+        size="inline"
+        value={value}
+        unit={unit}
+        placeholder="0"
+        inputRef={focusOnMount}
+        unitOptions={units && unitChoices(units)}
+        isInvalid={isUnreadableAmount(value, unit)}
+        onValueChange={valueBox.type}
+        onUnitChange={unitBox.type}
+      />
+    </span>
+  );
+}
 
 interface WorkbenchCalculationWorkingTermProps {
   node: WorkingRef;
@@ -56,10 +113,8 @@ export function WorkbenchCalculationWorkingTerm({
     () => (entry?.kind === 'value' ? valueSourceOf(protocol, entry.id) : undefined),
     [entry, protocol]
   );
-  const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
   const showTarget = useShowTarget();
   const [isEditing, setIsEditing] = useState(false);
-  const leave = useFocusLeave(() => setIsEditing(false));
 
   const shown = (
     <WorkbenchCalculationWorkingQuantity
@@ -83,33 +138,13 @@ export function WorkbenchCalculationWorkingTerm({
 
   if (source && entry?.kind === 'value') {
     if (isEditing) {
-      const units = valueSourceUnits(protocol, source);
       return framed(
-        // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Enter, Escape and leaving bubble up from the field's own inputs
-        <span
-          className="inline-flex"
-          onBlur={leave.onBlur}
-          onFocus={leave.onFocus}
-          onKeyDown={event => {
-            if (event.key !== 'Enter' && event.key !== 'Escape') return;
-            event.preventDefault();
-            setIsEditing(false);
-          }}
-        >
-          <WorkbenchAmountField
-            size="inline"
-            value={entry.value}
-            unit={entry.unit}
-            placeholder="0"
-            inputRef={focusOnMount}
-            unitOptions={units && unitChoices(units)}
-            isInvalid={isUnreadableAmount(entry.value, entry.unit)}
-            onValueChange={value => updateProtocol(draft => writeValueSource(draft, source, value))}
-            onUnitChange={unit =>
-              updateProtocol(draft => writeValueSourceUnit(draft, source, unit))
-            }
-          />
-        </span>
+        <WorkingAmountField
+          entry={entry}
+          source={source}
+          units={valueSourceUnits(protocol, source)}
+          onClose={() => setIsEditing(false)}
+        />
       );
     }
     return framed(

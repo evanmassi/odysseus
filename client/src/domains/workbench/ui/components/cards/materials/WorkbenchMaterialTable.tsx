@@ -38,7 +38,7 @@ import type { ConjugateConflict } from '../../../../utils/materials/conjugateCon
 import type { RecipeLine } from '../../../../utils/materials/materialRecipe';
 import type { FieldChoice } from '../../../../utils/materials/materialSectionFields';
 import type { TreeRailPlace } from '../../board/WorkbenchTreeRail';
-import type { FieldDefinition, MaterialItem } from '@odysseus/shared-schemas';
+import type { FieldDefinition, LabMemory, MaterialItem } from '@odysseus/shared-schemas';
 
 interface MaterialFieldMenu {
   isOpen: boolean;
@@ -83,6 +83,7 @@ interface WorkbenchMaterialTableProps {
   editing: MaterialCellEditing;
   actions: MaterialRowActions;
   instanceActions: InstanceTableActions;
+  memory: LabMemory;
   plateNames: readonly string[];
   openedInstancesId: string | undefined;
   fieldMenu: MaterialFieldMenu;
@@ -110,6 +111,7 @@ export function WorkbenchMaterialTable({
   kitView,
   kitActions,
   instanceActions,
+  memory,
   plateNames,
   openedInstancesId,
   fieldMenu,
@@ -201,6 +203,7 @@ export function WorkbenchMaterialTable({
         key={`${item.id}-sources`}
         item={item}
         span={columns.length + 4}
+        memory={memory}
         plateNames={plateNames}
         isJustOpened={item.id === openedInstancesId}
         actions={instanceActions}

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
 import { RestingTooltipProvider } from '@shared/ui';
 
@@ -60,6 +60,56 @@ describe('the calculation editor', () => {
     expect([nameBox().value, formulaBox().value]).toEqual(['Total', 'Per well * 96']);
     fireEvent.change(formulaBox(), { target: { value: 'Per well * 960' } });
     expect(saved()).toMatchObject({ name: 'Total', formula: '{Per well|v1} * 960' });
+  });
+
+  it('takes a suggestion in place of everything typed of its name, hyphen and all', () => {
+    act(() =>
+      getState().updateProtocol(draft => {
+        draft.values.items.push(
+          { id: 'v2', name: 'anti-CD3', value: '2', unit: 'µL' },
+          { id: 'v3', name: 'CD4 count', value: '3', unit: '' },
+          { id: 'v4', name: 'Total used', value: '4', unit: 'µL' }
+        );
+      })
+    );
+    showEditor();
+    const firstSuggestion = () => {
+      const list = screen.getByRole('listbox', { name: 'Names and functions' });
+      return within(list).getAllByRole('option')[0];
+    };
+    const typeFormula = (text: string) =>
+      fireEvent.change(formulaBox(), { target: { value: text } });
+    typeFormula('2 * anti-CD');
+    expect(firstSuggestion()).toHaveTextContent('anti-CD3');
+    fireEvent.keyDown(formulaBox(), { key: 'Enter' });
+    expect(formulaBox()).toHaveValue('2 * anti-CD3 ');
+    typeFormula('Per well-Tot');
+    fireEvent.keyDown(formulaBox(), { key: 'Enter' });
+    expect(formulaBox()).toHaveValue('Per well-Total used ');
+  });
+
+  it('keeps saying a number was removed after the box is left', () => {
+    act(() =>
+      getState().updateProtocol(draft => {
+        draft.values.items = [{ id: 'v2', name: 'TGF-β dose', value: '5', unit: '' }];
+      })
+    );
+    showEditor();
+    expect(screen.getByText('Per well was removed')).toBeInTheDocument();
+    fireEvent.change(formulaBox(), { target: { value: 'Per well * TGF-beta dose' } });
+    fireEvent.blur(formulaBox());
+    expect(formulaBox()).toHaveValue('Per well * TGF-β dose');
+    expect(saved().formula).toBe('{Per well|v1} * {TGF-β dose|v2}');
+    expect(screen.getByText('Per well was removed')).toBeInTheDocument();
+  });
+
+  it('turns a lone x into × when the box is left', () => {
+    showEditor();
+    fireEvent.change(formulaBox(), { target: { value: '2 x Per well' } });
+    expect(formulaBox()).toHaveValue('2 x Per well');
+    fireEvent.blur(formulaBox());
+    expect(formulaBox()).toHaveValue('2 × Per well');
+    expect(saved().formula).toBe('2 × {Per well|v1}');
   });
 
   it('keeps the text as typed while the saved formula links its names', () => {

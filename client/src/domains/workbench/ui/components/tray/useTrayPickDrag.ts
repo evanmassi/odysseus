@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { ignoreNextClick } from '../../../utils/dom/ignoreNextClick';
+
 import { useInsertTrayStore, type TrayInsertion } from './insertTrayStore';
 
 export const PICK_NAME_ATTRIBUTE = 'data-insert-name';
@@ -28,6 +30,13 @@ function pickedInsertion(source: Element): PickDrag['insertion'] | undefined {
   return token ? { kind: 'operator', token } : undefined;
 }
 
+export function insertSourceAt(node: EventTarget | null): Element | undefined {
+  const { target } = useInsertTrayStore.getState();
+  if (!target || !(node instanceof Element)) return undefined;
+  const source = node.closest(PICK_SELECTOR);
+  return source && !target.element.contains(source) ? source : undefined;
+}
+
 const isOverTarget = (element: HTMLElement, x: number, y: number) => {
   const over = document.elementFromPoint(x, y);
   return !!over && element.contains(over);
@@ -45,11 +54,8 @@ export function useTrayPickDrag(): PickGhost | undefined {
     };
 
     const onMouseDown = (event: MouseEvent) => {
-      const target = currentTarget();
-      if (!target || event.button !== 0 || !(event.target instanceof Element)) return;
-      const source = event.target.closest(PICK_SELECTOR);
-      if (!source || target.element.contains(source)) return;
-      const insertion = pickedInsertion(source);
+      const source = event.button === 0 ? insertSourceAt(event.target) : undefined;
+      const insertion = source && pickedInsertion(source);
       if (!insertion) return;
       event.preventDefault();
       drag.current = { insertion, startX: event.clientX, startY: event.clientY, hasMoved: false };
@@ -75,6 +81,7 @@ export function useTrayPickDrag(): PickGhost | undefined {
       const active = drag.current;
       if (!active) return;
       drag.current = undefined;
+      ignoreNextClick();
       setGhost(undefined);
       markDrop(false);
       const target = currentTarget();

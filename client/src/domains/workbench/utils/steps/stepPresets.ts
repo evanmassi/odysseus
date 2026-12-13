@@ -65,7 +65,9 @@ export function blankOptions(board: SolvedBoard, label: string, typed: string): 
   const typedWithUnits = number ? units.map(unit => ({ text: `${number} ${unit}` })) : [];
   const common = number
     ? []
-    : (choices?.common ?? []).filter(text => text.includes(query)).map(text => ({ text }));
+    : (choices?.common ?? [])
+        .filter(text => text.toLowerCase().includes(query))
+        .map(text => ({ text }));
   return [...typedWithUnits, ...common, ...fromBoard].slice(0, MAX_BLANK_OPTIONS);
 }
 

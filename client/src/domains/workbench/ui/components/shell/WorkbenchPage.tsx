@@ -6,6 +6,8 @@ import { ConfirmDialog } from '@shared/ui/components/overlays/ConfirmDialog';
 import { useLabMemoryFileActions } from '../../../hooks/useLabMemoryFileActions';
 import { useProtocolFileActions } from '../../../hooks/useProtocolFileActions';
 import { useUndoShortcuts } from '../../../hooks/useUndoShortcuts';
+import { useWorkbenchAccount } from '../../../hooks/useWorkbenchAccount';
+import { useWorkbenchStore } from '../../../stores/workbenchStore';
 import { WorkbenchBoard } from '../board/WorkbenchBoard';
 import { WorkbenchCardRail } from '../board/WorkbenchCardRail';
 import { WorkbenchPageBar } from '../board/WorkbenchPageBar';
@@ -15,7 +17,8 @@ import { WorkbenchNameTray } from '../tray/WorkbenchNameTray';
 import { WorkbenchFileBar } from './WorkbenchFileBar';
 import { WorkbenchTitleBar } from './WorkbenchTitleBar';
 
-export function WorkbenchPage() {
+function WorkbenchShell() {
+  const openedRevision = useWorkbenchStore(state => state.openedRevision);
   const [resolveDiscard, setResolveDiscard] = useState<(isConfirmed: boolean) => void>();
 
   const confirmDiscard = useCallback(
@@ -62,7 +65,7 @@ export function WorkbenchPage() {
             <WorkbenchPageBar />
           </div>
           <ScrollArea className="min-h-0 flex-1 pr-2">
-            <WorkbenchBoard />
+            <WorkbenchBoard key={openedRevision} />
           </ScrollArea>
         </div>
       </main>
@@ -79,4 +82,8 @@ export function WorkbenchPage() {
       />
     </div>
   );
+}
+
+export function WorkbenchPage() {
+  return useWorkbenchAccount() ? <WorkbenchShell /> : null;
 }

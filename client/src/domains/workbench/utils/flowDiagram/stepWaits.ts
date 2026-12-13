@@ -2,6 +2,7 @@ import { unitScale } from '@odysseus/shared-schemas';
 
 import { amountLabel, findAmounts, type TextAmount } from '../units/textAmounts';
 
+import { withoutLifted } from './liftedText';
 import { actionProse, leadVerb } from './stepKinds';
 
 export interface StepTime {
@@ -25,9 +26,8 @@ const OTHER_CONDITIONS: ReadonlyArray<[pattern: RegExp, label: (match: string) =
   [/\bshaking\b|on a shaker|\brocking\b/i, () => 'shaking'],
   [/\d+(?:\.\d+)?\s?%\s?CO2/i, match => match],
 ];
-const OTHER_CONDITION_PHRASES = OTHER_CONDITIONS.map(
-  ([pattern]) =>
-    new RegExp(`\\s+(?:at\\s+|in\\s+|with\\s+)?(?:${pattern.source})`, `g${pattern.flags}`)
+const EVERY_OTHER_CONDITION = OTHER_CONDITIONS.map(
+  ([pattern]) => new RegExp(pattern, `g${pattern.flags}`)
 );
 const WAIT_PHRASE_LEAD = /\s+(?:(?:for|at|in|with)\s+)?$/;
 const OVERNIGHT = /^overnight$/i;
@@ -111,14 +111,17 @@ function conditionsOf(text: string): string[] {
 const sentence = (text: string) => `${text.trim().replace(/[\s,;.]+$/, '')}.`;
 
 function withoutWaitPhrases(text: string): string {
-  let remaining = text;
-  for (const amount of findAmounts(text).filter(isWaitAmount).reverse()) {
-    const before = remaining.slice(0, amount.start);
-    const lead = WAIT_PHRASE_LEAD.exec(before);
-    const cutFrom = lead ? before.length - lead[0].length : amount.start;
-    remaining = remaining.slice(0, cutFrom) + remaining.slice(amount.end);
-  }
-  return OTHER_CONDITION_PHRASES.reduce((rest, phrase) => rest.replace(phrase, ''), remaining);
+  const otherConditions = EVERY_OTHER_CONDITION.flatMap(pattern =>
+    [...text.matchAll(pattern)].map(({ index: start = 0, 0: shown }) => ({
+      start,
+      end: start + shown.length,
+    }))
+  );
+  return withoutLifted(
+    text,
+    [...findAmounts(text).filter(isWaitAmount), ...otherConditions],
+    WAIT_PHRASE_LEAD
+  );
 }
 
 export function splitStepWait(text: string): StepWaitSplit {

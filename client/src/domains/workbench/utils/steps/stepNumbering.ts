@@ -1,3 +1,5 @@
+import { alphabeticLabel } from '@odysseus/shared-schemas';
+
 import type { ProtocolPage, ProtocolStep } from '@odysseus/shared-schemas';
 
 const ROMAN_NUMERALS: ReadonlyArray<[number, string]> = [
@@ -20,6 +22,10 @@ function romanNumeral(value: number): string {
   return numeral;
 }
 
+export const subStepLabel = (index: number): string => alphabeticLabel(index).toLowerCase();
+
+export const subSubStepLabel = (index: number): string => romanNumeral(index + 1).toLowerCase();
+
 export function stepNumbers(steps: readonly ProtocolStep[]): Map<string, string> {
   let sections = 0;
   let mainSteps = 0;
@@ -32,9 +38,9 @@ export function stepNumbers(steps: readonly ProtocolStep[]): Map<string, string>
         subSubSteps = 0;
         return [step.id, `${romanNumeral(++sections)}.`];
       }
-      if (step.level === 3) return [step.id, `${romanNumeral(++subSubSteps).toLowerCase()}.`];
+      if (step.level === 3) return [step.id, `${subSubStepLabel(subSubSteps++)}.`];
       subSubSteps = 0;
-      if (step.level === 2) return [step.id, `${String.fromCharCode(97 + subSteps++)}.`];
+      if (step.level === 2) return [step.id, `${subStepLabel(subSteps++)}.`];
       subSteps = 0;
       return [step.id, `${++mainSteps}.`];
     })

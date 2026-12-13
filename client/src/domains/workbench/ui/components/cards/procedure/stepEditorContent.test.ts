@@ -3,6 +3,9 @@ import { referenceParts } from '../../../../utils/formulas/nameReferences';
 
 import {
   chipNode,
+  fillBlank,
+  fillEditor,
+  jumpToNextBlank,
   readEditor,
   replaceTypedReference,
   typedReferenceAtCaret,
@@ -30,6 +33,28 @@ describe('a name chip', () => {
       { kind: 'calculation', id: 'c1', name: 'Raji vol./well', formula: '25 µL × 2', unit: 'µL' },
     ]);
     expect(chipNode({ name: 'Raji vol./well' }, perWell).textContent).toBe('50 µL/well');
+  });
+});
+
+describe('filling a blank', () => {
+  const blankIn = (editor: HTMLElement, label: string) =>
+    editor.querySelector(`[data-blank="${label}"]`) as HTMLElement;
+
+  const fillLastOf = (typedLabel: string | undefined) => {
+    const editor = editorWith('-', 0);
+    fillEditor(editor, 'Spin at ‹speed› for ‹time›.', board);
+    if (typedLabel) blankIn(editor, typedLabel).textContent = '350 × g';
+    fillBlank(blankIn(editor, 'time'), { text: '5 min' }, board);
+    jumpToNextBlank(editor);
+    return getSelection()?.toString();
+  };
+
+  it('goes back for a blank that was skipped', () => {
+    expect(fillLastOf(undefined)).toBe('speed');
+  });
+
+  it('never selects what was typed in an earlier blank', () => {
+    expect(fillLastOf('speed')).toBe('');
   });
 });
 

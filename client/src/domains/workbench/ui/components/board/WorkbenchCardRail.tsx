@@ -79,7 +79,7 @@ const NOTE_HINT_WORDS = 8;
 
 function noteHint(note: ProtocolNote): string {
   const words = note.body
-    .flatMap(part => part.runs.map(run => (run.kind === 'text' ? run.text : run.name)))
+    .map(part => part.runs.map(run => (run.kind === 'text' ? run.text : run.name)).join(''))
     .join(' ')
     .split(/\s+/)
     .filter(Boolean);
@@ -99,6 +99,8 @@ const REMOVERS: Readonly<Record<RemovableType, (draft: Protocol, shownId: string
   flowCytometryPanel: removeFlowCytometryPanel,
   note: removeNote,
 };
+
+const isRemovable = (type: ProtocolCardType): type is RemovableType => type in REMOVERS;
 
 function shownSections(
   entries: readonly RailShownEntry[],
@@ -176,13 +178,6 @@ export function WorkbenchCardRail() {
     return open(draft, { type: 'note', shows: note.id });
   };
 
-  const addCard = (type: ProtocolCardType, railItem: HTMLButtonElement | undefined) => {
-    if (type === 'plateMap') return showInCard(railItem, newPlateMapIn);
-    if (type === 'flowCytometryPanel') return showInCard(railItem, newPanelIn);
-    if (type === 'note') return showInCard(railItem, newNoteIn);
-    showInCard(railItem, draft => open(draft, { type }));
-  };
-
   const removeForGood = () => {
     if (!removing) return;
     const { type, entry } = removing;
@@ -241,10 +236,10 @@ export function WorkbenchCardRail() {
     />
   );
 
-  const showMenus: Partial<Record<ProtocolCardType, ReactNode>> = {
-    plateMap: plateMaps.length ? plateMapMenu : undefined,
-    flowCytometryPanel: panels.length ? panelMenu : undefined,
-    note: notes.length ? noteMenu : undefined,
+  const showMenus: Readonly<Record<RemovableType, ReactNode>> = {
+    plateMap: plateMapMenu,
+    flowCytometryPanel: panelMenu,
+    note: noteMenu,
   };
 
   const groups = RAIL_GROUPS.map(
@@ -257,8 +252,7 @@ export function WorkbenchCardRail() {
         <section key={label}>
           <h4 className={RAIL_HEADING}>{label}</h4>
           {types.map(type => {
-            const showMenu = showMenus[type];
-            if (showMenu) return <Fragment key={type}>{showMenu}</Fragment>;
+            if (isRemovable(type)) return <Fragment key={type}>{showMenus[type]}</Fragment>;
             const isOnPage = type === 'procedure' && hasProcedure;
             return (
               <WorkbenchCardRailItem
@@ -271,7 +265,7 @@ export function WorkbenchCardRail() {
                     : CARD_TYPES[type].hint
                 }
                 isDisabled={isOnPage}
-                onPick={railItem => addCard(type, railItem)}
+                onPick={railItem => showInCard(railItem, draft => open(draft, { type }))}
               />
             );
           })}

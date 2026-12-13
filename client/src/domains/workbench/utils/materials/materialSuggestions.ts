@@ -36,20 +36,32 @@ export function fieldSuggestions(
 const NAME_SUGGESTION_LIMIT = 6;
 const SHORTEST_NAME_QUERY = 2;
 
-const LISTED_NAME_KEYS = LISTED_MATERIAL_NAMES.map(name => ({
-  name,
-  key: normalizeMaterialKey(name),
-  source: 'list' as const,
-}));
-
 export interface NameSuggestion {
   name: string;
   text: string;
   source: 'spelling' | 'yours' | 'list';
 }
 
+interface KnownName extends Pick<NameSuggestion, 'name' | 'source'> {
+  key: string;
+}
+
+function firstNamesByKey(
+  names: readonly string[],
+  source: KnownName['source']
+): ReadonlyMap<string, KnownName> {
+  const byKey = new Map<string, KnownName>();
+  for (const name of names) {
+    const key = normalizeMaterialKey(name);
+    if (!byKey.has(key)) byKey.set(key, { name, key, source });
+  }
+  return byKey;
+}
+
+const LISTED_BY_KEY = firstNamesByKey(LISTED_MATERIAL_NAMES, 'list');
+const LISTED_NAMES = [...LISTED_BY_KEY.values()];
+
 const SHORTEST_TYPO_WORD = 5;
-const LISTED_KEYS = new Set(LISTED_NAME_KEYS.map(entry => entry.key));
 
 function isWithinEdits(typed: string, listed: string, allowed: number): boolean {
   if (Math.abs(typed.length - listed.length) > allowed) return false;
@@ -73,9 +85,9 @@ function isWithinEdits(typed: string, listed: string, allowed: number): boolean 
 function typoSuggestions(typed: string): NameSuggestion[] {
   return typed.split(' ').flatMap(word => {
     const key = normalizeMaterialKey(word);
-    if (key.length < SHORTEST_TYPO_WORD || LISTED_KEYS.has(key)) return [];
+    if (key.length < SHORTEST_TYPO_WORD || LISTED_BY_KEY.has(key)) return [];
     const allowed = key.length <= 6 ? 1 : 2;
-    const listed = LISTED_NAME_KEYS.find(entry => isWithinEdits(key, entry.key, allowed));
+    const listed = LISTED_NAMES.find(entry => isWithinEdits(key, entry.key, allowed));
     return listed
       ? [{ name: listed.name, text: typed.replace(word, listed.name), source: 'spelling' as const }]
       : [];
@@ -88,17 +100,13 @@ export function knownNameSuggestions(
 ): NameSuggestion[] {
   const query = normalizeMaterialKey(typed);
   if (query.length < SHORTEST_NAME_QUERY) return [];
-  const pool = [
-    ...yourNames.map(name => ({ name, key: normalizeMaterialKey(name), source: 'yours' as const })),
-    ...LISTED_NAME_KEYS,
-  ].filter(
-    (entry, at, all) =>
-      entry.key !== query && all.findIndex(other => other.key === entry.key) === at
-  );
-  const starting = pool.filter(entry => entry.key.startsWith(query));
-  const containing = pool.filter(
-    entry => !entry.key.startsWith(query) && entry.key.includes(query)
-  );
+  const yours = firstNamesByKey(yourNames, 'yours');
+  const matching = [
+    ...yours.values(),
+    ...LISTED_NAMES.filter(entry => !yours.has(entry.key)),
+  ].filter(entry => entry.key !== query && entry.key.includes(query));
+  const starting = matching.filter(entry => entry.key.startsWith(query));
+  const containing = matching.filter(entry => !entry.key.startsWith(query));
   const matches = [...starting, ...containing].map(({ name, source }) => ({
     name,
     text: name,

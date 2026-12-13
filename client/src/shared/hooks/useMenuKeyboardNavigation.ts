@@ -1,10 +1,4 @@
-/**
- * Menu Keyboard Navigation Hook
- *
- * Implements WAI-ARIA Menu Button pattern for accessible dropdown menus.
- */
-
-import { useEffect, useCallback, type RefObject } from 'react';
+import { useEffect, useCallback, useLayoutEffect, type RefObject } from 'react';
 
 const MENU_ITEM_SELECTOR = 'button[role="menuitem"]:not([disabled])';
 
@@ -24,7 +18,6 @@ export function useMenuKeyboardNavigation({
   useEffect(() => {
     if (!isOpen) return;
 
-    // Small delay to ensure DOM is ready after portal render
     const timeoutId = setTimeout(() => {
       const firstItem = menuRef.current?.querySelector<HTMLElement>(MENU_ITEM_SELECTOR);
       firstItem?.focus();
@@ -33,13 +26,17 @@ export function useMenuKeyboardNavigation({
     return () => clearTimeout(timeoutId);
   }, [isOpen, menuRef]);
 
+  useLayoutEffect(() => {
+    if (isOpen || !menuRef.current?.contains(document.activeElement)) return;
+    triggerRef?.current?.focus();
+  }, [isOpen, menuRef, triggerRef]);
+
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       switch (e.key) {
         case 'Escape':
           e.preventDefault();
           onClose();
-          triggerRef?.current?.focus();
           break;
 
         case 'ArrowDown':
@@ -67,12 +64,11 @@ export function useMenuKeyboardNavigation({
         }
       }
     },
-    [menuRef, triggerRef, onClose]
+    [menuRef, onClose]
   );
 
   const handleBlur = useCallback(
     (e: React.FocusEvent) => {
-      // relatedTarget is the element receiving focus — keep open if returning to trigger
       const movingToMenu = menuRef.current?.contains(e.relatedTarget as Node);
       const movingToTrigger = triggerRef?.current?.contains(e.relatedTarget as Node);
       if (!movingToMenu && !movingToTrigger) {

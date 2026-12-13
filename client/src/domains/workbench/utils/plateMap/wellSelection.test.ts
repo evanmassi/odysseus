@@ -24,8 +24,8 @@ describe('well selection', () => {
   });
 
   it('keeps the cursor on the plate', () => {
-    expect(movedPoint(sheet, { row: 1, col: 2 }, 1, 1)).toEqual({ row: 1, col: 2 });
-    expect(movedPoint(sheet, { row: 0, col: 0 }, 0, -1)).toEqual({ row: 0, col: 0 });
+    expect(movedPoint(sheet, { row: 1, col: 2 }, 1, 1, false)).toEqual({ row: 1, col: 2 });
+    expect(movedPoint(sheet, { row: 0, col: 0 }, 0, -1, false)).toEqual({ row: 0, col: 0 });
   });
 
   it('pastes copied wells and their stains in the same layout from the top-left of the new selection', () => {

@@ -48,6 +48,12 @@ describe('blankOptions', () => {
     expect(texts('temperature', 'ice')).toEqual(['on ice']);
   });
 
+  it('finds a choice written in capitals however it was typed', () => {
+    expect(texts('temperature', 'rt')).toEqual(['RT']);
+    expect(texts('temperature', 'RT')).toEqual(['RT']);
+    expect(texts('readout', 'Lumin')).toEqual(['luminescence']);
+  });
+
   it('offers board materials for blanks it has no choices for', () => {
     expect(blankOptions(board, 'buffer', 'buffer')).toEqual([{ text: 'PBS', name: 'PBS' }]);
   });

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { Ref } from 'react';
 
 import { type PlateLine, withGreekLetters } from '@odysseus/shared-schemas';
@@ -12,6 +11,7 @@ import { upperLead } from '../../../../utils/values/valueNames';
 import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
 import { WorkbenchMaterialSelector } from '../../board/WorkbenchMaterialSelector';
 
+import { useRecoloring } from './useRecoloring';
 import { WorkbenchColorSwatchList } from './WorkbenchColorSwatchList';
 import { WorkbenchPlateNameField } from './WorkbenchPlateNameField';
 import { WorkbenchPlateSuggestionList } from './WorkbenchPlateSuggestionList';
@@ -61,6 +61,7 @@ interface WorkbenchWellLineRowProps {
   onRoleChange: (role: PlateLine['role']) => void;
   onToggleIndicatorPart: (part: IndicatorPart) => void;
   onRemove: () => void;
+  seriesButtonRef: Ref<HTMLButtonElement> | undefined;
   onOpenSeries: () => void;
   onPickColor: (color: string) => void;
   onPickInstance: (instanceId: string) => void;
@@ -113,13 +114,17 @@ export function WorkbenchWellLineRow({
   onRoleChange,
   onToggleIndicatorPart,
   onRemove,
+  seriesButtonRef,
   onOpenSeries,
   onPickColor,
   onPickInstance,
   onCreateInstance,
   onClearInstance,
 }: WorkbenchWellLineRowProps) {
-  const [isPickingColor, setIsPickingColor] = useState(false);
+  const recoloring = useRecoloring();
+  const isRecoloring = recoloring.recoloringId !== undefined;
+  // PITFALL: a showing tooltip takes Escape for itself, so the series button keeps its own quiet while focus returns to it.
+  const isSeriesOpen = seriesButtonRef !== undefined;
   const shownText = instancePick ? instancePick.materialName : row.text;
   const suggestions = instancePick
     ? []
@@ -138,7 +143,7 @@ export function WorkbenchWellLineRow({
   }));
 
   return (
-    <div className="flex flex-col gap-1">
+    <div role="presentation" className="flex flex-col gap-1" onKeyDown={recoloring.closeOnEscape}>
       <span className="pl-7">
         <WorkbenchPlateNameField
           name={lineName}
@@ -158,10 +163,10 @@ export function WorkbenchWellLineRow({
               type="button"
               disabled={!swatch}
               aria-label={swatch ? `Change ${swatch.owner}'s color` : swatchNote}
-              aria-expanded={isPickingColor}
+              aria-expanded={isRecoloring}
               className="h-4 w-4 border border-foreground/30 disabled:opacity-30"
               style={{ backgroundColor: swatch?.color }}
-              onClick={() => setIsPickingColor(!isPickingColor)}
+              onClick={event => swatch && recoloring.toggle(swatch.valueId, event)}
             />
           </span>
         </Tooltip>
@@ -210,8 +215,9 @@ export function WorkbenchWellLineRow({
           </span>
         )}
         {seriesText ? (
-          <Tooltip content="Change this dilution">
+          <Tooltip content="Change this dilution" disabled={isSeriesOpen}>
             <button
+              ref={seriesButtonRef}
               type="button"
               className="flex h-8 items-center whitespace-nowrap border border-line-soft px-2 font-mono text-data-sm text-foreground hover:border-primary/60"
               onClick={onOpenSeries}
@@ -229,8 +235,12 @@ export function WorkbenchWellLineRow({
               onValueChange={onAmountChange}
               onUnitChange={onUnitChange}
             />
-            <Tooltip content={`Fill these ${words.plural} with a dilution or any stepped series`}>
+            <Tooltip
+              content={`Fill these ${words.plural} with a dilution or any stepped series`}
+              disabled={isSeriesOpen}
+            >
               <button
+                ref={seriesButtonRef}
                 type="button"
                 className="text-caption text-primary hover:underline"
                 onClick={onOpenSeries}
@@ -332,12 +342,12 @@ export function WorkbenchWellLineRow({
           </button>
         </p>
       )}
-      {isPickingColor && swatch && (
+      {isRecoloring && swatch && (
         <WorkbenchColorSwatchList
           current={swatch.color}
           onPick={color => {
             onPickColor(color);
-            setIsPickingColor(false);
+            recoloring.close();
           }}
         />
       )}

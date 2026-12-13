@@ -541,7 +541,10 @@ export const Select = forwardRef<SelectRef, SelectProps>(
             className={dropdownClasses}
             data-select-dropdown
             role="presentation"
-            onMouseDown={e => e.stopPropagation()}
+            onMouseDown={e => {
+              e.stopPropagation();
+              if (e.target !== searchRef.current) e.preventDefault();
+            }}
             style={{
               ...(dropdownPosition.openUpward
                 ? { bottom: window.innerHeight - dropdownPosition.top, left: dropdownPosition.left }

@@ -1,15 +1,15 @@
 import {
   createContext,
+  forwardRef,
   useContext,
   Children,
   useMemo,
   useState,
   useCallback,
-  useEffect,
   useLayoutEffect,
   useRef,
 } from 'react';
-import type { ReactNode, CSSProperties } from 'react';
+import type { ReactNode, CSSProperties, MouseEvent } from 'react';
 
 import { useIconPop } from '@shared/hooks';
 
@@ -35,6 +35,7 @@ interface TabsProps {
 interface TabProps {
   id: string;
   icon?: ReactNode;
+  trailing?: ReactNode;
   children: ReactNode;
 }
 
@@ -62,8 +63,8 @@ function useTabsContext() {
   return context;
 }
 
-const BASE =
-  'font-medium relative z-10 transition-colors duration-150 focus:outline-none cursor-pointer';
+const BASE = 'font-medium relative z-10 focus:outline-none cursor-pointer';
+const COLOR_FADE = 'transition-colors duration-150';
 
 const TEXT_STYLE: Record<TabTextStyle, string> = {
   label: 'type-label',
@@ -73,6 +74,11 @@ const TEXT_STYLE: Record<TabTextStyle, string> = {
 const SIZE_TEXT: Record<TabSize, string> = {
   md: 'text-label-lg',
   sm: 'text-label-sm',
+};
+
+const TILE_PADDING: Record<TabSize, { button: string; trailing: string }> = {
+  md: { button: 'px-4 py-2.5', trailing: 'pr-4' },
+  sm: { button: 'px-3 py-2', trailing: 'pr-3' },
 };
 
 export const TAB_ACTIVE_TEXT = 'text-foreground phosphor-text';
@@ -103,7 +109,18 @@ const TILE_VERTICAL =
 export const TAB_INDICATOR_TRANSITION =
   'transition-[transform,width,height] duration-[280ms] ease-[cubic-bezier(0.32,0.72,0,1)]';
 
-export function Tab({ id, icon, children }: TabProps) {
+const tabTile = (tab: HTMLElement): HTMLElement =>
+  tab.closest<HTMLElement>('[data-tab-tile]') ?? tab;
+
+export function activeTabTile(tabs: HTMLElement): HTMLElement | undefined {
+  const active = tabs.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+  return active ? tabTile(active) : undefined;
+}
+
+export const Tab = forwardRef<HTMLButtonElement, TabProps>(function Tab(
+  { id, icon, trailing, children },
+  ref
+) {
   const { value, onChange, orientation, size, textStyle, spacing } = useTabsContext();
   const isActive = value === id;
   const isVertical = orientation === 'vertical';
@@ -114,25 +131,30 @@ export function Tab({ id, icon, children }: TabProps) {
   };
 
   const handleClick = () => onChange(id);
+  const handleTileClick = (event: MouseEvent<HTMLElement>) => {
+    if (event.target instanceof Element && !event.target.closest('button')) handleClick();
+  };
 
-  const padding = size === 'sm' ? 'px-3 py-2' : 'px-4 py-2.5';
+  const padding = TILE_PADDING[size];
   const orientationClasses = isVertical
-    ? `w-full flex items-center gap-2 ${padding} text-left min-w-0`
-    : `flex items-center gap-2 ${padding}`;
+    ? `w-full flex items-center gap-2 ${padding.button} text-left min-w-0`
+    : `flex items-center gap-2 ${padding.button}`;
 
-  const className = `${BASE} ${TEXT_STYLE[textStyle]} ${SIZE_TEXT[size]} ${orientationClasses} ${
-    isActive ? TAB_ACTIVE_TEXT : TAB_INACTIVE_TEXT
-  } ${!isActive && spacing === 'snug' ? SNUG_HOVER : ''}`;
+  const textClass = `${TEXT_STYLE[textStyle]} ${SIZE_TEXT[size]}`;
+  const tileClass = `${COLOR_FADE} ${isActive ? TAB_ACTIVE_TEXT : TAB_INACTIVE_TEXT} ${
+    !isActive && spacing === 'snug' ? SNUG_HOVER : ''
+  }`;
 
-  return (
+  const tab = (
     <button
+      ref={ref}
       type="button"
       role="tab"
       aria-selected={isActive}
       tabIndex={0}
       onClick={handleClick}
       onMouseEnter={handleMouseEnter}
-      className={className}
+      className={`${BASE} ${textClass} ${orientationClasses} ${trailing ? 'pr-0 [text-shadow:inherit]' : tileClass}`}
     >
       {icon && (
         <span className={`flex-shrink-0 ${isAnimating ? 'animate-icon-pop' : ''}`}>{icon}</span>
@@ -142,7 +164,24 @@ export function Tab({ id, icon, children }: TabProps) {
       </span>
     </button>
   );
-}
+  if (!trailing) return tab;
+
+  return (
+    <span
+      data-tab-tile
+      role="presentation"
+      className={`flex cursor-pointer ${tileClass}`}
+      onClick={handleTileClick}
+    >
+      {tab}
+      <span
+        className={`relative z-10 flex items-center whitespace-nowrap font-medium ${textClass} ${padding.trailing}`}
+      >
+        {trailing}
+      </span>
+    </span>
+  );
+});
 
 // PITFALL: the group heading is decorative because a `tablist` may only own `tab` elements.
 export function TabGroup({ label, children }: TabGroupProps) {
@@ -184,27 +223,29 @@ export function Tabs({
   const recomputeIndicator = useCallback(() => {
     const list = listRef.current;
     if (!list) return;
-    const active = list.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
-    if (!active) return;
-    setIndicatorStyle({
-      transform: `translate(${active.offsetLeft}px, ${active.offsetTop}px)`,
-      width: active.offsetWidth,
-      height: active.offsetHeight,
-    });
+    const tile = activeTabTile(list);
+    if (!tile) return;
+    const transform = `translate(${tile.offsetLeft}px, ${tile.offsetTop}px)`;
+    const { offsetWidth: width, offsetHeight: height } = tile;
+    setIndicatorStyle(shown =>
+      shown.transform === transform && shown.width === width && shown.height === height
+        ? shown
+        : { transform, width, height }
+    );
     setHasMeasured(true);
   }, []);
 
   useLayoutEffect(() => {
-    recomputeIndicator();
-  }, [recomputeIndicator, value]);
-
-  useEffect(() => {
     const list = listRef.current;
     if (!list) return;
+    recomputeIndicator();
     const observer = new ResizeObserver(recomputeIndicator);
     observer.observe(list);
+    list
+      .querySelectorAll<HTMLElement>('[role="tab"]')
+      .forEach(tab => observer.observe(tabTile(tab)));
     return () => observer.disconnect();
-  }, [recomputeIndicator]);
+  }, [recomputeIndicator, value, children]);
 
   const containerClass =
     resolvedOrientation === 'vertical' ? 'relative flex flex-col gap-1' : HORIZONTAL_LIST[spacing];

@@ -9,6 +9,7 @@ import {
   TABLE_HEADER_RULE,
 } from '@shared/ui/primitives/table/tableHeaderStyles';
 
+import { useTypedText } from '../../../../hooks/useTypedText';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { termMeaning } from '../../../../utils/terms/termLookup';
 import { capsKeepingGreek } from '../../board/capsKeepingGreek';
@@ -21,7 +22,7 @@ import type { ValueOrigin, ValueTableColumn } from '../../../../utils/values/val
 
 export interface ValueColumnActions {
   onEditColumn: (groupKey: string, column: ValueTableColumn | undefined) => void;
-  onRenameColumn: (name: string) => void;
+  onRenameColumn: (groupKey: string, column: ValueTableColumn, name: string) => void;
   onStartFill: (groupKey: string, column: ValueTableColumn | undefined) => void;
   onFillBlanks: (groupKey: string, column: ValueTableColumn, value: string, unit: string) => void;
 }
@@ -48,6 +49,38 @@ const ORIGIN_MARK: Partial<
   dilutions: { icon: CARD_ICONS.dilutions, note: 'Read from Dilutions' },
 };
 
+function ColumnNameField({
+  label,
+  onRename,
+  onClose,
+}: {
+  label: string;
+  onRename: (name: string) => void;
+  onClose: () => void;
+}) {
+  const draft = useTypedText(typed => {
+    if (typed.trim()) onRename(withGreekLetters(typed));
+  });
+  const finish = () => {
+    draft.finish();
+    onClose();
+  };
+  return (
+    <input
+      ref={focusOnMount}
+      value={draft.typed ?? label}
+      aria-label="Column name"
+      spellCheck={false}
+      className="inline-edit-field text-right"
+      onChange={event => draft.type(event.target.value)}
+      onBlur={finish}
+      onKeyDown={event => {
+        if (event.key === 'Enter' || event.key === 'Escape') finish();
+      }}
+    />
+  );
+}
+
 function ColumnHeading({
   column,
   isEditing,
@@ -68,22 +101,7 @@ function ColumnHeading({
   }
   if (isEditing) {
     return (
-      <input
-        ref={focusOnMount}
-        defaultValue={column.label}
-        aria-label="Column name"
-        spellCheck={false}
-        className="inline-edit-field text-right"
-        onChange={event => event.target.value.trim() && onRename(event.target.value)}
-        onBlur={event => {
-          const converted = withGreekLetters(event.target.value);
-          if (converted.trim() && converted !== event.target.value) onRename(converted);
-          onEdit(undefined);
-        }}
-        onKeyDown={event => {
-          if (event.key === 'Enter' || event.key === 'Escape') onEdit(undefined);
-        }}
-      />
+      <ColumnNameField label={column.label} onRename={onRename} onClose={() => onEdit(undefined)} />
     );
   }
   if (mark) {
@@ -178,7 +196,7 @@ export const WorkbenchValueHeaderRow = memo(function WorkbenchValueHeaderRow({
                 column={column}
                 isEditing={editingColumnKey === column.key}
                 onEdit={next => actions.onEditColumn(groupKey, next)}
-                onRename={actions.onRenameColumn}
+                onRename={name => actions.onRenameColumn(groupKey, column, name)}
               />
             </span>
           </th>

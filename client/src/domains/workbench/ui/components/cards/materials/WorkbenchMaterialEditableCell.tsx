@@ -1,6 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 
 import { useFocusLeave } from '../../../../hooks/useFocusLeave';
+import { isFinishingEdit } from '../../../../utils/dom/isFinishingEdit';
+import { isTabbingOut } from '../../../../utils/dom/tabStops';
 
 import { MATERIAL_CELL } from './materialTableStyles';
 import { isSameCell, type MaterialCell, type MaterialCellEditing } from './useMaterialCellEditing';
@@ -42,12 +44,11 @@ export function WorkbenchMaterialEditableCell({
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'd') {
       event.preventDefault();
       onFillDown();
-    } else if (event.key === 'Tab') {
-      event.preventDefault();
-      editing.move(cell, event.shiftKey ? -1 : 1);
-    } else if (event.key === 'Enter' || event.key === 'Escape') {
+    } else if (isFinishingEdit(event)) {
       event.preventDefault();
       editing.finish(cell);
+    } else if (isTabbingOut(event) && editing.move(cell, event.shiftKey ? -1 : 1)) {
+      event.preventDefault();
     }
   };
 

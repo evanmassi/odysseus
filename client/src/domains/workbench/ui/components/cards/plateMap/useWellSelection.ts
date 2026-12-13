@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
+  cornerOf,
   keysInRect,
   keysOnSheet,
   movedPoint,
@@ -28,6 +29,7 @@ export const pressModifiers = (event: ModifierKeys): PressModifiers => ({
 });
 
 const EMPTY: SelectionState = { keys: new Set() };
+const FIRST_POINT: GridPoint = { row: 0, col: 0 };
 const DOUBLE_CLICK_DELAY_MS = 300;
 
 export type WellSelection = ReturnType<typeof useWellSelection>;
@@ -127,13 +129,10 @@ export function useWellSelection(sheet: PlateMapSheet, tabId: string, onReselect
 
   const move = (rowStep: number, colStep: number, isExtending: boolean) => {
     onReselect();
-    const to = movedPoint(
-      sheet,
-      selection.cursor ?? selection.anchor ?? { row: 0, col: 0 },
-      rowStep,
-      colStep
-    );
-    selectRect(isExtending && selection.anchor ? selection.anchor : to, to);
+    if (!selection.keys.size) return selectRect(FIRST_POINT, FIRST_POINT);
+    const from = selection.cursor ?? cornerOf(sheet, selection.keys);
+    const to = movedPoint(sheet, from, rowStep, colStep, isExtending);
+    selectRect(isExtending ? (selection.anchor ?? from) : to, to);
   };
 
   const lastRow = sheet.rows - 1;
@@ -175,7 +174,7 @@ export function useWellSelection(sheet: PlateMapSheet, tabId: string, onReselect
       })),
     selectAll: () => {
       onReselect();
-      selectRect({ row: 0, col: 0 }, { row: lastRow, col: lastCol });
+      selectRect(FIRST_POINT, { row: lastRow, col: lastCol });
     },
     clear,
   };

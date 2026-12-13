@@ -1,5 +1,7 @@
 import { amountLabel, findAmounts } from '../units/textAmounts';
 
+import { withoutLifted } from './liftedText';
+
 import type { UnitKind } from '@odysseus/shared-schemas';
 
 export interface StepSetting {
@@ -26,15 +28,8 @@ export function splitStepSettings(text: string): { text: string; settings: StepS
   const kinds = found.map(amount => amount.kind);
   const isAmbiguous = new Set(kinds).size < kinds.length;
   if (!found.length || isAmbiguous) return { text, settings: [] };
-  let remaining = text;
-  for (const amount of [...found].reverse()) {
-    const before = remaining.slice(0, amount.start);
-    const lead = SETTING_LEAD.exec(before);
-    const cutFrom = lead ? before.length - lead[0].length : amount.start;
-    remaining = `${remaining.slice(0, cutFrom)}${remaining.slice(amount.end)}`;
-  }
   const settings = [...found]
     .sort((a, b) => SETTING_ORDER.indexOf(a.kind) - SETTING_ORDER.indexOf(b.kind))
     .map(amount => ({ label: amountLabel(amount), kind: amount.kind }));
-  return { text: tidied(remaining), settings };
+  return { text: tidied(withoutLifted(text, found, SETTING_LEAD)), settings };
 }

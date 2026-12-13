@@ -25,6 +25,23 @@ describe('a searchable Select', () => {
     ]);
   });
 
+  it('keeps the focus where it is when its list is pressed, as on the scrollbar', () => {
+    const onBlur = vi.fn();
+    render(
+      <div onBlur={onBlur}>
+        <Select isSearchable options={OPTIONS} aria-label="Buffer" />
+      </div>
+    );
+    fireEvent.click(screen.getByRole('combobox', { name: 'Buffer' }));
+    const search = screen.getByRole('textbox', { name: 'Search Buffer' });
+    onBlur.mockClear();
+    const isFocusMoved = fireEvent.mouseDown(screen.getByRole('listbox'));
+    expect(isFocusMoved).toBe(false);
+    expect(search).toHaveFocus();
+    expect(onBlur).not.toHaveBeenCalled();
+    expect(fireEvent.mouseDown(search)).toBe(true);
+  });
+
   it('finds a choice by the line beneath its name', () => {
     const described = [
       { value: 'xf', label: 'Immunocult XF', description: 'ImmunoCult-XF T Cell Expansion Medium' },

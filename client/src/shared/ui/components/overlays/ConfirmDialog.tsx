@@ -1,9 +1,3 @@
-/**
- * Confirmation Dialog
- *
- * Danger/warning confirmation with keyboard navigation and focus trap.
- */
-
 import { useEffect, useRef, useCallback, type ReactNode } from 'react';
 
 import { useAnimatedClose, useFocusTrap } from '@shared/hooks';
@@ -64,11 +58,14 @@ export function ConfirmDialog({
     initialFocusRef: confirmButtonRef,
   });
 
-  // Disabled during exit animation to prevent double-triggers
   useEffect(() => {
     if (!isVisible || isClosing) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      // PITFALL: this hears Enter before the focused button does, so Cancel or a link in the message would confirm instead.
+      const isOnAnotherButton =
+        e.target instanceof HTMLButtonElement && e.target !== confirmButtonRef.current;
+      if (e.key === 'Enter' && isOnAnotherButton) return;
       if (e.key === 'Enter' && !isLoading) {
         e.preventDefault();
         e.stopPropagation();

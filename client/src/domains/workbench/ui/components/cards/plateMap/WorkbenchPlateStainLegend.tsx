@@ -1,11 +1,10 @@
-import { useState } from 'react';
-
 import { Tooltip } from '@shared/ui';
 
 import { STAIN_TINT, type PlateStain } from '../../../../utils/plateMap/stainSide';
 import { tinted, WELL_EDGE_TINT } from '../../../../utils/plateMap/wellContents';
 import { META_LABEL } from '../../board/metaLabelClass';
 
+import { useRecoloring } from './useRecoloring';
 import { WorkbenchColorSwatchList } from './WorkbenchColorSwatchList';
 
 import type { LabwareWords } from '../../../../utils/plateMap/labwareCatalog';
@@ -33,8 +32,8 @@ export function WorkbenchPlateStainLegend({
   onFillUnassigned,
   onRecolor,
 }: WorkbenchPlateStainLegendProps) {
-  const [recoloringId, setRecoloringId] = useState<string>();
-  const recoloring = stains.find(stain => stain.id === recoloringId);
+  const recoloring = useRecoloring();
+  const recoloredStain = stains.find(stain => stain.id === recoloring.recoloringId);
 
   if (!stains.length) {
     return (
@@ -45,7 +44,11 @@ export function WorkbenchPlateStainLegend({
   }
 
   return (
-    <div className="flex flex-col gap-1 border-t border-line-soft pt-2">
+    <div
+      role="presentation"
+      className="flex flex-col gap-1 border-t border-line-soft pt-2"
+      onKeyDown={recoloring.closeOnEscape}
+    >
       <div className="flex items-baseline gap-3 border-b border-line-soft pb-1">
         <span className={META_LABEL}>Stains</span>
         <span className="text-caption text-muted-foreground">
@@ -65,7 +68,7 @@ export function WorkbenchPlateStainLegend({
               backgroundColor: tinted(stain.color, STAIN_TINT),
               borderColor: tinted(stain.color, WELL_EDGE_TINT),
             }}
-            onClick={() => setRecoloringId(recoloringId === stain.id ? undefined : stain.id)}
+            onClick={event => recoloring.toggle(stain.id, event)}
           />,
           <button
             key={`${stain.id}:pick`}
@@ -105,12 +108,12 @@ export function WorkbenchPlateStainLegend({
           No stain assigned
         </button>
       </div>
-      {recoloring && (
+      {recoloredStain && (
         <WorkbenchColorSwatchList
-          current={recoloring.color}
+          current={recoloredStain.color}
           onPick={color => {
-            onRecolor(recoloring.id, color);
-            setRecoloringId(undefined);
+            onRecolor(recoloredStain.id, color);
+            recoloring.close();
           }}
         />
       )}

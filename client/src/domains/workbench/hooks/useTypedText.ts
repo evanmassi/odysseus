@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { whileProtocolStaysOpen } from '../stores/workbenchStore';
+
 export function useTypedText(save: (typed: string) => void) {
   const [typed, setTyped] = useState<string>();
   const unsaved = useRef<string>();
@@ -25,7 +27,7 @@ export function useTypedText(save: (typed: string) => void) {
   }, []);
 
   // PITFALL: a box removed by Tab or a click on another cell gets no blur (React drops blurs fired mid-commit), so unmount saves.
-  useEffect(() => finish, [finish]);
+  useEffect(() => whileProtocolStaysOpen(finish), [finish]);
 
   return { typed, type, finish, discard };
 }

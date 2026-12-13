@@ -1,7 +1,8 @@
 import { produce } from 'immer';
 
-import { calculateBoard, type SolvedBoard } from '../formulas/boardCalculation';
+import { calculateBoard, quantityOfName, type SolvedBoard } from '../formulas/boardCalculation';
 import { collectBoardNames } from '../formulas/boardNames';
+import { describeName } from '../formulas/nameDisplay';
 import { nameUsage } from '../formulas/nameUsage';
 import { keepRecognizedTerms } from '../terms/savedTerms';
 
@@ -126,6 +127,37 @@ describe('cell math for a donor on the plate', () => {
     expect(answer(board, 'left-over')).toBe('8.67E+6 cells');
     expect(board.names.get('donor 1 wells')).toMatchObject({ kind: 'count', count: 3 });
     expect(cellWarnings(board).size).toBe(0);
+  });
+
+  it('prepares every cell of a diluted point, and shows the count rounded', () => {
+    const board = calculate(
+      produce(protocolWith({ 'live-cells': '1e7' }, PLATING), draft => {
+        draft.diluent = '';
+        draft.series['s'] = { top: '10,000', unit: 'cells', dilutionFactor: '3' };
+        draft.plateMaps[0].samples = Object.fromEntries(
+          ['A1', 'A2', 'A3'].map(well => [
+            `p:${well}`,
+            { d: { valueId: 'v1', seriesId: 's', seriesPoint: 1 } },
+          ])
+        );
+      })
+    );
+    const read = (name: string) => {
+      const entry = board.names.get(name);
+      return {
+        magnitude: entry && quantityOfName(board, entry)?.magnitude,
+        shown: describeName(board, { name }).text,
+      };
+    };
+    expect(read('donor 1 cells on the plate')).toEqual({
+      magnitude: expect.closeTo(10000, 6),
+      shown: '1.00E+4 cells',
+    });
+    expect(read('donor 1 cells/well')).toEqual({
+      magnitude: expect.closeTo(10000 / 3, 6),
+      shown: '3330 cells/well',
+    });
+    expect(answer(board, 'needed')).toBe('1.10E+4 cells');
   });
 
   it('reads the per-well volume and a whole-experiment extra under their other spellings', () => {

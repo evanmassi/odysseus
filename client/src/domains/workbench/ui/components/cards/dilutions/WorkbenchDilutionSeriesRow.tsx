@@ -4,6 +4,7 @@ import { RotateCcw } from 'lucide-react';
 
 import { Tooltip } from '@shared/ui';
 
+import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { DILUTION_FACTOR, POINTS, REPLICATES } from '../../../../utils/terms/termList';
 import { CARD_ICONS } from '../../board/cardIcons';
 import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
@@ -34,18 +35,19 @@ interface CountSettingProps {
 const PlateCountIcon = CARD_ICONS.plateMap;
 
 function CountSetting({ label, unit, count, places, onChange }: CountSettingProps) {
-  const [isTypingOver, setIsTypingOver] = useState(false);
-  const { counted, isTyped } = count;
+  const [typed, setTyped] = useState<string>();
+  const { value, counted, isUnreadable } = count;
   const where = places.join(', ') || 'the plate';
+  const isTypedOver = !!value.trim();
 
-  if (counted !== undefined && !isTyped && !isTypingOver) {
+  if (counted !== undefined && typed === undefined && !isTypedOver) {
     return (
       <WorkbenchSetting label={label} unit={unit}>
         <Tooltip content={`Counted from ${where} · click to type over it`}>
           <button
             type="button"
             className="inline-edit flex h-7 items-center gap-1.5 font-mono text-data text-info-text"
-            onClick={() => setIsTypingOver(true)}
+            onClick={() => setTyped(String(counted))}
           >
             <PlateCountIcon aria-hidden className="h-3.5 w-3.5" />
             {counted}
@@ -59,20 +61,24 @@ function CountSetting({ label, unit, count, places, onChange }: CountSettingProp
     <WorkbenchSetting label={label} unit={unit}>
       <WorkbenchSettingInput
         label={label}
-        value={isTyped || !isTypingOver ? count.value : String(counted ?? '')}
+        value={typed ?? value}
         placeholder={counted === undefined ? 'needed' : String(counted)}
-        onChange={onChange}
+        isInvalid={isUnreadable}
+        inputRef={typed === undefined ? undefined : focusOnMount}
+        onChange={next => {
+          setTyped(next);
+          onChange(next);
+        }}
+        onFocus={() => setTyped(typed ?? value)}
+        onBlur={() => setTyped(undefined)}
       />
-      {counted !== undefined && (
+      {counted !== undefined && isTypedOver && (
         <Tooltip content={`Typed in · ${where} counts ${counted} · use that`}>
           <button
             type="button"
             aria-label={`Use the ${label.toLowerCase()} counted from ${where}`}
             className="text-info-text hover:text-foreground"
-            onClick={() => {
-              setIsTypingOver(false);
-              onChange('');
-            }}
+            onClick={() => onChange('')}
           >
             <RotateCcw aria-hidden className="h-3.5 w-3.5" />
           </button>

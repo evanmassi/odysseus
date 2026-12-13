@@ -13,10 +13,10 @@ import { APP_ROOT_ID } from '../../../../utils/dom/appRoot';
 import {
   formulaCompletions,
   formulaTextParts,
-  formulaWordAt,
   namesInFull,
   namesWithin,
   nameWithin,
+  withTypedSigns,
   type FormulaCompletion,
 } from '../../../../utils/formulas/formulaScopes';
 import { autoUnit, AUTO_UNIT } from '../../../../utils/formulas/quantities';
@@ -25,6 +25,7 @@ import { CALCULATION_UNIT_OPTIONS } from '../../../../utils/values/valueUnits';
 import { META_LABEL } from '../../board/metaLabelClass';
 import { POPOUT_PANEL } from '../../board/popoutPanelClass';
 import { useInsertTarget } from '../../tray/useInsertTarget';
+import { insertSourceAt } from '../../tray/useTrayPickDrag';
 import { WorkbenchTrayToggleButton } from '../../tray/WorkbenchTrayToggleButton';
 
 import { WorkbenchCalculationWorkingChain } from './WorkbenchCalculationWorkingChain';
@@ -93,7 +94,8 @@ export function WorkbenchCalculationEditor({
   useEffect(() => {
     const appRoot = document.getElementById(APP_ROOT_ID);
     const closeOnClickAway = (event: PointerEvent) => {
-      if (event.target instanceof Node && appRoot?.contains(event.target)) onClose();
+      const isAway = event.target instanceof Node && appRoot?.contains(event.target);
+      if (isAway && !insertSourceAt(event.target)) onClose();
     };
     document.addEventListener('pointerdown', closeOnClickAway, true);
     return () => document.removeEventListener('pointerdown', closeOnClickAway, true);
@@ -112,28 +114,24 @@ export function WorkbenchCalculationEditor({
     writtenAt.current = useWorkbenchStore.getState().revision;
   };
 
-  const refreshCompletions = (text: string, caret: number) => {
-    setCompletions(formulaCompletions(board, material, formulaWordAt(text, caret).text, fullName));
-    setHighlighted(0);
+  const writeExpression = (text: string) => {
+    setExpression(text);
+    write({ formula: namesInFull(text, board, material, calculation.formula) });
   };
 
   const changeExpression = (text: string, caret: number) => {
-    setExpression(text);
-    write({ formula: namesInFull(text, board, material, calculation.formula) });
-    refreshCompletions(text, caret);
+    writeExpression(text);
+    setCompletions(formulaCompletions(board, material, text.slice(0, caret), fullName));
+    setHighlighted(0);
   };
 
   const accept = (option: FormulaCompletion) => {
-    const input = expressionRef.current;
-    if (!input) return;
-    const { start, end } = formulaWordAt(expression, input.selectionStart ?? expression.length);
+    const { start, end } = option;
     const inserted = option.isFunction ? `${option.label}(` : `${option.label} `;
-    const text = expression.slice(0, start) + inserted + expression.slice(end);
-    changeExpression(text, start + inserted.length);
+    const caret = start + inserted.length;
+    changeExpression(expression.slice(0, start) + inserted + expression.slice(end), caret);
     setCompletions([]);
-    requestAnimationFrame(() =>
-      input.setSelectionRange(start + inserted.length, start + inserted.length)
-    );
+    requestAnimationFrame(() => expressionRef.current?.setSelectionRange(caret, caret));
   };
 
   const insertFromTray = (insertion: TrayInsertion) => {
@@ -250,10 +248,8 @@ export function WorkbenchCalculationEditor({
           onBlur={event => {
             setCompletions([]);
             trayTarget.onBlur(event);
-            const converted = withGreekLetters(expression);
-            if (converted === expression) return;
-            setExpression(converted);
-            write({ formula: namesInFull(converted, board, material) });
+            const converted = withTypedSigns(expression, board, material);
+            if (converted !== expression) writeExpression(converted);
           }}
           onKeyDown={event => {
             if (!completions.length) {

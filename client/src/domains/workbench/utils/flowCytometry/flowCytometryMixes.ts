@@ -3,6 +3,7 @@ import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 import { MIX } from '../terms/termList';
 import { lowerLead } from '../values/valueNames';
 
+import { distinctNames, nameLengths } from './flowCytometryNameParts';
 import { dosedRows, type DosedRow } from './flowCytometryPanel';
 
 import type { FlowCytometryPanel, Stain } from '@odysseus/shared-schemas';
@@ -14,6 +15,7 @@ export const STAINING_MIXES_TITLE = 'Staining mixes';
 
 export interface Mix {
   key: string;
+  parts: string[];
   name: string;
   stains: Stain[];
   rows: DosedRow[];
@@ -66,11 +68,10 @@ function stainingMixes(panel: FlowCytometryPanel, staining: string): StainingMix
       ...plus.map(entry => `${entry.materialId}@${entry.amount ?? ''}${entry.unit ?? ''}`).sort(),
       ...(ownBuffer ? [`buffer:${ownBuffer}`] : []),
     ].join('|');
-    const stainName = stain.name.trim();
-    const base = isInStaining(stainName) ? stainName : `${stainName} ${staining}`.trim();
     const mix = mixes.get(key) ?? {
       key,
-      name: base && `${base} ${lowerLead(MIX)}`,
+      parts: [stain.name, staining],
+      name: '',
       stains: [],
       rows: rows.filter(
         (row, at) => rows.findIndex(other => other.materialId === row.materialId) === at
@@ -83,7 +84,13 @@ function stainingMixes(panel: FlowCytometryPanel, staining: string): StainingMix
   return { staining, mixes: [...mixes.values()], stainsWithout };
 }
 
-export const panelMixes = (panel: FlowCytometryPanel): PanelMixes => ({
-  stainings: usedStainings(panel).map(staining => stainingMixes(panel, staining)),
-  rowsWithoutStaining: panel.markers.filter(row => !row.staining.trim()),
-});
+export function panelMixes(panel: FlowCytometryPanel): PanelMixes {
+  const stainings = usedStainings(panel).map(staining => stainingMixes(panel, staining));
+  const mixes = stainings.flatMap(entry => entry.mixes);
+  distinctNames(mixes.map(mix => nameLengths([...mix.parts, lowerLead(MIX)]))).forEach(
+    (name, at) => {
+      mixes[at].name = name;
+    }
+  );
+  return { stainings, rowsWithoutStaining: panel.markers.filter(row => !row.staining.trim()) };
+}

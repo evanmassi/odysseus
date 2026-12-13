@@ -15,6 +15,7 @@ export interface Quantity {
 
 export interface FormattedQuantity {
   text: string;
+  unrounded: string;
   error?: string;
 }
 
@@ -82,10 +83,13 @@ export function shortNumber(value: number): string {
   return rounded.toFixed(2 - Math.floor(Math.log10(size))).replace(/\.?0+$/, '');
 }
 
-export const FLOAT_NOISE_DIGITS = 12;
+const FLOAT_NOISE_DIGITS = 12;
+
+export const withoutFloatNoise = (value: number): number =>
+  Number(value.toPrecision(FLOAT_NOISE_DIGITS));
 
 function ratioPart(value: number): string {
-  const settled = Number(value.toPrecision(FLOAT_NOISE_DIGITS));
+  const settled = withoutFloatNoise(value);
   return Number.isInteger(settled) ? String(settled) : shortNumber(value);
 }
 
@@ -104,7 +108,8 @@ const isCountUnit = (unit: string) => {
 function readableNumberText(text: string, unit: string): string {
   if (!PLAIN_NUMBER.test(text) || !isCountUnit(unit)) return text;
   const value = Number(text);
-  return value !== 0 && isScientificSize(Math.abs(value)) ? formatScientific(value) : text;
+  const isShort = Number.isInteger(value) && Math.abs(value) < SCIENTIFIC_FROM;
+  return isShort ? text : formatCount(value);
 }
 
 export function formatNumber(value: number): string {
@@ -178,15 +183,17 @@ export const withUnit = (number: string, unit: string): string =>
       ? `${number}${ATTACHED_UNITS[unit]}`
       : `${number} ${unit}`;
 
-export function displayValue(value: string, unit: string): string {
+export function unroundedValue(value: string, unit: string): string {
   const text = value.trim();
   if (showsOneToPrefix(unit)) return `1:${text}`;
   if (unit === PAIR_NOTATION) return text.replace(/\s*:\s*/, ':');
-  const readable = readableNumberText(text, unit);
-  if (unit === MOI_NOTATION) return `${MOI_NOTATION} ${readable}`;
-  if (unit === FOLD_UNIT) return `${readable}×`;
-  return withUnit(readable, unit);
+  if (unit === MOI_NOTATION) return `${MOI_NOTATION} ${text}`;
+  if (unit === FOLD_UNIT) return `${text}×`;
+  return withUnit(text, unit);
 }
+
+export const displayValue = (value: string, unit: string): string =>
+  unroundedValue(readableNumberText(value.trim(), unit), unit);
 
 export function readableAmount(value: string, unit: string): string {
   const scales = AUTO_DISPLAY_UNITS.some(units => units.includes(unit));
@@ -206,22 +213,42 @@ export function autoUnit(quantity: Quantity): string | undefined {
     : (candidates.find(id => size / scaleOf(id).factor >= 1) ?? candidates[candidates.length - 1]);
 }
 
-export function autoFormat(quantity: Quantity): string {
+const formatted = (
+  value: number,
+  rounded: (value: number) => string,
+  inText: (number: string) => string
+): FormattedQuantity => ({
+  text: inText(rounded(value)),
+  unrounded: inText(String(withoutFloatNoise(value))),
+});
+
+const formattedIn = ({ magnitude }: Quantity, unit: string): FormattedQuantity =>
+  formatted(
+    magnitude / scaleOf(unit).factor,
+    value => formatNumberIn(value, unit),
+    number => withUnit(number, unit)
+  );
+
+function autoFormatted(quantity: Quantity): FormattedQuantity {
   const unit = autoUnit(quantity);
-  if (unit) return withUnit(formatNumberIn(quantity.magnitude / scaleOf(unit).factor, unit), unit);
-  const number = isCount(quantity.dimension)
-    ? formatCount(quantity.magnitude)
-    : formatNumber(quantity.magnitude);
-  const key = dimensionKey(quantity.dimension);
-  return key ? `${number} (${describeDimension(quantity.dimension)})` : number;
+  if (unit) return formattedIn(quantity, unit);
+  const { magnitude, dimension } = quantity;
+  const kind = dimensionKey(dimension) ? ` (${describeDimension(dimension)})` : '';
+  return formatted(
+    magnitude,
+    isCount(dimension) ? formatCount : formatNumber,
+    number => `${number}${kind}`
+  );
 }
 
-const isNotation = (unit: string) => unit === RATIO_NOTATION || unit === PAIR_NOTATION;
+export const autoFormat = (quantity: Quantity): string => autoFormatted(quantity).text;
 
-const misfit = (error: string): FormattedQuantity => ({ text: '?', error });
+export const isNotation = (unit: string) => unit === RATIO_NOTATION || unit === PAIR_NOTATION;
+
+const misfit = (error: string): FormattedQuantity => ({ text: '?', unrounded: '?', error });
 
 export function formatQuantityIn(quantity: Quantity, unit: string): FormattedQuantity {
-  if (!unit || unit === AUTO_UNIT) return { text: autoFormat(quantity) };
+  if (!unit || unit === AUTO_UNIT) return autoFormatted(quantity);
   const target = isNotation(unit) ? NO_DIMENSION : unitScale(unit)?.dimension;
   if (!target) return misfit(`${unit} can't be calculated with`);
   if (!isSameDimension(target, quantity.dimension)) {
@@ -233,14 +260,12 @@ export function formatQuantityIn(quantity: Quantity, unit: string): FormattedQua
   if (isNotation(unit) && !(magnitude > 0)) {
     return misfit('The ratio needs to be greater than 0');
   }
-  if (unit === RATIO_NOTATION) return { text: `1:${shortNumber(1 / magnitude)}` };
-  if (unit === PAIR_NOTATION) {
-    return {
-      text: magnitude >= 1 ? `${shortNumber(magnitude)}:1` : `1:${shortNumber(1 / magnitude)}`,
-    };
-  }
-  if (unit === FOLD_UNIT) return { text: `${formatNumber(magnitude)}×` };
-  return { text: withUnit(formatNumberIn(magnitude / scaleOf(unit).factor, unit), unit) };
+  const isBelowOne = unit === PAIR_NOTATION && magnitude < 1;
+  if (unit === RATIO_NOTATION || isBelowOne)
+    return formatted(1 / magnitude, shortNumber, number => `1:${number}`);
+  if (unit === PAIR_NOTATION) return formatted(magnitude, shortNumber, number => `${number}:1`);
+  if (unit === FOLD_UNIT) return formatted(magnitude, formatNumber, number => `${number}×`);
+  return formattedIn(quantity, unit);
 }
 
 export const FORMULA_LITERAL_UNITS = UNIT_REGISTRY.filter(

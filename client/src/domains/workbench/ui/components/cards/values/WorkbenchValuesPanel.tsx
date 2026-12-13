@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { withGreekLetters, normalizeMaterialKey } from '@odysseus/shared-schemas';
 import { Plus } from 'lucide-react';
@@ -95,12 +95,7 @@ interface GeneralEdit {
   isInSetup?: boolean;
 }
 
-interface ColumnEdit {
-  groupKey: string;
-  itemIds: string[];
-}
-
-interface ColumnFill {
+interface ColumnPlace {
   groupKey: string;
   columnKey: string;
 }
@@ -131,6 +126,16 @@ function sourceLines(cell: ValueCell, plateMaps: readonly PlateMap[]): string[] 
 }
 
 const cellsOf = (group: ValueTableGroup) => group.rows.flatMap(row => row.cells);
+
+const editableCellIds = (group: ValueTableGroup) =>
+  group.rows.flatMap(row =>
+    group.columns.flatMap(column =>
+      row.cells
+        .filter(cell => cell.columnKey === column.key)
+        .filter(cell => cell.isEditable && cell.linkedTo.kind !== 'need')
+        .map(cell => cell.id)
+    )
+  );
 
 const neededNoteOf = (neededFor: readonly string[]) =>
   neededFor.length ? neededForText(neededFor) : '';
@@ -192,11 +197,12 @@ export function WorkbenchValuesPanel() {
   const [generalEdit, setGeneralEdit] = useState<GeneralEdit>();
   const [editingCellId, setEditingCellId] = useState<string>();
   const [editingNameRowId, setEditingNameRowId] = useState<string>();
-  const [columnEdit, setColumnEdit] = useState<ColumnEdit>();
-  const [columnFill, setColumnFill] = useState<ColumnFill>();
+  const [columnEdit, setColumnEdit] = useState<ColumnPlace>();
+  const [columnFill, setColumnFill] = useState<ColumnPlace>();
   const [fillOfferCellId, setFillOfferCellId] = useState<string>();
   const [addingRowId, setAddingRowId] = useState<string>();
   const [removingPlateRow, setRemovingPlateRow] = useState<PlateValueRow>();
+  const movedItemRef = useRef<string>();
 
   const materials = useMemo(() => materialsById(protocol), [protocol]);
   const plateOffers = useWorkbenchData(state => plateNameOffers(state.protocol));
@@ -403,10 +409,18 @@ export function WorkbenchValuesPanel() {
     ];
   };
 
+  const editCell = (cellId: string | undefined) => {
+    setFillOfferCellId(cellId === undefined ? editingCellId : undefined);
+    setEditingCellId(cellId);
+  };
+
   const rowActions = useStableActions<ValueRowActions>({
-    onEditCell: cellId => {
-      setFillOfferCellId(cellId === undefined ? editingCellId : undefined);
-      setEditingCellId(cellId);
+    onEditCell: editCell,
+    onMoveEdit: (cellId, step) => {
+      const order = groups.map(editableCellIds).find(cellIds => cellIds.includes(cellId)) ?? [];
+      const next = order[order.indexOf(cellId) + step];
+      if (next) editCell(next);
+      return !!next;
     },
     onEditName: rowId => setEditingNameRowId(rowId),
     onRename: (row, name) => {
@@ -466,18 +480,12 @@ export function WorkbenchValuesPanel() {
   });
 
   const columnActions = useStableActions<ValueColumnActions>({
-    onEditColumn: (groupKey, column) => {
+    onEditColumn: (groupKey, column) =>
+      setColumnEdit(column && { groupKey, columnKey: column.key }),
+    onRenameColumn: (groupKey, column, name) => {
       const group = groups.find(candidate => candidate.key === groupKey);
-      setColumnEdit(
-        column &&
-          group && {
-            groupKey,
-            itemIds: typedItemIds(cellsOf(group).filter(cell => cell.columnKey === column.key)),
-          }
-      );
-    },
-    onRenameColumn: name => {
-      const itemIds = columnEdit?.itemIds ?? [];
+      if (!group) return;
+      const itemIds = typedItemIds(cellsOf(group).filter(cell => cell.columnKey === column.key));
       edit(draft => {
         for (const itemId of itemIds) renameValue(draft, itemId, name);
       });
@@ -513,12 +521,6 @@ export function WorkbenchValuesPanel() {
     />
   );
 
-  const editingColumnKey = (group: ValueTableGroup) => {
-    if (columnEdit?.groupKey !== group.key) return undefined;
-    const [firstId] = columnEdit.itemIds;
-    return cellsOf(group).find(cell => cell.id === firstId)?.columnKey;
-  };
-
   const generalActions = useStableActions<GeneralValueActions>({
     onEdit: (itemId, cell) =>
       setGeneralEdit(cell ? { itemId, cell, isInSetup: isInSetupNow(itemId) } : undefined),
@@ -530,7 +532,8 @@ export function WorkbenchValuesPanel() {
         candidate => candidate.itemId === itemId && candidate.cell === cell
       );
       const next = cells[at + step];
-      setGeneralEdit(next && { ...next, isInSetup: isInSetupNow(next.itemId) });
+      if (next) setGeneralEdit({ ...next, isInSetup: isInSetupNow(next.itemId) });
+      return !!next;
     },
     onMove: (itemId, targetKey) => {
       const target = moveTargetsByKey.get(targetKey);
@@ -542,7 +545,10 @@ export function WorkbenchValuesPanel() {
     onValueChange: (itemId, value) => edit(draft => setValueAmount(draft, itemId, value)),
     onUnitChange: (itemId, unit) => edit(draft => setValueUnit(draft, itemId, unit)),
     onRemove: itemId => remove(draft => removeValue(draft, itemId)),
-    onKind: (itemId, term) => edit(draft => setLooseTerm(draft, itemId, term)),
+    onKind: (itemId, term) => {
+      if (isAssaySetting(term?.key) !== isInSetupNow(itemId)) movedItemRef.current = itemId;
+      edit(draft => setLooseTerm(draft, itemId, term));
+    },
   });
 
   const hasUnsortedGroup = groups.some(group => group.key === UNSORTED_GROUP);
@@ -551,6 +557,7 @@ export function WorkbenchValuesPanel() {
       rows={unsortedRows}
       editing={generalEdit}
       actions={generalActions}
+      movedItemRef={movedItemRef}
       moveTargets={moveTargets}
     />
   );
@@ -612,6 +619,7 @@ export function WorkbenchValuesPanel() {
             row={row}
             editingCell={generalEdit?.itemId === row.id ? generalEdit.cell : undefined}
             actions={generalActions}
+            movedItemRef={movedItemRef}
           />
         ))}
         {generalNeeds.map(need => (
@@ -644,7 +652,7 @@ export function WorkbenchValuesPanel() {
             viewsByRow={viewsByRow}
             editingCellId={editingCellId}
             editingNameRowId={editingNameRowId}
-            editingColumnKey={editingColumnKey(group)}
+            editingColumnKey={columnEdit?.groupKey === group.key ? columnEdit.columnKey : undefined}
             fillingColumnKey={columnFill?.groupKey === group.key ? columnFill.columnKey : undefined}
             fillOffer={shownFillOffer}
             addingRowId={addingRowId}

@@ -1,4 +1,4 @@
-import { useMemo, type KeyboardEvent } from 'react';
+import { useMemo, type KeyboardEvent, type MouseEvent, type RefObject } from 'react';
 
 import { useStructuralSharing } from '../../../../hooks/useStructuralSharing';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
@@ -33,7 +33,9 @@ interface WorkbenchOtherLabwareListProps {
   stainSamples: StainSamples | undefined;
   cutKeys: ReadonlySet<string>;
   copiedKeys: ReadonlySet<string>;
+  wellsRef: RefObject<HTMLDivElement>;
   onKeyDown: (event: KeyboardEvent) => void;
+  onContextMenu: (event: MouseEvent) => void;
   onOpenWell: (key: string) => void;
   onOpenMenu: (key: string, at: { x: number; y: number }) => void;
 }
@@ -51,7 +53,9 @@ export function WorkbenchOtherLabwareList({
   stainSamples,
   cutKeys,
   copiedKeys,
+  wellsRef,
   onKeyDown,
+  onContextMenu,
   onOpenWell,
   onOpenMenu,
 }: WorkbenchOtherLabwareListProps) {
@@ -112,6 +116,7 @@ export function WorkbenchOtherLabwareList({
   return (
     <WellTooltipSourceContext.Provider value={tooltipSource}>
       <div
+        ref={wellsRef}
         role="grid"
         aria-label="Labware"
         data-focus="wells"
@@ -119,6 +124,7 @@ export function WorkbenchOtherLabwareList({
         className="flex select-none flex-wrap items-end gap-x-8 gap-y-5 outline-none"
         tabIndex={0}
         onKeyDown={onKeyDown}
+        onContextMenu={onContextMenu}
         onPointerDown={event => {
           event.currentTarget.focus({ preventScroll: true });
           if (event.target === event.currentTarget) selection.clear();

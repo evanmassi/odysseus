@@ -1,18 +1,17 @@
-import { memo, useRef, useState, type ComponentType } from 'react';
+import { memo, useRef, type ComponentType } from 'react';
 
-import { withGreekLetters } from '@odysseus/shared-schemas';
 import { ChevronDown, ChevronRight, X } from 'lucide-react';
 
-import { ConsolePanel, Tooltip, WELL_BASE } from '@shared/ui';
+import { ConsolePanel, WELL_BASE } from '@shared/ui';
 
 import { useFitCardHeight } from '../../../hooks/useFitCardHeight';
 import { CARD_SURFACE_ATTRIBUTE } from '../../../hooks/useShowCard';
 import { useUpdateCard } from '../../../hooks/useUpdateCard';
 import { useWorkbenchStore } from '../../../stores/workbenchStore';
 import { CARD_TYPES, defaultCardTitle } from '../../../utils/cards/cardTypes';
-import { focusOnMount } from '../../../utils/dom/focusOnMount';
 import { renamePlateMap } from '../../../utils/plateMap/plateMapEdits';
 import { labwareKinds, labwareTitle } from '../../../utils/plateMap/plateMapTabs';
+import { WorkbenchPlateNameField } from '../cards/plateMap/WorkbenchPlateNameField';
 
 import { capsKeepingGreek } from './capsKeepingGreek';
 import { CARD_HEADER_BUTTON } from './cardHeaderStyles';
@@ -24,6 +23,9 @@ import { WorkbenchCardUsageTip } from './WorkbenchCardUsageTip';
 import type { ProtocolCard } from '@odysseus/shared-schemas';
 
 export const CARD_DRAG_HANDLE = 'workbench-card-handle';
+export const CARD_TITLE = 'workbench-card-title';
+
+const TITLE_TEXT = 'type-name text-label-md font-semibold';
 
 interface WorkbenchCardShellProps {
   card: ProtocolCard;
@@ -46,7 +48,6 @@ export const WorkbenchCardShell = memo(function WorkbenchCardShell({
         : undefined
   );
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
-  const [isRenaming, setIsRenaming] = useState(false);
   const shellRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   useFitCardHeight(card, shellRef, contentRef);
@@ -75,9 +76,7 @@ export const WorkbenchCardShell = memo(function WorkbenchCardShell({
       }
     });
 
-  const finishRename = (title: string) => {
-    setIsRenaming(false);
-    const typed = withGreekLetters(title.trim());
+  const rename = (typed: string) => {
     const isAutomatic = !typed || typed.toLowerCase() === automaticTitle.toLowerCase();
     const savedTitle = isAutomatic ? defaultCardTitle(card.type) : typed;
     updateProtocol(draft => {
@@ -126,36 +125,26 @@ export const WorkbenchCardShell = memo(function WorkbenchCardShell({
             )}
           </button>
           <Icon aria-hidden className="h-4 w-4 flex-none text-primary" />
-          {isRenaming ? (
-            <input
-              ref={focusOnMount}
-              defaultValue={shownTitle}
-              aria-label="Card title"
-              className="min-w-0 flex-1 bg-transparent type-name text-label-md font-semibold text-foreground outline-none"
-              onBlur={event => finishRename(event.currentTarget.value)}
-              onKeyDown={event => {
-                if (event.key === 'Enter') event.currentTarget.blur();
-                if (event.key === 'Escape') setIsRenaming(false);
-              }}
-            />
-          ) : (
-            <span className="flex min-w-0 flex-1 items-center gap-2">
-              <Tooltip content="Double-click to rename">
-                <span
-                  className="min-w-0 truncate type-name text-label-md font-semibold uppercase text-foreground"
-                  onDoubleClick={() => setIsRenaming(true)}
-                >
+          <span className="flex min-w-0 flex-1 items-center gap-6">
+            <WorkbenchPlateNameField
+              name={shownTitle}
+              shown={
+                <>
                   {capsKeepingGreek(shownTitle)}
                   {hasOwnTitle && (
                     <span className="ml-2 font-normal text-muted-foreground">{automaticTitle}</span>
                   )}
-                </span>
-              </Tooltip>
-              {cardType.usageTip && (
-                <WorkbenchCardUsageTip tip={cardType.usageTip} cardLabel={cardType.label} />
-              )}
-            </span>
-          )}
+                </>
+              }
+              label="Card title"
+              className={`${CARD_TITLE} min-w-0 truncate ${TITLE_TEXT} uppercase text-foreground`}
+              fieldClassName={`min-w-[min(100%,32ch)] ${TITLE_TEXT}`}
+              onRename={rename}
+            />
+            {cardType.usageTip && (
+              <WorkbenchCardUsageTip tip={cardType.usageTip} cardLabel={cardType.label} />
+            )}
+          </span>
           {HeaderControls && !card.isCollapsed && <HeaderControls card={card} />}
           <button
             type="button"

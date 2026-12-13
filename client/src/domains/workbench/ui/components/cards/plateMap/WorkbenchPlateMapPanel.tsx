@@ -45,6 +45,7 @@ import { stainedWellCounts, plateStains, stainWells } from '../../../../utils/pl
 import { setWellsText, startingLineId } from '../../../../utils/plateMap/wellEdits';
 import { isWellFilled, selectionName } from '../../../../utils/plateMap/wellSelection';
 
+import { selectionBox } from './selectionBox';
 import { useConfirmation } from './useConfirmation';
 import { useLabwareChanges } from './useLabwareChanges';
 import { usePlateMapBoard } from './usePlateMapBoard';
@@ -81,6 +82,7 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
   const summaries = useWorkbenchData(state => instanceSummaries(state.protocol));
   const updateDisplay = useUpdateCard(card);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const wellsRef = useRef<HTMLDivElement>(null);
   const roomWidth = useElementWidth(bodyRef);
   const tabs = useMemo(() => plateMapTabs(plateMap), [plateMap]);
   const tab = useMemo(() => activeTabOf(plateMap), [plateMap]);
@@ -118,6 +120,11 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
     });
   const [editor, setEditor] = useState<EditorOpening>();
   const closeEditor = useCallback(() => setEditor(undefined), []);
+  const focusWells = useCallback(() => wellsRef.current?.focus({ preventScroll: true }), []);
+  const leaveEditor = useCallback(() => {
+    focusWells();
+    closeEditor();
+  }, [focusWells, closeEditor]);
   const focusEditor = () =>
     setEditor(current => ({ focusesFirstRow: true, generation: (current?.generation ?? 0) + 1 }));
   const samples = useMemo(
@@ -144,9 +151,31 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
     focusEditor();
   };
 
+  const [menuPosition, setMenuPosition] = useState<{ x: number; y: number }>();
+  const openMenu = (key: string, at: { x: number; y: number }) => {
+    closeEditor();
+    const position = sheet.positions.find(candidate => candidate.key === key);
+    if (position) selection.openAt(position);
+    setMenuPosition(at);
+  };
+  const openMenuOnSelection = () => {
+    const box = wellsRef.current && selectionBox(wellsRef.current, selection.keys);
+    if (!box) return;
+    closeEditor();
+    setMenuPosition({
+      x: Math.min(box.left, window.innerWidth),
+      y: Math.min(box.bottom, window.innerHeight),
+    });
+  };
+  const closeMenu = () => {
+    focusWells();
+    setMenuPosition(undefined);
+  };
+
   const { confirmation, ask, dismiss } = useConfirmation();
   const {
     onKeyDown,
+    onContextMenu,
     clearSelected,
     clearTab,
     canClearTab,
@@ -156,16 +185,17 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
     canPaste,
     cutKeys,
     copiedKeys,
-  } = useWellKeyboard(plateMap, tab, sheet, selection, ask, openEditorWith, isStain);
+  } = useWellKeyboard(
+    plateMap,
+    tab,
+    sheet,
+    selection,
+    ask,
+    openEditorWith,
+    openMenuOnSelection,
+    isStain
+  );
   const labwareChanges = useLabwareChanges(card, plateMap, tab, ask);
-
-  const [menuPosition, setMenuPosition] = useState<{ x: number; y: number }>();
-  const openMenu = (key: string, at: { x: number; y: number }) => {
-    closeEditor();
-    const position = sheet.positions.find(candidate => candidate.key === key);
-    if (position) selection.openAt(position);
-    setMenuPosition(at);
-  };
 
   const openWell = (key: string) => {
     const position = sheet.positions.find(candidate => candidate.key === key);
@@ -228,7 +258,10 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
         appRoot?.contains(target) &&
         !cardElement?.contains(target) &&
         !target.closest(APP_HEADER);
-      if (isAway) clearSelection();
+      if (!isAway) return;
+      // PITFALL: closing the editor removes a box still being typed in without a blur, which would drop its text.
+      (document.activeElement as HTMLElement | null)?.blur();
+      clearSelection();
     };
     document.addEventListener('pointerdown', clearOnClickAway, true);
     return () => document.removeEventListener('pointerdown', clearOnClickAway, true);
@@ -325,7 +358,9 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
               stainSamples={samples}
               cutKeys={cutKeys}
               copiedKeys={copiedKeys}
+              wellsRef={wellsRef}
               onKeyDown={onKeyDown}
+              onContextMenu={onContextMenu}
               onOpenWell={openWell}
               onOpenMenu={openMenu}
             />
@@ -343,7 +378,9 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
               stainSamples={samples}
               cutKeys={cutKeys}
               copiedKeys={copiedKeys}
+              wellsRef={wellsRef}
               onKeyDown={onKeyDown}
+              onContextMenu={onContextMenu}
               onOpenWell={openWell}
               onOpenMenu={openMenu}
             />
@@ -375,10 +412,10 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
             keys={selection.keys}
             startedNames={startedNames}
             layers={layers}
-            wellsRef={bodyRef}
+            wellsRef={wellsRef}
             focusesFirstRow={editor.focusesFirstRow}
             onClear={clearSelected}
-            onClose={closeEditor}
+            onClose={leaveEditor}
           />
         )}
         <WorkbenchPlateContextMenu
@@ -390,7 +427,7 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
           )}
           canPaste={!!menuPosition && canPaste()}
           pooling={menuPosition && samples ? poolingFor(samples) : undefined}
-          onClose={() => setMenuPosition(undefined)}
+          onClose={closeMenu}
           onEdit={isStain ? undefined : focusEditor}
           onCopy={copySelected}
           onCut={cutSelected}

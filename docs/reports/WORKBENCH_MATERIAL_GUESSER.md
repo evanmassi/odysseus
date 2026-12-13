@@ -119,7 +119,7 @@ rules-and-lists system that runs in the browser as you type:
 - readers that pull a catalog #, lot, RRID, accession, concentration, dilution, per-test volume or a
   DNA sequence out of the text, and a pasted-list splitter that reads key resources tables;
 - lab memory: a corrected type, remembered fields and values, dyes and donors, saved in this
-  browser only (`materialMemoryStore`, localStorage).
+  browser only, one per account (`materialMemoryStore`, localStorage).
 
 Its ceiling is coverage: anything off the lists and missed by the rules lands in Unsorted, and a
 hand-written list will never be exhaustive. Memory also stays on one computer.

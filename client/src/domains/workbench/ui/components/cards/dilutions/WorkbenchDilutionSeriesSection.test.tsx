@@ -54,8 +54,8 @@ const section = (prep: DilutionPrep) => (
         unit: 'nM',
         dilutionFactor: '3',
         counts: {
-          points: { value: '4', counted: undefined, isTyped: true },
-          replicates: { value: '3', counted: undefined, isTyped: true },
+          points: { value: '4', counted: undefined, isUnreadable: false },
+          replicates: { value: '3', counted: undefined, isUnreadable: false },
         },
       }}
       plateNames={[]}

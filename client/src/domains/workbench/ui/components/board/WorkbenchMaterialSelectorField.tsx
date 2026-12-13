@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Input } from '@shared/ui';
 
 import { useMaterialKnowledge } from '../../../hooks/useMaterialKnowledge';
+import { whileProtocolStaysOpen } from '../../../stores/workbenchStore';
 import { focusOnMount } from '../../../utils/dom/focusOnMount';
 
 import { ALREADY_LISTED } from './alreadyListedClass';
@@ -46,12 +47,13 @@ export function WorkbenchMaterialSelectorField({
     knownRef.current = known;
   });
   useEffect(
-    () => () => {
-      const typed = typedRef.current;
-      if (typed.trim() && !typedNoteRef.current?.(typed)) {
-        onCreateRef.current(typed, knownRef.current);
-      }
-    },
+    () =>
+      whileProtocolStaysOpen(() => {
+        const typed = typedRef.current;
+        if (typed.trim() && !typedNoteRef.current?.(typed)) {
+          onCreateRef.current(typed, knownRef.current);
+        }
+      }),
     []
   );
   const type = (next: string) => {
@@ -84,10 +86,10 @@ export function WorkbenchMaterialSelectorField({
           inputClassName="placeholder:italic"
           onValueChange={type}
           onKeyDown={event => {
-            if (event.key === 'Escape') finish();
-            if (event.key !== 'Enter') return;
+            if (event.key !== 'Enter' && event.key !== 'Escape') return;
             event.preventDefault();
-            if (!note) create();
+            if (event.key === 'Escape') finish();
+            else if (!note) create();
           }}
           onBlur={create}
         />

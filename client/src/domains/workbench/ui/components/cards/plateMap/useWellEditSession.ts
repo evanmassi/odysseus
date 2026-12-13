@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { useWorkbenchStore } from '../../../../stores/workbenchStore';
+import { useWorkbenchStore, whileProtocolStaysOpen } from '../../../../stores/workbenchStore';
 import { followWellEdit } from '../../../../utils/materials/renameFollowing';
 import { heldNames, type HeldName } from '../../../../utils/plateMap/wellEdits';
 
@@ -28,12 +28,12 @@ export function useWellEditSession(
     heldBeforeTyping.current = undefined;
     setStartedNames(startedNow);
     const keyList = [...keys];
-    return () => {
+    return whileProtocolStaysOpen(() => {
       if (!startedNow.size) return;
       useWorkbenchStore
         .getState()
         .updateProtocol(draft => followWellEdit(draft, plateMapId, startedNow, keyList));
-    };
+    });
   }, [plateMapId, keys, isEditorOpen]);
 
   const startBeforeTyping = () => {

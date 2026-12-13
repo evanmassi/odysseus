@@ -9,7 +9,7 @@ export interface MaterialCellEditing {
   cell: MaterialCell | undefined;
   start: (cell: MaterialCell) => void;
   finish: (cell: MaterialCell) => void;
-  move: (cell: MaterialCell, step: 1 | -1) => void;
+  move: (cell: MaterialCell, step: 1 | -1) => boolean;
   stop: () => void;
 }
 
@@ -51,7 +51,9 @@ export function useMaterialCellEditing(
     (from: MaterialCell, step: 1 | -1) => {
       const cells = latestOrder.current;
       const at = cells.findIndex(candidate => isSameCell(candidate, from));
-      show(at < 0 ? undefined : cells[at + step]);
+      const next = at < 0 ? undefined : cells[at + step];
+      if (next) show(next);
+      return !!next;
     },
     [show]
   );

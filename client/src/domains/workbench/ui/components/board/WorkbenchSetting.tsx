@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 import { Input, Tooltip } from '@shared/ui';
 
@@ -18,7 +18,11 @@ interface WorkbenchSettingInputProps {
   label: string;
   value: string;
   placeholder?: string;
+  isInvalid?: boolean;
+  inputRef?: Ref<HTMLInputElement>;
   onChange: (value: string) => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
 }
 
 export function WorkbenchSettingLabel({ label }: { label: string }) {
@@ -43,18 +47,26 @@ export function WorkbenchSettingInput({
   label,
   value,
   placeholder,
+  isInvalid = false,
+  inputRef,
   onChange,
+  onFocus,
+  onBlur,
 }: WorkbenchSettingInputProps) {
   return (
     <span className="w-16">
       <Input
+        ref={inputRef}
         size="xs"
         fullWidth
+        state={isInvalid ? 'error' : 'default'}
         value={value}
         placeholder={placeholder}
         aria-label={label}
         inputClassName="text-right font-mono"
         onValueChange={onChange}
+        onFocus={onFocus}
+        onBlur={onBlur}
       />
     </span>
   );

@@ -69,7 +69,8 @@ function dosesOnPlates(protocol: Protocol, board: SolvedBoard): VirusDose[] {
     for (const key of Object.keys(plateMap.samples)) {
       for (const line of plateMap.lines) {
         const point = wellAmount(plateMap, protocol.series, key, line, board);
-        const moi = point?.unit === MOI_NOTATION ? readNumber(point.amount) : undefined;
+        const moi =
+          point?.unit === MOI_NOTATION ? (point.unrounded ?? readNumber(point.amount)) : undefined;
         const value =
           moi === undefined ? undefined : lineValueOf(line, plateMap.samples[key]?.[line.id]);
         const target = value && namedTarget(protocol, value, value.text);

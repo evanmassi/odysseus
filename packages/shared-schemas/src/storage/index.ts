@@ -48,6 +48,7 @@ export {
   positionDisplayPreferenceSchema,
   type PositionDisplayConfig,
   type PositionDisplayPreference,
+  alphabeticLabel,
   createAlphanumericConfig,
   createNumericConfig,
   getDefaultPositionDisplay,

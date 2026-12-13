@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 
 import { splitGoneNames, type MarkedText } from '../../../../utils/flowDiagram/goneNames';
-import { splitProse } from '../../../../utils/steps/stepTemplate';
+import { blankParts, splitProse } from '../../../../utils/steps/stepTemplate';
 import { amountKindClass, proseClass } from '../procedure/stepProseClasses';
 import { WorkbenchStepReference } from '../procedure/WorkbenchStepReference';
 
@@ -11,6 +11,7 @@ import {
   flowDiagramKindColor,
   flowDiagramPictureColor,
 } from './flowDiagramKindStyles';
+import { openOnEnter } from './openOnEnter';
 import { WorkbenchFlowDiagramPicture } from './WorkbenchFlowDiagramPicture';
 
 import type { PlacedStep } from '../../../../utils/flowDiagram/flowDiagramLayout';
@@ -24,23 +25,21 @@ interface WorkbenchFlowDiagramStepBoxProps {
   onOpen: (stepId: string) => void;
 }
 
-const BLANK = /(\[[^\]]+\])/;
-
 const FLOW_DIAGRAM_QUANTITY = 'font-medium text-foreground';
 
 function StepProse({ text }: { text: string }) {
   return (
     <>
-      {text.split(BLANK).map((part, partIndex) =>
-        partIndex % 2 ? (
+      {blankParts(text).map((part, partIndex) =>
+        part.kind === 'blank' ? (
           <span
             key={partIndex}
             className="border-b border-dashed border-warning-text/75 text-warning-text"
           >
-            {part.slice(1, -1)}
+            {part.label}
           </span>
         ) : (
-          splitProse(part, false).map((piece, pieceIndex) => (
+          splitProse(part.text, false).map((piece, pieceIndex) => (
             <span
               key={`${partIndex}-${pieceIndex}`}
               className={proseClass(piece, FLOW_DIAGRAM_QUANTITY)}
@@ -127,6 +126,7 @@ export function WorkbenchFlowDiagramStepBox({
       aria-current={isPlace ? 'step' : undefined}
       onClick={() => onSelect(step.id)}
       onDoubleClick={() => onOpen(step.id)}
+      onKeyDown={openOnEnter(() => onOpen(step.id))}
       className={`absolute flex flex-col border border-l-[3px] ${
         step.kind === 'wait' ? 'border-warning-text/30' : 'border-primary/30'
       } bg-card py-1.5 pl-[30px] pr-2 text-left transition-[border-color,opacity] hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${

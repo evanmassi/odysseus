@@ -93,6 +93,62 @@ describe('cells worked out from a ratio', () => {
     expect(tCells.ratioTo).toBeUndefined();
   });
 
+  it('counts every cell of a diluted point, not the number it shows', () => {
+    const series = {
+      cells: { top: '1,000,000', unit: 'cells', dilutionFactor: '3' },
+      ratio: { top: '10:1', unit: 'N:N', dilutionFactor: '3' },
+    };
+    const plateMap = coCulture({
+      samples: {
+        'p:A1': {
+          t: { valueId: 'tv', seriesId: 'ratio', seriesPoint: 1 },
+          r: { valueId: 'rv', seriesId: 'cells', seriesPoint: 1 },
+        },
+        'p:A2': {
+          t: { valueId: 'tv', seriesId: 'ratio', seriesPoint: 1 },
+          r: { valueId: 'rv', amount: '3e4', unit: 'cells' },
+        },
+      },
+    });
+    expect(cellCount(plateMap, series, 'p:A1', lineOf(plateMap, 'r'), empty)).toBeCloseTo(
+      1e6 / 3,
+      4
+    );
+    expect(cellCount(plateMap, series, 'p:A1', lineOf(plateMap, 't'), empty)).toBeCloseTo(
+      1e7 / 9,
+      4
+    );
+    expect(cellCount(plateMap, series, 'p:A2', lineOf(plateMap, 't'), empty)).toBe(1e5);
+  });
+
+  it('counts every cell of a top named in Values before it has a dil. factor', () => {
+    const board = calculateBoard([
+      { kind: 'value', id: 'top', name: 'Top cells', value: '123456', unit: 'cells' },
+    ]);
+    const series = { cells: { top: 'Top cells', unit: '', dilutionFactor: '' } };
+    const plateMap = coCulture({
+      samples: { 'p:A1': { r: { valueId: 'rv', seriesId: 'cells', seriesPoint: 0 } } },
+    });
+    expect(cellCount(plateMap, series, 'p:A1', lineOf(plateMap, 'r'), board)).toBe(123456);
+  });
+
+  it('reads a ratio series whose top is a ratio named in Values', () => {
+    const board = calculateBoard([
+      { kind: 'value', id: 'top', name: 'Top E:T', value: '2:1', unit: 'N:N' },
+    ]);
+    const series = { ratio: { top: 'Top E:T', unit: '', dilutionFactor: '4' } };
+    const plateMap = coCulture({
+      samples: {
+        'p:A1': {
+          t: { valueId: 'tv', seriesId: 'ratio', seriesPoint: 1 },
+          r: { valueId: 'rv', amount: '1e4', unit: 'cells' },
+        },
+      },
+    });
+    expect(pointAmount(series.ratio, 1, board)).toMatchObject({ amount: '1:2', unit: 'N:N' });
+    expect(cellCount(plateMap, series, 'p:A1', lineOf(plateMap, 't'), board)).toBe(5e3);
+  });
+
   it('sums up the editor row: choices, the automatic partner and the worked-out cells', () => {
     const plateMap = coCulture();
     const tCells = lineOf(plateMap, 't');

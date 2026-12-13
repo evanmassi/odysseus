@@ -1,4 +1,10 @@
-import { useMemo, type CSSProperties, type KeyboardEvent } from 'react';
+import {
+  useMemo,
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+  type RefObject,
+} from 'react';
 
 import { useStructuralSharing } from '../../../../hooks/useStructuralSharing';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
@@ -55,7 +61,9 @@ interface WorkbenchPlateTableProps {
   stainSamples: StainSamples | undefined;
   cutKeys: ReadonlySet<string>;
   copiedKeys: ReadonlySet<string>;
+  wellsRef: RefObject<HTMLDivElement>;
   onKeyDown: (event: KeyboardEvent) => void;
+  onContextMenu: (event: MouseEvent) => void;
   onOpenWell: (key: string) => void;
   onOpenMenu: (key: string, at: { x: number; y: number }) => void;
 }
@@ -152,7 +160,9 @@ export function WorkbenchPlateTable({
   stainSamples,
   cutKeys,
   copiedKeys,
+  wellsRef,
   onKeyDown,
+  onContextMenu,
   onOpenWell,
   onOpenMenu,
 }: WorkbenchPlateTableProps) {
@@ -237,6 +247,7 @@ export function WorkbenchPlateTable({
     <WellTooltipSourceContext.Provider value={tooltipSource}>
       <div className="flex justify-center">
         <div
+          ref={wellsRef}
           role="grid"
           aria-label="Plate wells"
           data-focus="wells"
@@ -245,6 +256,7 @@ export function WorkbenchPlateTable({
           style={style}
           tabIndex={0}
           onKeyDown={onKeyDown}
+          onContextMenu={onContextMenu}
           onPointerDown={event => {
             event.currentTarget.focus({ preventScroll: true });
             if (event.target === event.currentTarget) selection.clear();

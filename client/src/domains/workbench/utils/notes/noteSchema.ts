@@ -1,5 +1,13 @@
-import { Schema } from 'prosemirror-model';
+import { Schema, type DOMOutputSpec, type Node } from 'prosemirror-model';
 import { addListNodes } from 'prosemirror-schema-list';
+
+import {
+  readReferenceBody,
+  REFERENCE_ATTRIBUTE,
+  REFERENCE_ELEMENT,
+  referenceBody,
+  type NameReference,
+} from '../formulas/nameReferences';
 
 const HEADING_TAGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 const BOLD_WEIGHT = /^(bold(er)?|[5-9]\d{2,})$/;
@@ -7,6 +15,17 @@ const BOLD_WEIGHT = /^(bold(er)?|[5-9]\d{2,})$/;
 type BaseNodeName = 'doc' | 'paragraph' | 'heading' | 'text' | 'reference';
 type ListNodeName = 'bullet_list' | 'ordered_list' | 'list_item';
 type MarkName = 'bold' | 'italic';
+
+export function quotedReference({ attrs }: Node): NameReference {
+  const { name, id } = attrs as { name: string; id: string };
+  return id ? { name, id } : { name };
+}
+
+export const quoteElement = (quote: Node, text: string): DOMOutputSpec => [
+  'span',
+  { [REFERENCE_ATTRIBUTE]: referenceBody(quotedReference(quote)), contenteditable: 'false' },
+  text,
+];
 
 const baseSchema = new Schema<BaseNodeName, MarkName>({
   nodes: {
@@ -30,21 +49,18 @@ const baseSchema = new Schema<BaseNodeName, MarkName>({
       inline: true,
       atom: true,
       attrs: { name: {}, id: { default: '' } },
-      leafText: node => String(node.attrs['name']),
       parseDOM: [
         {
-          tag: 'span[data-reference]',
+          tag: `span${REFERENCE_ELEMENT}`,
           getAttrs: dom => {
-            const name = dom.getAttribute('data-reference') ?? '';
-            return name.trim() ? { name, id: dom.getAttribute('data-reference-id') ?? '' } : false;
+            const { name, id = '' } = readReferenceBody(
+              dom.getAttribute(REFERENCE_ATTRIBUTE) ?? ''
+            );
+            return name ? { name, id } : false;
           },
         },
       ],
-      toDOM: node => [
-        'span',
-        { 'data-reference': node.attrs['name'], 'data-reference-id': node.attrs['id'] },
-        node.attrs['name'],
-      ],
+      toDOM: quote => quoteElement(quote, quote.attrs['name']),
     },
   },
   marks: {

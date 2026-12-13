@@ -112,3 +112,84 @@ describe('selecting wells', () => {
     expect(result.current.keys).toEqual(sameKeys(['A1']));
   });
 });
+
+const labwareCard = {
+  ...card,
+  plates: [],
+  otherLabware: [
+    { id: 'tubes', labware: 'tube15', count: 3 },
+    { id: 'flask', labware: 'T75', count: 1 },
+    { id: 'dishes', labware: 'dish10', count: 2 },
+  ],
+} as unknown as ShownPlateMap;
+const labwareSheet = sheetOf(labwareCard, plateMapTabs(labwareCard)[0]);
+
+const ARROWS = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] } as const;
+
+function renderMoves(shown = sheet) {
+  const { result } = renderHook(() => useWellSelection(shown, 'p', () => undefined));
+  const move = (arrow: keyof typeof ARROWS, isExtending = false) => {
+    const [rowStep, colStep] = ARROWS[arrow];
+    act(() => result.current.move(rowStep, colStep, isExtending));
+    return [...result.current.keys];
+  };
+  return { result, move };
+}
+
+describe('moving with the arrow keys', () => {
+  it.each(['up', 'down', 'left', 'right'] as const)(
+    'selects A1 on the first %s arrow with nothing selected',
+    arrow => {
+      const { move } = renderMoves();
+      expect(move(arrow)).toEqual(['p:A1']);
+      expect(move('down')).toEqual(['p:B1']);
+    }
+  );
+
+  it('starts at A1 again once the last selected well is let go of', () => {
+    const { result, move } = renderMoves();
+    act(() => result.current.press(position('D5'), plain));
+    releasePointer();
+    act(() => result.current.press(position('D5'), ctrl));
+    expect(move('right')).toEqual(['p:A1']);
+  });
+
+  it('moves and extends from wells selected by a paste', () => {
+    const { result, move } = renderMoves();
+    act(() => result.current.selectKeys(['p:D5']));
+    expect(move('down', true)).toEqual(['p:D5', 'p:E5']);
+    act(() => result.current.selectKeys(['p:D5']));
+    expect(move('right')).toEqual(['p:D6']);
+  });
+
+  it('steps along labware in the order it is drawn, across its kinds', () => {
+    const { move } = renderMoves(labwareSheet);
+    expect(move('right')).toEqual(['tubes#0:1']);
+    expect(move('right')).toEqual(['tubes#1:1']);
+    expect(move('right')).toEqual(['tubes#2:1']);
+    expect(move('right')).toEqual(['flask#0:1']);
+    expect(move('right')).toEqual(['dishes#0:1']);
+    expect(move('left')).toEqual(['flask#0:1']);
+    expect(move('left')).toEqual(['tubes#2:1']);
+  });
+
+  it('goes to the nearest labware of the kind above or below', () => {
+    const { move } = renderMoves(labwareSheet);
+    move('right');
+    move('right');
+    move('right');
+    expect(move('down')).toEqual(['flask#0:1']);
+    expect(move('down')).toEqual(['dishes#0:1']);
+    expect(move('right')).toEqual(['dishes#1:1']);
+    expect(move('right')).toEqual(['dishes#1:1']);
+    expect(move('up')).toEqual(['flask#0:1']);
+  });
+
+  it('extends along one kind of labware with Shift without letting go of any', () => {
+    const { move } = renderMoves(labwareSheet);
+    move('right');
+    move('right');
+    expect(move('right', true)).toEqual(['tubes#1:1', 'tubes#2:1']);
+    expect(move('right', true)).toEqual(['tubes#1:1', 'tubes#2:1']);
+  });
+});

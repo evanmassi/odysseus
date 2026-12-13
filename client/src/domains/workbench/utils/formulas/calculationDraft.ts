@@ -3,7 +3,7 @@ import { withGreekLetters } from '@odysseus/shared-schemas';
 import { joinValueName } from '../values/valueNames';
 
 import { calculateBoard, nameKey, type SolvedBoard } from './boardCalculation';
-import { namesInFull, nameWithin, uniqueName } from './formulaScopes';
+import { namesInFull, nameWithin, uniqueName, withTypedSigns } from './formulaScopes';
 import { calculationAnswerText } from './nameDisplay';
 
 import type { MaterialItem } from '@odysseus/shared-schemas';
@@ -35,7 +35,7 @@ export function readCalculationDraft(
   return {
     name,
     savedName: uniqueName(board, name),
-    formula: namesInFull(withGreekLetters(rest.join('=').trim()), board, material),
+    formula: namesInFull(withTypedSigns(rest.join('=').trim(), board, material), board, material),
     material,
   };
 }

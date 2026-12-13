@@ -58,6 +58,23 @@ describe('knownNameSuggestions', () => {
     );
   });
 
+  it('lists a name once, the first way it is spelled', () => {
+    const yours = knownNameSuggestions('qx', ['Qx 700', 'QX 700', 'qx-700', 'Qx 800']).filter(
+      suggestion => suggestion.source === 'yours'
+    );
+    expect(yours.map(suggestion => suggestion.name)).toEqual(['Qx 700', 'Qx 800']);
+  });
+
+  it('keeps up with typing however many names you have used', () => {
+    const yours = Array.from({ length: 6000 }, (_, at) => `Reagent ${at}`);
+    const timed = ['re', 'rea', 'reag'].map(typed => {
+      const start = performance.now();
+      knownNameSuggestions(typed, yours);
+      return performance.now() - start;
+    });
+    expect(Math.min(...timed)).toBeLessThan(50);
+  });
+
   it('offers the listed spelling of a mistyped word, keeping the rest of what was typed', () => {
     expect(knownNameSuggestions('dasatiniib 10 mM in DMSO', [])[0]).toEqual({
       name: 'dasatinib',

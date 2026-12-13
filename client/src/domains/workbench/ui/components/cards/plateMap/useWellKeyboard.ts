@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 
 import { notifications } from '@shared/utils/notifications';
 
@@ -47,6 +47,8 @@ interface ClipboardMarks {
 const NO_KEYS: ReadonlySet<string> = new Set();
 const NOTHING_COPIED: CopiedWells = { wells: [], lines: [] };
 
+const SECONDARY_BUTTON = 2;
+
 const blockedMove = (reason: 'edge' | 'cells', plural: string) =>
   reason === 'edge'
     ? `Those ${plural} would land past the edge of the plate.`
@@ -66,6 +68,7 @@ export function useWellKeyboard(
   selection: WellSelection,
   ask: (request: Confirmation) => void,
   onOpenEditor: (seedText?: string) => void,
+  onOpenMenu: () => void,
   isStainSide: boolean
 ) {
   const updatePlateMap = useUpdatePlateMap(card.id);
@@ -209,12 +212,15 @@ export function useWellKeyboard(
     const step = ARROW_STEPS[event.key];
     const isCommand = event.ctrlKey || event.metaKey;
     const isOnGrid = event.target === event.currentTarget;
-    if (step && sheet.isPlate) {
+    if (step) {
       event.preventDefault();
       selection.move(step[0], step[1], event.shiftKey);
     } else if (event.key === 'Enter' && isOnGrid && selection.keys.size && !isStainSide) {
       event.preventDefault();
       onOpenEditor();
+    } else if (event.key === 'F10' && event.shiftKey && selection.keys.size) {
+      event.preventDefault();
+      onOpenMenu();
     } else if (event.key === 'Escape') {
       setMarks(undefined);
       selection.clear();
@@ -243,8 +249,16 @@ export function useWellKeyboard(
     }
   };
 
+  const onContextMenu = (event: MouseEvent) => {
+    const isFromMenuKey = event.button !== SECONDARY_BUTTON && !event.defaultPrevented;
+    if (!isFromMenuKey || !selection.keys.size) return;
+    event.preventDefault();
+    onOpenMenu();
+  };
+
   return {
     onKeyDown,
+    onContextMenu,
     clearSelected,
     clearTab,
     canClearTab: filledOnTab > 0,

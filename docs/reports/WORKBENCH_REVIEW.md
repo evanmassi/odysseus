@@ -5,12 +5,12 @@ mechanical sweeps. Baseline before any fix: typecheck, lint, 104 test files / 85
 
 ## Resume here
 
-- **Done and pushed:** group A (`4e2b6480`), group B (`6566b076`), group C (`4a63b311`) and group D with E7 (the commit
-  after it, 2026-12-12; protocol file v22) on `feature/workbench`. Gate after D: typecheck, lint, 135 test files / 1232
-  tests (`src/domains/workbench` and `src/app`). Evan's four protocols converted (v21 copies in
-  `Old versions/Version 21`); all 875 names and answers matched the old app's.
-- **Next:** F (keyboard and small glitches), then G (cleanups, folder by folder). E
-  decisions are asked as they come up; E4 was settled by A8, E7 by D.
+- **Done and pushed:** group A (`4e2b6480`), group B (`6566b076`), group C (`4a63b311`), group D with E7 (`9ffca46a`,
+  protocol file v22) and group F with E1 and E3 (the commit after it, 2026-12-13) on `feature/workbench`. Gate after F:
+  typecheck, lint and 190 test files / 1720 tests for the whole client, and a production build. Evan's four protocols
+  were converted to v22 (v21 copies in `Old versions/Version 21`) with every name and answer unchanged.
+- **Next:** Evan looks over "Waiting on Evan" under group F, then F62–F67, then G (cleanups, folder by folder). E
+  decisions are asked as they come up; E1 and E3 were settled with F, E4 by A8, E7 by D.
 - **Worktree gotchas:** quote the whole junction command (`cmd //c "mklink /J …"`; unquoted, Git Bash rewrites `/J`).
   `tsc` in a worktree reads the main checkout's shared-schemas through `node_modules`, so a schema change needs a
   temporary tsconfig whose path points at `../packages/shared-schemas/src/index.ts`.
@@ -323,9 +323,11 @@ calculations and other units, where 0.002 mL used to read "0.002" beside µL):
 
 ## E. Decisions
 
-- **E1** Logging out leaves the open protocol and lab memory in the browser for whoever logs in next.
+- **E1** ~~Logging out leaves the open protocol and lab memory for whoever logs in next~~ Settled with F: both are kept
+  per account and let go at logout, and Settings > Security has "Clear this computer".
 - **E2** The Chromium-only open/save path (file picker, recent files, Save vs Save as) never runs in Firefox. Remove it?
-- **E3** One recovery slot is shared by every browser tab, so a second tab can overwrite the first's unsaved work.
+- **E3** ~~One recovery slot is shared by every browser tab~~ Settled with F: each tab keeps its own copy, and a new tab
+  takes the newest one a closed tab left.
 - **E4** ~~The cards' own 8-second "Undo" beside Ctrl+Z~~ Settled in A8: dropped, Ctrl+Z is the one undo.
 - **E5** Lab memory in the browser has upgrade code (v1–v5 to v6) though lab-memory files are version-guarded.
 - **E6** Custom Materials columns are remembered across protocols. Does that clash with "no value memory across protocols"?
@@ -338,6 +340,58 @@ calculations and other units, where 0.002 mL used to read "0.002" beside µL):
 - **E13** Client-only helpers live in shared-schemas (plate palettes, Greek letters, material key). Move them?
 
 ## F. Keyboard, focus and small on-screen glitches
+
+**Status (2026-12-13): group F complete, committed, with E1 and E3.** All 41 were checked first: F25 isn't real in
+Firefox, F15 was mostly fixed by group A, and the rest are fixed, each with a test that failed first. F42–F61, noticed
+along the way, are fixed too. Evan's calls: a lone x between two things in a formula reads as × and becomes × when the
+box is left; Escape closes the well editor's open part first (list, colours, dilution form), then the editor; "Clear
+this computer" sits in Settings > Security, not the header menu; when the browser has no room for the copy of unsaved
+work, the inventory's offline copy is cleared to make some, and if that isn't enough the workbench warns once. Two tabs
+of one account now share what lab memory learns. Nothing saved under the old browser keys is read (Evan: all test data).
+
+### Waiting on Evan
+
+Built one way, easy to change:
+
+1. Arrow keys on other labware step from the last tube to the first flask (the other way: stop at the end of each kind).
+2. Pasting several lines into one step joins them ("Paste protocol" is the one that splits).
+3. A wait label too long for its gap wraps inside it (the other way: a wider gap, fewer boxes per row).
+4. The "i" beside a card title moved right, clear of the rename pencil.
+5. A reagent's own mix is pulled as "Fc block to pull", without "mix"; if one of Evan's values already has the short name,
+   Flow's stays spelled out in full.
+6. In the flow diagram Enter opens the step and Space marks the place (Enter used to mark it).
+7. Values: Tab now also stops on a number's unit and on the × that removes it.
+8. Logging out in one tab logs out the others; a logged-out tab left open keeps its protocol for itself.
+
+To choose:
+
+- **After "Move to…"** the button leaves with the value, so the cursor is lost. On the value in its new row (recommended),
+  or on the next unsorted value's "Move to…"?
+- **After Enter or Escape in a Values or Materials cell:** back on the cell (recommended), or nowhere as now?
+- **After removing something:** on the next item, or the one before if it was last (recommended)?
+- **A lot list on a kit part:** "Add lots" shows on kit parts, but the list never does. Show the list under the part
+  (recommended), or hide the button?
+- **Name:** `WorkbenchPlateNameField` now serves plates, materials, lots and card titles. `WorkbenchInlineNameField`?
+
+Not confirmed by hand: the Menu key on the wells, and dragging the page tabs sideways with many pages open.
+
+New names to look over: `storeInBrowser`, `RecoveryCopyService`, `WorkbenchAccountService`, `useWorkbenchAccount`,
+`useWorkbenchAccountStore`, `WorkbenchClearComputerButton`, `openLabMemory`, `resetLabMemory`, `labMemoryKey`,
+`protocolFileName`, `withTypedSigns`, `withTimesSigns`, `whileProtocolStaysOpen`, `openedRevision`, `useFocusReturn`,
+`useRecoloring`, `isFinishingEdit`, `openOnEnter`, `ignoreNextClick`, `isTabbingOut`, `selectionBox`, `alphabeticLabel`,
+`pasteIntoEditor`, `dropIntoEditor`, `moveFromBlank`, `withoutLifted`, `unrounded`, `looseMaterials`, `bestDetectorId`,
+`newMarkerDetectorId`, `nameSaidOnce`, `distinctNames`.
+
+### Still open
+
+- **F62** Dilutions: with a top named in Values, the stock to take may say the top has no unit. _Read._
+- **F63** An MOI named in Values still shows its series in Dilutions as a problem row; a typed MOI doesn't. _Read._
+- **F64** Enter in a labware count box leaves focus nowhere. _Noticed._
+- **F65** The shared date picker's "Clear date" can't be pressed with Enter or Space. _Noticed._
+- **F66** The Supplies and Reagents scan-bar menus lose focus on Escape. _Noticed._
+- **F67** A stain named "Buffer only" gives "Buffer only Surface mix buffer to pull". _Noticed._
+
+### The list
 
 **Plate map**
 
@@ -394,6 +448,24 @@ calculations and other units, where 0.002 mL used to read "0.002" beside µL):
 - **F39** Other: the title bar re-renders on every edit.
 - **F40** Other: reopening the same file may keep a calculation editor open (check).
 - **F41** Other: name suggestions re-sort ~3,000 names per keystroke.
+
+**Found during F, fixed with it**
+
+- **F42** Cell math and MOI read a diluted series' points after rounding (1,000,000 ÷ 3 as 333,000).
+- **F43** Opening a file with the well editor open could rename a material in the new file.
+- **F44** A number typed in "Fill N empty" was dropped unless Enter was pressed.
+- **F45** "Paste protocol" read sub-step letters only up to h.
+- **F46** The flow diagram left empty brackets ("the plate ()").
+- **F47** "Move to…" in Materials listed a kit twice, and "Lots" made a kit part.
+- **F48** A top naming a cell count showed its points as "123000 cells".
+- **F49** A quote copied between a note and a step arrived as plain text.
+- **F50** Text dragged into a step brought its formatting.
+- **F51** The page tabs had a × inside the tab button.
+- **F52** The tile behind the active tab didn't follow its name's width.
+- **F53** The legend's colour list ignored Escape.
+- **F54–F57** Focus was lost after the labware list, inline renames, "Move to…" menus and the rail's Show menu closed.
+- **F58–F60** Tab skipped units and ×s in Materials and Values, and left the last value of a row for nowhere.
+- **F61** No keyboard way to open a step from the flow diagram.
 
 ## G. Guideline cleanups (no change in behaviour)
 

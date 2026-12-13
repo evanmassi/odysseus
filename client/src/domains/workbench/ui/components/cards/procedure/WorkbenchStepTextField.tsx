@@ -15,11 +15,14 @@ import {
   blankAtCaret,
   blankLabel,
   caretInside,
+  dropIntoEditor,
   fillBlank,
   fillEditor,
   insertReference,
   insertTemplate,
   jumpToNextBlank,
+  moveFromBlank,
+  pasteIntoEditor,
   placeCaretAtEnd,
   placeCaretAtPoint,
   readEditor,
@@ -61,6 +64,7 @@ export function WorkbenchStepTextField({
   const latestBoard = useRef(board);
   latestBoard.current = board;
   const lastCaret = useRef<Range>();
+  const isDraggingOwnText = useRef(false);
   const [suggestions, setSuggestions] = useState<Suggestions>();
 
   const commit = () => {
@@ -163,7 +167,8 @@ export function WorkbenchStepTextField({
     }
     if (event.key === 'Tab') {
       event.preventDefault();
-      onShiftLevel(event.shiftKey ? -1 : 1);
+      const shift = event.shiftKey ? -1 : 1;
+      if (!moveFromBlank(event.currentTarget, shift)) onShiftLevel(shift);
       return;
     }
     if (event.key === 'Enter') {
@@ -188,6 +193,21 @@ export function WorkbenchStepTextField({
         className="inline-edit-field min-h-[21px] whitespace-pre-wrap leading-normal empty:before:italic empty:before:text-muted-foreground empty:before:content-[attr(data-placeholder)] data-[drop-ok]:shadow-[var(--input-focus-shadow),0_0_0_2px_hsl(var(--primary)/0.55)]"
         onInput={commit}
         onKeyDown={handleKeyDown}
+        onPaste={event => {
+          event.preventDefault();
+          pasteIntoEditor(event.clipboardData, board);
+        }}
+        onDragStart={() => {
+          isDraggingOwnText.current = true;
+        }}
+        onDragEnd={() => {
+          isDraggingOwnText.current = false;
+        }}
+        onDrop={event => {
+          event.preventDefault();
+          dropIntoEditor(event.currentTarget, event.nativeEvent, isDraggingOwnText.current, board);
+          isDraggingOwnText.current = false;
+        }}
         onFocus={onFocus}
         onBlur={event => {
           setSuggestions(undefined);

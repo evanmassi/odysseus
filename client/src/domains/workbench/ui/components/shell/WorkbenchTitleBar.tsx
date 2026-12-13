@@ -17,11 +17,15 @@ const FILE_EXTENSION = '.json';
 const STATUS_ICON = 'h-3.5 w-3.5';
 
 export function WorkbenchTitleBar({ onSaveUnderId }: WorkbenchTitleBarProps) {
-  const protocol = useWorkbenchStore(state => state.protocol);
+  const title = useWorkbenchStore(state => state.protocol.title);
+  const descriptor = useWorkbenchStore(state => state.protocol.descriptor);
+  const purpose = useWorkbenchStore(state => state.protocol.purpose);
+  const runNumber = useWorkbenchStore(state => state.protocol.runNumber);
+  const runOn = useWorkbenchStore(state => state.protocol.runOn);
   const fileName = useWorkbenchStore(state => state.fileName);
   const isDirty = useWorkbenchStore(selectIsDirty);
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
-  const identifier = experimentId(protocol);
+  const identifier = experimentId({ title, descriptor, runNumber, runOn });
   const isNamedDifferently = !!fileName && fileName !== `${identifier}${FILE_EXTENSION}`;
 
   const setField = <Key extends 'title' | 'descriptor' | 'purpose' | 'runNumber'>(
@@ -41,7 +45,7 @@ export function WorkbenchTitleBar({ onSaveUnderId }: WorkbenchTitleBarProps) {
     <div className="flex flex-col gap-3">
       <div>
         <input
-          value={protocol.title}
+          value={title}
           aria-label="Protocol title"
           spellCheck={false}
           onChange={event => setField('title', event.target.value)}
@@ -85,7 +89,7 @@ export function WorkbenchTitleBar({ onSaveUnderId }: WorkbenchTitleBarProps) {
             <DatePicker
               size="sm"
               clearable
-              value={protocol.runOn.from}
+              value={runOn.from}
               onChange={value => setRunOn('from', value)}
               aria-label="Assay start date"
             />
@@ -93,7 +97,7 @@ export function WorkbenchTitleBar({ onSaveUnderId }: WorkbenchTitleBarProps) {
             <DatePicker
               size="sm"
               clearable
-              value={protocol.runOn.to}
+              value={runOn.to}
               onChange={value => setRunOn('to', value)}
               aria-label="Assay end date"
             />
@@ -104,7 +108,7 @@ export function WorkbenchTitleBar({ onSaveUnderId }: WorkbenchTitleBarProps) {
           <Input
             size="sm"
             fullWidth
-            value={protocol.descriptor}
+            value={descriptor}
             placeholder="e.g. donor, cell line or condition"
             aria-label="Description"
             spellCheck={false}
@@ -118,7 +122,7 @@ export function WorkbenchTitleBar({ onSaveUnderId }: WorkbenchTitleBarProps) {
             <Input
               size="sm"
               fullWidth
-              value={protocol.runNumber}
+              value={runNumber}
               placeholder="#"
               aria-label="Run number"
               inputMode="numeric"
@@ -132,7 +136,7 @@ export function WorkbenchTitleBar({ onSaveUnderId }: WorkbenchTitleBarProps) {
           <Textarea
             rows={2}
             resize="vertical"
-            value={protocol.purpose}
+            value={purpose}
             placeholder="e.g. aim and hypothesis"
             aria-label="Purpose"
             className="text-body-sm placeholder:italic"

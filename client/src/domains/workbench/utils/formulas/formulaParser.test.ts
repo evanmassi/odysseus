@@ -54,10 +54,44 @@ describe('reading names in a formula', () => {
     ).toEqual({ Twice: '20', 'Two and a half': '25' });
   });
 
+  it('reads a lone x between two things as ×, never one inside a name', () => {
+    expect(
+      answersOf([
+        value('Total', '10'),
+        value('Drug x dose', '3'),
+        value('x factor', '4'),
+        calculation('Twice', '2 x Total'),
+        calculation('Tight', '2x (Total X 3)'),
+        calculation('Named', 'Drug x dose x x factor'),
+        calculation('Unknown', '2 xylene'),
+      ])
+    ).toEqual({
+      Twice: '20',
+      Tight: '60',
+      Named: '12',
+      Unknown: "Unexpected 'xylene'",
+    });
+  });
+
   it('reads uL as µL only outside names', () => {
     expect(
       answersOf([value('Tube 2 uL mark', '4'), calculation('Spike', '2 uL × Tube 2 uL mark')])
     ).toEqual({ Spike: '8 µL' });
+  });
+
+  it('blames only the word it does not know when a sign is missing', () => {
+    const total = value('Total', '7');
+    const problemOf = (formula: string) => answersOf([total, calculation('Sum', formula)])['Sum'];
+    expect(problemOf('2 y Total')).toBe("Unexpected 'y'");
+    expect(problemOf('Total of round up(3)')).toBe("Unexpected 'of'");
+    expect(problemOf('(Total) times 3 + 1')).toBe("Unexpected 'times'");
+    expect(formulaNameReferences('2 y Total', ['Total'])).toEqual([{ name: 'Total' }]);
+  });
+
+  it('keeps a name it does not know whole, even one that holds a known name', () => {
+    expect(
+      answersOf([value('Wells', '10'), calculation('Sum', '2 × Spare Wells 7 b + 1')])
+    ).toEqual({ Sum: "'Spare Wells 7 b' isn't a value or calculation on this board" });
   });
 
   it('counts a use of a name that starts with a number', () => {

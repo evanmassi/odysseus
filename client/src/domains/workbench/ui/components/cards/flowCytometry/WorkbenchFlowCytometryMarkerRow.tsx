@@ -1,9 +1,10 @@
-import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { Pencil, X } from 'lucide-react';
 
 import { Button, Tooltip, type SelectOption } from '@shared/ui';
 
+import { useFocusLeave } from '../../../../hooks/useFocusLeave';
 import { AMOUNT_FIELD, CONJUGATE_FIELD } from '../../../../utils/materials/materialCatalog';
 import { WorkbenchMaterialSelector } from '../../board/WorkbenchMaterialSelector';
 import { TREE_BRANCH_INDENT, WorkbenchTreeRail } from '../../board/WorkbenchTreeRail';
@@ -25,7 +26,6 @@ import { WorkbenchFlowCytometryTextCell } from './WorkbenchFlowCytometryTextCell
 import type { FlowCytometryActions } from './useFlowCytometryActions';
 import type { PanelMarker } from '../../../../utils/flowCytometry/flowCytometryPanel';
 import type { MarkerAmount } from '../../../../utils/flowCytometry/markerAmount';
-import type { MaterialItem } from '@odysseus/shared-schemas';
 
 interface WorkbenchFlowCytometryMarkerRowProps {
   marker: PanelMarker;
@@ -38,7 +38,7 @@ interface WorkbenchFlowCytometryMarkerRowProps {
   stainings: readonly string[];
   amounts: readonly StainAmount[];
   secondaryAmounts: readonly StainAmount[];
-  secondaryPick: SecondaryPick;
+  secondaryOptions: SelectOption[];
   goneFromMaterials: (materialId: string) => string;
   actions: FlowCytometryActions;
 }
@@ -48,14 +48,12 @@ export interface StainAmount {
   problem?: string;
 }
 
-export interface SecondaryPick {
-  options: SelectOption[];
-  detectorFor: (material: MaterialItem) => string | undefined;
-}
-
 const SECONDARY_RAIL_LEFT = 12;
 const DETECTOR_CELL_COUNT = 2;
 const NAME_COLUMN_COUNT = 4;
+
+const focusInside = (wrapper: HTMLElement | null) =>
+  wrapper?.querySelector<HTMLElement>('input, [tabindex="0"]')?.focus();
 
 function AmountCell({
   amount,
@@ -104,13 +102,19 @@ export function WorkbenchFlowCytometryMarkerRow({
   stainings,
   amounts,
   secondaryAmounts,
-  secondaryPick,
+  secondaryOptions,
   goneFromMaterials,
   actions,
 }: WorkbenchFlowCytometryMarkerRowProps) {
   const { row, material, secondary, misplacement } = marker;
   const bestDetectorId = misplacement?.detectorId;
-  const [isPickingSecondary, setIsPickingSecondary] = useState(false);
+  const [secondaryChange, setSecondaryChange] = useState<'open' | 'finished'>();
+  const closeSecondaryChange = () => setSecondaryChange(undefined);
+  const leave = useFocusLeave(closeSecondaryChange);
+  const changeSecondaryRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (secondaryChange === 'finished') changeSecondaryRef.current?.focus();
+  }, [secondaryChange]);
   const name = [material?.name.trim()].find(Boolean) ?? 'this marker';
   const writeMaterial = (key: string) => (value: string) =>
     material && actions.writeMaterial(material.id, key, value);
@@ -119,27 +123,28 @@ export function WorkbenchFlowCytometryMarkerRow({
     secondaryMaterial?.name.trim() ??
     (row.secondary ? goneFromMaterials(row.secondary.materialId) : '');
 
-  const secondaryPicker = (canClear: boolean) => (
+  const secondarySelector = (isChange: boolean) => (
     <WorkbenchMaterialSelector
       label="Secondary"
       newLabel="New secondary…"
       example="SA-PE"
-      options={secondaryPick.options}
+      options={secondaryOptions}
       onPick={materialId => {
-        setIsPickingSecondary(false);
-        actions.setSecondary(row.id, materialId, secondaryPick.detectorFor);
+        setSecondaryChange('finished');
+        actions.setSecondary(row.id, materialId);
       }}
       onCreate={(text, known) => {
-        setIsPickingSecondary(false);
-        actions.createSecondary(row.id, text, secondaryPick.detectorFor, known);
+        closeSecondaryChange();
+        actions.createSecondary(row.id, text, known);
       }}
+      onTypingLeft={isChange ? closeSecondaryChange : undefined}
       clear={
-        canClear
+        isChange
           ? {
               label: 'No secondary',
               onClear: () => {
-                setIsPickingSecondary(false);
-                actions.setSecondary(row.id, undefined, secondaryPick.detectorFor);
+                closeSecondaryChange();
+                actions.setSecondary(row.id, undefined);
               },
             }
           : undefined
@@ -183,7 +188,7 @@ export function WorkbenchFlowCytometryMarkerRow({
                   : ''
               }
             >
-              {secondaryPicker(false)}
+              {secondarySelector(false)}
             </span>
           )}
         </span>
@@ -289,14 +294,23 @@ export function WorkbenchFlowCytometryMarkerRow({
             className={`${FLOW_CYTOMETRY_CELL} ${tone && at === 0 ? SUB_LIT_ROW_EDGE : ''}`}
           />
         ))}
-        <td colSpan={NAME_COLUMN_COUNT} className={`${FLOW_CYTOMETRY_CELL} relative`}>
+        <td
+          colSpan={NAME_COLUMN_COUNT}
+          className={`${FLOW_CYTOMETRY_CELL} relative`}
+          onKeyDown={event => {
+            const isLeaving = event.key === 'Escape' && !event.defaultPrevented;
+            if (isLeaving && secondaryChange === 'open') setSecondaryChange('finished');
+          }}
+        >
           <WorkbenchTreeRail place="end" color={color} left={SECONDARY_RAIL_LEFT} />
           <span
             className="flex items-center gap-1.5"
             style={{ paddingLeft: SECONDARY_RAIL_LEFT + TREE_BRANCH_INDENT }}
           >
-            {isPickingSecondary ? (
-              secondaryPicker(true)
+            {secondaryChange === 'open' ? (
+              <span ref={focusInside} onFocus={leave.onFocus} onBlur={leave.onBlur}>
+                {secondarySelector(true)}
+              </span>
             ) : (
               <>
                 <span className={secondaryMaterial ? '' : 'italic text-muted-foreground'}>
@@ -304,10 +318,11 @@ export function WorkbenchFlowCytometryMarkerRow({
                 </span>
                 <Tooltip content="Change the secondary">
                   <button
+                    ref={changeSecondaryRef}
                     type="button"
                     aria-label={`Change the secondary of ${name}`}
                     className="text-muted-foreground hover:text-foreground"
-                    onClick={() => setIsPickingSecondary(true)}
+                    onClick={() => setSecondaryChange('open')}
                   >
                     <Pencil aria-hidden className="h-3 w-3" />
                   </button>

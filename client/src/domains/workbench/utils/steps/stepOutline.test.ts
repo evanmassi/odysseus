@@ -72,6 +72,16 @@ describe('stepNumbers', () => {
     expect(labels.get('z')).toBe('1b.i');
     expect(labels.get('a2')).toBe('1b');
   });
+
+  it('letters sub-steps past z as aa, ab and on', () => {
+    const subSteps = Array.from({ length: 28 }, (_, index) => step(`sub${index}`, 2));
+    const many = [step('a'), ...subSteps, step('x', 3)];
+    const numbers = stepNumbers(many);
+    expect(['sub25', 'sub26', 'sub27'].map(id => numbers.get(id))).toEqual(['z.', 'aa.', 'ab.']);
+    const labels = stepLabels([{ id: 'p1', name: 'One', steps: many }]);
+    expect(labels.get('sub27')).toBe('1ab');
+    expect(labels.get('x')).toBe('1ab.i');
+  });
 });
 
 describe('groupStepsBySection', () => {

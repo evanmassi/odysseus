@@ -102,6 +102,16 @@ describe('following a rename made in the well editor', () => {
     expect(drugAName()).toBe('Drug B');
   });
 
+  it('renames nothing in another version of the file opened over the open editor', () => {
+    openPlate({ 'p:A1': holding('drug'), 'p:B1': holding('vehicle') });
+    const selected = wells('A1');
+    const { rerender, unmount } = renderSession(selected);
+    rerender({ keys: selected, isEditorOpen: true });
+    openPlate({ 'p:A1': holding('vehicle'), 'p:B1': holding('vehicle') });
+    unmount();
+    expect(drugAName()).toBe('Drug A');
+  });
+
   it('counts the letter that opened the editor as the start of a rename', () => {
     openPlate({ 'p:A1': holding('drug'), 'p:B1': holding('vehicle') });
     const selected = wells('A1');

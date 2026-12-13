@@ -83,9 +83,24 @@ describe('the note editor', () => {
     expect(noteBody()).toEqual([{ kind: 'paragraph', runs: [{ kind: 'text', text: 'Wash' }] }]);
   });
 
+  it('copies a quote as the value it shows, up to date, in plain and rich text', async () => {
+    const { editor, selectAll } = await openNoteEditor();
+    act(() =>
+      useWorkbenchStore.getState().updateProtocol(draft => {
+        draft.values.items[0] = { ...draft.values.items[0], value: '250' };
+      })
+    );
+    const copied = clipboard();
+    selectAll();
+    fireEvent.copy(editor, { clipboardData: copied });
+    expect(copied.getData('text/plain')).toBe('Add 250 µL/well');
+    const rich = new DOMParser().parseFromString(copied.getData('text/html'), 'text/html');
+    expect(rich.body.textContent).toBe('Add 250 µL/well');
+  });
+
   it('keeps its undo when a quoted value is renamed elsewhere', async () => {
     const { editor, selectAll, undo } = await openNoteEditor();
-    const quote = '<span data-reference="Per well" data-reference-id="v1">Per well</span>';
+    const quote = '<span contenteditable="false" data-ref="Per well|v1">Per well</span>';
     selectAll();
     fireEvent.paste(editor, {
       clipboardData: clipboard({ 'text/html': `<p>Wash, add ${quote}</p>` }),

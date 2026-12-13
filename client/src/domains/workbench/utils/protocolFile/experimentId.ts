@@ -11,7 +11,9 @@ const idPart = (text: string) =>
     .replace(/-{2,}/g, '-')
     .replace(/^-|-$/g, '');
 
-export function experimentId(protocol: Protocol): string {
+export function experimentId(
+  protocol: Pick<Protocol, 'title' | 'descriptor' | 'runNumber' | 'runOn'>
+): string {
   const run = idPart(protocol.runNumber).replace(/^R/i, '');
   return [
     protocol.runOn.from.replace(/-/g, ''),

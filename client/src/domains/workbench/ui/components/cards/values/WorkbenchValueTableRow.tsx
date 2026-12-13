@@ -29,6 +29,7 @@ export interface FillOffer {
 
 export interface ValueRowActions {
   onEditCell: (cellId: string | undefined) => void;
+  onMoveEdit: (cellId: string, step: 1 | -1) => boolean;
   onEditName: (rowId: string | undefined) => void;
   onRename: (row: ValueTableRow, name: string) => void;
   onToggleAdd: (rowId: string) => void;
@@ -72,12 +73,6 @@ export const WorkbenchValueTableRow = memo(function WorkbenchValueTableRow({
   actions,
 }: WorkbenchValueTableRowProps) {
   const cellByColumn = new Map(row.cells.map(cell => [cell.columnKey, cell]));
-  const editableIds = columns.flatMap(column => {
-    const cell = cellByColumn.get(column.key);
-    return cell && cell.linkedTo.kind !== 'need' && views[cell.id].isEditable ? [cell.id] : [];
-  });
-  const moveEdit = (cellId: string, step: 1 | -1) =>
-    actions.onEditCell(editableIds[editableIds.indexOf(cellId) + step]);
   const canAdd = canAddToRow(row);
   const isNameEditable = row.valueRow !== undefined && row.status !== 'removed';
   const note = STATUS_NOTE[row.status];
@@ -167,7 +162,7 @@ export const WorkbenchValueTableRow = memo(function WorkbenchValueTableRow({
               fillCount={fillOffer?.cellId === cell.id ? fillOffer.count : 0}
               onFillOthers={actions.onFillOthers}
               onEdit={isEditing => actions.onEditCell(isEditing ? cell.id : undefined)}
-              onMoveEdit={step => moveEdit(cell.id, step)}
+              onMoveEdit={step => actions.onMoveEdit(cell.id, step)}
               onValueChange={value => actions.onValueChange(cell, value)}
               onUnitChange={unit => actions.onUnitChange(cell, unit)}
               onRemove={() => actions.onRemoveCell(cell)}

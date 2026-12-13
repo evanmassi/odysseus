@@ -16,6 +16,7 @@ const material = (id: string, name: string, isSetAside: boolean) =>
 const board = calculateBoard([
   material('buffer', 'Wash buffer', true),
   material('pbs', 'PBS', false),
+  material('thymidine', '[3H]-thymidine', false),
 ]);
 
 const step = (id: string, text: string, level: 1 | 2 = 1): ProtocolStep => ({
@@ -42,6 +43,30 @@ function showBox(...steps: ProtocolStep[]) {
 }
 
 const PROCEDURE_TEXT = 'Add {Wash buffer|buffer} and {EDTA|gone} to {PBS|pbs}.';
+
+describe('a blank, in the flow diagram', () => {
+  const BLANK_CLASSES = ['border-dashed', 'text-warning-text'];
+
+  it('is marked where the step leaves one open', () => {
+    showBox(step('add', 'Add ‹volume› of {PBS|pbs}.'), step('mix', 'Mix ‹times›.', 2));
+    expect(screen.getByText('volume')).toHaveClass(...BLANK_CLASSES);
+    expect(screen.getByText('times')).toHaveClass(...BLANK_CLASSES);
+    expect(screen.getByRole('button')).toHaveTextContent('1Addvolume of PBS.aMixtimes.');
+  });
+
+  it('is not what typed square brackets are', () => {
+    showBox(
+      step('add', 'Add cells [see note] to {[3H]-thymidine|thymidine}.'),
+      step('mix', 'Mix [gently].', 2)
+    );
+    expect(screen.getByRole('button')).toHaveTextContent(
+      '1Addcells [see note] to [3H]-thymidine.aMix[gently].'
+    );
+    for (const text of [/see note/, /3H/, /gently/]) {
+      expect(screen.getByText(text)).not.toHaveClass('text-warning-text');
+    }
+  });
+});
 
 describe('a quote of a material that is gone, in the flow diagram', () => {
   it('is struck through in amber when set aside and red when removed', () => {

@@ -11,12 +11,12 @@ import {
 } from '../utils/materials/labMemoryFile';
 import { WorkbenchFileError } from '../utils/protocolFile/workbenchFile';
 
-export function useLabMemoryFileActions() {
-  const saveLabMemory = useCallback(() => {
-    const { memory } = useMaterialMemoryStore.getState();
-    ProtocolFileService.download(labMemoryFileName(new Date()), writeLabMemoryFile(memory));
-  }, []);
+export function saveLabMemory(): void {
+  const { memory } = useMaterialMemoryStore.getState();
+  ProtocolFileService.download(labMemoryFileName(new Date()), writeLabMemoryFile(memory));
+}
 
+export function useLabMemoryFileActions() {
   const loadLabMemory = useCallback(async (file: File) => {
     try {
       useMaterialMemoryStore.getState().loadMemory(readLabMemoryFile(await file.text()));

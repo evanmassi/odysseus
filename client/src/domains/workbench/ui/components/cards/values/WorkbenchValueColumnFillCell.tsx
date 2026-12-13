@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { useFocusLeave } from '../../../../hooks/useFocusLeave';
+import { useTypedText } from '../../../../hooks/useTypedText';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { isUnreadableAmount } from '../../../../utils/formulas/quantities';
 import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
@@ -20,19 +21,28 @@ export function WorkbenchValueColumnFillCell({
   onFill,
   onClose,
 }: WorkbenchValueColumnFillCellProps) {
-  const [value, setValue] = useState('');
   const [unit, setUnit] = useState(startingUnit);
-  const leave = useFocusLeave(onClose);
-  const isInvalid = !!value.trim() && isUnreadableAmount(value, unit);
+  const draft = useTypedText(typed => {
+    if (typed.trim() && !isUnreadableAmount(typed, unit)) onFill(typed.trim(), unit);
+  });
+  const value = draft.typed ?? '';
+  const isInvalid = isUnreadableAmount(value, unit);
+  const finish = () => {
+    if (isInvalid) return;
+    draft.finish();
+    onClose();
+  };
+  const leave = useFocusLeave(finish);
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (event.defaultPrevented) return;
     if (event.key === 'Escape') {
       event.preventDefault();
+      draft.discard();
       onClose();
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      if (value.trim() && !isInvalid) onFill(value.trim(), unit);
-      else onClose();
+      finish();
     }
   };
 
@@ -54,7 +64,7 @@ export function WorkbenchValueColumnFillCell({
           placeholder="0"
           inputRef={focusOnMount}
           isInvalid={isInvalid}
-          onValueChange={setValue}
+          onValueChange={draft.type}
           onUnitChange={setUnit}
         />
       </span>

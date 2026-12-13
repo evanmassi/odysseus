@@ -86,7 +86,45 @@ describe('a working', () => {
     fireEvent.click(screen.getByRole('button', { name: '80 µL' }));
     const field = screen.getByDisplayValue('80');
     fireEvent.change(field, { target: { value: '90' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
     expect(savedValue()).toBe('90');
+  });
+
+  it('keeps the box open while it is cleared to retype, and works it out once it is left', async () => {
+    renderWorking('Quarter well');
+    fireEvent.click(screen.getByRole('button', { name: '40 µL' }));
+    fireEvent.click(screen.getByRole('button', { name: '80 µL' }));
+    const field = screen.getByRole('textbox', { name: 'Amount' });
+    for (const typed of ['', '1', '160']) {
+      fireEvent.change(field, { target: { value: typed } });
+      expect(screen.getByRole('textbox', { name: 'Amount' })).toBe(field);
+      expect(field).toHaveValue(typed);
+    }
+    fireEvent.blur(field);
+    expect(await screen.findByRole('button', { name: '160 µL' })).toBeInTheDocument();
+    expect(savedValue()).toBe('160');
+  });
+
+  it('keeps the box open while its unit is changed to one the formula cannot use', () => {
+    renderWorking('Third well');
+    fireEvent.click(screen.getByRole('button', { name: '80 µL' }));
+    const unitBox = () => screen.getByRole('combobox', { name: 'Amount, unit' });
+    fireEvent.keyDown(unitBox(), { key: 'Enter' });
+    expect(unitBox()).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(screen.getByRole('option', { name: 'mM' }));
+    expect(unitBox()).toHaveTextContent('mM');
+    fireEvent.click(unitBox());
+    fireEvent.click(screen.getByRole('option', { name: 'mL' }));
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Amount' }), { key: 'Enter' });
+    expect(screen.getByRole('button', { name: '80 mL' })).toBeInTheDocument();
+  });
+
+  it('saves what was typed when the working goes away mid-edit', () => {
+    const { unmount } = renderWorking('Half well');
+    fireEvent.click(screen.getByRole('button', { name: '80 µL' }));
+    fireEvent.change(screen.getByDisplayValue('80'), { target: { value: '70' } });
+    unmount();
+    expect(savedValue()).toBe('70');
   });
 
   it('follows a worked-out number to its own working underneath, and closes it again', () => {
@@ -161,6 +199,7 @@ describe('a working whose number shares its name with another', () => {
     renderWorking('Double dose');
     fireEvent.click(screen.getByRole('button', { name: '5 mM' }));
     fireEvent.change(screen.getByDisplayValue('5'), { target: { value: '6' } });
+    fireEvent.keyDown(screen.getByDisplayValue('6'), { key: 'Enter' });
     expect(savedValue()).toBe('6');
   });
 });
@@ -236,6 +275,7 @@ describe('a Materials number changed in a working', () => {
     fireEvent.click(screen.getByRole('button', { name: '10 mM' }));
     fireEvent.click(unitBox() as HTMLElement);
     fireEvent.click(screen.getByRole('option', { name: 'µM' }));
+    fireEvent.keyDown(unitBox() as HTMLElement, { key: 'Escape' });
     const [drug] = useWorkbenchStore.getState().protocol.materials.items;
     expect(drug.units['stock-concentration']).toBe('µM');
   });
@@ -315,17 +355,21 @@ describe("a lot's or vial's number changed in a working", () => {
     fireEvent.click(screen.getByRole('button', { name: shown }));
     fireEvent.change(screen.getByDisplayValue(was), { target: { value } });
   };
+  const finish = () =>
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Amount' }), { key: 'Enter' });
 
   it("saves a lot's titer on the lot, in a unit a titer can have", () => {
     changeIn('Prep 2 vol./well', '1.00E+8 TU/mL', '1e8', '2e8');
-    expect(savedOnRow(0)?.values).toEqual({ 'titer-per-ml': '2e8' });
     fireEvent.click(screen.getByRole('combobox', { name: 'Amount, unit' }));
     fireEvent.click(screen.getByRole('option', { name: 'PFU/mL' }));
+    finish();
+    expect(savedOnRow(0)?.values).toEqual({ 'titer-per-ml': '2e8' });
     expect(savedOnRow(0)?.units).toEqual({ 'titer-per-ml': 'PFU/mL' });
   });
 
   it("saves a donor's cells per vial on the donor", () => {
     changeIn('Donor 1 vials to thaw', '5.00E+6 cells', '5e6', '1e7');
+    finish();
     expect(savedOnRow(1)?.values).toEqual({ 'cells-per-vial': '1e7' });
   });
 });

@@ -28,6 +28,7 @@ const TRAY_GAP_PX = 6;
 const VIEWPORT_MARGIN_PX = 8;
 const MIN_WIDTH_PX = 320;
 const MAX_WIDTH_PX = 420;
+const LIST_MAX_HEIGHT_PX = 288;
 
 const GROUP_HEADING =
   'sticky top-0 z-10 flex items-center gap-2.5 bg-popover px-3 pb-1 pt-3 text-body-sm';
@@ -38,16 +39,21 @@ const HEADING_KIND = 'flex-none font-mono text-data-sm text-muted-foreground';
 const OPERATOR_BUTTON =
   'min-w-7 cursor-pointer border border-line-mid px-2 py-px font-mono text-data-sm text-foreground hover:border-primary/60';
 
-function trayPositionBeside(anchor: HTMLElement, trayHeight: number): CSSProperties {
+const uncappedHeight = (tray: HTMLElement, list: HTMLElement) =>
+  tray.offsetHeight - list.offsetHeight + Math.min(list.scrollHeight, LIST_MAX_HEIGHT_PX);
+
+function trayPositionBeside(anchor: HTMLElement, tallest: number): CSSProperties {
   const rect = anchor.getBoundingClientRect();
   const width = Math.min(Math.max(rect.width, MIN_WIDTH_PX), MAX_WIDTH_PX);
   const left = Math.max(
     VIEWPORT_MARGIN_PX,
     Math.min(rect.left, window.innerWidth - width - VIEWPORT_MARGIN_PX)
   );
-  const fitsBelow = rect.bottom + TRAY_GAP_PX + trayHeight <= window.innerHeight;
-  const top = fitsBelow ? rect.bottom + TRAY_GAP_PX : rect.top - trayHeight - TRAY_GAP_PX;
-  return { left, top, width };
+  const roomBelow = window.innerHeight - rect.bottom - TRAY_GAP_PX - VIEWPORT_MARGIN_PX;
+  const roomAbove = rect.top - TRAY_GAP_PX - VIEWPORT_MARGIN_PX;
+  return tallest <= roomBelow || roomBelow >= roomAbove
+    ? { left, width, top: rect.bottom + TRAY_GAP_PX, maxHeight: roomBelow }
+    : { left, width, bottom: window.innerHeight - rect.top + TRAY_GAP_PX, maxHeight: roomAbove };
 }
 
 export function WorkbenchNameTray() {
@@ -57,6 +63,7 @@ export function WorkbenchNameTray() {
   const protocol = useProtocolOutsidePages();
   const ghost = useTrayPickDrag();
   const trayRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const [trayPosition, setTrayPosition] = useState<CSSProperties>();
   const [query, setQuery] = useState('');
   const isShown = !!target && isOpen;
@@ -99,16 +106,20 @@ export function WorkbenchNameTray() {
   const functions = FORMULA_FUNCTIONS.filter(name => matchesWordStarts(name, query));
 
   useLayoutEffect(() => {
-    if (!isShown) return;
+    const tray = trayRef.current;
+    const list = listRef.current;
+    if (!isShown || !tray || !list) return;
+    let tallest = 0;
     const place = () => {
-      if (trayRef.current)
-        setTrayPosition(trayPositionBeside(target.anchor, trayRef.current.offsetHeight));
+      tallest = Math.max(tallest, uncappedHeight(tray, list));
+      setTrayPosition(trayPositionBeside(target.anchor, tallest));
     };
     place();
     window.addEventListener('scroll', place, true);
     window.addEventListener('resize', place);
     const observer = new ResizeObserver(place);
     observer.observe(target.anchor);
+    observer.observe(tray);
     return () => {
       window.removeEventListener('scroll', place, true);
       window.removeEventListener('resize', place);
@@ -136,7 +147,7 @@ export function WorkbenchNameTray() {
         <div
           ref={trayRef}
           role="presentation"
-          className="fixed z-50 border border-line-mid bg-popover shadow-[var(--popup-shadow)]"
+          className="fixed z-50 flex flex-col border border-line-mid bg-popover shadow-[var(--popup-shadow)]"
           style={trayPosition ?? { visibility: 'hidden' }}
           {...{ [INSERT_TRAY_ATTRIBUTE]: '' }}
           onMouseDown={event => {
@@ -193,7 +204,11 @@ export function WorkbenchNameTray() {
               </>
             )}
           </div>
-          <div className="max-h-72 overflow-auto pb-1.5">
+          <div
+            ref={listRef}
+            className="min-h-0 overflow-auto pb-1.5"
+            style={{ maxHeight: LIST_MAX_HEIGHT_PX }}
+          >
             {target.mode === 'step' && (
               <>
                 {presets.length > 0 && (

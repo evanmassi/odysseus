@@ -1,4 +1,4 @@
-import { memo, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState, type MutableRefObject } from 'react';
 
 import { withGreekLetters, type SavedTerm } from '@odysseus/shared-schemas';
 
@@ -7,11 +7,14 @@ import { ROW_HOVER_GLOW } from '@shared/ui/primitives/table/rowGlow';
 
 import { useFocusLeave } from '../../../../hooks/useFocusLeave';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
+import { isFinishingEdit } from '../../../../utils/dom/isFinishingEdit';
+import { isTabbingOut } from '../../../../utils/dom/tabStops';
 import { usageTitle } from '../../../../utils/formulas/nameUsage';
 import { displayValue, isUnreadableAmount } from '../../../../utils/formulas/quantities';
 import { type KindChoice } from '../../../../utils/terms/savedTerms';
 import { withPerLabwareKind } from '../../../../utils/terms/termLookup';
 import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
+import { ROW_ACTION } from '../materials/materialTableStyles';
 import { wellTooltipContent } from '../plateMap/wellTooltipContent';
 
 import { NEEDED_TEXT } from './valueTableStyles';
@@ -35,7 +38,7 @@ export interface ValueRowData {
 
 export interface GeneralValueActions {
   onEdit: (itemId: string, cell: ValueItemField | undefined) => void;
-  onMoveEdit: (itemId: string, cell: ValueItemField, step: 1 | -1) => void;
+  onMoveEdit: (itemId: string, cell: ValueItemField, step: 1 | -1) => boolean;
   onRename: (itemId: string, name: string) => void;
   onValueChange: (itemId: string, value: string) => void;
   onUnitChange: (itemId: string, unit: string) => void;
@@ -53,6 +56,7 @@ interface WorkbenchValueItemProps {
   row: ValueRowData;
   editingCell: ValueItemField | undefined;
   actions: GeneralValueActions;
+  movedItemRef: MutableRefObject<string | undefined>;
   moveTargets?: readonly ValueMoveTarget[];
 }
 
@@ -71,28 +75,35 @@ export const WorkbenchValueItem = memo(function WorkbenchValueItem({
   row,
   editingCell,
   actions,
+  movedItemRef,
   moveTargets = [],
 }: WorkbenchValueItemProps) {
-  const moveRef = useRef<HTMLSpanElement>(null);
-  const kindRef = useRef<HTMLSpanElement>(null);
+  const moveRef = useRef<HTMLButtonElement>(null);
+  const kindRef = useRef<HTMLButtonElement>(null);
   const [isMoveMenuOpen, setIsMoveMenuOpen] = useState(false);
   const [isKindMenuOpen, setIsKindMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (movedItemRef.current !== row.id) return;
+    movedItemRef.current = undefined;
+    kindRef.current?.focus();
+  }, [movedItemRef, row.id]);
+
   const isInvalid = isUnreadableAmount(row.value, row.unit);
   const usage = usageTitle(row.usage);
   const notes = [row.neededNote, row.kindNote].filter(Boolean);
   const title = notes.length ? wellTooltipContent([usage, ...notes]) : usage;
 
-  const handleKeyDown = (cell: ValueItemField) => (event: React.KeyboardEvent) => {
-    if (event.key === 'Enter' || event.key === 'Escape') {
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (event.defaultPrevented || !editingCell) return;
+    if (isFinishingEdit(event)) {
       event.preventDefault();
       actions.onEdit(row.id, undefined);
-    } else if (event.key === 'Tab' && (event.target as HTMLElement).tagName === 'INPUT') {
-      const inputs = [...(event.currentTarget as HTMLElement).querySelectorAll('input')];
-      const at = inputs.indexOf(event.target as HTMLInputElement);
-      const isEdge = event.shiftKey ? at <= 0 : at >= inputs.length - 1;
-      if (!isEdge) return;
+    } else if (
+      isTabbingOut(event) &&
+      actions.onMoveEdit(row.id, editingCell, event.shiftKey ? -1 : 1)
+    ) {
       event.preventDefault();
-      actions.onMoveEdit(row.id, cell, event.shiftKey ? -1 : 1);
     }
   };
 
@@ -105,7 +116,7 @@ export const WorkbenchValueItem = memo(function WorkbenchValueItem({
       >
         <td
           className={CELL}
-          onKeyDown={handleKeyDown('name')}
+          onKeyDown={editingCell === 'name' ? handleKeyDown : undefined}
           onBlur={leave.onBlur}
           onFocus={leave.onFocus}
         >
@@ -139,7 +150,7 @@ export const WorkbenchValueItem = memo(function WorkbenchValueItem({
         </td>
         <td
           className={`${CELL} text-right`}
-          onKeyDown={handleKeyDown('value')}
+          onKeyDown={editingCell === 'value' ? handleKeyDown : undefined}
           onBlur={leave.onBlur}
           onFocus={leave.onFocus}
         >
@@ -171,13 +182,18 @@ export const WorkbenchValueItem = memo(function WorkbenchValueItem({
             </button>
           )}
         </td>
-        <td className="w-px whitespace-nowrap px-1 text-right">
+        <td
+          className="w-px whitespace-nowrap px-1 text-right"
+          // PITFALL: focus coming back to these buttons from a menu would open the row's hover text and leave it up.
+          onFocus={event => event.stopPropagation()}
+        >
           {moveTargets.length > 0 && (
-            <span ref={moveRef} className="inline-flex">
+            <>
               <Button
+                ref={moveRef}
                 variant="ghost"
                 size="xs"
-                className={isMoveMenuOpen ? '' : 'opacity-0 group-hover:opacity-100'}
+                className={isMoveMenuOpen ? '' : ROW_ACTION}
                 aria-haspopup="menu"
                 aria-expanded={isMoveMenuOpen}
                 onClick={() => setIsMoveMenuOpen(isOpen => !isOpen)}
@@ -204,56 +220,55 @@ export const WorkbenchValueItem = memo(function WorkbenchValueItem({
                   />
                 ))}
               </DropdownMenu>
-            </span>
+            </>
           )}
-          <span ref={kindRef} className="inline-flex">
-            <Button
-              variant="ghost"
-              size="xs"
-              className={isKindMenuOpen ? '' : 'opacity-0 group-hover:opacity-100'}
-              aria-haspopup="menu"
-              aria-expanded={isKindMenuOpen}
-              onClick={() => setIsKindMenuOpen(isOpen => !isOpen)}
-            >
-              This is…
-            </Button>
-            <DropdownMenu
-              isOpen={isKindMenuOpen}
-              onClose={() => setIsKindMenuOpen(false)}
-              triggerRef={kindRef}
-              portal
-              align="start"
-              aria-label="This is"
-              className="min-w-48 py-1"
-            >
-              {row.kindChoices.map(choice => (
-                <MenuItem
-                  key={`${choice.term.key}:${choice.term.noun ?? ''}`}
-                  label={choice.label}
-                  description={kindChoiceNote(choice, row.term)}
-                  disabled={isSameKind(row.term, choice.term)}
-                  onClick={() => {
-                    setIsKindMenuOpen(false);
-                    actions.onKind(row.id, choice.term);
-                  }}
-                />
-              ))}
-              {row.kindTag && (
-                <MenuItem
-                  label="None"
-                  description="the math doesn't read it"
-                  onClick={() => {
-                    setIsKindMenuOpen(false);
-                    actions.onKind(row.id, undefined);
-                  }}
-                />
-              )}
-            </DropdownMenu>
-          </span>
+          <Button
+            ref={kindRef}
+            variant="ghost"
+            size="xs"
+            className={isKindMenuOpen ? '' : ROW_ACTION}
+            aria-haspopup="menu"
+            aria-expanded={isKindMenuOpen}
+            onClick={() => setIsKindMenuOpen(isOpen => !isOpen)}
+          >
+            This is…
+          </Button>
+          <DropdownMenu
+            isOpen={isKindMenuOpen}
+            onClose={() => setIsKindMenuOpen(false)}
+            triggerRef={kindRef}
+            portal
+            align="start"
+            aria-label="This is"
+            className="min-w-48 py-1"
+          >
+            {row.kindChoices.map(choice => (
+              <MenuItem
+                key={`${choice.term.key}:${choice.term.noun ?? ''}`}
+                label={choice.label}
+                description={kindChoiceNote(choice, row.term)}
+                disabled={isSameKind(row.term, choice.term)}
+                onClick={() => {
+                  setIsKindMenuOpen(false);
+                  actions.onKind(row.id, choice.term);
+                }}
+              />
+            ))}
+            {row.kindTag && (
+              <MenuItem
+                label="None"
+                description="the math doesn't read it"
+                onClick={() => {
+                  setIsKindMenuOpen(false);
+                  actions.onKind(row.id, undefined);
+                }}
+              />
+            )}
+          </DropdownMenu>
           <Button
             variant="ghost-danger"
             size="xs"
-            className="opacity-0 group-hover:opacity-100"
+            className={ROW_ACTION}
             onClick={() => actions.onRemove(row.id)}
           >
             Remove

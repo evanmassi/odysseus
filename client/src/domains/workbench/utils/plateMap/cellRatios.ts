@@ -12,6 +12,7 @@ import {
   PAIR_NOTATION,
   readNumber,
   readPair,
+  withoutFloatNoise,
 } from '../formulas/quantities';
 import { readTypedAmount } from '../units/textAmounts';
 
@@ -39,7 +40,9 @@ function typedCount(
   const typed = point.unit
     ? { value: point.amount, unit: point.unit }
     : readTypedAmount(point.amount);
-  return typed && isCellCountUnit(typed.unit) ? readNumber(typed.value) : undefined;
+  return typed && isCellCountUnit(typed.unit)
+    ? (point.unrounded ?? readNumber(typed.value))
+    : undefined;
 }
 
 export const countedLinesAt = (
@@ -102,10 +105,12 @@ export function cellCount(
 ): number | undefined {
   const point = wellAmount(card, seriesById, key, line, board);
   if (point?.unit !== PAIR_NOTATION) return typedCount(card, seriesById, key, line, board);
-  const ratio = readPair(point.amount);
+  const ratio = point.unrounded ?? readPair(point.amount);
   const partner = ratioPartner(card, seriesById, key, line, board);
   const partnerCount = partner && typedCount(card, seriesById, key, partner, board);
-  return ratio !== undefined && partnerCount !== undefined ? ratio * partnerCount : undefined;
+  return ratio !== undefined && partnerCount !== undefined
+    ? withoutFloatNoise(ratio * partnerCount)
+    : undefined;
 }
 
 export function partnerName(card: PlateMap, key: string, partner: PlateLine): string {

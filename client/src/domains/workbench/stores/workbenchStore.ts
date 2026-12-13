@@ -31,6 +31,7 @@ interface WorkbenchState {
   fileName: string;
   revision: number;
   newestRevision: number;
+  openedRevision: number;
   savedRevision: number;
   past: readonly Snapshot[];
   future: readonly Snapshot[];
@@ -39,6 +40,7 @@ interface WorkbenchState {
   fitCardHeight: (cardId: string, height: number) => void;
   showPage: (pageId: string) => void;
   markSaved: (fileName: string) => void;
+  resetStore: () => void;
   undo: () => void;
   redo: () => void;
 }
@@ -81,6 +83,17 @@ const freshDocument = (protocol: Protocol) => ({
   activePageId: protocol.pages[0].id,
 });
 
+const unopenedWorkbench = () => ({
+  ...freshDocument(blankProtocol()),
+  fileName: '',
+  revision: 0,
+  newestRevision: 0,
+  openedRevision: 0,
+  savedRevision: 0,
+  past: [],
+  future: [],
+});
+
 const snapshotOf = (state: WorkbenchState): Snapshot => ({
   protocol: state.protocol,
   knownNames: state.knownNames,
@@ -99,13 +112,7 @@ function restored(snapshot: Snapshot, state: WorkbenchState) {
 }
 
 export const useWorkbenchStore = create<WorkbenchState>(set => ({
-  ...freshDocument(blankProtocol()),
-  fileName: '',
-  revision: 0,
-  newestRevision: 0,
-  savedRevision: 0,
-  past: [],
-  future: [],
+  ...unopenedWorkbench(),
 
   openProtocol: (protocol, fileName, isSaved = true) =>
     set(state => {
@@ -116,6 +123,7 @@ export const useWorkbenchStore = create<WorkbenchState>(set => ({
         fileName,
         revision,
         newestRevision: revision,
+        openedRevision: revision,
         savedRevision: isSaved ? revision : state.savedRevision,
         past: [],
         future: [],
@@ -167,6 +175,11 @@ export const useWorkbenchStore = create<WorkbenchState>(set => ({
       return { fileName, savedRevision: state.revision };
     }),
 
+  resetStore: () => {
+    lastEditAt = 0;
+    set(unopenedWorkbench());
+  },
+
   undo: () =>
     set(state => {
       const previous = state.past.at(-1);
@@ -191,6 +204,14 @@ export const useWorkbenchStore = create<WorkbenchState>(set => ({
       };
     }),
 }));
+
+export function whileProtocolStaysOpen(save: () => void): () => void {
+  const { openedRevision } = useWorkbenchStore.getState();
+  return () => {
+    // PITFALL: opening a file swaps the protocol before the board closes its boxes, and another version of the file shares its ids.
+    if (useWorkbenchStore.getState().openedRevision === openedRevision) save();
+  };
+}
 
 export const selectIsDirty = (state: WorkbenchState): boolean =>
   state.revision !== state.savedRevision;

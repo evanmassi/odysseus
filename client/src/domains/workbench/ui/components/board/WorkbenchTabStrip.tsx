@@ -2,7 +2,9 @@ import { useEffect, useRef, type ReactNode } from 'react';
 
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-import { Button, Tabs, Tooltip, type TabSpacing } from '@shared/ui';
+import { activeTabTile, Button, Tabs, Tooltip, type TabSpacing } from '@shared/ui';
+
+import { ignoreNextClick } from '../../../utils/dom/ignoreNextClick';
 
 interface WorkbenchTabStripProps {
   value: string;
@@ -42,8 +44,8 @@ export function WorkbenchTabStrip({
 
   useEffect(() => {
     const strip = stripRef.current;
-    const active = strip?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
-    if (!strip || !active) return;
+    const active = strip && activeTabTile(strip);
+    if (!active) return;
     const isHidden =
       active.offsetLeft < strip.scrollLeft ||
       active.offsetLeft + active.offsetWidth > strip.scrollLeft + strip.clientWidth;
@@ -77,12 +79,8 @@ export function WorkbenchTabStrip({
           if (current.hasMoved) event.currentTarget.scrollLeft = current.left - dx;
         }}
         onPointerUp={() => {
-          setTimeout(() => (drag.current = undefined));
-        }}
-        onClickCapture={event => {
-          if (!drag.current?.hasMoved) return;
-          event.preventDefault();
-          event.stopPropagation();
+          if (drag.current?.hasMoved) ignoreNextClick();
+          drag.current = undefined;
         }}
       >
         <Tabs

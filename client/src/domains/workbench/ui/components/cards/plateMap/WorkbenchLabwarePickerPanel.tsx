@@ -26,6 +26,7 @@ interface WorkbenchLabwarePickerPanelProps {
 }
 
 const MARGIN = 8;
+const WHOLE_NUMBER = /^\d+$/;
 const STEP_BUTTON =
   'inline-flex h-7 w-7 items-center justify-center border border-line-soft text-foreground hover:border-primary/60 disabled:opacity-35';
 
@@ -59,10 +60,15 @@ export function WorkbenchLabwarePickerPanel({
   useEffect(() => {
     const closeOutside = (event: PointerEvent) => {
       const target = event.target as Node;
-      if (!pickerRef.current?.contains(target) && !anchorRef.current?.contains(target)) onClose();
+      if ([pickerRef, anchorRef].some(ref => ref.current?.contains(target))) return;
+      // PITFALL: closing removes a count box still being typed in without a blur, which would drop its number.
+      (document.activeElement as HTMLElement | null)?.blur();
+      onClose();
     };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key !== 'Escape') return;
+      anchorRef.current?.focus();
+      onClose();
     };
     document.addEventListener('pointerdown', closeOutside);
     document.addEventListener('keydown', closeOnEscape);
@@ -71,6 +77,14 @@ export function WorkbenchLabwarePickerPanel({
       document.removeEventListener('keydown', closeOnEscape);
     };
   }, [anchorRef, onClose]);
+
+  const finishCount = (type: LabwareType, count: number, box: HTMLInputElement) => {
+    const typedCount = box.value.trim();
+    box.value = String(count);
+    if (WHOLE_NUMBER.test(typedCount) && Number(typedCount) !== count) {
+      onCountChange(type, Number(typedCount));
+    }
+  };
 
   return createPortal(
     <div
@@ -125,9 +139,10 @@ export function WorkbenchLabwarePickerPanel({
                         inputMode="numeric"
                         aria-label={`Count of ${label}`}
                         className="h-7 w-10 border border-line-soft bg-transparent text-center font-mono text-data-sm text-foreground outline-none focus:border-primary/60"
-                        onBlur={event => onCountChange(type, Number(event.currentTarget.value))}
+                        onBlur={event => finishCount(type, count, event.currentTarget)}
                         onKeyDown={event => {
                           if (event.key === 'Enter') event.currentTarget.blur();
+                          if (event.key === 'Escape') event.currentTarget.value = String(count);
                         }}
                       />
                       <button

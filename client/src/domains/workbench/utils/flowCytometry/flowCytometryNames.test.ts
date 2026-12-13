@@ -1,5 +1,6 @@
 import { produce } from 'immer';
 
+import { useWorkbenchStore } from '../../stores/workbenchStore';
 import { calculateBoard, nameKey } from '../formulas/boardCalculation';
 import { collectBoardNames } from '../formulas/boardNames';
 import { materialFromGuess } from '../materials/materialItems';
@@ -411,6 +412,148 @@ describe('an added reagent’s own amount', () => {
     expect(board.names.get(nameKey('Full stain Surface mix Fc block to pull'))).toMatchObject({
       problem: 'Fc block needs an amount',
     });
+  });
+});
+
+describe('names of a stain, step and reagent that repeat each other', () => {
+  type Stains = FlowCytometryPanel['stains'];
+  const fcBlock = materialFromGuess(
+    { group: 'ab', type: 'Fc block', name: 'Fc block', values: {}, why: '', source: 'list' },
+    EMPTY_LAB_MEMORY
+  );
+  const own = (id: string, staining: string, amount: string, materialId = fcBlock.id) => ({
+    id,
+    materialId,
+    staining,
+    amount,
+    unit: 'µL',
+  });
+  const volume = { id: 'volume', name: 'Staining vol./well', value: '50', unit: 'µL' };
+  const stained = (stains: Stains, values: ProtocolValues['items'] = []) =>
+    produce(protocol({ values: { items: [volume, ...values], rows: [] } }), draft => {
+      draft.materials.items.push(fcBlock);
+      draft.flowCytometryPanels[0].stains = stains;
+      draft.plateMaps[0].stain = Object.fromEntries(
+        stains.map((stain, at) => [`p1:A${at + 1}`, stain.id])
+      );
+      keepRecognizedTerms(draft);
+    });
+  const boardOf = (opened: Protocol) => calculateBoard(collectBoardNames(opened));
+  const flowNames = (opened: Protocol) =>
+    collectBoardNames(opened)
+      .filter(entry => entry.origin?.type === 'flowCytometryPanel')
+      .map(entry => entry.name);
+  const named = (name: string, markerIds: string[], plus: Stains[number]['plus']) => ({
+    id: name,
+    name,
+    markerIds,
+    plus,
+  });
+
+  it('says a stain named after its step once, in every name', () => {
+    const opened = stained([named('Fc block', [], [own('fc', 'Fc block', '5')])]);
+    expect(flowNames(opened)).toEqual([
+      'Fc block amount',
+      'Fc block mix wells',
+      'Fc block mix to make',
+      'Fc block mix',
+      'Fc block to pull',
+      'Fc block mix buffer vol./well',
+      'Fc block mix buffer to pull',
+      'CD3 BV421 vol./well',
+      'CD4 FITC vol./well',
+      'Fc block vol./well',
+    ]);
+    const board = boardOf(opened);
+    expect(answer(board, 'Fc block vol./well')).toBe('5 µL');
+    expect(answer(board, 'Fc block to pull')).toBe('5 µL');
+    expect(answer(board, 'Fc block mix buffer to pull')).toBe('45 µL');
+  });
+
+  it('says a reagent named like its step once', () => {
+    const board = boardOf(stained([named('Full stain', ['cd3'], [own('fc', 'Fc block', '5')])]));
+    expect(answer(board, 'Full stain Fc block vol./well')).toBe('5 µL');
+    expect(answer(board, 'Full stain Fc block to pull')).toBe('5 µL');
+    expect(answer(board, 'Full stain Fc block mix to make')).toBe('50 µL');
+    expect(answer(board, 'Full stain Surface mix CD3 BV421 to pull')).toBe('0.5 µL');
+  });
+
+  it('says a step once when the stain’s name mentions it', () => {
+    const names = flowNames(stained([named('Surface stain', ['cd3'], [])]));
+    expect(names).toContain('Surface stain mix to make');
+    expect(names).toContain('Surface stain mix CD3 BV421 to pull');
+  });
+
+  it('spells names out in full where shorter ones would be the same', () => {
+    const bothSteps = stained([named('Fc block + Surface', ['cd3'], [own('fc', 'Fc block', '5')])]);
+    expect(flowNames(bothSteps)).toEqual(
+      expect.arrayContaining([
+        'Fc block + Surface Surface mix to make',
+        'Fc block + Surface Fc block mix to make',
+      ])
+    );
+    const bothMarkers = stained([named('CD3 BV421 + CD4 FITC', ['cd3', 'cd4'], [])]);
+    expect(flowNames(bothMarkers)).toEqual(
+      expect.arrayContaining([
+        'CD3 BV421 + CD4 FITC Surface mix CD3 BV421 to pull',
+        'CD3 BV421 + CD4 FITC Surface mix CD4 FITC to pull',
+      ])
+    );
+    for (const opened of [bothSteps, bothMarkers]) {
+      const names = flowNames(opened).map(nameKey);
+      expect(new Set(names).size).toBe(names.length);
+      expect([...boardOf(opened).results.values()].map(result => result.status)).not.toContain(
+        'error'
+      );
+    }
+  });
+
+  it('leaves your own name to you and still doses by the stain’s own amount', () => {
+    const opened = stained(
+      [named('Fc block', [], [own('fc', 'Fc block', '5')])],
+      [{ id: 'mine', name: 'Fc block amount', value: '9', unit: 'µL' }]
+    );
+    const board = boardOf(opened);
+    expect(board.names.get(nameKey('Fc block amount'))?.id).toBe('mine');
+    expect(answer(board, 'Fc block vol./well')).toBe('5 µL');
+  });
+
+  it('renames what a step and a formula quote by the old, repeating name', () => {
+    const opened = produce(
+      stained([named('Fc block', [], [own('fc', 'Fc block', '5')])]),
+      draft => {
+        draft.pages[0].steps.push({
+          id: 'step',
+          kind: 'step',
+          level: 1,
+          text: 'Add {Fc block Fc block Fc block vol./well|fc:amount}.',
+          isMeanwhile: false,
+        });
+        draft.calculations.items.push({
+          id: 'double',
+          name: 'Double',
+          formula: '{Fc block Fc block Fc block amount|fc:own-amount} × 2',
+          unit: 'auto',
+        });
+      }
+    );
+    const { openProtocol, updateProtocol } = useWorkbenchStore.getState();
+    const quotes = () => {
+      const saved = useWorkbenchStore.getState().protocol;
+      return [saved.pages[0].steps[0].text, saved.calculations.items[0].formula];
+    };
+    openProtocol(opened, 'old.json');
+    expect(quotes()).toEqual([
+      'Add {Fc block vol./well|fc:amount}.',
+      '{Fc block amount|fc:own-amount} × 2',
+    ]);
+    updateProtocol(draft => {
+      draft.flowCytometryPanels[0].stains[0].name = 'Full stain';
+    });
+    expect(quotes()).toEqual([
+      'Add {Full stain Fc block vol./well|fc:amount}.',
+      '{Full stain Fc block amount|fc:own-amount} × 2',
+    ]);
   });
 });
 

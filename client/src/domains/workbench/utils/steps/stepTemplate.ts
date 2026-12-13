@@ -1,4 +1,4 @@
-import { describeName, type NameDisplay } from '../formulas/nameDisplay';
+import { describeName } from '../formulas/nameDisplay';
 import { referenceParts, type ReferencePart } from '../formulas/nameReferences';
 import { SAMPLE_NOUNS } from '../terms/termList';
 import { findAmounts } from '../units/textAmounts';
@@ -8,7 +8,9 @@ import { stepVerbBase } from './stepVerbs';
 import type { SolvedBoard } from '../formulas/boardCalculation';
 import type { UnitKind } from '@odysseus/shared-schemas';
 
-type TemplatePart = ReferencePart | { kind: 'blank'; label: string };
+type TextPart = { kind: 'text'; text: string } | { kind: 'blank'; label: string };
+
+type TemplatePart = ReferencePart | TextPart;
 
 export type ProsePiece =
   | { kind: 'plain' | 'verb'; text: string }
@@ -20,14 +22,16 @@ const PER_LABWARE_ENDING = new RegExp(String.raw`/(?:${SAMPLE_NOUNS.join('|')})\
 
 const SENTENCE_LEAD = /(^\s*|[.;]\s+)([A-Za-z]+)/g;
 
-const blankParts = (text: string): TemplatePart[] =>
-  text.split(BLANK_TOKEN).flatMap((piece, index): TemplatePart[] => {
+export const blankParts = (text: string): TextPart[] =>
+  text.split(BLANK_TOKEN).flatMap((piece, index): TextPart[] => {
     if (index % 2) return [{ kind: 'blank', label: piece }];
     return piece ? [{ kind: 'text', text: piece }] : [];
   });
 
 export const parseStepTemplate = (text: string): TemplatePart[] =>
-  referenceParts(text).flatMap(part => (part.kind === 'text' ? blankParts(part.text) : [part]));
+  referenceParts(text).flatMap((part): TemplatePart[] =>
+    part.kind === 'text' ? blankParts(part.text) : [part]
+  );
 
 function verbPieces(text: string, isStepStart: boolean): ProsePiece[] {
   const pieces: ProsePiece[] = [];
@@ -65,14 +69,10 @@ export function splitProse(text: string, isStepStart: boolean): ProsePiece[] {
   return pieces;
 }
 
-export function templateText(
-  text: string,
-  board: SolvedBoard,
-  nameText = (display: NameDisplay) => display.text
-): string {
+export function templateText(text: string, board: SolvedBoard): string {
   return parseStepTemplate(text)
     .map(part => {
-      if (part.kind === 'reference') return nameText(describeName(board, part));
+      if (part.kind === 'reference') return describeName(board, part).text;
       if (part.kind === 'blank') return `[${part.label}]`;
       return part.text;
     })

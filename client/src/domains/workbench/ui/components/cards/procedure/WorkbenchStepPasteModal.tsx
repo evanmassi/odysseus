@@ -12,12 +12,19 @@ import {
 } from '../../../../utils/steps/protocolText';
 import { stepNumbers } from '../../../../utils/steps/stepNumbering';
 
+import type { OutlineStep } from '../../../../utils/steps/stepOutline';
+
 interface WorkbenchStepPasteModalProps {
   isOpen: boolean;
   onClose: () => void;
   onAdd: (steps: ParsedProtocolStep[]) => void;
 }
 
+const PREVIEW_LEVEL: Record<OutlineStep['level'], string> = {
+  1: 'pl-[18px] text-body-sm',
+  2: 'pl-12 text-caption text-foreground/90',
+  3: 'pl-[78px] text-caption text-foreground/90',
+};
 const PREVIEW_NUMBER = 'min-w-5 flex-none text-right font-mono text-data-sm text-muted-foreground';
 
 export function WorkbenchStepPasteModal({ isOpen, onClose, onAdd }: WorkbenchStepPasteModalProps) {
@@ -92,7 +99,7 @@ export function WorkbenchStepPasteModal({ isOpen, onClose, onAdd }: WorkbenchSte
               ) : (
                 <div
                   key={index}
-                  className={`flex gap-2.5 py-1 leading-normal ${item.level > 1 ? 'pl-12 text-caption text-foreground/90' : 'pl-[18px] text-body-sm'}`}
+                  className={`flex gap-2.5 py-1 leading-normal ${PREVIEW_LEVEL[item.level]}`}
                 >
                   <span className={PREVIEW_NUMBER}>{numbers.get(String(index))}</span>
                   {item.text}

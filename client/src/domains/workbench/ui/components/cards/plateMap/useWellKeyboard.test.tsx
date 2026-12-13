@@ -53,6 +53,7 @@ function useKeyboardOn(card: ShownPlateMap, selection: WellSelection, isStainSid
     selection,
     request => request.onConfirm(),
     () => undefined,
+    () => undefined,
     isStainSide
   );
 }
@@ -271,6 +272,7 @@ function PlateGrid({ card, selection, ask, onOpenEditor }: PlateGridProps) {
     selection,
     ask,
     onOpenEditor,
+    () => undefined,
     false
   );
   return (

@@ -65,6 +65,7 @@ export {
   Tabs,
   Tab,
   TabGroup,
+  activeTabTile,
   TAB_ACTIVE_TEXT,
   TAB_INACTIVE_TEXT,
   TAB_INDICATOR_TRANSITION,

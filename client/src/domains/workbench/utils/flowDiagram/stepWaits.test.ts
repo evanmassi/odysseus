@@ -48,6 +48,15 @@ describe('step times', () => {
 });
 
 describe('waits in a step', () => {
+  it.each([
+    ['Stain the cells (30 min, 4 °C).', 'Stain the cells.'],
+    ['Stain the cells (30 min at 4 °C, in the dark), then wash.', 'Stain the cells, then wash.'],
+    ['Stain the cells (30 min, 100 µL per well).', 'Stain the cells (100 µL per well).'],
+    ['Stain the CD4 cells (CD25-, 30 min).', 'Stain the CD4 cells (CD25-).'],
+  ])('drops brackets that only held the wait: %s', (text, action) => {
+    expect(splitStepWait(text)).toMatchObject({ action, wait: { time: { label: '30 min' } } });
+  });
+
   it('treats a step that only waits as all wait', () => {
     expect(splitStepWait('Rest the cells 1 h at 37 °C.')).toEqual({
       action: undefined,

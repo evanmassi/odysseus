@@ -27,6 +27,18 @@ describe('splitStepSettings', () => {
     expect(splitStepSettings(text)).toEqual({ text, settings: [] });
   });
 
+  it.each([
+    ['the plate (5 min, 300 × g).', 'the plate.'],
+    ['the plate [300 × g; 5 min; 4 °C] and decant.', 'the plate and decant.'],
+    ['the plate (at 300 × g for 5 min)', 'the plate'],
+    ['the plate (~5 min / 300 × g).', 'the plate.'],
+    ['the plate (5 min, 300 × g, brake off).', 'the plate (brake off).'],
+    ['the plate (low brake; 5 min and 300 × g).', 'the plate (low brake).'],
+    ['the (+) and (-) controls for 5 min.', 'the (+) and (-) controls.'],
+  ])('drops brackets left with nothing inside: %s', (text, shown) => {
+    expect(splitStepSettings(text).text).toBe(shown);
+  });
+
   it('leaves volumes and concentrations in the text', () => {
     expect(splitStepSettings('50 µL of 10 µg/mL antibody.')).toEqual({
       text: '50 µL of 10 µg/mL antibody.',

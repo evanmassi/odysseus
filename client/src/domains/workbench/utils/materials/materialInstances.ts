@@ -11,7 +11,7 @@ import {
   fieldKey,
   isPlaceholder,
 } from './materialCatalog';
-import { findNamed, listedMaterials, nameWithoutNotes } from './materialLookup';
+import { findNamed, listedMaterials, looseMaterials, nameWithoutNotes } from './materialLookup';
 
 import type { FieldChoice } from './materialSectionFields';
 import type {
@@ -91,7 +91,7 @@ export function instanceListName(material: MaterialItem): string {
 export const instanceTargetsOf = (
   protocol: Pick<Protocol, 'materials'>
 ): Array<{ value: string; label: string }> =>
-  listedMaterials(protocol)
+  looseMaterials(protocol.materials.items)
     .filter(canListInstances)
     .map(item => ({ value: item.id, label: `${item.name} · ${instanceListName(item)}` }));
 

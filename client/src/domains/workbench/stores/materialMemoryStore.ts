@@ -2,6 +2,8 @@ import { LAB_MEMORY_VERSION } from '@odysseus/shared-schemas';
 import { create } from 'zustand';
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 
+import { storeInBrowser } from '../services/browserStorage';
+import { labMemoryKey } from '../services/WorkbenchAccountService';
 import { upgradedLabMemory } from '../utils/materials/labMemoryUpgrade';
 import {
   EMPTY_LAB_MEMORY,
@@ -17,18 +19,16 @@ import {
 
 import type { LabMemory, MaterialItem, ProtocolFluor } from '@odysseus/shared-schemas';
 
-const LAB_MEMORY_KEY = 'odysseus-workbench-lab-memory';
+let ownerId: string | undefined;
 
 const labMemoryStorage: StateStorage = {
-  getItem: name => localStorage.getItem(name),
-  setItem: (name, value) => {
-    try {
-      localStorage.setItem(name, value);
-    } catch {
-      // PITFALL: persist writes synchronously inside every action; a full or blocked localStorage must not throw mid-edit.
-    }
+  getItem: () => (ownerId ? localStorage.getItem(labMemoryKey(ownerId)) : null),
+  setItem: (_name, value) => {
+    if (ownerId) storeInBrowser(labMemoryKey(ownerId), value);
   },
-  removeItem: name => localStorage.removeItem(name),
+  removeItem: () => {
+    if (ownerId) localStorage.removeItem(labMemoryKey(ownerId));
+  },
 };
 
 interface MaterialMemoryState {
@@ -75,7 +75,7 @@ export const useMaterialMemoryStore = create<MaterialMemoryState>()(
         set(state => ({ memory: toggleStartingField(state.memory, pins, pinKey, key, current) })),
     }),
     {
-      name: LAB_MEMORY_KEY,
+      name: 'lab-memory',
       storage: createJSONStorage(() => labMemoryStorage),
       version: LAB_MEMORY_VERSION,
       partialize: state => ({ memory: state.memory }),
@@ -94,3 +94,20 @@ export const useMaterialMemoryStore = create<MaterialMemoryState>()(
     }
   )
 );
+
+export async function openLabMemory(userId: string): Promise<void> {
+  ownerId = userId;
+  await useMaterialMemoryStore.persist.rehydrate();
+}
+
+window.addEventListener('storage', ({ key, newValue }) => {
+  if (ownerId && key === labMemoryKey(ownerId) && newValue !== null) {
+    void useMaterialMemoryStore.persist.rehydrate();
+  }
+});
+
+export function resetLabMemory(): void {
+  // PITFALL: the owner goes first; persist saves every change, so the emptied memory would otherwise replace the saved one.
+  ownerId = undefined;
+  useMaterialMemoryStore.setState({ memory: EMPTY_LAB_MEMORY });
+}

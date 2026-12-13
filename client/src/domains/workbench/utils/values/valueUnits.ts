@@ -10,12 +10,12 @@ import { unitKindLabel } from '@shared/utils/unitOptions';
 
 import {
   AUTO_UNIT,
-  FLOAT_NOISE_DIGITS,
   isSameDimension,
   MOI_NOTATION,
   PAIR_NOTATION,
   RATIO_NOTATION,
   readNumber,
+  withoutFloatNoise,
 } from '../formulas/quantities';
 import { fieldUnit, UNIT_PER_ITEM } from '../materials/materialCatalog';
 
@@ -61,7 +61,7 @@ export function amountFor(
   const scale = scaleBetween(unit, place.unit);
   const number = readNumber(value);
   if (scale === undefined || number === undefined) return undefined;
-  return { value: String(Number((number * scale).toPrecision(FLOAT_NOISE_DIGITS))) };
+  return { value: String(withoutFloatNoise(number * scale)) };
 }
 
 const NOTATION_GROUP = 'Number & ratio';

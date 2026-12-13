@@ -9,8 +9,9 @@ import ReactGridLayout, {
 import { CARD_ID_ATTRIBUTE } from '../../../hooks/useShowCard';
 import { useWorkbenchStore } from '../../../stores/workbenchStore';
 import { BOARD_COLUMNS, BOARD_MARGIN, BOARD_ROW_HEIGHT } from '../../../utils/cards/boardGeometry';
+import { ignoreNextClick } from '../../../utils/dom/ignoreNextClick';
 
-import { CARD_DRAG_HANDLE, WorkbenchCardShell } from './WorkbenchCardShell';
+import { CARD_DRAG_HANDLE, CARD_TITLE, WorkbenchCardShell } from './WorkbenchCardShell';
 
 import 'react-grid-layout/css/styles.css';
 
@@ -19,7 +20,11 @@ const GRID_CONFIG = {
   rowHeight: BOARD_ROW_HEIGHT,
   margin: [BOARD_MARGIN, BOARD_MARGIN] as const,
 };
-const DRAG_CONFIG = { enabled: true, handle: `.${CARD_DRAG_HANDLE}`, cancel: 'button, input' };
+const DRAG_CONFIG = {
+  enabled: true,
+  handle: `.${CARD_DRAG_HANDLE}`,
+  cancel: `button:not(.${CARD_TITLE}), input`,
+};
 const RESIZE_CONFIG = { enabled: true, handles: ['se'] as const };
 const MIN_WIDTH = 2;
 const MIN_OPEN_HEIGHT = 2;
@@ -61,6 +66,11 @@ export function WorkbenchBoard() {
       }
     });
 
+  const dropCard = (next: Layout) => {
+    ignoreNextClick();
+    commitLayout(next);
+  };
+
   return (
     // PITFALL: react-grid-layout types its ref for React 19; the app runs React 18, where the object is the same.
     // PITFALL: the grid animates its own height, and the board scroll area would measure it mid-animation and leave the bottom out of reach.
@@ -81,7 +91,7 @@ export function WorkbenchBoard() {
           dragConfig={DRAG_CONFIG}
           resizeConfig={RESIZE_CONFIG}
           compactor={verticalCompactor}
-          onDragStop={commitLayout}
+          onDragStop={dropCard}
           onResizeStop={commitLayout}
         >
           {pageCards.map(card => (

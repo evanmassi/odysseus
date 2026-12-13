@@ -3,8 +3,10 @@ import { useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
+import { useWorkbenchStore } from '../../../stores/workbenchStore';
 import { listsAnswered, lookUpListed } from '../../../utils/materials/fixtures/listedNames';
 import { guessMaterial } from '../../../utils/materials/materialGuesser';
+import { blankProtocol } from '../../../utils/protocolFile/blankProtocol';
 
 import { WorkbenchMaterialSelector } from './WorkbenchMaterialSelector';
 
@@ -45,6 +47,15 @@ describe('a New … box', () => {
   });
   afterEach(() => vi.useRealTimers());
 
+  it('uses Escape up, so the panel around it stays open', () => {
+    render(<DonorPick />, { wrapper });
+    fireEvent.click(screen.getByRole('combobox', { name: 'Which donor' }));
+    fireEvent.click(screen.getByRole('option', { name: 'New donor…' }));
+    const typing = screen.getByRole('textbox', { name: 'Which donor, new to Materials' });
+    expect(fireEvent.keyDown(typing, { key: 'Escape' })).toBe(false);
+    expect(screen.getByRole('combobox', { name: 'Which donor' })).toBeInTheDocument();
+  });
+
   it('shows a check beside what it saved, then lets it go', () => {
     vi.useFakeTimers();
     render(<DonorPick />, { wrapper });
@@ -67,6 +78,27 @@ describe('a New … box', () => {
     });
     expect(screen.queryByRole('img', { name: 'Saved' })).not.toBeInTheDocument();
     expect(box).toHaveTextContent('D9999');
+  });
+
+  it('adds nothing to a protocol opened over the one its name was typed in', () => {
+    const onCreate = vi.fn();
+    const { unmount } = render(
+      <WorkbenchMaterialSelector
+        label="Add a marker"
+        newLabel="New marker…"
+        example="CD4 BV421 RPA-T4"
+        options={[]}
+        onPick={() => undefined}
+        onCreate={onCreate}
+      />,
+      { wrapper }
+    );
+    fireEvent.change(screen.getByRole('textbox', { name: 'Add a marker, new to Materials' }), {
+      target: { value: 'CD8 PE' },
+    });
+    act(() => useWorkbenchStore.getState().openProtocol(blankProtocol(), 'other.json'));
+    unmount();
+    expect(onCreate).not.toHaveBeenCalled();
   });
 
   it('says what is already there while it is typed, and Enter adds nothing', () => {

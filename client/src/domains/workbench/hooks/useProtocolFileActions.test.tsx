@@ -30,45 +30,6 @@ beforeEach(() => {
   useWorkbenchStore.setState(useWorkbenchStore.getInitialState(), true);
 });
 
-describe('the Workbench page and the recovery copy', () => {
-  it('restores the copy once per page load, so coming back keeps the protocol, its undo and its page', async () => {
-    ProtocolFileService.saveRecoveryCopy({
-      fileText: writeProtocolFile({ ...blankProtocol(), title: 'Recovered' }),
-      fileName: 'plate.json',
-      isDirty: true,
-    });
-    const firstVisit = await showWorkbench();
-    expect(getState().protocol.title).toBe('Recovered');
-    retitle('Edited');
-    getState().updateProtocol(draft => {
-      draft.pages.push({ id: 'second', name: 'Page 2', steps: [] });
-    });
-    getState().showPage('second');
-    firstVisit.unmount();
-    await showWorkbench();
-    expect({
-      title: getState().protocol.title,
-      page: getState().activePageId,
-      canUndo: getState().past.length > 0,
-    }).toEqual({ title: 'Edited', page: 'second', canUndo: true });
-  });
-
-  it('writes an edit made just before leaving the page into the copy', async () => {
-    const visit = await showWorkbench();
-    retitle('Last edit');
-    visit.unmount();
-    const copy = ProtocolFileService.loadRecoveryCopy();
-    expect(copy && readProtocolFile(copy.fileText).title).toBe('Last edit');
-  });
-
-  it('keeps the copy compact, without the saved file’s indentation', async () => {
-    const visit = await showWorkbench();
-    retitle('Compact');
-    visit.unmount();
-    expect(ProtocolFileService.loadRecoveryCopy()?.fileText).not.toContain('\n');
-  });
-});
-
 describe('lab memory and the file’s own fluors', () => {
   it('follows a fluor corrected in the file', async () => {
     await showWorkbench();
@@ -110,6 +71,42 @@ describe('saving with Ctrl+S', () => {
   });
 });
 
+describe('opening another file while a box is being typed in', () => {
+  it('saves the box into the open protocol first, then asks before discarding it', async () => {
+    const titleWhenAsked = vi.fn();
+    function TitleTyping() {
+      const { openUpload } = useProtocolFileActions(async () => {
+        titleWhenAsked(getState().protocol.title);
+        return false;
+      });
+      const leave = useFocusLeave(() => retitle('Finished on leave'));
+      const other = writeProtocolFile({ ...blankProtocol(), title: 'Other file' });
+      return (
+        <span onBlur={leave.onBlur} onFocus={leave.onFocus}>
+          <input aria-label="Title" />
+          <button
+            type="button"
+            onClick={() =>
+              void openUpload({
+                name: 'other.json',
+                text: () => Promise.resolve(other),
+              } as File)
+            }
+          >
+            Open
+          </button>
+        </span>
+      );
+    }
+    render(<TitleTyping />);
+    screen.getByRole('textbox', { name: 'Title' }).focus();
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+    await waitFor(() => expect(getState().protocol.title).not.toBe(''));
+    expect(titleWhenAsked).toHaveBeenCalledWith('Finished on leave');
+    expect(getState().protocol.title).toBe('Finished on leave');
+  });
+});
+
 const staurosporine: MaterialItem = {
   id: 'drug',
   group: 'chem',
@@ -148,6 +145,12 @@ describe('lab memory learning the open protocol’s materials', () => {
     await waitFor(() =>
       expect(learnedStaurosporine()).toMatchObject({ type: 'Drug or inhibitor' })
     );
+  });
+
+  it('learns the protocol that was already open when the page is shown', async () => {
+    addStaurosporine();
+    await showWorkbench();
+    await waitFor(() => expect(learnedStaurosporine()).toBeDefined());
   });
 
   it('waits while a box is being typed in, and learns once it is left', async () => {

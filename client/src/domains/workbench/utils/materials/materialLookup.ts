@@ -55,6 +55,12 @@ export function setAsideIdsOf(items: readonly MaterialItem[]): ReadonlySet<strin
   );
 }
 
+export function looseMaterials(items: readonly MaterialItem[]): MaterialItem[] {
+  const kitIds = kitIdsOf(items);
+  const setAsideIds = setAsideIdsOf(items);
+  return items.filter(item => !setAsideIds.has(item.id) && !isKitPart(item, kitIds));
+}
+
 export function listedMaterials(protocol: {
   materials: { items: readonly MaterialItem[] };
 }): MaterialItem[] {

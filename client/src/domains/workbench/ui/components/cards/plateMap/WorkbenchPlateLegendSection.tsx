@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
@@ -14,6 +14,7 @@ import { META_LABEL } from '../../board/metaLabelClass';
 import { PICK_NAME_ATTRIBUTE } from '../../tray/useTrayPickDrag';
 
 import { indicatorSwatchClass, indicatorSwatchStyle } from './indicatorSwatch';
+import { useRecoloring } from './useRecoloring';
 import { useUpdatePlateMap } from './useUpdatePlateMap';
 import { WorkbenchColorSwatchList } from './WorkbenchColorSwatchList';
 import { WorkbenchPlateNameField } from './WorkbenchPlateNameField';
@@ -73,7 +74,7 @@ export function WorkbenchPlateLegendSection({
   const updatePlateMap = useUpdatePlateMap(card.id);
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
   const seriesById = useWorkbenchStore(state => state.protocol.series);
-  const [recoloringId, setRecoloringId] = useState<string>();
+  const recoloring = useRecoloring();
   const wellsOnLine = lineValueCounts(card);
   const boardCountOf = new Map(
     counts
@@ -97,12 +98,9 @@ export function WorkbenchPlateLegendSection({
   );
   const hasSeries = legendWords.size > 0;
   const legendWord = legendWords.size === 1 ? [...legendWords][0] : 'amount';
-  const recoloring = card.lines
+  const recoloredValue = card.lines
     .flatMap(line => line.values)
-    .find(value => value.id === recoloringId);
-
-  const toggleRecolor = (valueId: string | undefined) =>
-    valueId && setRecoloringId(recoloringId === valueId ? undefined : valueId);
+    .find(value => value.id === recoloring.recoloringId);
 
   const sections = new Map<string, LegendSection>();
   const addToSection = (line: PlateLine, fallback: string, content: Partial<LegendSection>) => {
@@ -194,7 +192,7 @@ export function WorkbenchPlateLegendSection({
         disabled={!entry.valueId}
         className={`${indicatorSwatchClass(entry.swatch)} ${SWATCH_HOVER}`}
         style={indicatorSwatchStyle(entry.swatch, entry.color)}
-        onClick={() => toggleRecolor(entry.valueId)}
+        onClick={event => entry.valueId && recoloring.toggle(entry.valueId, event)}
       />
       {entry.name}
     </span>,
@@ -203,10 +201,14 @@ export function WorkbenchPlateLegendSection({
     </b>,
   ];
 
-  if (!treatments.length && !indicators.length && !used) return null;
+  if (!used.some(({ count }) => count)) return null;
 
   return (
-    <div className="flex flex-col gap-2 border-t border-line-soft pt-2">
+    <div
+      role="presentation"
+      className="flex flex-col gap-2 border-t border-line-soft pt-2"
+      onKeyDown={recoloring.closeOnEscape}
+    >
       <div className="flex flex-wrap items-start gap-x-10 gap-y-3">
         {[...sections.values()].map(section => {
           return (
@@ -226,12 +228,12 @@ export function WorkbenchPlateLegendSection({
           );
         })}
       </div>
-      {recoloring && (
+      {recoloredValue && (
         <WorkbenchColorSwatchList
-          current={recoloring.color}
+          current={recoloredValue.color}
           onPick={color => {
-            updatePlateMap(draft => recolorValue(draft, recoloring.id, color));
-            setRecoloringId(undefined);
+            updatePlateMap(draft => recolorValue(draft, recoloredValue.id, color));
+            recoloring.close();
           }}
         />
       )}

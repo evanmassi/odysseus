@@ -211,13 +211,13 @@ export function dilutionPrep(
   const counts = runCounts(run);
   const plate = plateCounts(run);
   const pointCount = counts.points;
-  const isRatio = run.series.unit === RATIO_NOTATION;
   const unit = top?.unit ?? '';
+  const isRatio = unit === RATIO_NOTATION;
   const show = (value: number) =>
     isRatio ? `1:${shortNumber(value)}` : readableAmount(formatNumber(value), unit);
   const summary = [
     top ? show(top.value) : readReference(run.series.top).name || '?',
-    `1:${shortNumber(dilutionFactor || 0)}`,
+    `1:${Number.isNaN(dilutionFactor) ? '?' : shortNumber(dilutionFactor)}`,
     pointCount === undefined
       ? '? points'
       : `${pointCount} ${pointCount === 1 ? 'point' : 'points'}`,

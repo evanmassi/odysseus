@@ -47,30 +47,35 @@ export function WorkbenchCardRailShowMenu({
   onShow,
   onRemove,
 }: WorkbenchCardRailShowMenuProps) {
-  const anchorRef = useRef<HTMLDivElement>(null);
-  const railItemRef = useRef<HTMLButtonElement>();
+  const railItemRef = useRef<HTMLButtonElement | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const close = () => setIsOpen(false);
 
-  const toggle = (railItem: HTMLButtonElement) => {
+  const press = (railItem: HTMLButtonElement) => {
     if (isOpen) return close();
+    if (!sections.length) return onNew(railItem);
     railItemRef.current = railItem;
     setIsOpen(true);
   };
 
+  const pick = (act: (railItem: HTMLButtonElement | undefined) => void) => () => {
+    close();
+    act(railItemRef.current ?? undefined);
+  };
+
   return (
-    <div ref={anchorRef} className="relative">
+    <>
       <WorkbenchCardRailItem
         icon={icon}
         label={label}
         hint={hint}
-        isExpanded={isOpen}
-        onPick={toggle}
+        isExpanded={sections.length ? isOpen : undefined}
+        onPick={press}
       />
       <DropdownMenu
         isOpen={isOpen}
         onClose={close}
-        triggerRef={anchorRef}
+        triggerRef={railItemRef}
         portal
         side="right"
         motion="slide-right"
@@ -82,10 +87,7 @@ export function WorkbenchCardRailShowMenu({
           label={newLabel}
           hint={newHint}
           isMenuItem
-          onPick={() => {
-            close();
-            onNew(railItemRef.current);
-          }}
+          onPick={pick(onNew)}
         />
         {sections.map(section => (
           <Fragment key={section.id}>
@@ -97,21 +99,16 @@ export function WorkbenchCardRailShowMenu({
                   label={entry.label}
                   hint={entry.hint}
                   isMenuItem
-                  onPick={() => {
-                    close();
-                    onShow(entry.id, railItemRef.current);
-                  }}
+                  onPick={pick(railItem => onShow(entry.id, railItem))}
                 />
                 {section.canRemove && (
                   <button
                     type="button"
+                    role="menuitem"
                     aria-label={`Remove ${entry.label}`}
-                    className="absolute right-1 top-1/2 hidden h-6 w-6 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-danger-text focus-visible:inline-flex group-hover:inline-flex"
+                    className="absolute right-1 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center text-muted-foreground opacity-0 hover:text-danger-text focus-visible:opacity-100 group-hover:opacity-100"
                     onMouseDown={event => event.preventDefault()}
-                    onClick={() => {
-                      close();
-                      onRemove(entry);
-                    }}
+                    onClick={pick(() => onRemove(entry))}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -121,6 +118,6 @@ export function WorkbenchCardRailShowMenu({
           </Fragment>
         ))}
       </DropdownMenu>
-    </div>
+    </>
   );
 }

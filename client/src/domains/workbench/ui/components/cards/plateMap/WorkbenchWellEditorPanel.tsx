@@ -72,6 +72,7 @@ import { knownNamesIn } from '../../../../utils/plateMap/wellValueSuggestions';
 import { ADD_ICON } from '../../board/addIconClass';
 import { WIDE_POPOUT_PANEL } from '../../board/popoutPanelClass';
 
+import { selectionBox } from './selectionBox';
 import { useUpdatePlateMap } from './useUpdatePlateMap';
 import {
   WorkbenchWellLineRow,
@@ -120,20 +121,6 @@ const BLANK_ROW: WellRow = {
   unit: '',
   seriesId: undefined,
 };
-function selectionBox(root: HTMLElement, keys: ReadonlySet<string>): DOMRect | undefined {
-  const rects = [...root.querySelectorAll<HTMLElement>('[data-well-key]')]
-    .filter(element => keys.has(element.dataset['wellKey'] ?? ''))
-    .map(element => element.getBoundingClientRect());
-  if (!rects.length) return undefined;
-  const left = Math.min(...rects.map(rect => rect.left));
-  const top = Math.min(...rects.map(rect => rect.top));
-  return new DOMRect(
-    left,
-    top,
-    Math.max(...rects.map(rect => rect.right)) - left,
-    Math.max(...rects.map(rect => rect.bottom)) - top
-  );
-}
 
 export function WorkbenchWellEditorPanel({
   card,
@@ -152,6 +139,7 @@ export function WorkbenchWellEditorPanel({
   const knownNames = useWorkbenchData(state => knownNamesIn(state.protocol));
   const updatePlateMap = useUpdatePlateMap(card.id);
   const editorRef = useRef<HTMLDivElement>(null);
+  const seriesButtonRef = useRef<HTMLButtonElement>(null);
   const selectionAnchor = useCallback(
     () => (wellsRef.current ? selectionBox(wellsRef.current, keys) : undefined),
     [wellsRef, keys]
@@ -159,6 +147,7 @@ export function WorkbenchWellEditorPanel({
   const editorPosition = usePanelPosition(editorRef, selectionAnchor, placeBeside);
   const [drafts, setDrafts] = useState<DraftLine[]>([]);
   const [freshLineId] = useState(createId);
+  const rowKeys = useRef(new Map<string, string>());
   const [openSeries, setOpenSeries] = useState<SeriesForm>();
   const [fit, setFit] = useState<SeriesFit>();
   const protocol = useWorkbenchStore(state => state.protocol);
@@ -274,13 +263,22 @@ export function WorkbenchWellEditorPanel({
       setWellsInstance(draft, keyList, target.lineId, link, text);
     });
 
+  const rowKeyOf = (lineId: string) => rowKeys.current.get(lineId) ?? lineId;
+
+  const keepRowOnLine = (fromId: string, toId: string) => {
+    const [fromKey, toKey] = [rowKeyOf(fromId), rowKeyOf(toId)];
+    rowKeys.current.set(toId, fromKey).set(fromId, toKey);
+  };
+
   const nameRow = (target: EditorRow, name: string) => {
     const existing = lineNamed(card, keyList, name);
     if (target.draft) {
       const next = existing ? { lineId: existing.id, name: '' } : { lineId: createId(), name };
+      keepRowOnLine(target.lineId, next.lineId);
       setDrafts(shownDrafts.map(draft => (draft === target.draft ? next : draft)));
       return;
     }
+    if (existing) keepRowOnLine(target.lineId, existing.id);
     updatePlateMap(draft =>
       existing
         ? moveWellsToLine(draft, keyList, target.lineId, existing.id)
@@ -371,7 +369,7 @@ export function WorkbenchWellEditorPanel({
 
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape' && !event.defaultPrevented) onClose();
     };
     document.addEventListener('keydown', closeOnEscape);
     return () => document.removeEventListener('keydown', closeOnEscape);
@@ -410,7 +408,7 @@ export function WorkbenchWellEditorPanel({
         const picked = instancePickOf(row);
         const swatch = swatchOf(row, lineId);
         return (
-          <div key={`row-${lineId}`} className="flex flex-col gap-2">
+          <div key={rowKeyOf(lineId)} className="flex flex-col gap-2">
             <WorkbenchWellLineRow
               words={words}
               knownNames={knownNames}
@@ -482,6 +480,7 @@ export function WorkbenchWellEditorPanel({
               onPickColor={color =>
                 swatch && updatePlateMap(change => recolorValue(change, swatch.valueId, color))
               }
+              seriesButtonRef={form ? seriesButtonRef : undefined}
               onOpenSeries={() =>
                 setOpenSeries(
                   seriesFormFor(
@@ -498,25 +497,35 @@ export function WorkbenchWellEditorPanel({
               }
             />
             {form && (
-              <WorkbenchWellSeriesForm
-                words={words}
-                form={form}
-                isUnnamed={!row.text.trim() && !row.isTextMixed}
-                preview={seriesPreview(card, sheet, keys, form, board)}
-                board={board}
-                firstFieldRef={focusOnMount}
-                onChange={changeSeries}
-                onDone={() => setOpenSeries(undefined)}
-                onRemove={
-                  form.seriesId === undefined
-                    ? undefined
-                    : () => form.seriesId && removeOpenSeries(form.seriesId)
-                }
-                existing={existingSeries}
-                onPickExisting={seriesId => pickExisting(row.text, seriesId)}
-                fit={fit}
-                onFitChoice={chooseFit}
-              />
+              <div
+                role="presentation"
+                onKeyDown={event => {
+                  if (event.key !== 'Escape' || event.defaultPrevented) return;
+                  event.preventDefault();
+                  seriesButtonRef.current?.focus();
+                  setOpenSeries(undefined);
+                }}
+              >
+                <WorkbenchWellSeriesForm
+                  words={words}
+                  form={form}
+                  isUnnamed={!row.text.trim() && !row.isTextMixed}
+                  preview={seriesPreview(card, sheet, keys, form, board)}
+                  board={board}
+                  firstFieldRef={focusOnMount}
+                  onChange={changeSeries}
+                  onDone={() => setOpenSeries(undefined)}
+                  onRemove={
+                    form.seriesId === undefined
+                      ? undefined
+                      : () => form.seriesId && removeOpenSeries(form.seriesId)
+                  }
+                  existing={existingSeries}
+                  onPickExisting={seriesId => pickExisting(row.text, seriesId)}
+                  fit={fit}
+                  onFitChoice={chooseFit}
+                />
+              </div>
             )}
           </div>
         );

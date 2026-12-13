@@ -1,17 +1,26 @@
-import { calculateBoard } from '../formulas/boardCalculation';
+import { calculateBoard, type BoardName } from '../formulas/boardCalculation';
+import { displayValue } from '../formulas/quantities';
 
-import { readsSeriesAlike, pointAmount, seriesTop } from './plateSeries';
+import {
+  readsSeriesAlike,
+  pointAmount,
+  seriesDilutionFactor,
+  seriesSummary,
+  seriesTop,
+  type PointAmount,
+} from './plateSeries';
 
 const empty = calculateBoard([]);
+const shown = ({ amount, unit }: PointAmount) => displayValue(amount, unit);
 const points = (series: Parameters<typeof pointAmount>[0], board = empty) =>
   [0, 1, 2].map(step => pointAmount(series, step, board));
 
 describe('series points', () => {
   it('divide a dose by the dilution factor at each point', () => {
     expect(points({ top: '300', unit: 'nM', dilutionFactor: '3' })).toEqual([
-      { amount: '300', unit: 'nM' },
-      { amount: '100', unit: 'nM' },
-      { amount: '33.3', unit: 'nM' },
+      { amount: '300', unit: 'nM', unrounded: 300 },
+      { amount: '100', unit: 'nM', unrounded: 100 },
+      { amount: '33.3', unit: 'nM', unrounded: 300 / 9 },
     ]);
   });
 
@@ -27,9 +36,9 @@ describe('series points', () => {
       { kind: 'value', id: 'fold', name: 'Fold', value: '2', unit: 'X' },
     ]);
     expect(points({ top: 'Top dose', unit: 'µM', dilutionFactor: 'fold' }, board)).toEqual([
-      { amount: '10 µM', unit: '' },
-      { amount: '5 µM', unit: '' },
-      { amount: '2.5 µM', unit: '' },
+      { amount: '10', unit: 'µM', unrounded: 10 },
+      { amount: '5', unit: 'µM', unrounded: 5 },
+      { amount: '2.5', unit: 'µM', unrounded: 2.5 },
     ]);
   });
 
@@ -45,6 +54,7 @@ describe('series points', () => {
     expect(pointAmount({ top: '5', unit: 'nM', dilutionFactor: '' }, 2, empty)).toEqual({
       amount: '5',
       unit: 'nM',
+      unrounded: 5,
     });
   });
 });
@@ -78,7 +88,7 @@ describe('reading the top as the board does', () => {
       { kind: 'value', id: 'top', name: 'Top dose', value: '1,000', unit: 'nM' },
     ]);
     const series = { top: 'Top dose', unit: 'nM', dilutionFactor: '10' };
-    expect(amounts(series, board)).toEqual(['1000 nM', '100 nM', '10 nM']);
+    expect(points(series, board).map(shown)).toEqual(['1000 nM', '100 nM', '10 nM']);
     expect(seriesTop(series, board)).toEqual({ value: 1000, unit: 'nM' });
   });
 
@@ -87,7 +97,7 @@ describe('reading the top as the board does', () => {
       { kind: 'calculation', id: 'top', name: 'Drug mass/well', formula: '50 ng × 2', unit: 'ng' },
     ]);
     const series = { top: 'Drug mass/well', unit: '', dilutionFactor: '10' };
-    expect(amounts(series, board)).toEqual(['100 ng', '10 ng', '1 ng']);
+    expect(points(series, board).map(shown)).toEqual(['100 ng', '10 ng', '1 ng']);
     expect(seriesTop(series, board)).toEqual({ value: 100, unit: 'ng' });
   });
 
@@ -103,6 +113,98 @@ describe('reading the top as the board does', () => {
       value: 1234,
       unit: 'nM',
     });
+  });
+});
+
+describe('a series worked out from numbers that show rounded', () => {
+  const calculation = (id: string, name: string, formula: string, unit: string): BoardName => ({
+    kind: 'calculation',
+    id,
+    name,
+    formula,
+    unit,
+  });
+  const amounts = (series: Parameters<typeof pointAmount>[0], entries: BoardName[]) =>
+    points(series, calculateBoard(entries)).map(point => point.amount);
+  const sixth = calculation('top', 'Top dose', '1000 µM ÷ 6', 'µM');
+
+  it('divides the whole top, not the one shown', () => {
+    const series = { top: 'Top dose', unit: '', dilutionFactor: '3' };
+    expect(points(series, calculateBoard([sixth])).map(shown)).toEqual([
+      '167 µM',
+      '55.6 µM',
+      '18.5 µM',
+    ]);
+    expect(seriesTop(series, calculateBoard([sixth]))?.value).toBeCloseTo(166.6667, 4);
+  });
+
+  it('divides by the whole dilution factor, not the one shown', () => {
+    const series = { top: '100', unit: 'µM', dilutionFactor: 'Step' };
+    const step = calculation('step', 'Step', '10 ÷ 3', '');
+    expect(amounts(series, [step])).toEqual(['100', '30', '9']);
+    expect(seriesSummary(series, undefined, calculateBoard([step]))).toBe('100 µM, 1:3.33');
+    expect(seriesDilutionFactor(series, calculateBoard([step]))).toBeCloseTo(3.3333, 4);
+  });
+
+  it('starts from every cell of a count that shows in scientific notation', () => {
+    const series = { top: 'Top cells', unit: '', dilutionFactor: '2' };
+    const cells: BoardName = {
+      kind: 'value',
+      id: 'top',
+      name: 'Top cells',
+      value: '123456',
+      unit: 'cells',
+    };
+    expect(points(series, calculateBoard([cells])).map(shown)).toEqual([
+      '1.23E+5 cells',
+      '6.17E+4 cells',
+      '3.09E+4 cells',
+    ]);
+  });
+
+  it('shows a count typed with its unit in the top in scientific notation', () => {
+    const series = { top: '123456 cells', unit: '', dilutionFactor: '2' };
+    expect(points(series).map(shown)).toEqual(['1.23E+5 cells', '6.17E+4 cells', '3.09E+4 cells']);
+  });
+
+  it('keeps a named top as it is until the series has a dil. factor', () => {
+    const series = { top: 'Top dose', unit: '', dilutionFactor: '' };
+    expect(points(series, calculateBoard([sixth])).map(shown)).toEqual([
+      '167 µM',
+      '167 µM',
+      '167 µM',
+    ]);
+    const about: BoardName = { kind: 'value', id: 't', name: 'Top dose', value: '~10', unit: 'µM' };
+    const diluted = { ...series, dilutionFactor: '2' };
+    expect(points(diluted, calculateBoard([about])).map(shown)[1]).toBe('~5 µM');
+    const words: BoardName = {
+      kind: 'value',
+      id: 't',
+      name: 'Top dose',
+      value: 'High',
+      unit: 'µM',
+    };
+    expect(points(series, calculateBoard([words])).map(shown)[0]).toBe('High µM');
+  });
+
+  it('keeps ratios whole too', () => {
+    const series = (unit: string) => ({ top: 'Start', unit, dilutionFactor: '3' });
+    expect(amounts(series('1:N'), [calculation('s', 'Start', '6 ÷ 1000', '1:N')])).toEqual([
+      '167',
+      '500',
+      '1500',
+    ]);
+    expect(amounts(series('N:N'), [calculation('s', 'Start', '50 ÷ 3', 'N:N')])).toEqual([
+      '16.7:1',
+      '5.56:1',
+      '1.85:1',
+    ]);
+  });
+
+  it('notices a top that changes by less than it shows', () => {
+    const series = [{ top: 'Top dose', unit: '', dilutionFactor: '3' }];
+    const nearly = calculation('top', 'Top dose', '1001 µM ÷ 6', 'µM');
+    expect(readsSeriesAlike(series, calculateBoard([sixth]), calculateBoard([nearly]))).toBe(false);
   });
 });
 

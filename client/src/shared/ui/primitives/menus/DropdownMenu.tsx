@@ -108,6 +108,10 @@ export function DropdownMenu({
       const target = e.target as Node;
       if (menuRef.current?.contains(target)) return;
       if (triggerRef?.current?.contains(target)) return;
+      // PITFALL: closing returns focus to the trigger, which would flash its tooltip just before this press takes focus elsewhere.
+      if (menuRef.current?.contains(document.activeElement)) {
+        (document.activeElement as HTMLElement).blur();
+      }
       onClose();
     };
 

@@ -3,6 +3,7 @@ import { lazy, type ReactNode } from 'react';
 import { Routes, Route } from 'react-router-dom';
 
 import { useStorageSync } from '@domains/storage';
+import { WorkbenchPage } from '@domains/workbench';
 import { SuspenseBoundary } from '@shared/ui';
 
 import { AppHeader } from './AppHeader';
@@ -17,10 +18,6 @@ const SystemAdminDashboard = lazy(() =>
 
 const LabManagementPage = lazy(() =>
   import('./LabManagementPage').then(m => ({ default: m.LabManagementPage }))
-);
-
-const WorkbenchPage = lazy(() =>
-  import('@domains/workbench').then(m => ({ default: m.WorkbenchPage }))
 );
 
 function DashboardChrome({ children }: { children: ReactNode }) {

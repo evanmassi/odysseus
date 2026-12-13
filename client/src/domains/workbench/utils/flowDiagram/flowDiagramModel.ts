@@ -46,8 +46,10 @@ export interface FlowDiagramStep {
 }
 
 export interface FlowDiagramWait {
-  step: { id: string; verb: string } | undefined;
+  stepId: string;
   number: string;
+  verb: string | undefined;
+  hasOwnBox: boolean;
   time: StepTime;
   conditions: string[];
 }
@@ -238,8 +240,10 @@ export function flowDiagramModel(
     const { step, split } = main;
     if (split.wait && canRide[index] && sectionsWithBoxes.has(main.sectionIndex)) {
       riding.push({
-        step: { id: step.id, verb: step.actions[0].verb ?? '' },
+        stepId: step.id,
         number: step.number,
+        verb: step.actions[0].verb,
+        hasOwnBox: false,
         ...split.wait,
       });
       return;
@@ -249,7 +253,15 @@ export function flowDiagramModel(
       const own = previous.split;
       const carried =
         own.action && own.wait
-          ? [{ step: undefined, number: previous.step.number, ...own.wait }]
+          ? [
+              {
+                stepId: previous.step.id,
+                number: previous.step.number,
+                verb: undefined,
+                hasOwnBox: true,
+                ...own.wait,
+              },
+            ]
           : [];
       boxes[boxes.length - 1].waitsAfter = [...carried, ...riding];
     }

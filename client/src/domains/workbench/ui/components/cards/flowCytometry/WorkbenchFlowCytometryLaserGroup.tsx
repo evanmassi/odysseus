@@ -18,7 +18,6 @@ import { WorkbenchFlowCytometryDetectorCells } from './WorkbenchFlowCytometryDet
 import { WorkbenchFlowCytometryDetectorPicker } from './WorkbenchFlowCytometryDetectorPicker';
 import {
   WorkbenchFlowCytometryMarkerRow,
-  type SecondaryPick,
   type StainAmount,
 } from './WorkbenchFlowCytometryMarkerRow';
 
@@ -34,7 +33,7 @@ interface WorkbenchFlowCytometryLaserGroupProps {
   stainings: readonly string[];
   amounts: ReadonlyMap<string, readonly StainAmount[]>;
   amountColumnCount: number;
-  secondaryPick: SecondaryPick;
+  secondaryOptions: SelectOption[];
   goneFromMaterials: (materialId: string) => string;
   actions: FlowCytometryActions;
 }
@@ -72,7 +71,7 @@ export function WorkbenchFlowCytometryLaserGroup({
   stainings,
   amounts,
   amountColumnCount,
-  secondaryPick,
+  secondaryOptions,
   goneFromMaterials,
   actions,
 }: WorkbenchFlowCytometryLaserGroupProps) {
@@ -111,19 +110,14 @@ export function WorkbenchFlowCytometryLaserGroup({
     );
   };
 
-  const addMarker = (
-    label: string,
-    options: SelectOption[],
-    detectorId: string | undefined,
-    placeOf: (materialId: string) => string | undefined = () => undefined
-  ) =>
+  const addMarker = (label: string, options: SelectOption[], detectorId: string | undefined) =>
     detectorId && (
       <WorkbenchMaterialSelector
         label={label}
         newLabel="New marker…"
         example="CD4 BV421 RPA-T4"
         options={options}
-        onPick={materialId => actions.addMarker(materialId, placeOf(materialId) ?? detectorId)}
+        onPick={materialId => actions.addMarker(materialId, detectorId)}
         onCreate={(text, known) => actions.createMarker(text, detectorId, known)}
         typedNote={text => {
           const name = actions.markerOnPanel(text);
@@ -138,8 +132,6 @@ export function WorkbenchFlowCytometryLaserGroup({
     if (!names.length) return '';
     return `${names.join(', ')} ${names.length === 1 ? 'works' : 'work'} best here`;
   };
-  const bestOf = (materialId: string) =>
-    candidates.find(candidate => candidate.materialId === materialId)?.best;
 
   return (
     <tbody style={{ '--laser': laser.color } as CSSProperties}>
@@ -208,7 +200,7 @@ export function WorkbenchFlowCytometryLaserGroup({
             stainings={stainings}
             amounts={amounts.get(marker.row.id) ?? NO_AMOUNTS}
             secondaryAmounts={amounts.get(secondaryRowId(marker.row.id)) ?? NO_AMOUNTS}
-            secondaryPick={secondaryPick}
+            secondaryOptions={secondaryOptions}
             goneFromMaterials={goneFromMaterials}
             actions={actions}
           />
@@ -230,8 +222,7 @@ export function WorkbenchFlowCytometryLaserGroup({
                   candidate => candidate.best?.laser.name === laser.name,
                   laser.name
                 ),
-                firstOpenDetector(laser),
-                materialId => bestOf(materialId)?.detector.id
+                firstOpenDetector(laser)
               )}
             </span>
           </td>

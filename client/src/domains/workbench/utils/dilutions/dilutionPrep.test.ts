@@ -109,7 +109,7 @@ function protocolWith(
   return protocol;
 }
 
-const doseSeries: ProtocolSeries = {
+const doseSeries = {
   top: '300',
   unit: 'nM',
   dilutionFactor: '3',
@@ -246,6 +246,14 @@ describe('dilution prep', () => {
     expect(withComma).toEqual(prepOf('1000'));
   });
 
+  it('reads an untyped dilution factor as missing, like an untyped top', () => {
+    const summaryOf = (change: Partial<typeof doseSeries>) =>
+      prepFor(protocolWith({ ...doseSeries, ...change }, [drugStock])).summary;
+    expect(summaryOf({ dilutionFactor: '' })).toBe('300 nM · 1:? · 4 points');
+    expect(summaryOf({ top: '', dilutionFactor: '' })).toBe('? · 1:? · 4 points');
+    expect(summaryOf({ dilutionFactor: '0' })).toBe('300 nM · 1:0 · 4 points');
+  });
+
   it('shows a tiny stock volume as it is, without telling the scientist what to pipette with', () => {
     const strong = material(
       'Drug X',
@@ -349,6 +357,18 @@ describe('dilution prep', () => {
     expect(result.points[0].workingConc).toBe('1:25');
     expect(result.stockShown).toBe('undiluted');
   });
+
+  it('runs forward from a 1:N top named in Values', () => {
+    const result = prepFor(
+      protocolWith(
+        { top: 'First dilution', unit: '', dilutionFactor: '2' },
+        [],
+        [...SHARED_PREP, { name: 'First dilution', value: '100', unit: '1:N' }]
+      )
+    );
+    if (result.kind !== 'ready') throw new Error(result.problem);
+    expect(result.points.map(({ final }) => final)).toEqual(['1:100', '1:200', '1:400', '1:800']);
+  });
 });
 
 describe('a series in a unit the app does not rescale', () => {
@@ -400,7 +420,10 @@ describe('diluents', () => {
     const need = board.names.get('total rpmi needed');
     expect(need).toMatchObject({ kind: 'calculation', formula: 'Drug X diluent total' });
     const result = need && board.results.get(need.id);
-    expect(result?.status === 'ok' && result.output).toEqual({ text: '346 µL' });
+    expect(result?.status === 'ok' && result.output).toEqual({
+      text: '346 µL',
+      unrounded: '345.6 µL',
+    });
     expect(diluentUses(protocol, board)).toEqual([{ materialId: 'RPMI', need: '346 µL' }]);
   });
 
@@ -445,7 +468,10 @@ describe('dilution prep as calculations', () => {
       workedOut: { key: 's', subject: 'Drug X' },
     });
     const result = stock && board.results.get(stock.id);
-    expect(result?.status === 'ok' && result.output).toEqual({ text: '14.4 µL' });
+    expect(result?.status === 'ok' && result.output).toEqual({
+      text: '14.4 µL',
+      unrounded: '14.4 µL',
+    });
   });
 
   it('crosses mass and molar through the molecular weight', () => {

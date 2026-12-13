@@ -47,8 +47,10 @@ describe('the flow diagram model', () => {
     expect(model.boxes.map(box => box.step.number)).toEqual(['1', '2', '4', '6', '7', '8', '9']);
     expect(boxNamed('2').waitsAfter).toEqual([
       {
-        step: { id: STAINING[3].id, verb: 'Rest' },
+        stepId: STAINING[3].id,
         number: '3',
+        verb: 'Rest',
+        hasOwnBox: false,
         time: { label: '1 h', minutes: 60, isOvernight: false },
         conditions: ['37 °C'],
       },
@@ -59,8 +61,9 @@ describe('the flow diagram model', () => {
     const add = boxNamed('7');
     expect(rowsOf(add.step)).toEqual([['Add', '50 µL surface cocktail.']]);
     expect(add.waitsAfter[0]).toMatchObject({
-      step: undefined,
+      stepId: add.step.id,
       number: '7',
+      hasOwnBox: true,
       time: { label: '30 min' },
       conditions: ['4 °C', 'dark'],
     });
@@ -379,5 +382,53 @@ describe('the flow diagram layout', () => {
     expect(
       layout.arrows.filter(arrow => arrow.waits.length).map(arrow => arrow.waits[0].time.label)
     ).toEqual(['1 h', '10 min', '30 min']);
+  });
+
+  describe('around a wait label taller than one line', () => {
+    const WAIT_LABEL_HEIGHT = 96;
+    const waiting = flowDiagramModel(
+      [
+        step('Add 50 µL stain and incubate 30 min at 4 °C in the dark.'),
+        step('Rest 1 h at 37 °C, shaking.'),
+        step('Wash cells.'),
+        section('Read'),
+        step('Add 50 µL fixative and incubate 20 min at 4 °C in the dark.'),
+        step('Count cells.'),
+      ],
+      calculateBoard([])
+    );
+    const withWaitLabels = (width: number) => {
+      const { arrows } = flowDiagramLayout(waiting, width, NOT_MEASURED);
+      const measured = new Map(arrows.map(arrow => [arrow.labelId, WAIT_LABEL_HEIGHT]));
+      return flowDiagramLayout(waiting, width, measured);
+    };
+
+    it('keeps it between the two boxes beside it', () => {
+      const { arrows, steps } = withWaitLabels(1100);
+      const [arrow] = arrows;
+      const [add, wash] = steps;
+      expect(arrow.labelX - arrow.labelWidth / 2).toBeGreaterThan(add.x + add.width);
+      expect(arrow.labelX + arrow.labelWidth / 2).toBeLessThan(wash.x);
+      expect(add.height).toBeGreaterThanOrEqual(WAIT_LABEL_HEIGHT);
+    });
+
+    it.each([1100, 600, 400, 260])('never runs under a box or off a %i px card', width => {
+      const { arrows, steps } = withWaitLabels(width);
+      for (const { waits, labelX, labelY, labelWidth, labelAnchor } of arrows) {
+        if (!waits.length) continue;
+        const left = labelAnchor === 'start' ? labelX : labelX - labelWidth / 2;
+        const top = labelY - WAIT_LABEL_HEIGHT / 2;
+        expect(left).toBeGreaterThanOrEqual(0);
+        expect(left + labelWidth).toBeLessThanOrEqual(width);
+        const covered = steps.filter(
+          box =>
+            left < box.x + box.width &&
+            box.x < left + labelWidth &&
+            top < box.y + box.height &&
+            box.y < top + WAIT_LABEL_HEIGHT
+        );
+        expect(covered.map(box => box.step.number)).toEqual([]);
+      }
+    });
   });
 });

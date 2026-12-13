@@ -1,16 +1,17 @@
 import { LAB_MEMORY_VERSION } from '@odysseus/shared-schemas';
 
+import { labMemoryKey } from '../services/WorkbenchAccountService';
 import {
+  EMPTY_LAB_MEMORY,
   knownInstances,
   materialKnowledge,
+  rememberKind,
   startingInstanceFieldsOf,
 } from '../utils/materials/materialMemory';
 
 import savedLabMemory from './fixtures/labMemory.json';
 import savedVersion5 from './fixtures/labMemoryVersion5.json';
-import { useMaterialMemoryStore } from './materialMemoryStore';
-
-const LAB_MEMORY_KEY = 'odysseus-workbench-lab-memory';
+import { openLabMemory, resetLabMemory, useMaterialMemoryStore } from './materialMemoryStore';
 
 const boxField = {
   key: 'custom-box',
@@ -32,13 +33,27 @@ const savedBeforeInstances = {
 };
 
 async function reloadWith(memory: unknown, version = LAB_MEMORY_VERSION) {
-  localStorage.setItem(LAB_MEMORY_KEY, JSON.stringify({ state: { memory }, version }));
-  await useMaterialMemoryStore.persist.rehydrate();
+  localStorage.setItem(labMemoryKey('ana'), JSON.stringify({ state: { memory }, version }));
+  await openLabMemory('ana');
   return useMaterialMemoryStore.getState().memory;
 }
 
 describe('lab memory saved in the browser', () => {
-  afterEach(() => localStorage.removeItem(LAB_MEMORY_KEY));
+  afterEach(() => {
+    resetLabMemory();
+    localStorage.clear();
+  });
+
+  it('is kept per account, and letting go of it leaves the saved one alone', async () => {
+    await reloadWith(savedLabMemory);
+    resetLabMemory();
+    expect(useMaterialMemoryStore.getState().memory).toEqual(EMPTY_LAB_MEMORY);
+    await openLabMemory('ben');
+    expect(useMaterialMemoryStore.getState().memory).toEqual(EMPTY_LAB_MEMORY);
+    useMaterialMemoryStore.getState().rememberKind('HeLa', 'bio', 'Cell line');
+    await openLabMemory('ana');
+    expect(useMaterialMemoryStore.getState().memory).toEqual(savedLabMemory);
+  });
 
   it('comes back exactly as it was saved', async () => {
     expect(await reloadWith(savedLabMemory)).toEqual(savedLabMemory);
@@ -197,5 +212,28 @@ describe('lab memory saved in the browser', () => {
       fluors: ['Qx Fluor 512'],
       type: 'Cell line',
     });
+  });
+});
+
+describe('lab memory in two tabs of one account', () => {
+  it('takes what the other tab learned, so neither overwrites the other', async () => {
+    await openLabMemory('ana');
+    const { memory } = useMaterialMemoryStore.getState();
+    const fromOtherTab = {
+      state: { memory: rememberKind(memory, 'HeLa', 'bio', 'Cell line') },
+      version: LAB_MEMORY_VERSION,
+    };
+    localStorage.setItem(labMemoryKey('ana'), JSON.stringify(fromOtherTab));
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: labMemoryKey('ana'),
+        newValue: JSON.stringify(fromOtherTab),
+      })
+    );
+    useMaterialMemoryStore.getState().rememberKind('Jurkat', 'bio', 'Cell line');
+    expect(Object.keys(useMaterialMemoryStore.getState().memory.knownTypes).sort()).toEqual([
+      'hela',
+      'jurkat',
+    ]);
   });
 });
