@@ -8,6 +8,8 @@ import {
 
 import { isWellFilled } from '@odysseus/shared-schemas';
 
+import { syncSelectionGlow } from '@shared/utils/syncSelectionGlow';
+
 import { useStructuralSharing } from '../../../../hooks/useStructuralSharing';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import {
@@ -29,7 +31,7 @@ import { colorLineAt, wellColor, wellLine } from '../../../../utils/plateMap/wel
 import { rowLetter } from '../../../../utils/plateMap/wellKeys';
 import { selectionName } from '../../../../utils/plateMap/wellSelection';
 
-import { useWellPointerActions } from './useWellPointerActions';
+import { pressWellsGrid, useWellPointerActions } from './useWellPointerActions';
 import { pressModifiers } from './useWellSelection';
 import { WellTooltipSourceContext } from './wellTooltipSource';
 import {
@@ -255,15 +257,13 @@ export function WorkbenchPlateTable({
           aria-label="Plate wells"
           data-focus="wells"
           aria-multiselectable
-          className="selection-pulse relative grid select-none gap-1 outline-none"
+          className="relative grid select-none gap-1 outline-none"
           style={style}
           tabIndex={0}
+          onAnimationStart={syncSelectionGlow}
           onKeyDown={onKeyDown}
           onContextMenu={onContextMenu}
-          onPointerDown={event => {
-            event.currentTarget.focus({ preventScroll: true });
-            if (event.target === event.currentTarget) selection.clear();
-          }}
+          onPointerDown={event => pressWellsGrid(event, selection.clear)}
         >
           <button
             type="button"
@@ -301,7 +301,7 @@ export function WorkbenchPlateTable({
               key={view.key}
               view={view}
               density={size.density}
-              selected={marksOf(view, selection.keys)}
+              selected={marksOf(view, selection.shownKeys)}
               cut={marksOf(view, cutKeys)}
               copied={marksOf(view, copiedKeys)}
               actions={actions}

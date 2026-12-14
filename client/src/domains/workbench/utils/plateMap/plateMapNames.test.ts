@@ -97,6 +97,36 @@ describe('plate amounts', () => {
   });
 });
 
+describe('an amount that differs with nothing else on the plate', () => {
+  const cellsAt = (amounts: Record<string, string>, unit = 'cells') =>
+    plateMap({
+      lines: [line('cells', ['Raji'])],
+      samples: Object.fromEntries(
+        Object.entries(amounts).map(([well, amount]) => [
+          `p1:${well}`,
+          { cells: { valueId: 'Raji', amount, unit } },
+        ])
+      ),
+    });
+  const namesOf = (card: PlateMap) =>
+    plateAmounts(card).map(({ name, value, source }) => [name, value, source.keys.length]);
+
+  it('is named by the amount, smallest first', () => {
+    expect(namesOf(cellsAt({ A1: '8e4', A2: '2e4', A3: '2e4' }))).toEqual([
+      ['Raji cells/well at 2.00E+4', '2e4', 2],
+      ['Raji cells/well at 8.00E+4', '8e4', 1],
+    ]);
+    expect(namesOf(cellsAt({ A1: '10', A2: '1' }, 'µM'))).toEqual([
+      ['Raji final conc. at 1 µM', '1', 1],
+      ['Raji final conc. at 10 µM', '10', 1],
+    ]);
+  });
+
+  it('is one amount however the same number is typed', () => {
+    expect(namesOf(cellsAt({ A1: '2e4', A2: '20,000' }))).toEqual([['Raji cells/well', '2e4', 2]]);
+  });
+});
+
 describe('material well counts', () => {
   const wellCountOf = (card: PlateMap, material: MaterialItem) => {
     const unlinked = { materials: { items: [material], customGroups: [] }, plateMaps: [card] };

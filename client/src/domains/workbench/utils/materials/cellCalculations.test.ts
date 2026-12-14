@@ -266,6 +266,177 @@ describe('cell math for a donor in tubes', () => {
   });
 });
 
+describe('cell math for cells at several cells/well', () => {
+  type Wells = Array<[wells: string[], amount: string]>;
+  const wellsOf = (row: string, count: number) =>
+    Array.from({ length: count }, (_, index) => `${row}${index + 1}`);
+  const atDensities = (
+    live: Record<string, string>,
+    values: Array<[string, string, string]>,
+    placed: Wells
+  ) =>
+    produce(protocolWith(live, values), draft => {
+      draft.plateMaps[0].samples = Object.fromEntries(
+        placed.flatMap(([wells, amount]) =>
+          wells.map(well => [`p:${well}`, { d: { valueId: 'v1', amount, unit: 'cells' } }])
+        )
+      );
+    });
+  const asCultured = (protocol: Protocol) =>
+    produce(protocol, draft => {
+      const [material] = draft.materials.items;
+      material.type = 'Cell line';
+      delete material.instances?.rows[0].values['cells-per-vial'];
+    });
+  const THIRDS: Wells = [
+    [wellsOf('A', 8), '2e4'],
+    [wellsOf('B', 8), '4e4'],
+    [wellsOf('C', 8), '8e4'],
+  ];
+  const tableOf = (board: SolvedBoard) =>
+    [...board.names.values()].flatMap(entry =>
+      entry.kind === 'calculation' && entry.tableCell
+        ? [
+            [
+              [entry.tableCell.rowLabel, entry.tableCell.rowNote].filter(Boolean).join(' · '),
+              entry.tableCell.column,
+              answerById(board, entry.id),
+            ] as const,
+          ]
+        : []
+    );
+  const answerById = (board: SolvedBoard, id: string) => {
+    const result = board.results.get(id);
+    return result?.status === 'ok' ? result.output.text : result?.message;
+  };
+  const rowsOf = (board: SolvedBoard) => [...new Set(tableOf(board).map(([label]) => label))];
+  const cellAt = (board: SolvedBoard, row: string, column: string) =>
+    tableOf(board).find(([label, at]) => label.startsWith(row) && at === column)?.[2];
+
+  it('works out a tube for each, and the total', () => {
+    const board = calculate(asCultured(atDensities({ 'live-cell-conc': '1e6' }, PLATING, THIRDS)));
+    expect(rowsOf(board)).toEqual([
+      '2.00E+4 cells/well · 8 wells',
+      '4.00E+4 cells/well · 8 wells',
+      '8.00E+4 cells/well · 8 wells',
+      'All Donor 1',
+    ]);
+    const row = (label: string) =>
+      [
+        'Total needed',
+        'Plating conc.',
+        'Suspension to make',
+        'Stock to take',
+        'Diluent to add',
+      ].map(column => cellAt(board, label, column));
+    expect(row('2.00E+4')).toEqual([
+      '1.76E+5 cells',
+      '2.00E+5 cells/mL',
+      '880 µL',
+      '176 µL',
+      '704 µL',
+    ]);
+    expect(row('8.00E+4')).toEqual([
+      '7.04E+5 cells',
+      '8.00E+5 cells/mL',
+      '880 µL',
+      '704 µL',
+      '176 µL',
+    ]);
+    expect(cellAt(board, 'All', 'Total needed')).toBe('1.23E+6 cells');
+    expect(cellAt(board, 'All', 'Stock to take')).toBe('1.23 mL');
+    expect(board.names.get('donor 1 wells at 4.00e+4')).toMatchObject({ kind: 'count', count: 8 });
+    expect(board.names.get('donor 1 wells')).toMatchObject({ kind: 'count', count: 24 });
+  });
+
+  it('takes and resuspends each from thawed vials, and thaws once', () => {
+    const board = calculate(
+      atDensities({ 'live-cells': '1e7', 'live-cell-conc': '2e6' }, PLATING, THIRDS)
+    );
+    expect(cellAt(board, '4.00E+4', 'Vol. to take')).toBe('176 µL');
+    expect(cellAt(board, '4.00E+4', 'Resuspend volume')).toBe('880 µL');
+    expect(cellAt(board, 'All', 'Vol. to take')).toBe('616 µL');
+    expect(answer(board, 'vials')).toBe('1');
+    expect(answer(board, 'left-over')).toBe('8.77E+6 cells');
+  });
+
+  it('is one tube however the same number is typed', () => {
+    const board = calculate(
+      asCultured(
+        atDensities({ 'live-cell-conc': '1e6' }, PLATING, [
+          [['A1'], '2e4'],
+          [['A2'], '20,000'],
+        ])
+      )
+    );
+    expect(tableOf(board)).toEqual([]);
+    expect(answer(board, 'needed')).toBe('4.40E+4 cells');
+    expect(answer(board, 'stock')).toBe('44 µL');
+  });
+
+  it('says which tube needs a thicker stock, and still works out the others', () => {
+    const board = calculate(asCultured(atDensities({ 'live-cell-conc': '5e5' }, PLATING, THIRDS)));
+    expect(cellAt(board, '4.00E+4', 'Diluent to add')).toBe('176 µL');
+    expect(cellAt(board, '8.00E+4', 'Diluent to add')).toBe(
+      'The stock concentration is below the plating concentration for the wells at 8.00E+4'
+    );
+  });
+
+  it('keeps tubes of their own for wells and flasks with the same cells in them', () => {
+    const board = calculate(
+      produce(
+        asCultured(
+          atDensities(
+            { 'live-cell-conc': '1e6' },
+            [...PLATING, ['PBMC vol./flask', '10', 'mL']],
+            THIRDS
+          )
+        ),
+        draft => {
+          draft.plateMaps[0].otherLabware = [{ id: 'f', labware: 'T75', count: 1 }];
+          draft.plateMaps[0].samples['f#1:1'] = {
+            d: { valueId: 'v1', amount: '2e4', unit: 'cells' },
+          };
+        }
+      )
+    );
+    expect(rowsOf(board)).toEqual([
+      '2.00E+4 cells/well · 8 wells',
+      '4.00E+4 cells/well · 8 wells',
+      '8.00E+4 cells/well · 8 wells',
+      '2.00E+4 cells/flask · 1 flask',
+      'All Donor 1',
+    ]);
+    expect(cellAt(board, '2.00E+4 cells/flask', 'Plating conc.')).toBe('2000 cells/mL');
+  });
+
+  it('lists wells and tubes as rows too', () => {
+    const board = calculate(
+      asCultured(
+        produce(
+          atDensities(
+            { 'live-cell-conc': '1e6' },
+            [...PLATING, ['PBMC vol./tube', '1', 'mL']],
+            [[['A1', 'A2'], '1e5']]
+          ),
+          draft => {
+            draft.plateMaps[0].otherLabware = [{ id: 't', labware: 'facs', count: 1 }];
+            draft.plateMaps[0].samples['t#1:1'] = {
+              d: { valueId: 'v1', amount: '5e5', unit: 'cells' },
+            };
+          }
+        )
+      )
+    );
+    expect(rowsOf(board)).toEqual([
+      '1.00E+5 cells/well · 2 wells',
+      '5.00E+5 cells/tube · 1 tube',
+      'All Donor 1',
+    ]);
+    expect(answer(board, 'plating:tube')).toBe('5.00E+5 cells/mL');
+  });
+});
+
 describe('cell math for cells diluted from a stock', () => {
   const hkca = {
     id: 'hkca',

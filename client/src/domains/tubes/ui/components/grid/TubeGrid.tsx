@@ -12,6 +12,7 @@ import { toPositionKey } from '@domains/tubes/types/gridSelectionTypes';
 import { useUserSettings } from '@domains/users';
 import { LoadingSpinner } from '@shared/ui';
 import { MS_PER_MINUTE } from '@shared/utils';
+import { syncSelectionGlow } from '@shared/utils/syncSelectionGlow';
 
 import { TubeGridCell } from './TubeGridCell';
 import { TubeGridContextMenu } from './TubeGridContextMenu';
@@ -268,7 +269,7 @@ export function TubeGrid({
           )}
           <div
             ref={gridRef}
-            className="tube-grid selection-pulse select-none focus:outline-none"
+            className="tube-grid select-none focus:outline-none"
             style={{
               ...gridStyle,
               outline: 'none !important',
@@ -280,6 +281,7 @@ export function TubeGrid({
             aria-multiselectable="true"
             tabIndex={0}
             data-focus="custom"
+            onAnimationStart={syncSelectionGlow}
             onFocus={handleGridFocus}
             onKeyDown={keyboardNav.handleGridKeyDown}
           >

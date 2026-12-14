@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import { RestingTooltipProvider } from '@shared/ui';
 
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
+import { plateMapWith } from '../../../../utils/plateMap/fixtures/plateMaps';
 import { blankProtocol } from '../../../../utils/protocolFile/blankProtocol';
 
 import { WorkbenchCalculationsPanel } from './WorkbenchCalculationsPanel';
@@ -59,6 +60,100 @@ describe("a calculation's row", () => {
     showPanel();
     expect(screen.getByRole('button', { name: 'Spike vol./well 50 µL/well' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Spike count ?' })).toBeInTheDocument();
+  });
+});
+
+describe('cells at several cells/well', () => {
+  const cardWidth = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get');
+  afterAll(() => cardWidth.mockRestore());
+
+  const openTwoDensities = () => {
+    const protocol = blankProtocol();
+    protocol.materials.items = [
+      { ...material('raji', 'Raji'), type: 'Cell line', values: { 'live-cell-conc': '1e6' } },
+    ];
+    protocol.values.items = [{ id: 'v', name: 'Raji Vol./well', value: '100', unit: 'µL' }];
+    protocol.plateMaps = [
+      plateMapWith({
+        plates: [{ id: 'p', labware: '96', name: '' }],
+        lines: [{ id: 'l', name: '', role: 'auto', values: [{ id: 'r', text: 'Raji' }] }],
+        samples: {
+          'p:A1': { l: { valueId: 'r', amount: '2e4', unit: 'cells' } },
+          'p:A2': { l: { valueId: 'r', amount: '2e4', unit: 'cells' } },
+          'p:A3': { l: { valueId: 'r', amount: '8e4', unit: 'cells' } },
+        },
+      }),
+    ];
+    getState().openProtocol(protocol, 'cells.json');
+    showPanel();
+  };
+  const openNeeded = () =>
+    fireEvent.click(screen.getAllByRole('button', { name: /^Total needed.*4\.00E\+4 cells$/ })[0]);
+
+  it('are a row per tube with its own math, and a total, in a wide card', () => {
+    cardWidth.mockReturnValue(900);
+    openTwoDensities();
+    const table = screen.getByRole('table');
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map(header => header.textContent?.toLowerCase())
+    ).toEqual([
+      'total needed',
+      'plating conc.',
+      'suspension to make',
+      'stock to take',
+      'diluent to add',
+    ]);
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(rows.map(row => [...row.children].map(cell => cell.textContent))).toEqual([
+      [
+        '2.00E+4 cells/well · 2 wells',
+        '4.00E+4 cells',
+        '2.00E+5 cells/mL',
+        '200 µL',
+        '40 µL',
+        '160 µL',
+      ],
+      [
+        '8.00E+4 cells/well · 1 well',
+        '8.00E+4 cells',
+        '8.00E+5 cells/mL',
+        '100 µL',
+        '80 µL',
+        '20 µL',
+      ],
+      ['All Raji', '1.20E+5 cells', '', '', '120 µL', ''],
+    ]);
+    openNeeded();
+    expect(table).toHaveTextContent('Wells at 2.00E+4');
+    expect(table).toHaveTextContent('Cells/well at 2.00E+4');
+  });
+
+  it('are a short list per tube in a card too narrow for the table', () => {
+    cardWidth.mockReturnValue(400);
+    openTwoDensities();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    const tube = (name: string) => screen.getByRole('region', { name });
+    expect(tube('2.00E+4 cells/well')).toHaveTextContent('2 wells');
+    expect(
+      within(tube('8.00E+4 cells/well'))
+        .getAllByRole('button')
+        .map(line => line.textContent)
+    ).toEqual([
+      'Total needed8.00E+4 cells',
+      'Plating conc.8.00E+5 cells/mL',
+      'Suspension to make100 µL',
+      'Stock to take80 µL',
+      'Diluent to add20 µL',
+    ]);
+    expect(
+      within(tube('All Raji'))
+        .getAllByRole('button')
+        .map(line => line.textContent)
+    ).toEqual(['Total needed1.20E+5 cells', 'Stock to take120 µL']);
+    openNeeded();
+    expect(tube('2.00E+4 cells/well')).toHaveTextContent('Wells at 2.00E+4');
   });
 });
 

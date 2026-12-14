@@ -11,7 +11,15 @@ import {
   isWellFilled,
 } from '@odysseus/shared-schemas';
 
-import { dimensionKey, MOI_NOTATION, PAIR_NOTATION } from '../formulas/quantities';
+import {
+  dimensionKey,
+  displayValue,
+  formatCount,
+  MOI_NOTATION,
+  PAIR_NOTATION,
+  quantityOf,
+  readNumber,
+} from '../formulas/quantities';
 import { materialsById } from '../materials/materialLookup';
 import {
   CELLS_PER_WELL,
@@ -38,6 +46,7 @@ import {
   wordsForTypes,
   type LabwareType,
 } from './labwareCatalog';
+import { smallestFirst } from './plainAmounts';
 import { labwareTitle } from './plateMapTabs';
 import { seriesUnit } from './plateSeries';
 import { colorLineAt } from './wellContents';
@@ -67,6 +76,7 @@ export interface PlateAmount {
   label: string;
   subject: string;
   variant: string;
+  wells?: { name: string; label: string };
   value: string;
   unit: string;
   source: PlateAmountSource;
@@ -208,10 +218,27 @@ interface PlainCell {
   key: string;
   amount: string;
   unit: string;
+  shownAmount: string;
 }
 
 const isSameAmount = (cells: PlainCell[]) =>
-  new Set(cells.map(cell => `${cell.amount}|${cell.unit}`)).size === 1;
+  new Set(cells.map(cell => cell.shownAmount)).size === 1;
+
+function shownAmountOf(amount: string, unit: string, found: ReturnType<typeof amountTerm>): string {
+  const cells = found?.term === CELLS_PER_WELL ? readNumber(amount) : undefined;
+  return cells === undefined ? displayValue(amount, unit) : formatCount(cells);
+}
+
+function byAmount(cells: readonly PlainCell[]): PlainCell[][] {
+  const groups = new Map<string, PlainCell[]>();
+  for (const cell of cells) {
+    groups.set(cell.shownAmount, [...(groups.get(cell.shownAmount) ?? []), cell]);
+  }
+  return [...groups.values()]
+    .map(group => ({ group, quantity: quantityOf(group[0].amount, group[0].unit) }))
+    .sort(smallestFirst)
+    .map(({ group }) => group);
+}
 
 function amountsOnPlate(card: PlateMap): PlateAmount[] {
   const amounts: PlateAmount[] = [];
@@ -244,7 +271,13 @@ function amountsOnPlate(card: PlateMap): PlateAmount[] {
         const groupKey = `${normalizeMaterialKey(noun)}:${painted.id}`;
         const amountGroup = plain.get(groupKey) ?? { subject, noun, term, painted, cells: [] };
         plain.set(groupKey, amountGroup);
-        amountGroup.cells.push({ key, amount: (entry.amount ?? '').trim(), unit });
+        const amount = (entry.amount ?? '').trim();
+        amountGroup.cells.push({
+          key,
+          amount,
+          unit,
+          shownAmount: shownAmountOf(amount, unit, term),
+        });
       }
     }
 
@@ -268,9 +301,11 @@ function amountsOnPlate(card: PlateMap): PlateAmount[] {
         });
         continue;
       }
+      const named = new Set<PlainCell>();
       for (const value of colorLines.flatMap(colorLine => colorLine.values)) {
         const inValue = cells.filter(cell => colorValueAt(cell.key) === value);
         if (inValue.length && isSameAmount(inValue)) {
+          inValue.forEach(cell => named.add(cell));
           amounts.push({
             key: `${base}:${value.id}`,
             name: `${subject} ${noun} in ${value.text.trim()}`,
@@ -278,6 +313,17 @@ function amountsOnPlate(card: PlateMap): PlateAmount[] {
             ...fromWells(inValue),
           });
         }
+      }
+      for (const same of byAmount(cells.filter(cell => !named.has(cell)))) {
+        const variant = `at ${same[0].shownAmount}`;
+        const { plural } = wordsForTypes(same.map(cell => labwareTypeAt(card, cell.key)));
+        amounts.push({
+          key: `${base}:${variant}`,
+          name: `${subject} ${noun} ${variant}`,
+          variant,
+          wells: { name: `${subject} ${plural} ${variant}`, label: upperLead(plural) },
+          ...fromWells(same),
+        });
       }
     }
   }

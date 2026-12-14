@@ -8,6 +8,7 @@ import {
 
 import { displayValue, readableAmount } from '../formulas/quantities';
 
+import { plainAmountProgress } from './plainAmounts';
 import { wellAmount } from './plateSeries';
 
 import type { SolvedBoard } from '../formulas/boardCalculation';
@@ -68,7 +69,7 @@ export const wellDetails = (
     return text ? [text] : [];
   });
 
-export function seriesProgress(card: PlateMap, key: string, line: PlateLine): number | undefined {
+function seriesProgress(card: PlateMap, key: string, line: PlateLine): number | undefined {
   const entry = card.samples[key]?.[line.id];
   if (entry?.seriesId === undefined) return undefined;
   const lastStep = Math.max(
@@ -79,6 +80,9 @@ export function seriesProgress(card: PlateMap, key: string, line: PlateLine): nu
   );
   return lastStep > 0 ? (entry.seriesPoint ?? 0) / lastStep : undefined;
 }
+
+export const amountProgress = (card: PlateMap, key: string, line: PlateLine): number | undefined =>
+  seriesProgress(card, key, line) ?? plainAmountProgress(card, key, line);
 
 export const colorLineAt = (
   card: PlateMap,
@@ -94,7 +98,7 @@ export function wellColor(
   const entry = colorLine && card.samples[key]?.[colorLine.id];
   const color = colorLine && lineValueOf(colorLine, entry)?.color;
   if (!colorLine || !entry || !color) return undefined;
-  const progress = seriesProgress(card, key, colorLine);
+  const progress = amountProgress(card, key, colorLine);
   return {
     color,
     tint: progress === undefined ? PLAIN_TINT : seriesTint(progress),

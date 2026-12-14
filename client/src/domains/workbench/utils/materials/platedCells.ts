@@ -7,6 +7,7 @@ import {
 } from '@odysseus/shared-schemas';
 
 import { nameKey, type SolvedBoard } from '../formulas/boardCalculation';
+import { formatCount } from '../formulas/quantities';
 import { cellCount } from '../plateMap/cellRatios';
 import { labwareOf, labwareTypeAt } from '../plateMap/labwareCatalog';
 import { seriesDilutionFactor } from '../plateMap/plateSeries';
@@ -22,7 +23,13 @@ type CellProtocol = Pick<Protocol, 'materials' | 'plateMaps' | 'series' | 'value
 interface PlacedCells {
   wells: number;
   cells: number;
-  perWell: Set<number>;
+  perWell: Map<number, number>;
+}
+
+export interface CellDensity {
+  text: string;
+  perWell: number;
+  wells: number;
 }
 
 interface CellPlacement extends PlacedCells {
@@ -39,12 +46,23 @@ export interface PlatedCells {
   dilutionIds: string[];
 }
 
-const nothingPlaced = (): PlacedCells => ({ wells: 0, cells: 0, perWell: new Set<number>() });
+const nothingPlaced = (): PlacedCells => ({ wells: 0, cells: 0, perWell: new Map() });
 
 function place(placed: PlacedCells, count: number): void {
   placed.wells += 1;
   placed.cells += count;
-  placed.perWell.add(count);
+  placed.perWell.set(count, (placed.perWell.get(count) ?? 0) + 1);
+}
+
+export function densitiesOf({ perWell }: PlacedCells): CellDensity[] {
+  const byText = new Map<string, CellDensity>();
+  for (const [count, wells] of [...perWell].sort(([a], [b]) => a - b)) {
+    const text = formatCount(count);
+    const found = byText.get(text);
+    if (found) found.wells += wells;
+    else byText.set(text, { text, perWell: count, wells });
+  }
+  return [...byText.values()];
 }
 
 const isDiluted = (series: ProtocolSeries | undefined, board: SolvedBoard): boolean =>

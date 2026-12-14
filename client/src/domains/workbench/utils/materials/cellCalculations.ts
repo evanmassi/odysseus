@@ -30,7 +30,7 @@ import {
   SAMPLE_PLURALS,
 } from '../terms/termList';
 import { findTerm, findTermOn } from '../terms/termLookup';
-import { GENERAL, joinValueName } from '../values/valueNames';
+import { GENERAL, joinValueName, lowerLead, upperLead } from '../values/valueNames';
 
 import { cellPartId, CELLS_TO_PREPARE } from './cellCounts';
 import { CELLS_PER_ML, cellStock, isFilled, MISSING_CELL_STOCK, missingCount } from './cellStock';
@@ -38,12 +38,22 @@ import { instanceListOf } from './instanceLists';
 import { CELLS_PER_VIAL_DEFINITION, materialValueId } from './materialCatalog';
 import { instanceListName } from './materialInstances';
 import { nameWithoutNotes } from './materialLookup';
-import { platedCells, soleInstanceOf, type PlatedCells } from './platedCells';
+import {
+  densitiesOf,
+  platedCells,
+  soleInstanceOf,
+  type CellDensity,
+  type PlatedCells,
+} from './platedCells';
 
 import type { Protocol } from '@odysseus/shared-schemas';
 
 const CELLS = 'cells';
 const VOLUME_TO_TAKE = 'Vol. to take';
+const SUSPENSION_TO_MAKE = 'suspension to make';
+const STOCK_TO_TAKE = 'stock to take';
+const DILUENT_TO_ADD = 'diluent to add';
+const RESUSPEND_VOLUME = 'resuspend volume';
 const CELL_STOCK_TOO_WEAK = 'The stock concentration is below the plating concentration';
 
 interface DilutionNeed {
@@ -100,7 +110,7 @@ function subjectNames(
     placement => hasDilution && placement.undiluted.wells === 0
   );
   const preparedNouns = nouns.filter(noun => !onlyDiluted.some(each => each.noun === noun));
-  const isSplit = preparedNouns.length + Number(hasDilution) > 1;
+  const isSplitByNoun = preparedNouns.length + Number(hasDilution) > 1;
   const typedOwnerName = isSoleInstance ? materialName : subject;
   const id = (part: string) => cellPartId(plated, part);
   const filled = (term: Term) => {
@@ -115,6 +125,7 @@ function subjectNames(
   };
   const inputs: BoardName[] = [];
   const calculations: CalculationName[] = [];
+  const isNamed = (name: string) => names.has(nameKey(name));
   const input = (
     inputId: string,
     name: string,
@@ -133,105 +144,141 @@ function subjectNames(
     });
     return name;
   };
+  const countWells = (inputId: string, name: string, count: number, kindOf?: BoardKind) => {
+    if (!isNamed(name)) {
+      inputs.push({
+        kind: 'count',
+        id: inputId,
+        name,
+        count,
+        workedOut: group,
+        ...(kindOf && { kindOf }),
+      });
+    }
+    return name;
+  };
   const addCalculation = (
     part: string,
     name: string,
-    expr: string,
+    formula: string,
     unit: string,
-    gap?: CalculationGap | Pick<CalculationName, 'problemIfNegative'>,
-    kindOf?: BoardKind
+    more: Partial<CalculationName> = {}
   ) =>
     calculations.push({
       kind: 'calculation',
       id: id(part),
       name,
-      formula: expr,
+      formula,
       unit,
       workedOut: group,
-      ...gap,
-      ...(kindOf && { kindOf }),
+      ...more,
     });
 
   const extra = findTerm(kinds, EXTRA, [...owners, ...materialOwners, GENERAL])?.name;
+  const withExtra = (formula: string) => (extra ? `${formula} × (1 + ${extra})` : formula);
   const typedFrom = (term: Term, noun: SampleNoun) => {
-    const entry = (isSplit ? findTermOn : findTerm)(typedKinds, term, typedOwners, noun);
+    const entry = (isSplitByNoun ? findTermOn : findTerm)(typedKinds, term, typedOwners, noun);
     return entry?.kind === 'value' && isFilled(entry) ? entry.name : undefined;
   };
   const placedWhere = (noun: SampleNoun) =>
     noun === 'well'
       ? 'on the plate'
       : `in ${noun === 'sample' ? 'all' : 'the'} ${SAMPLE_PLURALS[noun]}`;
-  const countWells = (noun: SampleNoun, inputId: string, count: number) => {
-    const name = `${subject} ${SAMPLE_PLURALS[noun]}`;
-    if (names.has(nameKey(name))) return;
-    inputs.push({
-      kind: 'count',
-      id: inputId,
-      name,
-      count,
-      workedOut: group,
-      kindOf: kindFor(WELLS, noun),
-    });
-  };
-  const prepFor = (noun: SampleNoun) => {
+
+  const placeOn = (noun: SampleNoun) => {
     const placement = placements.find(candidate => candidate.noun === noun);
     const prepared = hasDilution ? placement?.undiluted : placement;
     const isBesideDilution = !!placement && prepared?.wells !== placement.wells;
-    const word = (term: Term) => perLabwareKind(term, noun).word;
-    const find = (term: Term, from: readonly string[]) =>
-      (isSplit ? findTermOn(kinds, term, from, noun) : findTerm(kinds, term, from, noun))?.name;
     const plural = SAMPLE_PLURALS[noun];
-    const others = isBesideDilution ? `other ${plural}` : plural;
-    const forThem = isSplit ? ` for the ${others}` : '';
-    const part = (name: string) => (isSplit ? `${name}:${noun}` : name);
+    const part = (name: string) => id(isSplitByNoun ? `${name}:${noun}` : name);
     const typedWells = typedFrom(WELLS, noun);
     const typedPerWell = typedFrom(CELLS_PER_WELL, noun);
+    const isCounted = !!prepared && !typedWells && !typedPerWell;
+    const others = isBesideDilution ? `other ${plural}` : plural;
+    const cellsPlaced = `${subject} cells ${isBesideDilution ? `in the ${others}` : placedWhere(noun)}`;
+    if (placement && !typedWells) {
+      countWells(part('wells'), `${subject} ${plural}`, placement.wells, kindFor(WELLS, noun));
+    }
+    if (isCounted) input(part('plated'), cellsPlaced, String(prepared.cells), CELLS);
+    const densities = prepared ? densitiesOf(prepared) : [];
+    return {
+      noun,
+      placement,
+      plural,
+      others,
+      cellsPlaced,
+      typedWells,
+      typedPerWell,
+      isCounted,
+      densities,
+      tubes: isCounted && densities.length > 1 ? densities : [undefined],
+    };
+  };
+  const places = preparedNouns.map(placeOn);
+  const tubeCount = places.reduce((count, place) => count + place.tubes.length, 0);
+  const isSplit = tubeCount + Number(hasDilution) > 1;
+  const inWholeRow = (column: string) =>
+    isSplit
+      ? { tableCell: { row: 'all', rowLabel: `All ${subject}`, isTotal: true, column } }
+      : undefined;
 
-    const wellsName = typedWells ?? `${subject} ${plural}`;
-    if (placement && !typedWells) countWells(noun, id(part('wells')), placement.wells);
-    const [onlyPerWell] = prepared?.perWell ?? [];
-    const perWell =
-      typedPerWell ??
-      (prepared?.perWell.size === 1
-        ? (find(CELLS_PER_WELL, owners) ??
-          input(
-            id(part('per-well')),
-            joinValueName(subject, word(CELLS_PER_WELL)),
-            String(onlyPerWell),
-            CELLS,
-            kindFor(CELLS_PER_WELL, noun)
-          ))
-        : undefined);
-    const perWellName = joinValueName(typedOwnerName, word(CELLS_PER_WELL));
+  const prepFor = (place: (typeof places)[number], density: CellDensity | undefined) => {
+    const { noun, placement, plural, others, cellsPlaced, typedWells, typedPerWell } = place;
+    const word = (term: Term) => perLabwareKind(term, noun).word;
+    const find = (term: Term, from: readonly string[]) =>
+      (isSplitByNoun ? findTermOn(kinds, term, from, noun) : findTerm(kinds, term, from, noun))
+        ?.name;
+    const perWellLabel = word(CELLS_PER_WELL);
+    const at = density ? ` at ${density.text}` : '';
+    const forThem = isSplit ? ` for the ${others}${at}` : '';
+    const part = (name: string) =>
+      density ? `${name}:${noun}:${density.text}` : isSplit ? `${name}:${noun}` : name;
+    const onlyDensity = density ?? (place.densities.length === 1 ? place.densities[0] : undefined);
+    const counted = place.isCounted ? onlyDensity : undefined;
+    const row = {
+      row: part('row'),
+      rowLabel: counted ? `${counted.text} ${lowerLead(perWellLabel)}` : upperLead(plural),
+      ...(counted && { rowNote: `${counted.wells} ${counted.wells === 1 ? noun : plural}` }),
+    };
+    const inRow = (column: string) => (isSplit ? { tableCell: { ...row, column } } : undefined);
+
+    const wellsName = density
+      ? countWells(id(part('wells')), `${subject} ${plural}${at}`, density.wells)
+      : (typedWells ?? `${subject} ${plural}`);
+    const countedPerWell = () => {
+      if (!onlyDensity) return undefined;
+      const name = `${joinValueName(subject, perWellLabel)}${at}`;
+      const addInput = (kindOf?: BoardKind) =>
+        input(id(part('per-well')), name, String(onlyDensity.perWell), CELLS, kindOf);
+      if (density) return isNamed(name) ? name : addInput();
+      return find(CELLS_PER_WELL, owners) ?? addInput(kindFor(CELLS_PER_WELL, noun));
+    };
+    const perWell = typedPerWell ?? countedPerWell();
+    const typedPerWellName = joinValueName(typedOwnerName, perWellLabel);
     const perWellProblem: CalculationGap | undefined = perWell
       ? undefined
       : placement
-        ? { problem: `${word(CELLS_PER_WELL)} differ between ${plural}` }
-        : { problem: `Needs "${perWellName}" in Values`, need: perWellName };
+        ? { problem: `${perWellLabel} differ between ${plural}` }
+        : { problem: `Needs "${typedPerWellName}" in Values`, need: typedPerWellName };
     const volume = find(VOLUME_PER_WELL, [...owners, ...materialOwners]);
 
-    const cellsPlaced = `${subject} cells ${isBesideDilution ? `in the ${others}` : placedWhere(noun)}`;
-    const isCounted = prepared && !typedWells && !typedPerWell;
-    if (isCounted) {
-      input(id(part('plated')), cellsPlaced, String(prepared.cells), CELLS);
-    } else {
-      addCalculation(
-        part('plated'),
-        cellsPlaced,
-        perWell ? `${wellsName} × ${perWell}` : '',
-        CELLS,
-        perWellProblem
-      );
+    const wellsTimesCells = perWell ? `${wellsName} × ${perWell}` : '';
+    if (!place.isCounted) {
+      addCalculation(part('plated'), cellsPlaced, wellsTimesCells, CELLS, {
+        ...perWellProblem,
+        ...inRow('Cells'),
+      });
     }
-
     const needed = `${joinValueName(subject, TOTAL_NEEDED.word)}${forThem}`;
     addCalculation(
       part('needed'),
       needed,
-      extra ? `${cellsPlaced} × (1 + ${extra})` : cellsPlaced,
+      withExtra(density ? wellsTimesCells : cellsPlaced),
       CELLS,
-      undefined,
-      isSplit ? undefined : kindFor(TOTAL_NEEDED)
+      {
+        ...(!isSplit && { kindOf: kindFor(TOTAL_NEEDED) }),
+        ...inRow(TOTAL_NEEDED.word),
+      }
     );
     const plating = `${joinValueName(subject, PLATING_CONCENTRATION.word)}${forThem}`;
     const platingProblem: CalculationGap | undefined =
@@ -247,34 +294,44 @@ function subjectNames(
       plating,
       platingProblem ? '' : `${perWell} ÷ ${volume}`,
       CELLS_PER_ML,
-      platingProblem,
-      isSplit ? undefined : kindFor(PLATING_CONCENTRATION)
+      {
+        ...platingProblem,
+        ...(!isSplit && { kindOf: kindFor(PLATING_CONCENTRATION) }),
+        ...inRow(PLATING_CONCENTRATION.word),
+      }
     );
-    return { forThem, part, needed, plating, platingProblem };
+    return { forThem, part, inRow, needed, plating, platingProblem };
   };
-  const preps = preparedNouns.map(prepFor);
+  const preps = places.flatMap(place => place.tubes.map(density => prepFor(place, density)));
   for (const { noun, wells, cells } of onlyDiluted) {
     const part = (name: string) => id(nouns.length > 1 ? `${name}:${noun}` : name);
-    countWells(noun, part('wells'), wells);
+    countWells(part('wells'), `${subject} ${SAMPLE_PLURALS[noun]}`, wells, kindFor(WELLS, noun));
     input(part('plated'), `${subject} cells ${placedWhere(noun)}`, String(cells), CELLS);
   }
 
   const needed = joinValueName(subject, TOTAL_NEEDED.word);
-  const dilutionNeeds = dilutionIds.map(seriesId => dilutionNeed(seriesId, subject, dilutionNames));
   if (isSplit || hasDilution) {
-    const gap = dilutionNeeds.find(each => each.gap)?.gap;
-    addCalculation(
-      'needed',
-      needed,
-      gap
-        ? ''
-        : [...preps.map(prep => prep.needed), ...dilutionNeeds.map(each => each.formula)].join(
-            ' + '
-          ),
-      CELLS,
-      gap,
-      kindFor(TOTAL_NEEDED)
+    const dilutionNeeds = dilutionIds.map(seriesId =>
+      dilutionNeed(seriesId, subject, dilutionNames)
     );
+    const gap = dilutionNeeds.find(each => each.gap)?.gap;
+    const neededDiluted = `${needed} for the dilution`;
+    const diluted = dilutionNeeds.map(each => each.formula).join(' + ');
+    if (isSplit && hasDilution) {
+      addCalculation('needed:dilution', neededDiluted, gap ? '' : diluted, CELLS, {
+        ...gap,
+        tableCell: { row: 'dilution', rowLabel: 'Dilution', column: TOTAL_NEEDED.word },
+      });
+    }
+    const parts = [
+      ...preps.map(prep => prep.needed),
+      ...(hasDilution ? [isSplit ? neededDiluted : diluted] : []),
+    ];
+    addCalculation('needed', needed, gap ? '' : parts.join(' + '), CELLS, {
+      ...gap,
+      kindOf: kindFor(TOTAL_NEEDED),
+      ...inWholeRow(TOTAL_NEEDED.word),
+    });
   }
   const perVialValue = instance?.values[CELLS_PER_VIAL_DEFINITION.key]?.trim();
   const perVial =
@@ -296,30 +353,38 @@ function subjectNames(
   const isResuspended = isFromVials || (!stock && !!liveCells);
   if (!isResuspended) {
     const missingStock = stock ? undefined : MISSING_CELL_STOCK;
-    for (const prep of preps) {
-      const suspension = `${subject} suspension to make${prep.forThem}`;
-      const stockToTake = `${subject} stock to take${prep.forThem}`;
+    const stockToTake = `${subject} ${STOCK_TO_TAKE}`;
+    for (const { part, forThem, inRow, needed: cells, plating, platingProblem } of preps) {
+      const suspension = `${subject} ${SUSPENSION_TO_MAKE}${forThem}`;
+      const taken = `${stockToTake}${forThem}`;
       addCalculation(
-        prep.part('suspension'),
+        part('suspension'),
         suspension,
-        prep.platingProblem ? '' : `${prep.needed} ÷ ${prep.plating}`,
+        platingProblem ? '' : `${cells} ÷ ${plating}`,
         '',
-        prep.platingProblem
+        { ...platingProblem, ...inRow(upperLead(SUSPENSION_TO_MAKE)) }
       );
+      addCalculation(part('stock'), taken, stock ? `${cells} ÷ ${stock}` : '', '', {
+        ...missingStock,
+        ...inRow(upperLead(STOCK_TO_TAKE)),
+      });
+      const tooWeak = { problemIfNegative: `${CELL_STOCK_TOO_WEAK}${forThem}` };
       addCalculation(
-        prep.part('stock'),
-        stockToTake,
-        stock ? `${prep.needed} ÷ ${stock}` : '',
+        part('diluent'),
+        `${subject} ${DILUENT_TO_ADD}${forThem}`,
+        stock && !platingProblem ? `${suspension} − ${taken}` : '',
         '',
-        missingStock
+        {
+          ...(missingStock ?? platingProblem ?? tooWeak),
+          ...inRow(upperLead(DILUENT_TO_ADD)),
+        }
       );
-      addCalculation(
-        prep.part('diluent'),
-        `${subject} diluent to add${prep.forThem}`,
-        stock && !prep.platingProblem ? `${suspension} − ${stockToTake}` : '',
-        '',
-        missingStock ?? prep.platingProblem ?? { problemIfNegative: CELL_STOCK_TOO_WEAK }
-      );
+    }
+    if (isSplit && preps.length) {
+      addCalculation('stock', stockToTake, stock ? `${needed} ÷ ${stock}` : '', '', {
+        ...missingStock,
+        ...inWholeRow(upperLead(STOCK_TO_TAKE)),
+      });
     }
   } else {
     if (isFromVials) {
@@ -336,27 +401,36 @@ function subjectNames(
       const { plating, platingProblem } = onlyPrep;
       addCalculation(
         'resuspend',
-        `${subject} resuspend volume`,
+        `${subject} ${RESUSPEND_VOLUME}`,
         liveCells && !platingProblem ? `${liveCells} ÷ ${plating}` : '',
         '',
         liveCells ? platingProblem : missingCount(LIVE_CELLS, LIVE_CELL_CONCENTRATION, VOLUME)
       );
     }
-    for (const prep of isSplit ? preps : []) {
-      addCalculation(
-        prep.part('take'),
-        `${joinValueName(subject, VOLUME_TO_TAKE)}${prep.forThem}`,
-        liveConcentration ? `${prep.needed} ÷ ${liveConcentration}` : '',
-        '',
-        liveConcentration ? undefined : missingCount(LIVE_CELL_CONCENTRATION, LIVE_CELLS, VOLUME)
-      );
-      addCalculation(
-        prep.part('resuspend'),
-        `${subject} resuspend volume${prep.forThem}`,
-        prep.platingProblem ? '' : `${prep.needed} ÷ ${prep.plating}`,
-        '',
-        prep.platingProblem
-      );
+    if (isSplit && preps.length) {
+      const volumeToTake = joinValueName(subject, VOLUME_TO_TAKE);
+      const missingLive = liveConcentration
+        ? undefined
+        : missingCount(LIVE_CELL_CONCENTRATION, LIVE_CELLS, VOLUME);
+      const holding = (cells: string) =>
+        liveConcentration ? `${cells} ÷ ${liveConcentration}` : '';
+      for (const { part, forThem, inRow, needed: cells, plating, platingProblem } of preps) {
+        addCalculation(part('take'), `${volumeToTake}${forThem}`, holding(cells), '', {
+          ...missingLive,
+          ...inRow(VOLUME_TO_TAKE),
+        });
+        addCalculation(
+          part('resuspend'),
+          `${subject} ${RESUSPEND_VOLUME}${forThem}`,
+          platingProblem ? '' : `${cells} ÷ ${plating}`,
+          '',
+          { ...platingProblem, ...inRow(upperLead(RESUSPEND_VOLUME)) }
+        );
+      }
+      addCalculation('take', volumeToTake, holding(needed), '', {
+        ...missingLive,
+        ...inWholeRow(VOLUME_TO_TAKE),
+      });
     }
   }
   if (isResuspended || liveCells) {

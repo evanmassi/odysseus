@@ -9,7 +9,7 @@ import {
   isWellFilled,
 } from '@odysseus/shared-schemas';
 
-import { seriesProgress, wellLine, wellLineText, type WellColor } from './wellContents';
+import { amountProgress, wellLine, wellLineText, type WellColor } from './wellContents';
 
 import type { PlateMapSheet } from './plateMapTabs';
 import type { SolvedBoard } from '../formulas/boardCalculation';
@@ -24,6 +24,9 @@ export interface LineLayer {
 
 const SOLID_STRIPE = 100;
 const STRIPE_FADE = 70;
+
+export const solidTint = (progress: number | undefined): number =>
+  progress === undefined ? SOLID_STRIPE : Math.round(SOLID_STRIPE - progress * STRIPE_FADE);
 
 export function lineLayers(
   card: PlateMap,
@@ -62,10 +65,10 @@ export function wellStripes(
     .map(({ line }) => {
       const value = lineValueOf(line, card.samples[key]?.[line.id]);
       if (!value) return undefined;
-      const progress = seriesProgress(card, key, line);
-      const tint =
-        progress === undefined ? SOLID_STRIPE : Math.round(SOLID_STRIPE - progress * STRIPE_FADE);
-      return { color: indicatorColorOf(card, value), tint };
+      return {
+        color: indicatorColorOf(card, value),
+        tint: solidTint(amountProgress(card, key, line)),
+      };
     });
   return slots.some(Boolean) ? slots : [];
 }
@@ -112,6 +115,7 @@ export interface PlateIndicator {
   showsOutline: boolean;
   showsBracket: boolean;
   label: string;
+  amount: string;
   text: string;
   color: string;
   valueId: string | undefined;
@@ -262,6 +266,7 @@ export function plateIndicators(
         showsOutline: !isLabeledFill && !hidden.has('outline'),
         showsBracket: !hidden.has('bracket'),
         label,
+        amount,
         text: isAmountShared ? label || amount : [label, amount].filter(Boolean).join(' · '),
         color: isLabeledFill
           ? (value?.color ?? indicatorColorOf(card, value))

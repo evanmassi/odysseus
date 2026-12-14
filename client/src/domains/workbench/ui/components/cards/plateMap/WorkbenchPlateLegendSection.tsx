@@ -4,11 +4,14 @@ import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { renamePlateValue } from '../../../../utils/materials/renameFollowing';
+import { plainAmountProgress, plainAmountsOf } from '../../../../utils/plateMap/plainAmounts';
+import { solidTint } from '../../../../utils/plateMap/plateLayers';
 import {
   lineValueCounts,
   seriesLegendWord,
   type PlateMapCount,
 } from '../../../../utils/plateMap/plateMapNames';
+import { tinted } from '../../../../utils/plateMap/wellContents';
 import { recolorValue, renameLine } from '../../../../utils/plateMap/wellEdits';
 import {
   indicatorSwatchClass,
@@ -42,10 +45,15 @@ const TREATMENTS_HEADING = 'Treatments';
 const CONDITIONS_HEADING = 'Conditions';
 const MOST_ROWS_PER_COLUMN = 4;
 
+interface Treatment {
+  value: PlateLine['values'][number];
+  amounts: Array<{ text: string; keys: readonly string[]; shade: number }>;
+}
+
 interface LegendSection {
   label: string;
   lines: PlateLine[];
-  treatments: PlateLine['values'];
+  treatments: Treatment[];
   indicators: PlateIndicator[];
 }
 
@@ -59,6 +67,8 @@ interface LegendEntry {
   count: number | undefined;
   pickName: string | undefined;
 }
+
+const withAmount = (name: string, amount: string) => [name, amount].filter(Boolean).join(' · ');
 
 function balancedColumns<Item>(items: readonly Item[]): Item[][] {
   const columns = Math.max(1, Math.ceil(items.length / MOST_ROWS_PER_COLUMN));
@@ -88,8 +98,17 @@ export function WorkbenchPlateLegendSection({
   const valueTexts = new Map(
     card.lines.flatMap(line => line.values.map(value => [value.id, value.text] as const))
   );
-  const treatmentsOf = (line: PlateLine) =>
-    line.values.filter(value => value.text.trim() && wellsOnLine.get(value.id));
+  const treatmentsOf = (line: PlateLine): Treatment[] =>
+    line.values
+      .filter(value => value.text.trim() && wellsOnLine.get(value.id))
+      .map(value => ({
+        value,
+        amounts: plainAmountsOf(card, line.id, value.id).map(({ text, keys }) => ({
+          text,
+          keys,
+          shade: solidTint(plainAmountProgress(card, keys[0], line)),
+        })),
+      }));
   const treatments = colorLines.flatMap(treatmentsOf);
   const used = counts.filter(count => count.kind === 'used');
   const legendWords = new Set(
@@ -100,7 +119,10 @@ export function WorkbenchPlateLegendSection({
       })
     )
   );
-  const hasSeries = legendWords.size > 0;
+  if (treatments.some(({ amounts }) => new Set(amounts.map(({ shade }) => shade)).size > 1)) {
+    legendWords.add('amount');
+  }
+  const isShaded = legendWords.size > 0;
   const legendWord = legendWords.size === 1 ? [...legendWords][0] : 'amount';
   const recoloredValue = card.lines
     .flatMap(line => line.values)
@@ -138,8 +160,8 @@ export function WorkbenchPlateLegendSection({
   );
 
   const entriesOf = (section: LegendSection): LegendEntry[] => [
-    ...section.treatments.map(
-      (value): LegendEntry => ({
+    ...section.treatments.flatMap(({ value, amounts }): LegendEntry[] => {
+      const entry: LegendEntry = {
         key: value.id,
         swatch: 'fill',
         color: value.color,
@@ -148,26 +170,49 @@ export function WorkbenchPlateLegendSection({
         name: valueName(value.id, value.text),
         count: wellsOnLine.get(value.id),
         pickName: boardCountOf.get(normalizeMaterialKey(value.text.trim()))?.name,
-      })
-    ),
-    ...section.indicators.map(
-      (indicator, index): LegendEntry => ({
+      };
+      if (amounts.length < 2) return [entry];
+      const others = (entry.count ?? 0) - amounts.reduce((sum, { keys }) => sum + keys.length, 0);
+      return [
+        ...amounts.map(
+          ({ text, keys, shade }): LegendEntry => ({
+            ...entry,
+            key: `${value.id}:${text}`,
+            color: value.color && tinted(value.color, shade),
+            label: withAmount(value.text, text),
+            name: valueName(value.id, value.text, withAmount(value.text, text)),
+            count: keys.length,
+            pickName: undefined,
+          })
+        ),
+        ...(others > 0 ? [{ ...entry, count: others, pickName: undefined }] : []),
+      ];
+    }),
+    ...section.indicators.map((indicator, index): LegendEntry => {
+      const isRepeated = section.indicators.some(
+        other => other !== indicator && other.label === indicator.label
+      );
+      const shown =
+        isRepeated && indicator.amount
+          ? withAmount(indicator.label, indicator.amount)
+          : indicator.label;
+      return {
         key: `${indicator.lineId}:${indicator.valueId}:${index}`,
         swatch: indicator.kind === 'stripe' ? 'stripe' : 'band',
         color: indicator.color,
         valueId: indicator.valueId,
-        label: indicator.label || indicator.text,
+        label: shown || indicator.text,
         name: indicator.valueId
           ? valueName(
               indicator.valueId,
               valueTexts.get(indicator.valueId) ?? indicator.label,
-              indicator.label
+              shown
             )
-          : indicator.label,
+          : shown,
         count: indicator.wellsInMap,
         pickName: undefined,
-      })
-    ),
+      };
+    }),
   ];
 
   const sectionHeading = (section: LegendSection) => (
@@ -248,8 +293,8 @@ export function WorkbenchPlateLegendSection({
             <b className="font-mono text-data-sm text-foreground">{count.count}</b>
           </span>
         ))}
-        {used.length > 0 && hasSeries && <span className={SEPARATOR}>·</span>}
-        {hasSeries && (
+        {used.length > 0 && isShaded && <span className={SEPARATOR}>·</span>}
+        {isShaded && (
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-flex gap-0.5">
               {SHADE_STEPS.map(strength => (
@@ -257,7 +302,7 @@ export function WorkbenchPlateLegendSection({
                   key={strength}
                   className="h-2.5 w-2.5"
                   style={{
-                    backgroundColor: `color-mix(in srgb, ${treatments[0]?.color ?? 'currentColor'} ${strength}%, transparent)`,
+                    backgroundColor: `color-mix(in srgb, ${treatments[0]?.value.color ?? 'currentColor'} ${strength}%, transparent)`,
                   }}
                 />
               ))}

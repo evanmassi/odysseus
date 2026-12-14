@@ -14,6 +14,7 @@ import { startingSeries } from '../../../../utils/dilutions/seriesMatching';
 import { runCounts } from '../../../../utils/dilutions/seriesNumbers';
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { createId } from '../../../../utils/ids/createId';
+import { countBareNumbersAsCells } from '../../../../utils/materials/cellUnits';
 import { canListInstances } from '../../../../utils/materials/instanceLists';
 import {
   learnedInstanceFields,
@@ -60,6 +61,7 @@ import {
   moveWellsToLine,
   recolorValue,
   nameElsewhere,
+  newLine,
   removeLineFromWells,
   renameLine,
   renameLineValue,
@@ -69,7 +71,6 @@ import {
   setWellsText,
   setWellsUnit,
   toggleIndicatorPart,
-  startingLineId,
   wellRows,
   type HeldName,
   type WellRow,
@@ -91,17 +92,18 @@ import { WorkbenchWellSeriesForm } from './WorkbenchWellSeriesForm';
 import type { lineLayers } from '../../../../utils/plateMap/plateLayers';
 import type { PlateMapSheet, PlateMapTab } from '../../../../utils/plateMap/plateMapTabs';
 import type { ShownPlateMap } from '../../../../utils/plateMap/shownPlateMap';
-import type { MaterialInstance, MaterialItem, PlateMap, Protocol } from '@odysseus/shared-schemas';
-
-interface DraftLine {
-  lineId: string;
-  name: string;
-}
+import type {
+  MaterialInstance,
+  MaterialItem,
+  PlateLine,
+  PlateMap,
+  Protocol,
+} from '@odysseus/shared-schemas';
 
 interface EditorRow {
   row: WellRow;
   lineId: string;
-  draft: DraftLine | undefined;
+  draft: PlateLine | undefined;
 }
 
 interface WorkbenchWellEditorPanelProps {
@@ -110,6 +112,7 @@ interface WorkbenchWellEditorPanelProps {
   sheet: PlateMapSheet;
   keys: ReadonlySet<string>;
   startedNames: ReadonlyMap<string, HeldName>;
+  onEmptyName: (lineId: string) => void;
   layers: ReturnType<typeof lineLayers>;
   wellsRef: RefObject<HTMLElement>;
   onClear: () => void;
@@ -134,6 +137,7 @@ export function WorkbenchWellEditorPanel({
   sheet,
   keys,
   startedNames,
+  onEmptyName,
   layers,
   wellsRef,
   onClear,
@@ -143,6 +147,7 @@ export function WorkbenchWellEditorPanel({
   const seriesById = useWorkbenchStore(state => state.protocol.series);
   const knownNames = useWorkbenchData(state => knownNamesIn(state.protocol));
   const updatePlateMap = useUpdatePlateMap(card.id);
+  const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
   const editorRef = useRef<HTMLDivElement>(null);
   const seriesButtonRef = useRef<HTMLButtonElement>(null);
   const selectionAnchor = useCallback(
@@ -150,9 +155,10 @@ export function WorkbenchWellEditorPanel({
     [wellsRef, keys]
   );
   const editorPosition = usePanelPosition(editorRef, selectionAnchor, placeBeside);
-  const [drafts, setDrafts] = useState<DraftLine[]>([]);
+  const [drafts, setDrafts] = useState<PlateLine[]>([]);
   const [freshLineId] = useState(createId);
   const rowKeys = useRef(new Map<string, string>());
+  const rowOrder = useRef<string[]>([]);
   const [openSeries, setOpenSeries] = useState<SeriesForm>();
   const [fit, setFit] = useState<SeriesFit>();
   const protocol = useWorkbenchStore(state => state.protocol);
@@ -162,22 +168,32 @@ export function WorkbenchWellEditorPanel({
   const onWells = wellRows(card, keyList).flatMap(row =>
     row.line ? [{ row, lineId: row.line.id, draft: undefined }] : []
   );
-  const shownDrafts: DraftLine[] =
+  const shownDrafts =
     onWells.length || drafts.length
-      ? drafts
-      : [{ lineId: startingLineId(card, keyList) ?? freshLineId, name: '' }];
-  const rows: EditorRow[] = [
+      ? drafts.filter(draft => !onWells.some(({ lineId }) => lineId === draft.id))
+      : [newLine(freshLineId)];
+  const rowKeyOf = (lineId: string) => rowKeys.current.get(lineId) ?? lineId;
+  const inShownOrder = (unordered: EditorRow[]): EditorRow[] => {
+    const order = rowOrder.current;
+    for (const { lineId } of unordered) {
+      if (!order.includes(rowKeyOf(lineId))) order.push(rowKeyOf(lineId));
+    }
+    return unordered.sort(
+      (a, b) => order.indexOf(rowKeyOf(a.lineId)) - order.indexOf(rowKeyOf(b.lineId))
+    );
+  };
+  const rows = inShownOrder([
     ...onWells,
     ...shownDrafts.map(draft => ({
-      row: { ...BLANK_ROW, line: card.lines.find(line => line.id === draft.lineId) },
-      lineId: draft.lineId,
+      row: { ...BLANK_ROW, line: card.lines.find(line => line.id === draft.id) },
+      lineId: draft.id,
       draft,
     })),
-  ];
+  ]);
   const offeredNames = (lineId: string) => [
     ...new Set(
       linesOffWells(card, keyList)
-        .filter(line => line.id !== lineId && !shownDrafts.some(draft => draft.lineId === line.id))
+        .filter(line => line.id !== lineId && !shownDrafts.some(draft => draft.id === line.id))
         .map(line => line.name)
     ),
   ];
@@ -192,17 +208,42 @@ export function WorkbenchWellEditorPanel({
       : `${keys.size} ${keys.size === 1 ? noun : plural}`;
 
   useEffect(() => {
+    rowOrder.current = [];
     setOpenSeries(undefined);
     setDrafts([]);
   }, [keys]);
 
+  const keepRowOnLine = (fromId: string, toId: string) => {
+    const [fromKey, toKey] = [rowKeyOf(fromId), rowKeyOf(toId)];
+    rowKeys.current.set(toId, fromKey).set(fromId, toKey);
+  };
+
+  const followRow = ({ lineId, row, draft }: EditorRow) => {
+    const otherDrafts = shownDrafts.filter(other => other !== draft);
+    const written = useWorkbenchStore
+      .getState()
+      .protocol.plateMaps.find(candidate => candidate.id === card.id);
+    const heldIds = written ? wellRows(written, keyList).map(({ line }) => line?.id) : [];
+    if (heldIds.includes(lineId)) return setDrafts(otherDrafts);
+    const joinedId = heldIds.find(id => !rows.some(shown => shown.lineId === id));
+    if (joinedId !== undefined) {
+      keepRowOnLine(lineId, joinedId);
+      setOpenSeries(open => (open?.lineId === lineId ? { ...open, lineId: joinedId } : open));
+      return setDrafts(otherDrafts);
+    }
+    const emptied = draft ?? row.line;
+    if (emptied) setDrafts([...otherDrafts, emptied]);
+  };
+
   const writeRow = (target: EditorRow, change: (draft: PlateMap, protocol: Protocol) => void) => {
-    const pending = target.draft;
+    const { draft: pending } = target;
     updatePlateMap((draft, protocol) => {
+      if (pending && !draft.lines.some(line => line.id === pending.id)) {
+        draft.lines.push({ ...structuredClone(pending), values: [] });
+      }
       change(draft, protocol);
-      if (pending?.name) renameLine(draft, target.lineId, pending.name);
     });
-    if (pending) setDrafts(shownDrafts.filter(draft => draft !== pending));
+    followRow(target);
   };
 
   const instancePickOf = (
@@ -268,18 +309,11 @@ export function WorkbenchWellEditorPanel({
       setWellsInstance(draft, keyList, target.lineId, link, text);
     });
 
-  const rowKeyOf = (lineId: string) => rowKeys.current.get(lineId) ?? lineId;
-
-  const keepRowOnLine = (fromId: string, toId: string) => {
-    const [fromKey, toKey] = [rowKeyOf(fromId), rowKeyOf(toId)];
-    rowKeys.current.set(toId, fromKey).set(fromId, toKey);
-  };
-
   const nameRow = (target: EditorRow, name: string) => {
     const existing = lineNamed(card, keyList, name);
     if (target.draft) {
-      const next = existing ? { lineId: existing.id, name: '' } : { lineId: createId(), name };
-      keepRowOnLine(target.lineId, next.lineId);
+      const next = existing ?? newLine(createId(), name);
+      keepRowOnLine(target.lineId, next.id);
       setDrafts(shownDrafts.map(draft => (draft === target.draft ? next : draft)));
       return;
     }
@@ -454,7 +488,7 @@ export function WorkbenchWellEditorPanel({
               row={row}
               instancePick={picked?.pick}
               swatch={swatch}
-              lineName={draft?.name ? draft.name : (row.line?.name ?? '')}
+              lineName={row.line?.name ?? draft?.name ?? ''}
               lineOffers={offeredNames(lineId)}
               textPlaceholder={
                 index === 0
@@ -470,7 +504,10 @@ export function WorkbenchWellEditorPanel({
               inputRef={index === 0 ? focusOnMount : undefined}
               sharedName={sharedName}
               ratio={row.line && ratioRow(card, seriesById, keyList, row.line, board)}
-              onTextChange={text => edit(change => setWellsText(change, keyList, lineId, text))}
+              onTextChange={text => {
+                if (!text.trim()) onEmptyName(lineId);
+                edit(change => setWellsText(change, keyList, lineId, text));
+              }}
               onRenameLine={name => nameRow(target, name)}
               onPartnerChange={partnerId =>
                 updatePlateMap(change => setRatioPartner(change, lineId, partnerId))
@@ -482,6 +519,7 @@ export function WorkbenchWellEditorPanel({
               onAmountChange={amount =>
                 edit(change => setWellsAmount(change, keyList, lineId, amount))
               }
+              onAmountBlur={() => updateProtocol(change => countBareNumbersAsCells(change))}
               onUnitChange={unit => edit(change => setWellsUnit(change, keyList, lineId, unit))}
               onRoleChange={role =>
                 updatePlateMap(change => {
@@ -573,7 +611,7 @@ export function WorkbenchWellEditorPanel({
       <button
         type="button"
         className="inline-flex items-center gap-1 self-start text-body-sm text-primary hover:underline"
-        onClick={() => setDrafts([...shownDrafts, { lineId: createId(), name: '' }])}
+        onClick={() => setDrafts([...shownDrafts, newLine(createId())])}
       >
         <Plus aria-hidden className={ADD_ICON} />
         Add line

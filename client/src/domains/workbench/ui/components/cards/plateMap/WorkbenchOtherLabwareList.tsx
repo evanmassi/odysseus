@@ -8,7 +8,7 @@ import { sharedByAll, type StainSamples } from '../../../../utils/plateMap/stain
 import { dimmedForStain, type PlateStain } from '../../../../utils/plateMap/stainSide';
 import { colorLineAt, wellColor, wellLine } from '../../../../utils/plateMap/wellContents';
 
-import { useWellPointerActions } from './useWellPointerActions';
+import { pressWellsGrid, useWellPointerActions } from './useWellPointerActions';
 import { WellTooltipSourceContext } from './wellTooltipSource';
 import { WorkbenchOtherLabwareButton, type OtherLabwareView } from './WorkbenchOtherLabwareButton';
 
@@ -124,10 +124,7 @@ export function WorkbenchOtherLabwareList({
         tabIndex={0}
         onKeyDown={onKeyDown}
         onContextMenu={onContextMenu}
-        onPointerDown={event => {
-          event.currentTarget.focus({ preventScroll: true });
-          if (event.target === event.currentTarget) selection.clear();
-        }}
+        onPointerDown={event => pressWellsGrid(event, selection.clear)}
       >
         {labwareRows.map(labwareRow => (
           <div
@@ -139,7 +136,7 @@ export function WorkbenchOtherLabwareList({
               <WorkbenchOtherLabwareButton
                 key={view.key}
                 view={view}
-                isSelected={selection.keys.has(view.key)}
+                isSelected={selection.shownKeys.has(view.key)}
                 actions={actions}
               />
             ))}

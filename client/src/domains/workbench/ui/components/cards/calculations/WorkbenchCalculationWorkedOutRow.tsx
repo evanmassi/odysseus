@@ -14,11 +14,13 @@ import type { WorkedOutLine } from './WorkbenchCalculationWorkedOutGroup';
 interface WorkbenchCalculationWorkedOutRowProps {
   line: WorkedOutLine;
   shortName: (name: string) => string;
+  label?: string;
 }
 
 export function WorkbenchCalculationWorkedOutRow({
   line,
   shortName,
+  label = shortName(line.name),
 }: WorkbenchCalculationWorkedOutRowProps) {
   const [isOpen, setIsOpen] = useState(false);
   const { followed, toggleFollowed, clearFollowed } = useFollowedNames();
@@ -34,7 +36,7 @@ export function WorkbenchCalculationWorkedOutRow({
           setIsOpen(open => !open);
         }}
       >
-        <span className="text-body-sm text-foreground">{shortName(line.name)}</span>
+        <span className="text-body-sm text-foreground">{label}</span>
         <span aria-hidden className={LEADER_LINE} />
         <span className="font-mono text-data-sm text-foreground">
           {result?.status === 'ok' && calculationAnswerText(result, line.name)}

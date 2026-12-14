@@ -1,8 +1,18 @@
-import { useLayoutEffect, useState, type CSSProperties, type RefObject } from 'react';
+import { useCallback, useLayoutEffect, useState, type CSSProperties, type RefObject } from 'react';
+
+import { shallow } from 'zustand/shallow';
 
 const GAP = 12;
 const MARGIN = 8;
 const OFF_SCREEN: CSSProperties = { left: -9999, top: 0 };
+
+const isAnythingSliding = () =>
+  document
+    .getAnimations()
+    .some(
+      animation =>
+        animation instanceof CSSTransition && animation.transitionProperty === 'transform'
+    );
 
 type PlacePanel = (anchor: DOMRect, panel: HTMLElement) => CSSProperties;
 
@@ -27,23 +37,36 @@ export function usePanelPosition(
 ): CSSProperties {
   const [panelPosition, setPanelPosition] = useState(OFF_SCREEN);
 
-  useLayoutEffect(() => {
+  const update = useCallback(() => {
+    const anchor = anchorOf();
     const panel = panelRef.current;
-    const update = () => {
-      const anchor = anchorOf();
-      if (anchor && panel) setPanelPosition(place(anchor, panel));
+    if (!anchor || !panel) return;
+    const next = place(anchor, panel);
+    setPanelPosition(current => (shallow(current, next) ? current : next));
+  }, [panelRef, anchorOf, place]);
+
+  useLayoutEffect(update);
+
+  useLayoutEffect(() => {
+    let frame = 0;
+    const followSlide = () => {
+      cancelAnimationFrame(frame);
+      update();
+      if (isAnythingSliding()) frame = requestAnimationFrame(followSlide);
     };
-    update();
     const observer = new ResizeObserver(update);
-    if (panel) observer.observe(panel);
+    if (panelRef.current) observer.observe(panelRef.current);
     window.addEventListener('resize', update);
     window.addEventListener('scroll', update, true);
+    document.addEventListener('transitionrun', followSlide);
     return () => {
+      cancelAnimationFrame(frame);
       observer.disconnect();
       window.removeEventListener('resize', update);
       window.removeEventListener('scroll', update, true);
+      document.removeEventListener('transitionrun', followSlide);
     };
-  }, [panelRef, anchorOf, place]);
+  }, [panelRef, update]);
 
   return panelPosition;
 }

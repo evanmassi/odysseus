@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, type KeyboardEvent } from 'react';
 import { Workflow } from 'lucide-react';
 
 import { PanelEmptyState } from '@shared/ui';
+import { syncSelectionGlow } from '@shared/utils/syncSelectionGlow';
 
 import { useContentHeights } from '../../../../hooks/useContentHeights';
 import { useElementWidth } from '../../../../hooks/useElementWidth';
@@ -132,8 +133,9 @@ export function WorkbenchFlowDiagramPanel({ card }: WorkbenchFlowDiagramPanelPro
         ref={stageRef}
         role="toolbar"
         aria-label="Flow diagram steps"
+        onAnimationStart={syncSelectionGlow}
         onKeyDown={moveThroughSteps}
-        className="selection-pulse relative"
+        className="relative"
         style={model.boxes.length ? { height: layout.height } : undefined}
       >
         {model.boxes.length === 0 ? (

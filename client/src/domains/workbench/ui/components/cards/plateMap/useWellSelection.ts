@@ -14,6 +14,7 @@ interface SelectionState {
   keys: ReadonlySet<string>;
   anchor?: GridPoint;
   cursor?: GridPoint;
+  doubleClickKeys?: ReadonlySet<string>;
 }
 
 interface PressModifiers {
@@ -39,12 +40,10 @@ export function useWellSelection(sheet: PlateMapSheet, tabId: string, onReselect
   const dragStart = useRef<GridPoint>();
   const dragBase = useRef<ReadonlySet<string>>(new Set());
   const draggedOver = useRef<string>();
-  const pendingNarrow = useRef<ReturnType<typeof setTimeout>>();
+  const doubleClickWait = useRef<ReturnType<typeof setTimeout>>();
+  const shownKeys = selection.doubleClickKeys ?? selection.keys;
 
-  const cancelNarrow = () => {
-    clearTimeout(pendingNarrow.current);
-    pendingNarrow.current = undefined;
-  };
+  const stopDoubleClickWait = () => clearTimeout(doubleClickWait.current);
 
   useEffect(() => setSelection(EMPTY), [tabId]);
 
@@ -66,7 +65,7 @@ export function useWellSelection(sheet: PlateMapSheet, tabId: string, onReselect
     window.addEventListener('pointerup', endDrag);
     return () => {
       window.removeEventListener('pointerup', endDrag);
-      clearTimeout(pendingNarrow.current);
+      clearTimeout(doubleClickWait.current);
     };
   }, []);
 
@@ -93,7 +92,7 @@ export function useWellSelection(sheet: PlateMapSheet, tabId: string, onReselect
 
   const press = (position: PlateMapPosition, { isExtending, isToggling }: PressModifiers) => {
     onReselect();
-    cancelNarrow();
+    stopDoubleClickWait();
     const point = { row: position.row, col: position.col };
     draggedOver.current = position.key;
     if (isExtending && selection.anchor) {
@@ -106,8 +105,17 @@ export function useWellSelection(sheet: PlateMapSheet, tabId: string, onReselect
     }
     dragStart.current = point;
     dragBase.current = isToggling ? selection.keys : new Set();
-    if (!isToggling && selection.keys.has(position.key) && selection.keys.size > 1) {
-      pendingNarrow.current = setTimeout(() => selectRect(point, point), DOUBLE_CLICK_DELAY_MS);
+    if (!isToggling && shownKeys.has(position.key) && shownKeys.size > 1) {
+      setSelection({
+        keys: new Set([position.key]),
+        anchor: point,
+        cursor: point,
+        doubleClickKeys: shownKeys,
+      });
+      doubleClickWait.current = setTimeout(
+        () => setSelection(current => ({ ...current, doubleClickKeys: undefined })),
+        DOUBLE_CLICK_DELAY_MS
+      );
       return;
     }
     selectRect(point, point, dragBase.current);
@@ -116,13 +124,16 @@ export function useWellSelection(sheet: PlateMapSheet, tabId: string, onReselect
   const dragOver = (position: PlateMapPosition) => {
     if (!dragStart.current || draggedOver.current === position.key) return;
     draggedOver.current = position.key;
-    cancelNarrow();
+    stopDoubleClickWait();
     selectRect(dragStart.current, { row: position.row, col: position.col }, dragBase.current);
   };
 
   const openAt = (position: PlateMapPosition) => {
-    cancelNarrow();
-    if (selection.keys.has(position.key)) return;
+    stopDoubleClickWait();
+    if (shownKeys.has(position.key)) {
+      setSelection(current => ({ ...current, keys: shownKeys, doubleClickKeys: undefined }));
+      return;
+    }
     const point = { row: position.row, col: position.col };
     selectRect(point, point);
   };
@@ -157,6 +168,7 @@ export function useWellSelection(sheet: PlateMapSheet, tabId: string, onReselect
 
   return {
     keys: selection.keys,
+    shownKeys,
     press,
     dragOver,
     openAt,

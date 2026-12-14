@@ -9,9 +9,21 @@ import { calculationMaterial, nameWithinOwner } from './formulaScopes';
 import type { CardTarget } from '../cards/createCard';
 import type { MaterialItem, ProtocolCalculations } from '@odysseus/shared-schemas';
 
+interface WorkedOutTable {
+  columns: string[];
+  rows: Array<{
+    key: string;
+    label: string;
+    note: string;
+    isTotal: boolean;
+    lines: Array<CalculationName | undefined>;
+  }>;
+}
+
 interface WorkedOutView {
   group: WorkedOutGroup;
   lines: CalculationName[];
+  table?: WorkedOutTable;
 }
 
 export interface CalculationSection {
@@ -121,7 +133,39 @@ interface CalculationLayout {
   missing: MissingNote[];
 }
 
+function withItsTable(view: WorkedOutView): WorkedOutView {
+  const columns = [...new Set(view.lines.flatMap(line => line.tableCell?.column ?? []))];
+  if (!columns.length) return view;
+  const rows = new Map<string, WorkedOutTable['rows'][number]>();
+  for (const line of view.lines) {
+    if (!line.tableCell) continue;
+    const {
+      row: key,
+      rowLabel: label,
+      rowNote: note = '',
+      isTotal = false,
+      column,
+    } = line.tableCell;
+    const row = rows.get(key) ?? {
+      key,
+      label,
+      note,
+      isTotal,
+      lines: columns.map(() => undefined),
+    };
+    rows.set(key, row);
+    row.lines[columns.indexOf(column)] = line;
+  }
+  return {
+    ...view,
+    lines: view.lines.filter(line => !line.tableCell),
+    table: { columns, rows: [...rows.values()] },
+  };
+}
+
 const shownLines = (view: WorkedOutView) => view.lines.filter(line => !line.isIntermediate);
+
+const isRowLike = (view: WorkedOutView) => !view.table && shownLines(view).length > 0;
 
 const tableSignature = (view: WorkedOutView) =>
   [
@@ -148,18 +192,18 @@ export function calculationLayout(
         } else if (result) note(missing, result.message, section.title);
         return false;
       });
-      return lines.length ? [{ ...view, lines }] : [];
+      return lines.length ? [withItsTable({ ...view, lines })] : [];
     }),
   }));
 
   const signatureCounts = new Map<string, number>();
   for (const view of solved.flatMap(section => section.groups)) {
-    if (!shownLines(view).length) continue;
+    if (!isRowLike(view)) continue;
     const signature = tableSignature(view);
     signatureCounts.set(signature, (signatureCounts.get(signature) ?? 0) + 1);
   }
   const isTabled = (view: WorkedOutView) =>
-    shownLines(view).length > 0 && (signatureCounts.get(tableSignature(view)) ?? 0) > 1;
+    isRowLike(view) && (signatureCounts.get(tableSignature(view)) ?? 0) > 1;
 
   const tables = new Map<string, CalculationTable>();
   const parts: CalculationPart[] = [];

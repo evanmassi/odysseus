@@ -12,6 +12,7 @@ import { calculateBoard } from '../formulas/boardCalculation';
 import { plateMapWith } from './fixtures/plateMaps';
 import { lineLayers, plateIndicators, wellStripes } from './plateLayers';
 import { sheetOf, plateMapTabs } from './plateMapTabs';
+import { wellColor } from './wellContents';
 
 const NO_NAMES = calculateBoard([]);
 const NO_SERIES: Protocol['series'] = {};
@@ -150,6 +151,26 @@ describe('plate indicators', () => {
       'Drug X · 10 µM',
       'Drug X · 5 µM',
     ]);
+  });
+
+  it('colors a well stronger the more of it there is', () => {
+    const [cells] = [line('cells', ['Raji'])];
+    const plated = plateWith(
+      { A1: { cells: 'Raji' }, A2: { cells: 'Raji' }, A3: { cells: 'Raji' } },
+      [{ ...cells, values: [{ ...cells.values[0], color: '#6fa8e8' }] }]
+    );
+    for (const [well, amount] of [
+      ['A1', '2e4'],
+      ['A2', '4e4'],
+      ['A3', '8e4'],
+    ]) {
+      Object.assign(plated.samples[`p:${well}`]['cells'], { amount, unit: 'cells' });
+    }
+    const tints = ['p:A1', 'p:A2', 'p:A3'].map(
+      key => wellColor(plated, key, plated.lines[0])?.tint ?? 0
+    );
+    expect(tints).toEqual([...tints].sort((a, b) => a - b));
+    expect(new Set(tints).size).toBe(3);
   });
 
   it('marks each well of a scattered line in the well, or on its border when wells print nothing', () => {

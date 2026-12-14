@@ -554,3 +554,45 @@ Done one folder at a time after the fixes, with typecheck, lint and tests after 
 - **Stale tests: done 2026-12-13.** Plate maps in tests come from `plateMapWith` and `shownPlateMapWith`
   (`utils/plateMap/fixtures/plateMaps.ts`), so a field the file no longer has is a compile error instead of hiding behind
   a cast (15 files); the misnamed count test and `plate.series` are fixed.
+
+## H. Plate map in use (2026-12-14)
+
+Found by driving the real workbench in Firefox with a mouse and keyboard. All fixed, each with a test or a browser check.
+
+- **H1** Pressing the gap between wells (10-16% of a plate) cleared the selection and started no drag. A well now takes
+  presses up to the next one; a press between replicates shown as one goes to the nearest.
+- **H2** A well's tooltip swallowed clicks and drags on the well above it. Tooltips on wells are click-through.
+- **H3** After a press on a column or row header, typing and Enter did not reach the wells.
+- **H4** A letter typed within 0.3 s of clicking one well of a selection went into all of them.
+- **H5** A space or dash typed after a name already on the plate, or in Materials, was dropped ("Raji WT", "Drug A-1").
+- **H6** Emptying a box removed its row and the cursor; a name typed into an added row that another line already had
+  also lost the cursor.
+- **H7** A name emptied and retyped landed on a new unnamed line. It stays on its line, with its name and marks.
+- **H8** The well editor stayed behind when a card above it grew.
+- **H9** Edits under a second apart shared one undo step wherever they were. A step now ends at a press, or at a key
+  that leaves the box (`useUndoStepEnds`).
+- **H10** Emptying the name of a well that has an amount and typing another renamed the material. It no longer does;
+  typing straight over a name still renames it.
+- **H11** The selection pulse restyled every well on every frame, selected or not. Only selected wells pulse.
+- **H12** Materials are listed alphabetically in each section, and under set aside (Evan).
+
+- **H13** One name at several amounts is tracked everywhere (Evan's mock, 2026-12-14). The rule: same cell + same
+  cells/well = one tube. Calculations works out each tube and the total (`tableCell` on a calculation; a table in a wide
+  card, a short list per tube in a narrow one), wells and tubes/flasks alike. Any name at several plain amounts, cells or
+  not, gets a legend entry per amount, a stronger color for more of it (`plainAmounts.ts`), and a row per amount in Values
+  with its wells ("at 2.00E+4"), editable there. "20,000" and "2e4" are one amount.
+- **H14** A number with no unit on a cell counts as cells (`countBareNumbersAsCells`), once its box is left, so "10" can
+  still become "10:1".
+- **H15** Leaving a box that changes the page as it saves no longer sends the cursor elsewhere (`useFocusAfterRemoval`).
+
+Evan's four protocols, before and after H13-H15: three identical in every name, answer and well; the density one gains its
+per-density numbers.
+
+**Open, for Evan to decide**
+
+- Two drugs diluted together: possible as two lines, but Dilutions prepares them apart and wells print only the first.
+- Vehicle: a drug's Vehicle and Stock conc. are saved, but nothing works out the vehicle in each well or a matched control.
+- Legend: "Treatments" is whichever line colors the wells and "Conditions" is every other line, whatever they hold.
+- Names typed into separate empty areas each start their own line, so wells show brackets instead of colors and names.
+- Pasting one well onto many fills only the first; a click on replicates shown as one picks one well; the plate moves
+  down when the "Every well" line appears.

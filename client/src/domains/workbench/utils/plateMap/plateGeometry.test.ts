@@ -19,6 +19,7 @@ const indicator: PlateIndicator = {
   kind: 'band',
   showsOutline: true,
   showsBracket: true,
+  amount: '',
   label: 'Cells',
   text: 'Cells',
   color: '#6fbf73',

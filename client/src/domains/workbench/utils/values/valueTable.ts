@@ -191,8 +191,8 @@ function missingCount(
   const hasFailed = (id: string) => board.results.get(id)?.status === 'error';
   const failed = (part: string) => hasFailed(cellPartId(subject, part));
   const isDilutionShort = subject.dilutionIds.some(key => hasFailed(prepLineId({ key }, 'stock')));
-  if ((failed('stock') || isDilutionShort) && !isKnown('liveConcentration'))
-    return 'liveConcentration';
+  const isLiveNeeded = failed('stock') || failed('take') || isDilutionShort;
+  if (isLiveNeeded && !isKnown('liveConcentration')) return 'liveConcentration';
   if (failed('resuspend') && !isKnown('liveCells')) return 'liveCells';
   return undefined;
 }
@@ -588,6 +588,19 @@ function withContainerTogether(
   ];
 }
 
+const TAG_SEPARATOR = ' · ';
+
+function withAmountsUnderTheirName(subRows: readonly ValueTableRow[]): ValueTableRow[] {
+  const names = new Set(subRows.map(({ name }) => name));
+  const ownerOf = ({ name }: ValueTableRow) => {
+    const [owner] = name.split(TAG_SEPARATOR);
+    return owner !== name && names.has(owner) ? owner : undefined;
+  };
+  return subRows
+    .filter(row => !ownerOf(row))
+    .flatMap(row => [row, ...subRows.filter(other => ownerOf(other) === row.name)]);
+}
+
 function groupOrder(key: string): number {
   if (key === UNSORTED_GROUP) return MATERIAL_GROUPS.length + 2;
   if (key === MIX_GROUP.key) return MATERIAL_GROUPS.length + 1;
@@ -804,12 +817,12 @@ export function buildValueTable(
       ].filter(Boolean);
       let target: ValueTableRow | undefined;
       if (material !== undefined || owner !== undefined) {
-        target = owner && tags.length ? subRowOf(owner, tags.join(' · ')) : owner;
+        target = owner && tags.length ? subRowOf(owner, tags.join(TAG_SEPARATOR)) : owner;
         if (found && target && !target.swatch) target.swatch = swatchOf(subject);
       } else {
         const plateTag = platesRow && !isOnSeveralPlates ? [labwareTitle(plateMap)] : [];
         target = subject
-          ? subRowOf(plateRow, [subject, ...plateTag, ...tags].join(' · '))
+          ? subRowOf(plateRow, [subject, ...plateTag, ...tags].join(TAG_SEPARATOR))
           : countRow;
         if (subject && !target.swatch) target.swatch = swatchOf(subject);
       }
@@ -825,6 +838,20 @@ export function buildValueTable(
         origin: 'plate',
         linkedTo: { kind: 'saved', source: { kind: 'plate', row } },
       });
+      const held = row.source.kind === 'amount' ? row.source.amount : undefined;
+      if (held?.wells) {
+        target?.cells.push(
+          countCell(
+            {
+              kind: 'count',
+              id: board.names.get(nameKey(held.wells.name))?.id ?? `${row.id}:wells`,
+              name: held.wells.name,
+              count: held.source.keys.length,
+            },
+            held.wells.label
+          )
+        );
+      }
     }
   }
 
@@ -1037,7 +1064,7 @@ export function buildValueTable(
     const groupRows = rows
       .filter(row => row.groupKey === key)
       .flatMap(({ groupKey: _groupKey, subRows, ...row }): ValueTableRow[] => {
-        const attached = [...subRows.values()];
+        const attached = withAmountsUnderTheirName([...subRows.values()]);
         if (!attached.length) return [row];
         const color = row.swatch?.color;
         return [

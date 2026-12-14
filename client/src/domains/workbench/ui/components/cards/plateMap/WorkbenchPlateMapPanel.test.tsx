@@ -54,6 +54,21 @@ const tubesAndFlask: Partial<PlateMap> = {
   ],
 };
 
+function addAspirinMaterial(draft: Protocol) {
+  const aspirin = materialFromGuess(
+    {
+      group: 'chem',
+      type: 'Drug or inhibitor',
+      name: 'Aspirin',
+      values: {},
+      why: '',
+      source: 'list',
+    },
+    EMPTY_LAB_MEMORY
+  );
+  draft.materials.items.push({ ...aspirin, id: 'm' });
+}
+
 function openPlateMap(
   plateMap: Partial<PlateMap>,
   fill: (draft: Protocol) => void = () => undefined
@@ -155,18 +170,7 @@ describe('a dilution set up in the well editor', () => {
   type Line = [name: string, value: string, unit: string];
   const openAhead = (own: Line[], assaySetup: Line[], plateMap = PLATE) => {
     openPlateMap(plateMap, draft => {
-      const aspirin = materialFromGuess(
-        {
-          group: 'chem',
-          type: 'Drug or inhibitor',
-          name: 'Aspirin',
-          values: {},
-          why: '',
-          source: 'list',
-        },
-        EMPTY_LAB_MEMORY
-      );
-      draft.materials.items.push({ ...aspirin, id: 'm' });
+      addAspirinMaterial(draft);
       draft.values.rows.push({ id: 'row', materialId: 'm' });
       draft.values.items.push(
         ...own.map(([name, value, unit]) => ({ id: `own-${name}`, row: 'row', name, value, unit })),
@@ -310,6 +314,194 @@ describe('naming a line in the well editor', () => {
       ['cells']
     );
     expect(within(editor()!).getByRole('button', { name: 'Cells' })).toHaveFocus();
+  });
+});
+
+describe('typing in the well editor', () => {
+  const DRUG = {
+    id: 'drug',
+    name: 'Drug',
+    role: 'stripe' as const,
+    values: [
+      { id: 'aspirin', text: 'Aspirin' },
+      { id: 'ibuprofen', text: 'Ibuprofen' },
+    ],
+  };
+  const CELLS = {
+    id: 'cells',
+    name: 'Cells',
+    role: 'auto' as const,
+    values: [
+      { id: 'raji', text: 'Raji' },
+      { id: 'jurkat', text: 'Jurkat' },
+    ],
+  };
+  const boxes = () =>
+    within(editor()!).getAllByRole<HTMLInputElement>('textbox', { name: /^What is in/ });
+  const typeOver = (box: HTMLInputElement, text: string) => {
+    act(() => box.focus());
+    fireEvent.change(box, { target: { value: text } });
+  };
+  const typeLetters = (text: string) => {
+    for (const letter of text) {
+      const box = document.activeElement as HTMLInputElement;
+      fireEvent.change(box, { target: { value: box.value + letter } });
+    }
+  };
+  const plate = () => useWorkbenchStore.getState().protocol.plateMaps[0];
+  const nameOn = (well: string, lineId: string) => {
+    const valueId = plate().samples[`p:${well}`]?.[lineId]?.valueId;
+    return plate()
+      .lines.find(line => line.id === lineId)
+      ?.values.find(value => value.id === valueId)?.text;
+  };
+
+  it('keeps the space typed after a name that is already on the plate', () => {
+    openPlateMap({
+      ...aspirinPlate,
+      lines: [CELLS],
+      samples: {
+        'p:A1': { cells: { valueId: 'jurkat' } },
+        'p:B1': { cells: { valueId: 'raji' } },
+      },
+    });
+    openEditorOnA1();
+    typeOver(boxes()[0], '');
+    typeLetters('Raji WT');
+    expect(boxes()[0]).toHaveValue('Raji WT');
+    expect(nameOn('A1', 'cells')).toBe('Raji WT');
+    expect(nameOn('B1', 'cells')).toBe('Raji');
+  });
+
+  it('keeps a dash typed into the name of a material', () => {
+    openPlateMap(aspirinPlate, addAspirinMaterial);
+    openEditorOnA1();
+    act(() => boxes()[0].focus());
+    typeLetters('-1');
+    expect(boxes()[0]).toHaveValue('Aspirin-1');
+    expect(nameOn('A1', 'drug')).toBe('Aspirin-1');
+  });
+
+  it('keeps a row, its place and the cursor in it when its name is emptied to type another', () => {
+    openPlateMap({
+      ...aspirinPlate,
+      lines: [DRUG, CELLS],
+      samples: { 'p:A1': { drug: { valueId: 'aspirin' }, cells: { valueId: 'raji' } } },
+    });
+    openEditorOnA1();
+    const [drug] = boxes();
+    typeOver(drug, '');
+    expect(boxes().map(box => box.value)).toEqual(['', 'Raji']);
+    expect(drug).toHaveFocus();
+    typeLetters('Naproxen');
+    expect(boxes().map(box => box.value)).toEqual(['Naproxen', 'Raji']);
+    expect(drug).toHaveFocus();
+    expect(nameOn('A1', 'drug')).toBe('Naproxen');
+  });
+
+  it('puts a retyped name back on the line it was on, with the line’s name and marks', () => {
+    openPlateMap({
+      ...aspirinPlate,
+      lines: [DRUG],
+      samples: { 'p:A1': { drug: { valueId: 'aspirin' } } },
+    });
+    openEditorOnA1();
+    typeOver(boxes()[0], '');
+    expect(plate().lines).toEqual([]);
+    typeLetters('Naproxen');
+    expect(plate().lines).toMatchObject([
+      { id: 'drug', name: 'Drug', role: 'stripe', values: [{ text: 'Naproxen' }] },
+    ]);
+  });
+
+  it.each([
+    ['an amount', aspirinPlate.samples],
+    ['no amount', { 'p:A1': { drug: { valueId: 'aspirin' } } }],
+  ])(
+    'leaves the material’s name alone when its box is emptied and something else typed, with %s',
+    (_, samples) => {
+      openPlateMap({ ...aspirinPlate, samples }, addAspirinMaterial);
+      openEditorOnA1();
+      typeOver(boxes()[0], '');
+      typeLetters('DMSO');
+      press('Escape');
+      expect(nameOn('A1', 'drug')).toBe('DMSO');
+      expect(useWorkbenchStore.getState().protocol.materials.items[0].name).toBe('Aspirin');
+    }
+  );
+
+  it('keeps the cursor when the name typed moves the wells to the line that already has it', () => {
+    openPlateMap({
+      ...aspirinPlate,
+      lines: [CELLS, DRUG],
+      samples: {
+        'p:A1': { drug: { valueId: 'aspirin' } },
+        'p:B1': { cells: { valueId: 'raji' } },
+      },
+    });
+    fireEvent.click(within(openEditorOnA1()).getByRole('button', { name: 'Add line' }));
+    const added = boxes()[1];
+    act(() => added.focus());
+    typeLetters('Raji');
+    expect(nameOn('A1', 'cells')).toBe('Raji');
+    expect(added).toHaveFocus();
+    typeLetters(' WT');
+    expect(nameOn('A1', 'cells')).toBe('Raji WT');
+    expect(boxes().map(box => box.value)).toEqual(['Aspirin', 'Raji WT']);
+  });
+});
+
+describe('one name at several amounts', () => {
+  const raji = (amount: string) => ({ valueId: 'raji', amount, unit: 'cells' });
+  const CELLS = {
+    id: 'cells',
+    name: 'Cells',
+    role: 'auto' as const,
+    values: [{ id: 'raji', text: 'Raji' }],
+  };
+  const samples = {
+    'p:A1': { cells: raji('2e4') },
+    'p:A2': { cells: raji('2e4') },
+    'p:A3': { cells: raji('8e4') },
+  };
+  const legendCount = (name: string) =>
+    screen.getByRole('button', { name }).parentElement?.nextElementSibling?.textContent;
+
+  it('is told apart in the legend, with the wells of each', () => {
+    openPlateMap({ ...aspirinPlate, lines: [CELLS], samples });
+    expect(legendCount('Change the color of Raji · 2.00E+4 cells')).toBe('2');
+    expect(legendCount('Change the color of Raji · 8.00E+4 cells')).toBe('1');
+    expect(screen.getByText('stronger color = higher amount')).toBeInTheDocument();
+  });
+
+  it('is told apart when it outlines the wells instead of filling them', () => {
+    openPlateMap({
+      ...aspirinPlate,
+      lines: [{ ...CELLS, role: 'band' }],
+      samples,
+    });
+    expect(legendCount('Change the color of Raji · 2.00E+4 cells')).toBe('2');
+    expect(legendCount('Change the color of Raji · 8.00E+4 cells')).toBe('1');
+  });
+
+  it('keeps the plain name in the legend when there is one amount', () => {
+    openPlateMap({
+      ...aspirinPlate,
+      lines: [CELLS],
+      samples: { 'p:A1': { cells: raji('2e4') }, 'p:A2': { cells: { valueId: 'raji' } } },
+    });
+    expect(legendCount('Change the color of Raji')).toBe('2');
+  });
+});
+
+describe('pressing a column or row header', () => {
+  it('keeps the keyboard on the wells, so what is typed next goes into them', () => {
+    openPlateMap(aspirinPlate);
+    const header = screen.getByRole('button', { name: 'Select column 3' });
+    const pressHeader = createEvent.pointerDown(header);
+    Object.defineProperty(pressHeader, 'button', { value: 0 });
+    expect(fireEvent(header, pressHeader)).toBe(false);
+    expect(grid()).toHaveFocus();
   });
 });
 

@@ -7,6 +7,7 @@ import { useFocusAfterRemoval } from '../../../hooks/useFocusAfterRemoval';
 import { useLabMemoryFileActions } from '../../../hooks/useLabMemoryFileActions';
 import { useProtocolFileActions } from '../../../hooks/useProtocolFileActions';
 import { useUndoShortcuts } from '../../../hooks/useUndoShortcuts';
+import { useUndoStepEnds } from '../../../hooks/useUndoStepEnds';
 import { useWorkbenchAccount } from '../../../hooks/useWorkbenchAccount';
 import { useWorkbenchStore } from '../../../stores/workbenchStore';
 import { WorkbenchBoard } from '../board/WorkbenchBoard';
@@ -37,6 +38,7 @@ function WorkbenchShell() {
   const { saveLabMemory, loadLabMemory } = useLabMemoryFileActions();
   const shellRef = useFocusAfterRemoval<HTMLDivElement>();
   useUndoShortcuts();
+  useUndoStepEnds();
 
   return (
     <div ref={shellRef} className="flex min-h-0 flex-1 gap-4 px-4 pb-4 pt-3">

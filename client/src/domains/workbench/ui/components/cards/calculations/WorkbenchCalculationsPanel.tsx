@@ -57,6 +57,7 @@ import {
   type WorkedOutSettings,
 } from './WorkbenchCalculationWorkedOutGroup';
 
+import type { WorkedOutTableView } from './WorkbenchCalculationGroupTable';
 import type { CalculationTableRowView } from './WorkbenchCalculationTableRow';
 import type { CardTarget } from '../../../../utils/cards/createCard';
 import type {
@@ -69,6 +70,7 @@ import type {
 interface GroupView {
   settings: WorkedOutSettings | undefined;
   lines: WorkedOutLine[];
+  table: WorkedOutTableView | undefined;
 }
 
 interface TableView {
@@ -89,7 +91,11 @@ const partWeight = (part: CalculationPart) =>
     : 3 +
       part.section.items.length +
       part.section.groups.reduce(
-        (rows, view) => rows + 1 + view.lines.filter(line => !line.isIntermediate).length,
+        (rows, view) =>
+          rows +
+          1 +
+          view.lines.filter(line => !line.isIntermediate).length +
+          (view.table ? view.table.rows.length + 1 : 0),
         0
       );
 
@@ -179,9 +185,20 @@ export function WorkbenchCalculationsPanel() {
       const groups = layout.parts.flatMap(
         (part): Array<[string, GroupView]> =>
           part.kind === 'section'
-            ? part.section.groups.map(({ group, lines }): [string, GroupView] => [
+            ? part.section.groups.map(({ group, lines, table }): [string, GroupView] => [
                 `${part.section.key}/${group.key}`,
-                { settings: settingsOf(group.settings), lines: lines.map(lineOf) },
+                {
+                  settings: settingsOf(group.settings),
+                  lines: lines.map(lineOf),
+                  table: table && {
+                    columns: table.columns,
+                    rows: table.rows.map(row => ({
+                      ...row,
+                      subject: group.subject,
+                      lines: row.lines.map(line => line && lineOf(line)),
+                    })),
+                  },
+                },
               ])
             : []
       );
@@ -307,6 +324,7 @@ export function WorkbenchCalculationsPanel() {
               key={group.key}
               title={group.title}
               lines={view.lines}
+              table={view.table}
               subject={group.subject}
               settings={view.settings}
               onShow={showTarget}
@@ -317,10 +335,13 @@ export function WorkbenchCalculationsPanel() {
       </WorkbenchCalculationSection>
     );
   };
-  const isWideTable = (part: CalculationPart) =>
-    part.kind === 'table' && part.table.columns.length >= WIDE_TABLE_COLUMNS;
-  const wideTables = layout.parts.filter(isWideTable);
-  const flowingParts = layout.parts.filter(part => !isWideTable(part));
+  const isWide = (part: CalculationPart) =>
+    (part.kind === 'table'
+      ? [part.table]
+      : part.section.groups.flatMap(({ table }) => table ?? [])
+    ).some(table => table.columns.length >= WIDE_TABLE_COLUMNS);
+  const wideParts = layout.parts.filter(isWide);
+  const flowingParts = layout.parts.filter(part => !isWide(part));
   const columns = useStableColumns({
     containerRef: columnsRef,
     items: flowingParts,
@@ -399,8 +420,8 @@ export function WorkbenchCalculationsPanel() {
           </ul>
         </AlertBanner>
       )}
-      {wideTables.length > 0 && (
-        <div className="mb-6 flex flex-col gap-6">{wideTables.map(renderPart)}</div>
+      {wideParts.length > 0 && (
+        <div className="mb-6 flex flex-col gap-6">{wideParts.map(renderPart)}</div>
       )}
       {open && (
         <WorkbenchCalculationEditor

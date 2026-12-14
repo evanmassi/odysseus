@@ -36,6 +36,7 @@ const renderRow = (lines: WorkedOutLine[]) =>
             columnCount={1}
             isZebra={false}
             swatch={undefined}
+            hasLabelColumn={false}
           />
         </tbody>
       </table>

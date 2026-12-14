@@ -1,26 +1,10 @@
-@property --glow-intensity {
-  syntax: '<number>';
-  initial-value: 0.5;
-  inherits: true;
-}
-
-@keyframes syncedGlowPulse {
+@keyframes selection-glow-pulse {
   0%,
   100% {
-    --glow-intensity: 0.5;
+    opacity: 0.5;
   }
   50% {
-    --glow-intensity: 1;
-  }
-}
-
-.selection-pulse {
-  animation: syncedGlowPulse 2.5s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .selection-pulse {
-    animation: none;
+    opacity: 1;
   }
 }
 
@@ -38,11 +22,18 @@
   inset: -2px;
   border-radius: inherit;
   box-shadow: 0 0 18px 6px hsl(var(--grid-selection-glow));
-  opacity: var(--glow-intensity, 0.6);
+  opacity: 0.5;
+  animation: selection-glow-pulse 2.5s ease-in-out infinite;
   pointer-events: none;
   z-index: -1;
 }
 
 [data-theme='light'] .selection-glow::after {
-  box-shadow: none;
+  content: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .selection-glow::after {
+    animation: none;
+  }
 }

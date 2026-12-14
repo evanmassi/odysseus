@@ -5,6 +5,7 @@ import { completeOwnTops, matchSeriesToValues } from '../utils/dilutions/seriesM
 import { calculateBoard, type SolvedBoard } from '../utils/formulas/boardCalculation';
 import { collectBoardNames } from '../utils/formulas/boardNames';
 import { linkReferences } from '../utils/formulas/referenceLinks';
+import { countBareNumbersAsCells } from '../utils/materials/cellUnits';
 import {
   forgetSeriesOfEmptiedWells,
   forgetStainsOfEmptiedWells,
@@ -42,6 +43,7 @@ interface WorkbenchState {
   showPage: (pageId: string) => void;
   markSaved: (fileName: string) => void;
   resetStore: () => void;
+  endUndoStep: () => void;
   undo: () => void;
   redo: () => void;
 }
@@ -77,6 +79,7 @@ function reconcile(
   for (let pass = 0; pass < LINK_PASSES; pass++) {
     const linked = produce(next, draft => {
       linkReferences(draft, board);
+      countBareNumbersAsCells(draft, before);
       matchSeriesToValues(draft, before, board);
     });
     if (linked === next) break;
@@ -187,6 +190,10 @@ export const useWorkbenchStore = create<WorkbenchState>(set => ({
   resetStore: () => {
     lastEditAt = 0;
     set(unopenedWorkbench());
+  },
+
+  endUndoStep: () => {
+    lastEditAt = 0;
   },
 
   undo: () =>

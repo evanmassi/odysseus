@@ -134,7 +134,7 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
     [plateMap, seriesById, sheet, board, samples]
   );
   const selection = useWellSelection(sheet, tab.id, closeEditor);
-  const { startedNames, startBeforeTyping } = useWellEditSession(
+  const { startedNames, startBeforeTyping, forgetStartedName } = useWellEditSession(
     plateMap.id,
     selection.keys,
     editor !== undefined
@@ -401,6 +401,7 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
             sheet={sheet}
             keys={selection.keys}
             startedNames={startedNames}
+            onEmptyName={forgetStartedName}
             layers={layers}
             wellsRef={wellsRef}
             onClear={clearSelected}

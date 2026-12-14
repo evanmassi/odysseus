@@ -119,10 +119,17 @@ function writeCells(
   }
 }
 
+export const newLine = (id: string, name = ''): PlateLine => ({
+  id,
+  name: name.trim(),
+  values: [],
+  role: 'auto',
+});
+
 function lineFor(card: PlateMap, lineId: string | undefined): PlateLine {
   const existing = card.lines.find(line => line.id === lineId);
   if (existing) return existing;
-  const created: PlateLine = { id: lineId ?? createId(), name: '', values: [], role: 'auto' };
+  const created = newLine(lineId ?? createId());
   card.lines.push(created);
   return created;
 }

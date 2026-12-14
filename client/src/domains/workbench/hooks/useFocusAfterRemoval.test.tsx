@@ -165,6 +165,39 @@ describe('when the keyboard is elsewhere', () => {
   });
 });
 
+describe('while focus moves from one box to the next', () => {
+  function SavingBox() {
+    const rootRef = useFocusAfterRemoval<HTMLDivElement>();
+    const [isSaved, setIsSaved] = useState(false);
+    return (
+      <div ref={rootRef} data-focus-item>
+        <button type="button" data-focus-name>
+          Row
+        </button>
+        <input aria-label="Amount" onBlur={() => setIsSaved(true)} />
+        {isSaved && <span>Saved</span>}
+        <button type="button">Unit</button>
+      </div>
+    );
+  }
+
+  it('lets it arrive when the box it leaves changes the page', async () => {
+    render(<SavingBox />);
+    const amount = screen.getByRole('textbox', { name: 'Amount' });
+    act(() => amount.focus());
+    const betweenBoxes = vi.spyOn(document, 'activeElement', 'get');
+    betweenBoxes.mockReturnValue(document.body);
+    const landed = vi.spyOn(button('Row'), 'focus');
+    act(() => {
+      fireEvent.focusOut(amount, { relatedTarget: button('Unit') });
+    });
+    await settled();
+    betweenBoxes.mockRestore();
+    expect(screen.getByText('Saved')).toBeInTheDocument();
+    expect(landed).not.toHaveBeenCalled();
+  });
+});
+
 describe('removing behind a dialog', () => {
   it('waits for the dialog to go and the page to take focus again', async () => {
     const { container } = show([{ id: 'l', items: ['a', 'b'] }]);

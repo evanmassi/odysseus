@@ -67,6 +67,7 @@ import {
   moveIntoKit,
 } from '../../../../utils/materials/materialKits';
 import {
+  byMaterialName,
   isKit,
   isKitPart,
   kitIdsOf,
@@ -218,7 +219,7 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
     const loose = looseMaterials(materials.items);
     return materialGroupsOf(materials.customGroups)
       .map(group => {
-        const items = loose.filter(item => item.group === group.key);
+        const items = loose.filter(item => item.group === group.key).sort(byMaterialName);
         return {
           group,
           items,
@@ -232,10 +233,12 @@ export function WorkbenchMaterialsPanel({ card }: WorkbenchMaterialsPanelProps) 
         (x, y) => Number(y.group.key === UNSORTED_GROUP) - Number(x.group.key === UNSORTED_GROUP)
       );
   }, [materials, card.foldedGroups, conflicts]);
-  const setAsideItems = materials.items.filter(
-    item =>
-      item.isSetAside && !(item.kitId && kitIds.has(item.kitId) && setAsideIds.has(item.kitId))
-  );
+  const setAsideItems = materials.items
+    .filter(
+      item =>
+        item.isSetAside && !(item.kitId && kitIds.has(item.kitId) && setAsideIds.has(item.kitId))
+    )
+    .sort(byMaterialName);
   const itemIds = useMemo(() => materials.items.map(item => item.id), [materials.items]);
   const usageEntries = useWorkbenchData(state =>
     [...nameUsage(state.protocol, state.board, itemIds)].map(

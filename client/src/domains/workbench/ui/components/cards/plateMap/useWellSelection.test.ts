@@ -44,23 +44,40 @@ describe('selecting wells', () => {
     expect(result.current.keys).toEqual(sameKeys(['A1', 'C1', 'C2']));
   });
 
-  it('keeps a selection on a click inside it until the double-click wait is over', () => {
+  it('keeps showing a selection on a click inside it until the double-click wait is over', () => {
     vi.useFakeTimers();
     const { result } = renderSelection();
     act(() => result.current.selectRow(0, plain));
     act(() => result.current.press(position('A3'), plain));
-    expect(result.current.keys.size).toBe(12);
+    expect(result.current.shownKeys.size).toBe(12);
+    act(() => {
+      vi.runAllTimers();
+    });
+    expect(result.current.shownKeys).toEqual(sameKeys(['A3']));
+  });
+
+  it('holds only the clicked well during that wait, so what is typed goes nowhere else', () => {
+    vi.useFakeTimers();
+    const { result } = renderSelection();
+    act(() => result.current.selectRow(0, plain));
+    act(() => result.current.press(position('A3'), plain));
+    expect(result.current.keys).toEqual(sameKeys(['A3']));
+  });
+
+  it('holds the whole selection again on a double-click inside it', () => {
+    vi.useFakeTimers();
+    const { result } = renderSelection();
+    act(() => result.current.selectRow(0, plain));
+    act(() => result.current.press(position('A3'), plain));
+    releasePointer();
+    act(() => result.current.press(position('A3'), plain));
+    releasePointer();
     act(() => result.current.openAt(position('A3')));
     act(() => {
       vi.runAllTimers();
     });
     expect(result.current.keys.size).toBe(12);
-    releasePointer();
-    act(() => result.current.press(position('A3'), plain));
-    act(() => {
-      vi.runAllTimers();
-    });
-    expect(result.current.keys).toEqual(sameKeys(['A3']));
+    expect(result.current.shownKeys.size).toBe(12);
   });
 
   it('extends from the anchor with Shift and adds the range with Shift and Ctrl', () => {

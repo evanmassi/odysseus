@@ -4,6 +4,10 @@ import { nameWithinOwner } from '../../../../utils/formulas/formulaScopes';
 import { capsKeepingGreek } from '../../board/capsKeepingGreek';
 import { META_LABEL } from '../../board/metaLabelClass';
 
+import {
+  WorkbenchCalculationGroupTable,
+  type WorkedOutTableView,
+} from './WorkbenchCalculationGroupTable';
 import { WorkbenchCalculationSettingsButton } from './WorkbenchCalculationSettingsButton';
 import { WorkbenchCalculationWorkedOutRow } from './WorkbenchCalculationWorkedOutRow';
 
@@ -26,6 +30,7 @@ export interface WorkedOutSettings {
 interface WorkbenchCalculationWorkedOutGroupProps {
   title: string;
   lines: readonly WorkedOutLine[];
+  table: WorkedOutTableView | undefined;
   subject: string;
   settings: WorkedOutSettings | undefined;
   onShow: (target: CardTarget) => void;
@@ -36,6 +41,7 @@ const isShown = (line: WorkedOutLine) => !line.isIntermediate || line.warnings.l
 export const WorkbenchCalculationWorkedOutGroup = memo(function WorkbenchCalculationWorkedOutGroup({
   title,
   lines,
+  table,
   subject,
   settings,
   onShow,
@@ -49,6 +55,7 @@ export const WorkbenchCalculationWorkedOutGroup = memo(function WorkbenchCalcula
         </span>
         {settings && <WorkbenchCalculationSettingsButton settings={settings} onShow={onShow} />}
       </div>
+      {table && <WorkbenchCalculationGroupTable table={table} shortName={shortName} />}
       {lines.filter(isShown).map(line => (
         <WorkbenchCalculationWorkedOutRow key={line.id} line={line} shortName={shortName} />
       ))}

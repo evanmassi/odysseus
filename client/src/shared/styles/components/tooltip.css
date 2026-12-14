@@ -1,0 +1,3 @@
+[data-radix-popper-content-wrapper]:has(> [data-click-through='true']) {
+  pointer-events: none;
+}

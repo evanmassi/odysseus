@@ -15,6 +15,7 @@ interface TooltipProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   bare?: boolean;
+  isClickThrough?: boolean;
 }
 
 const ANIMATION =
@@ -31,6 +32,7 @@ export const Tooltip = ({
   open,
   onOpenChange,
   bare = false,
+  isClickThrough,
 }: TooltipProps) => {
   if (!content) {
     return <>{children}</>;
@@ -46,6 +48,7 @@ export const Tooltip = ({
       delayDuration={delayDuration}
       open={disabled ? false : open}
       onOpenChange={disabled ? undefined : onOpenChange}
+      disableHoverableContent={isClickThrough}
     >
       <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
       {!disabled && (
@@ -55,6 +58,7 @@ export const Tooltip = ({
             align={align}
             sideOffset={6}
             data-theme="dark"
+            data-click-through={isClickThrough}
             className={contentClassName}
           >
             {!bare && <ScrimHalo />}

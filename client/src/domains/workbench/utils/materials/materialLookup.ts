@@ -1,4 +1,4 @@
-import { normalizeMaterialKey } from '@odysseus/shared-schemas';
+import { normalizeMaterialKey, withLatinLetters } from '@odysseus/shared-schemas';
 
 import { KITS_GROUP, SHORT_NAME_FIELD } from './materialCatalog';
 
@@ -32,6 +32,11 @@ export const shortNameOf = (item: MaterialItem): string =>
   item.shownFields.includes(SHORT_NAME_FIELD) ? (item.values[SHORT_NAME_FIELD] ?? '').trim() : '';
 
 export const displayNameOf = (item: MaterialItem): string => shortNameOf(item) || item.name.trim();
+
+const ALPHABETICAL = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+
+export const byMaterialName = (a: MaterialItem, b: MaterialItem): number =>
+  ALPHABETICAL.compare(withLatinLetters(a.name.trim()), withLatinLetters(b.name.trim()));
 
 export const findMaterial = (
   materials: readonly MaterialItem[],

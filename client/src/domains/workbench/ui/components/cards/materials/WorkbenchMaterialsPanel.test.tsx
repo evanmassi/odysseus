@@ -149,6 +149,42 @@ describe('renaming a material in the Materials table', () => {
   });
 });
 
+describe('the order materials are listed in', () => {
+  const positions = (names: readonly string[]) => {
+    const rows = screen.getAllByRole('row').map(row => row.textContent ?? '');
+    return names.map(name => rows.findIndex(text => text.includes(name)));
+  };
+
+  it('is alphabetical in a section, with numbers counted and Greek letters read as letters', () => {
+    openMaterials([
+      material('c', 'Zinc'),
+      material('a10', 'Drug A10'),
+      material('tnf', 'αCD3'),
+      material('a2', 'drug A2'),
+    ]);
+    const found = positions(['αCD3', 'drug A2', 'Drug A10', 'Zinc']);
+    expect(found).not.toContain(-1);
+    expect(found).toEqual([...found].sort((a, b) => a - b));
+  });
+
+  it('takes in a material added later, and those set aside', () => {
+    openMaterials([
+      material('z', 'Zinc'),
+      material('b', 'Old B', { isSetAside: true }),
+      material('a', 'Old A', { isSetAside: true }),
+    ]);
+    act(() =>
+      useWorkbenchStore.getState().updateProtocol(draft => {
+        draft.materials.items.push(material('new', 'Aspirin'));
+      })
+    );
+    const [aspirin, zinc] = positions(['Aspirin', 'Zinc']);
+    expect(aspirin).toBeLessThan(zinc);
+    const text = document.body.textContent ?? '';
+    expect(text.indexOf('Old A')).toBeLessThan(text.indexOf('Old B'));
+  });
+});
+
 describe('a kit changed to another type', () => {
   it('lets its parts go, so they are loose materials again', () => {
     openMaterials([

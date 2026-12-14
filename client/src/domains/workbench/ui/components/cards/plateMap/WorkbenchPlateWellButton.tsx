@@ -4,6 +4,7 @@ import { Tooltip } from '@shared/ui';
 
 import { tinted, WELL_EDGE_TINT } from '../../../../utils/plateMap/wellContents';
 
+import { wellKeyUnder } from './wellKeyUnder';
 import { WorkbenchWellTooltip } from './WorkbenchWellTooltip';
 
 import type { WellPointerActions } from './useWellPointerActions';
@@ -42,10 +43,7 @@ export const WHOLE_WELL = '*';
 
 const WELL_BORDER_WIDTH = 3;
 
-const keyUnder = (target: EventTarget, fallback: string) =>
-  target instanceof Element
-    ? (target.closest<HTMLElement>('[data-well-key]')?.dataset['wellKey'] ?? fallback)
-    : fallback;
+const PRESSABLE_UP_TO_NEXT_WELL = 'before:absolute before:-inset-[5px]';
 
 const DENSITY_CLASSES: Readonly<Record<WellDensity, string>> = {
   tiny: '',
@@ -87,20 +85,20 @@ export const WorkbenchPlateWellButton = memo(function WorkbenchPlateWellButton({
     marks !== WHOLE_WELL && !!marks?.split(PART_SEPARATOR).includes(key);
   const isNarrow = density === 'narrow';
   return (
-    <Tooltip content={<WorkbenchWellTooltip wellKey={wellKey} heading={tooltipHeading} />}>
+    <Tooltip
+      isClickThrough
+      content={<WorkbenchWellTooltip wellKey={wellKey} heading={tooltipHeading} />}
+    >
       <div
         role="gridcell"
         data-well-key={wellKey}
         tabIndex={-1}
         aria-selected={selected === WHOLE_WELL}
-        onPointerDown={event => actions.onPointerDown(keyUnder(event.target, wellKey), event)}
-        onPointerOver={event => {
-          const isGapInReplicateGroup = replicateGroup && event.target === event.currentTarget;
-          if (!isGapInReplicateGroup) actions.onPointerEnter(keyUnder(event.target, wellKey));
-        }}
-        onDoubleClick={event => actions.onDoubleClick(keyUnder(event.target, wellKey))}
-        onContextMenu={event => actions.onContextMenu(keyUnder(event.target, wellKey), event)}
-        className={`relative flex cursor-pointer items-center justify-center border py-0.5 ${
+        onPointerDown={event => actions.onPointerDown(wellKeyUnder(event), event)}
+        onPointerOver={event => actions.onPointerEnter(wellKeyUnder(event))}
+        onDoubleClick={event => actions.onDoubleClick(wellKeyUnder(event))}
+        onContextMenu={event => actions.onContextMenu(wellKeyUnder(event), event)}
+        className={`${PRESSABLE_UP_TO_NEXT_WELL} relative flex cursor-pointer items-center justify-center border py-0.5 ${
           stainLook ? 'text-muted-foreground' : 'text-foreground'
         } ${isFilled ? 'border-foreground/45' : 'border-foreground/15'} ${
           stainLook === 'unassigned' ? 'border-dashed' : ''

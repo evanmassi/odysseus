@@ -14,6 +14,7 @@ import {
   typedAmount,
   type SeriesDirection,
 } from './plateSeries';
+import { newLine } from './wellEdits';
 
 import type { PlateMapSheet } from './plateMapTabs';
 import type { SeriesField } from '../dilutions/seriesNumbers';
@@ -234,7 +235,7 @@ function writePoints(
   planned: number | undefined
 ): void {
   if (!card.lines.some(line => line.id === lineId)) {
-    card.lines.push({ id: lineId, name: '', values: [], role: 'auto' });
+    card.lines.push(newLine(lineId));
   }
   for (const [key, seriesPoint] of pointByWell) {
     if (planned !== undefined && seriesPoint >= planned) continue;

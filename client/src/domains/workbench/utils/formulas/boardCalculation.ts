@@ -39,6 +39,14 @@ export interface BoardKind {
   owner: string;
 }
 
+export interface TableCell {
+  row: string;
+  rowLabel: string;
+  rowNote?: string;
+  isTotal?: boolean;
+  column: string;
+}
+
 interface NameOrigin {
   origin?: CardTarget;
   workedOut?: WorkedOutGroup;
@@ -78,6 +86,7 @@ export type BoardName = NameOrigin &
         isIntermediate?: boolean;
         problemIfNegative?: string;
         isVolume?: boolean;
+        tableCell?: TableCell;
       }
   );
 

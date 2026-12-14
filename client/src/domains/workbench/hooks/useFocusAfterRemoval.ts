@@ -67,6 +67,7 @@ export function useFocusAfterRemoval<Root extends HTMLElement>() {
   useEffect(() => {
     let trail: readonly TrailStep[] = [];
     let left: EventTarget | undefined;
+    let headingTo: EventTarget | null = null;
 
     // PITFALL: browsers may also report a removed element, or one behind a dialog, as left; the user left neither.
     const forgetLeft = () => {
@@ -80,9 +81,12 @@ export function useFocusAfterRemoval<Root extends HTMLElement>() {
       if (focused instanceof HTMLElement && focused !== document.body) {
         const isInWorkbench =
           !!rootRef.current?.contains(focused) || focused.closest(FOCUS_ITEM) !== null;
+        headingTo = null;
         if (isInWorkbench) trail = trailFrom(focused);
         return;
       }
+      // PITFALL: a box that saves as it's left changes the page while focus is between two places, with nothing removed.
+      if (headingTo instanceof Element && headingTo.isConnected) return;
       forgetLeft();
       const last = trail.at(0)?.node;
       const isStillThere = last?.isConnected && !isTypingIn(last);
@@ -96,6 +100,7 @@ export function useFocusAfterRemoval<Root extends HTMLElement>() {
     };
 
     const leave = ({ target, relatedTarget }: FocusEvent) => {
+      headingTo = relatedTarget;
       if (relatedTarget !== null || target === null) return;
       left = target;
       queueMicrotask(forgetLeft);

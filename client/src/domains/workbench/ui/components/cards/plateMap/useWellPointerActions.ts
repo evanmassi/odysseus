@@ -7,11 +7,20 @@ import { pressModifiers } from './useWellSelection';
 import type { WellSelection } from './useWellSelection';
 import type { PlateMapSheet } from '../../../../utils/plateMap/plateMapTabs';
 
+const PRIMARY_BUTTON = 0;
+
 export interface WellPointerActions {
   onPointerDown: (wellKey: string, event: PointerEvent) => void;
   onPointerEnter: (wellKey: string) => void;
   onDoubleClick: (wellKey: string) => void;
   onContextMenu: (wellKey: string, event: MouseEvent) => void;
+}
+
+export function pressWellsGrid(event: PointerEvent<HTMLElement>, clearSelection: () => void) {
+  event.currentTarget.focus({ preventScroll: true });
+  // PITFALL: left alone, the browser moves focus from the wells to whatever was pressed, and typing no longer reaches them.
+  if (event.button === PRIMARY_BUTTON) event.preventDefault();
+  if (event.target === event.currentTarget) clearSelection();
 }
 
 export function useWellPointerActions(
@@ -24,12 +33,9 @@ export function useWellPointerActions(
     sheet.positions.find(position => position.key === wellKey);
   return useStableActions<WellPointerActions>({
     onPointerDown: (wellKey, event) => {
-      if (event.button !== 0) return;
-      event.preventDefault();
+      if (event.button !== PRIMARY_BUTTON) return;
       const position = positionOf(wellKey);
-      if (position) {
-        selection.press(position, pressModifiers(event));
-      }
+      if (position) selection.press(position, pressModifiers(event));
     },
     onPointerEnter: wellKey => {
       const position = positionOf(wellKey);

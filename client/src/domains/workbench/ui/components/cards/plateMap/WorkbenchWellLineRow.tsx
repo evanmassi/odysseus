@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import { useState, type Ref } from 'react';
 
 import { type PlateLine, withGreekLetters } from '@odysseus/shared-schemas';
 import { X } from 'lucide-react';
@@ -57,6 +57,7 @@ interface WorkbenchWellLineRowProps {
   onRenameLine: (name: string) => void;
   onPartnerChange: (lineId: string) => void;
   onAmountChange: (amount: string) => void;
+  onAmountBlur: () => void;
   onUnitChange: (unit: string) => void;
   onRoleChange: (role: PlateLine['role']) => void;
   onToggleIndicatorPart: (part: IndicatorPart) => void;
@@ -110,6 +111,7 @@ export function WorkbenchWellLineRow({
   onRenameLine,
   onPartnerChange,
   onAmountChange,
+  onAmountBlur,
   onUnitChange,
   onRoleChange,
   onToggleIndicatorPart,
@@ -125,7 +127,8 @@ export function WorkbenchWellLineRow({
   const isRecoloring = recoloring.recoloringId !== undefined;
   // PITFALL: a showing tooltip takes Escape for itself, so the series button keeps its own quiet while focus returns to it.
   const isSeriesOpen = seriesButtonRef !== undefined;
-  const shownText = instancePick ? instancePick.materialName : row.text;
+  const [typedText, setTypedText] = useState<string>();
+  const shownText = typedText ?? (instancePick ? instancePick.materialName : row.text);
   const suggestions = instancePick
     ? []
     : wellValueSuggestions(row.text, row.line?.values ?? [], knownNames);
@@ -182,8 +185,12 @@ export function WorkbenchWellLineRow({
             aria-label={`What is in these ${words.plural}`}
             spellCheck={false}
             autoComplete="off"
-            onValueChange={onTextChange}
+            onValueChange={text => {
+              setTypedText(text);
+              onTextChange(text);
+            }}
             onBlur={event => {
+              setTypedText(undefined);
               const typed = event.currentTarget.value;
               const converted = withGreekLetters(typed);
               const isUntouched = instancePick && typed === instancePick.materialName;
@@ -233,6 +240,7 @@ export function WorkbenchWellLineRow({
               unit={row.unit}
               placeholder={row.isAmountMixed ? 'Mixed' : 'Amount'}
               onValueChange={onAmountChange}
+              onValueBlur={onAmountBlur}
               onUnitChange={onUnitChange}
             />
             <Tooltip
@@ -351,7 +359,13 @@ export function WorkbenchWellLineRow({
           }}
         />
       )}
-      <WorkbenchNameSuggestionList suggestions={suggestions} onPick={onTextChange} />
+      <WorkbenchNameSuggestionList
+        suggestions={suggestions}
+        onPick={text => {
+          setTypedText(undefined);
+          onTextChange(text);
+        }}
+      />
     </div>
   );
 }

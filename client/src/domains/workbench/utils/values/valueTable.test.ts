@@ -10,6 +10,7 @@ import { materialsById } from '../materials/materialLookup';
 import { linkPlateNames } from '../materials/renameFollowing';
 import { keepRecognizedTerms } from '../terms/savedTerms';
 
+import { setPlateRowValue } from './plateValueRows';
 import { fillTargets } from './valueFill';
 import { valueNeeds } from './valueNeeds';
 import { isCellCountSource, writeValueSource } from './valueSources';
@@ -701,6 +702,62 @@ describe('cells on the values table', () => {
     expect(cellOf(bio, 'Raji', 'Live cell conc.')).toMatchObject({
       isMismatched: true,
       note: 'Live cell conc. ≠ Total cell conc. × Viability, which gives 1.80E+6 cells/mL',
+    });
+  });
+
+  describe('a cell at several cells/well', () => {
+    const atDensities = (subject: string, amounts: string[]) =>
+      plateMap('map', 'Assay plate map', {
+        lines: [line('cells', [subject])],
+        samples: Object.fromEntries(
+          amounts.map((amount, index) => [
+            `p:A${index + 1}`,
+            { cells: { valueId: subject, amount, unit: 'cells' } },
+          ])
+        ),
+      });
+    const readRow = (group: ValueTableGroup, name: string) =>
+      ['Wells', 'Cells/well'].map(label => cellOf(group, name, label)?.value);
+
+    it('has a row for each, with its wells, that writes back to just those wells', () => {
+      const protocol = protocolOf([atDensities('Raji', ['2e4', '2e4', '8e4'])], plating);
+      const bio = groupNamed(tableOf(protocol), 'Biological material');
+      const raji = bio.rows.findIndex(row => row.name === 'Raji');
+      expect(bio.rows.slice(raji, raji + 3).map(row => row.name)).toEqual([
+        'Raji',
+        'at 2.00E+4',
+        'at 8.00E+4',
+      ]);
+      expect(readRow(bio, 'Raji')).toEqual(['3', undefined]);
+      expect(readRow(bio, 'at 2.00E+4')).toEqual(['2', '2e4']);
+      expect(readRow(bio, 'at 8.00E+4')).toEqual(['1', '8e4']);
+      const source = cellSource(cellOf(bio, 'at 8.00E+4', 'Cells/well')!);
+      const edited = produce(protocol, draft => {
+        if (source?.kind === 'plate') setPlateRowValue(draft, source.row, '1e5');
+      });
+      expect(
+        Object.values(edited.plateMaps[0].samples).map(lines => lines['cells'].amount)
+      ).toEqual(['2e4', '2e4', '1e5']);
+    });
+
+    it('lists them under the donor they belong to', () => {
+      const bio = cellTable([instances], atDensities('D1', ['2e4', '8e4']));
+      expect(bio.rows.map(row => row.name)).toEqual([
+        'T cells',
+        'D1',
+        'D1 · at 2.00E+4',
+        'D1 · at 8.00E+4',
+        'D2',
+        'D3',
+      ]);
+    });
+
+    it('marks the live count every tube is taken by', () => {
+      const bio = cellTable(
+        [tCells([{ id: 'd1', name: 'D1', values: {} }])],
+        atDensities('D1', ['2e4', '8e4'])
+      );
+      expect(cellOf(bio, 'D1', 'Live cell conc.')?.neededFor).toEqual(['Cells to prepare for D1']);
     });
   });
 

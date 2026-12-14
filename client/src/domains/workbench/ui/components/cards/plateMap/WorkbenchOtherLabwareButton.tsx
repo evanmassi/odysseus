@@ -74,7 +74,10 @@ export const WorkbenchOtherLabwareButton = memo(function WorkbenchOtherLabwareBu
   const metrics = SHAPE_METRICS[shape];
   const [left, top, boxWidth, boxHeight] = metrics.textBox;
   return (
-    <Tooltip content={<WorkbenchWellTooltip wellKey={wellKey} heading={tooltipHeading} />}>
+    <Tooltip
+      isClickThrough
+      content={<WorkbenchWellTooltip wellKey={wellKey} heading={tooltipHeading} />}
+    >
       <div
         role="gridcell"
         data-well-key={wellKey}

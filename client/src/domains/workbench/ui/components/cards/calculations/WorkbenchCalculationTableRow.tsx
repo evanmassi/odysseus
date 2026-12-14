@@ -18,7 +18,9 @@ export interface CalculationTableRowView {
   key: string;
   label: string;
   subject: string;
-  lines: readonly WorkedOutLine[];
+  lines: ReadonlyArray<WorkedOutLine | undefined>;
+  note?: string;
+  isTotal?: boolean;
 }
 
 interface WorkbenchCalculationTableRowProps {
@@ -26,6 +28,7 @@ interface WorkbenchCalculationTableRowProps {
   columnCount: number;
   isZebra: boolean;
   swatch: PlateSwatch | undefined;
+  hasLabelColumn: boolean;
 }
 
 const ANSWER_CELL = 'px-1 -mx-1 font-mono text-data-sm';
@@ -40,13 +43,16 @@ export const WorkbenchCalculationTableRow = memo(function WorkbenchCalculationTa
   columnCount,
   isZebra,
   swatch,
+  hasLabelColumn,
 }: WorkbenchCalculationTableRowProps) {
   const [openId, setOpenId] = useState<string>();
   const { followed, toggleFollowed, clearFollowed } = useFollowedNames();
   const shortName = (name: string) => nameWithinOwner(name, row.subject);
-  const warnings = row.lines.flatMap(line => line.warnings);
-  const openLine = row.lines.find(line => line.id === openId);
+  const warnings = row.lines.flatMap(line => line?.warnings ?? []);
+  const openLine = row.lines.find(line => line && line.id === openId);
   const zebra = isZebra ? ROW_ZEBRA : '';
+  const shownLines = row.lines.filter(line => !line?.isIntermediate);
+  const span = columnCount + Number(hasLabelColumn);
 
   const answerButton = (line: WorkedOutLine) => {
     const isOpen = line.id === openId;
@@ -69,38 +75,51 @@ export const WorkbenchCalculationTableRow = memo(function WorkbenchCalculationTa
 
   return (
     <>
-      <tr className={`${zebra} ${ROW_HOVER_GLOW.primary}`}>
-        {row.lines
-          .filter(line => !line.isIntermediate)
-          .map((line, column) =>
-            column ? (
-              <td key={line.id} className="w-px whitespace-nowrap py-1 pl-3 pr-3 text-right">
-                {answerButton(line)}
-              </td>
-            ) : (
-              <td key={line.id} className="py-1 pl-2 pr-3">
-                <span className="flex items-baseline gap-2">
-                  <span className="flex self-center">
-                    <WorkbenchIndicatorSwatch swatch={swatch} />
-                  </span>
-                  <span className="text-body-sm">{row.label}</span>
-                  <span aria-hidden className={LEADER_LINE} />
-                  <span className="whitespace-nowrap">{answerButton(line)}</span>
+      <tr
+        className={`${zebra} ${ROW_HOVER_GLOW.primary} ${row.isTotal ? 'border-t border-line-mid font-semibold' : ''}`}
+      >
+        {hasLabelColumn && (
+          <th
+            scope="row"
+            className="whitespace-nowrap py-1 pl-2 pr-3 text-left text-body-sm font-[inherit]"
+          >
+            {row.label}
+            {row.note && <span className="text-muted-foreground"> · {row.note}</span>}
+          </th>
+        )}
+        {shownLines.map((line, column) =>
+          hasLabelColumn ? (
+            <td key={column} className="whitespace-nowrap py-1 pl-3 pr-2 text-right">
+              {line && answerButton(line)}
+            </td>
+          ) : column ? (
+            <td key={column} className="w-px whitespace-nowrap py-1 pl-3 pr-3 text-right">
+              {line && answerButton(line)}
+            </td>
+          ) : (
+            <td key={column} className="py-1 pl-2 pr-3">
+              <span className="flex items-baseline gap-2">
+                <span className="flex self-center">
+                  <WorkbenchIndicatorSwatch swatch={swatch} />
                 </span>
-              </td>
-            )
-          )}
+                <span className="text-body-sm">{row.label}</span>
+                <span aria-hidden className={LEADER_LINE} />
+                <span className="whitespace-nowrap">{line && answerButton(line)}</span>
+              </span>
+            </td>
+          )
+        )}
       </tr>
       {warnings.length > 0 && (
         <tr className={zebra}>
-          <td colSpan={columnCount} className="px-2 pb-1 text-label-xs text-warning-text">
+          <td colSpan={span} className="px-2 pb-1 text-label-xs text-warning-text">
             {warnings.join(' · ')}
           </td>
         </tr>
       )}
       {openLine && (
         <tr className={zebra}>
-          <td colSpan={columnCount} className="px-2 pb-2 pl-6">
+          <td colSpan={span} className="px-2 pb-2 pl-6">
             <WorkbenchCalculationWorkingChain
               name={openLine.name}
               result={openLine.result}

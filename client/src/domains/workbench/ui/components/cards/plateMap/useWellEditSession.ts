@@ -19,6 +19,7 @@ export function useWellEditSession(
   isEditorOpen: boolean
 ) {
   const [startedNames, setStartedNames] = useState(NOTHING_HELD);
+  const namesToFollow = useRef(NOTHING_HELD);
   const heldBeforeTyping = useRef<ReadonlyMap<string, HeldName>>();
 
   useEffect(() => {
@@ -26,13 +27,15 @@ export function useWellEditSession(
       ? (heldBeforeTyping.current ?? heldNow(plateMapId, keys))
       : NOTHING_HELD;
     heldBeforeTyping.current = undefined;
+    namesToFollow.current = startedNow;
     setStartedNames(startedNow);
     const keyList = [...keys];
     return whileProtocolStaysOpen(() => {
-      if (!startedNow.size) return;
+      const names = namesToFollow.current;
+      if (!names.size) return;
       useWorkbenchStore
         .getState()
-        .updateProtocol(draft => followWellEdit(draft, plateMapId, startedNow, keyList));
+        .updateProtocol(draft => followWellEdit(draft, plateMapId, names, keyList));
     });
   }, [plateMapId, keys, isEditorOpen]);
 
@@ -40,5 +43,11 @@ export function useWellEditSession(
     if (!isEditorOpen) heldBeforeTyping.current = heldNow(plateMapId, keys);
   };
 
-  return { startedNames, startBeforeTyping };
+  const forgetStartedName = (lineId: string) => {
+    const others = new Map([...namesToFollow.current].filter(([id]) => id !== lineId));
+    namesToFollow.current = others;
+    setStartedNames(others);
+  };
+
+  return { startedNames, startBeforeTyping, forgetStartedName };
 }
