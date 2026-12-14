@@ -1,34 +1,25 @@
-/**
- * Chunk Error Recovery
- *
- * Handles stale chunk errors after deployments by reloading once to get fresh assets.
- */
-
 import { logger } from '@infra/logger';
 
-const RELOAD_KEY = 'chunk-error-reload';
+const RELOADED_AT_KEY = 'chunk-error-reloaded-at';
+const RELOAD_AGAIN_AFTER_MS = 5 * 60 * 1000;
+
+function hasJustReloaded(): boolean {
+  const reloadedAt = Number(sessionStorage.getItem(RELOADED_AT_KEY));
+  return Date.now() - reloadedAt < RELOAD_AGAIN_AFTER_MS;
+}
 
 function handleChunkError(event: Event): void {
-  event.preventDefault();
-
-  if (sessionStorage.getItem(RELOAD_KEY)) {
-    logger.error('Chunk reload already attempted, not retrying');
+  if (!navigator.onLine || hasJustReloaded()) {
+    logger.error('Chunk load failed and a reload would not help');
     return;
   }
 
+  event.preventDefault();
   logger.warn('Chunk load failed, reloading to get fresh assets');
-  sessionStorage.setItem(RELOAD_KEY, 'true');
+  sessionStorage.setItem(RELOADED_AT_KEY, String(Date.now()));
   window.location.reload();
-}
-
-/** Call from bootstrap service after the app is fully loaded. */
-export function clearChunkReloadFlag(): void {
-  sessionStorage.removeItem(RELOAD_KEY);
 }
 
 export function initChunkErrorRecovery(): void {
   window.addEventListener('vite:preloadError', handleChunkError);
-
-  // The reload flag is cleared by clearChunkReloadFlag() after successful bootstrap,
-  // not here. This prevents infinite reloads if the HTML is still stale after reload.
 }

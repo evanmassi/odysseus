@@ -42,6 +42,7 @@ export interface CountSubject {
   material: MaterialItem;
   instance: MaterialInstance | undefined;
   isPlated: boolean;
+  dilutionIds: readonly string[];
 }
 
 export const CELLS_TO_PREPARE = 'Cells to prepare';
@@ -173,7 +174,7 @@ export function countSubjects(
   board: SolvedBoard
 ): CountSubject[] {
   const plated = platedCells(protocol, board);
-  const platedSubjects = new Set(plated.map(entry => nameKey(entry.subject)));
+  const platedBySubject = new Map(plated.map(entry => [nameKey(entry.subject), entry]));
   const platedMaterials = new Set(plated.map(entry => entry.material.id));
   const subjectNameOf = instanceSubjectNames(protocol);
   return listedMaterials(protocol)
@@ -195,7 +196,8 @@ export function countSubjects(
       return subjects.map(each => ({
         ...each,
         material,
-        isPlated: platedSubjects.has(nameKey(each.subject)),
+        isPlated: platedBySubject.has(nameKey(each.subject)),
+        dilutionIds: platedBySubject.get(nameKey(each.subject))?.dilutionIds ?? [],
       }));
     });
 }

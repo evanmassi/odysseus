@@ -1,5 +1,5 @@
 import { learnedFields } from './labMemory';
-import { columnRank, fieldKey, materialFields } from './materialCatalog';
+import { columnRank, customField, materialFields } from './materialCatalog';
 import { showMaterialField } from './materialItems';
 
 import type { LabMemory, FieldDefinition, MaterialItem } from '@odysseus/shared-schemas';
@@ -78,14 +78,7 @@ export function toggleSectionField(items: MaterialItem[], key: string, memory: L
 }
 
 export function addCustomSectionField(items: MaterialItem[], label: string): void {
-  const definition: FieldDefinition = {
-    key: `custom-${fieldKey(label)}`,
-    label,
-    kind: 'text',
-    scope: 'material',
-    unit: '',
-    options: [],
-  };
+  const definition = customField(label);
   for (const item of items) {
     if (!item.customFields.some(custom => custom.key === definition.key)) {
       item.customFields.push({ ...definition });

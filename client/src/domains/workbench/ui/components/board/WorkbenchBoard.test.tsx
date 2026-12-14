@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import { RestingTooltipProvider } from '@shared/ui';
 
@@ -6,7 +6,10 @@ import { useWorkbenchStore } from '../../../stores/workbenchStore';
 import { openCard } from '../../../utils/cards/createCard';
 import { blankProtocol } from '../../../utils/protocolFile/blankProtocol';
 
+import { CARD_PANELS } from './cardPanels';
 import { WorkbenchBoard } from './WorkbenchBoard';
+
+import type { MockInstance } from 'vitest';
 
 const noteCard = () => useWorkbenchStore.getState().protocol.cards[0];
 const noteTitle = () => useWorkbenchStore.getState().protocol.notes[0].title;
@@ -69,5 +72,57 @@ describe('renaming a card from its title', () => {
     layout.forEach(measure => measure.mockRestore());
     expect(noteCard().x).toBeGreaterThan(0);
     expect(titleField()).toBeNull();
+  });
+});
+
+describe('a card that breaks', () => {
+  const originalPanel = CARD_PANELS.values;
+  let isBroken: boolean;
+  let quiet: MockInstance[];
+
+  beforeEach(() => {
+    isBroken = true;
+    quiet = (['error', 'group'] as const).map(method =>
+      vi.spyOn(console, method).mockImplementation(() => undefined)
+    );
+    CARD_PANELS.values = () => {
+      if (isBroken) throw new Error('broken');
+      return <p>Values are back</p>;
+    };
+    const protocol = blankProtocol();
+    const [page] = protocol.pages;
+    protocol.cards = [];
+    openCard(protocol, { type: 'values' }, page.id);
+    openCard(protocol, { type: 'calculations' }, page.id);
+    useWorkbenchStore.getState().openProtocol(protocol, 'board.json');
+    render(
+      <RestingTooltipProvider>
+        <WorkbenchBoard />
+      </RestingTooltipProvider>
+    );
+  });
+
+  afterEach(() => {
+    CARD_PANELS.values = originalPanel;
+    quiet.forEach(spy => spy.mockRestore());
+  });
+
+  it('says so in its own place and leaves the other cards alone', () => {
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(screen.getByText("This card couldn't load")).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^calculations/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Close card' })).toHaveLength(2);
+  });
+
+  it('comes back by itself once an edit or undo fixes it', () => {
+    isBroken = false;
+    act(() =>
+      useWorkbenchStore.getState().updateProtocol(draft => {
+        draft.title = 'Fixed';
+      })
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText('Values are back')).toBeInTheDocument();
   });
 });

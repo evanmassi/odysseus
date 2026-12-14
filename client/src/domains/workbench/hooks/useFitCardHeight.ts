@@ -27,11 +27,22 @@ export function useFitCardHeight(
       if (rows !== h) fitCardHeight(id, rows);
     };
     let frame = 0;
+    let watched: Element | undefined;
+    const watchContent = () => {
+      const current = content.firstElementChild ?? content;
+      if (current === watched) return;
+      observer.disconnect();
+      observer.observe(current);
+      watched = current;
+    };
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(fit);
+      frame = requestAnimationFrame(() => {
+        watchContent();
+        fit();
+      });
     });
-    observer.observe(content.firstElementChild ?? content);
+    watchContent();
     fit();
     return () => {
       cancelAnimationFrame(frame);

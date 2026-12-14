@@ -106,7 +106,7 @@ describe('materialFromGuess', () => {
     expect(item.units['stock-concentration']).toBe('mM');
   });
 
-  it('recalls remembered values, units, custom fields and shown fields of the same type', () => {
+  it('recalls remembered values, units, borrowed fields and shown fields of the same type', () => {
     const remembered: RememberedMaterial = {
       group: 'chem',
       type: 'Chemical',
@@ -114,20 +114,22 @@ describe('materialFromGuess', () => {
       units: {},
       customFields: [
         {
-          key: 'custom-shelf',
-          label: 'Shelf',
+          key: 'genetic-modification',
+          label: 'Genetic modification',
           kind: 'text',
           scope: 'material',
           unit: '',
           options: [],
         },
       ],
-      shownFields: ['grade', 'custom-shelf'],
+      shownFields: ['grade', 'genetic-modification'],
     };
     const item = make({ name: 'NaCl', values: {} }, { nacl: remembered });
     expect(item.values).toMatchObject({ source: 'Sigma', grade: 'ACS' });
-    expect(item.customFields.map(field => field.key)).toEqual(['custom-shelf']);
-    expect(item.shownFields).toEqual(expect.arrayContaining(['source', 'grade', 'custom-shelf']));
+    expect(item.customFields.map(field => field.key)).toEqual(['genetic-modification']);
+    expect(item.shownFields).toEqual(
+      expect.arrayContaining(['source', 'grade', 'genetic-modification'])
+    );
   });
 
   it('leaves out a remembered lot’s N/A when that lot is entered again', () => {

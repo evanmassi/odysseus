@@ -3,11 +3,13 @@ import {
   type MaterialItem,
   type MaterialInstance,
   type Protocol,
+  type ProtocolSeries,
 } from '@odysseus/shared-schemas';
 
 import { nameKey, type SolvedBoard } from '../formulas/boardCalculation';
 import { cellCount } from '../plateMap/cellRatios';
 import { labwareOf, labwareTypeAt } from '../plateMap/labwareCatalog';
+import { seriesDilutionFactor } from '../plateMap/plateSeries';
 import { SAMPLE_NOUNS, WELLS, type SampleNoun } from '../terms/termList';
 
 import { CELL_TYPES } from './materialCatalog';
@@ -17,11 +19,15 @@ import { namedTarget } from './plateLinks';
 
 type CellProtocol = Pick<Protocol, 'materials' | 'plateMaps' | 'series' | 'values'>;
 
-interface CellPlacement {
-  noun: SampleNoun;
+interface PlacedCells {
   wells: number;
   cells: number;
   perWell: Set<number>;
+}
+
+interface CellPlacement extends PlacedCells {
+  noun: SampleNoun;
+  undiluted: PlacedCells;
 }
 
 export interface PlatedCells {
@@ -30,7 +36,19 @@ export interface PlatedCells {
   instance: MaterialInstance | undefined;
   placements: CellPlacement[];
   typedNouns: SampleNoun[];
+  dilutionIds: string[];
 }
+
+const nothingPlaced = (): PlacedCells => ({ wells: 0, cells: 0, perWell: new Set<number>() });
+
+function place(placed: PlacedCells, count: number): void {
+  placed.wells += 1;
+  placed.cells += count;
+  placed.perWell.add(count);
+}
+
+const isDiluted = (series: ProtocolSeries | undefined, board: SolvedBoard): boolean =>
+  !!series && 'top' in series && seriesDilutionFactor(series, board) > 1;
 
 const namedInstances = (material: MaterialItem) =>
   (material.instances?.rows ?? []).filter(instance => instance.name.trim());
@@ -77,16 +95,19 @@ export function platedCells(protocol: CellProtocol, board: SolvedBoard): PlatedC
           instance,
           placements: [],
           typedNouns: [],
+          dilutionIds: [],
         };
         const noun = labwareOf(labwareTypeAt(plateMap, key)).kind;
         let placement = entry.placements.find(candidate => candidate.noun === noun);
         if (!placement) {
-          placement = { noun, wells: 0, cells: 0, perWell: new Set<number>() };
+          placement = { noun, ...nothingPlaced(), undiluted: nothingPlaced() };
           entry.placements.push(placement);
         }
-        placement.wells += 1;
-        placement.cells += count;
-        placement.perWell.add(count);
+        place(placement, count);
+        const seriesId = lines[line.id]?.seriesId;
+        if (seriesId === undefined || !isDiluted(protocol.series[seriesId], board)) {
+          place(placement.undiluted, count);
+        } else if (!entry.dilutionIds.includes(seriesId)) entry.dilutionIds.push(seriesId);
         plated.set(nameKey(subject), entry);
       }
     }
@@ -107,6 +128,7 @@ export function platedCells(protocol: CellProtocol, board: SolvedBoard): PlatedC
       instance,
       placements: [],
       typedNouns: [],
+      dilutionIds: [],
     };
     plated.set(nameKey(subject), { ...entry, typedNouns });
   }

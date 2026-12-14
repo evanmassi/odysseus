@@ -15,8 +15,11 @@ mechanical sweeps. Baseline before any fix: typecheck, lint, 104 test files / 85
 - **Group G done and pushed** (2026-12-13, the commit after `b87224d7`), all five steps: dead code, unneeded exports, duplicates, moves and
   renames, outdated tests. Gate: typecheck, lint and 202 test files / 1857 tests, a production build, and his protocols'
   1,221 facts with none different.
-- **Next:** the E decisions still open (E2, E6, E8, E9, E10, E11, E13), then the export. E1 and E3 were settled with F, E4
-  by A8, E7 by D, E5 and E12 by G.
+- **E decisions all settled** (2026-12-13): E2, E6, E9, E10 and E11 after G, E8 and E13 last. Gate: typecheck, lint and
+  204 test files / 1882 tests. Not yet checked on Evan's current protocols: the computer this was done on only had a
+  version 3 file, so run the old-against-new comparison below where they live. Cell dilutions change "Total needed" on
+  purpose; nothing else should differ.
+- **Next:** the export.
 - **Checking his protocols:** they stay on his computer (`Documents/Professional/Workbench`), never in the repo. A
   scratch test in `client/src/domains/workbench/scratch` opens each one in place and writes every board name with its
   answer, every series point and every Values cell to a JSON outside the repo. Run it before and after a change, compare
@@ -339,20 +342,39 @@ calculations and other units, where 0.002 mL used to read "0.002" beside µL):
 
 - **E1** ~~Logging out leaves the open protocol and lab memory for whoever logs in next~~ Settled with F: both are kept
   per account and let go at logout, and Settings > Security has "Clear this computer".
-- **E2** The Chromium-only open/save path (file picker, recent files, Save vs Save as) never runs in Firefox. Remove it?
+- **E2** ~~The Chromium-only open/save path (file picker, recent files, Save vs Save as) never runs in Firefox. Remove
+  it?~~ Settled 2026-12-13: kept, because most labs use Chrome or Edge. Evan still has to try it once in Edge.
 - **E3** ~~One recovery slot is shared by every browser tab~~ Settled with F: each tab keeps its own copy, and a new tab
   takes the newest one a closed tab left.
 - **E4** ~~The cards' own 8-second "Undo" beside Ctrl+Z~~ Settled in A8: dropped, Ctrl+Z is the one undo.
 - **E5** ~~Lab memory in the browser has upgrade code~~ Settled with G: removed. Memory kept per account has only ever
   been version 6, so it could never run. The next version bump has to decide what happens to memory already saved.
-- **E6** Custom Materials columns are remembered across protocols. Does that clash with "no value memory across protocols"?
+- **E6** ~~Custom Materials columns are remembered across protocols~~ Settled and built 2026-12-13: a column you made is
+  offered in the next protocol but shows only when picked or pinned, and starts empty; the same in Donors, Lots and the
+  other lists. Fields the app knows are still remembered with their values.
 - **E7** ~~Saved fields nothing writes any more~~ Settled with D11: dropped in file v22.
-- **E8** Removed things leave their ids in the file. The export needs a rule for them.
-- **E9** Cell and E:T (8:1) series show on the Dilutions card and ask for a stock. How should they be prepared?
-- **E10** Notes don't take names from the name tray (only `{`).
-- **E11** If the Notes editor fails to load (say after a deploy), the whole workbench shows the error screen.
+- **E8** ~~Removed things leave their ids in the file. The export needs a rule for them~~ Settled 2026-12-13, to build
+  with the export: it prints the name marked as removed, the way Procedure shows it, and lists every leftover mention
+  before exporting, to fix or export anyway.
+- **E9** ~~Cell and E:T (8:1) series show on the Dilutions card and ask for a stock~~ Settled and built 2026-12-13:
+  Evan dilutes cells serially from the count. Dilutions takes the live cell conc. as the stock (beads keep the stock on
+  their material), works out the plating conc. from cells/well ÷ vol./well, and needs no total well vol. or working
+  strength. A ratio reads the target cells/well from the same wells and says when they are missing, differ, or need
+  picking. Cells to prepare counts what the top tube needs, not only the wells; wells at one number beside a dilution
+  are prepared apart ("for the other wells"). A donor, lot or other specific one also follows the vol./well and extra set
+  on its material.
+- **E10** ~~Notes don't take names from the name tray (only `{`)~~ Settled and built 2026-12-13: a name clicked in or
+  dragged from the insert list lands in the note as a live value, as in a step. "+ Insert a value" sits at the right of
+  the format bar while the note is being written, the list follows the line with the caret, and it leaves out Common
+  steps.
+- **E11** ~~If the Notes editor fails to load (say after a deploy), the whole workbench shows the error screen~~ Settled
+  and built 2026-12-13: every card catches its own failure (`WorkbenchCardErrorBoundary`), says "This card couldn't
+  load" with a Reload button, and comes back by itself when an edit or undo fixes it. Found on the way: the automatic
+  reload after a failed load forgot it had run as soon as the app started, so a lasting failure reloaded the page over
+  and over. It now reloads at most once in five minutes, and never without a connection.
 - **E12** ~~`WorkbenchCardPendingPanel.tsx` can never show~~ Settled with G: deleted.
-- **E13** Client-only helpers live in shared-schemas (plate palettes, Greek letters, material key). Move them?
+- **E13** ~~Client-only helpers live in shared-schemas (plate palettes, Greek letters, material key). Move them?~~
+  Settled 2026-12-13: they stay.
 
 ## F. Keyboard, focus and small on-screen glitches
 

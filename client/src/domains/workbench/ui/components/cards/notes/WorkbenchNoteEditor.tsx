@@ -4,7 +4,7 @@ import { baseKeymap, toggleMark } from 'prosemirror-commands';
 import { history, redo, undo } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
 import { splitListItem } from 'prosemirror-schema-list';
-import { EditorState } from 'prosemirror-state';
+import { EditorState, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import 'prosemirror-view/style/prosemirror.css';
 
@@ -20,13 +20,22 @@ import {
   noteBackspace,
   noteDelete,
 } from '../../../../utils/notes/noteListKeys';
-import { quoteInPlaceOf, typedQuoteAt, type TypedQuote } from '../../../../utils/notes/noteQuotes';
+import {
+  quoteAtCaret,
+  quoteInPlaceOf,
+  typedQuoteAt,
+  type TypedQuote,
+} from '../../../../utils/notes/noteQuotes';
 import { NOTE_MARKS, NOTE_NODES, quotedReference } from '../../../../utils/notes/noteSchema';
 import { quoteNode } from '../../quotes/quoteNode';
 import { WorkbenchQuoteSuggestionList } from '../../quotes/WorkbenchQuoteSuggestionList';
+import { useInsertTrayStore, type TrayInsertion } from '../../tray/insertTrayStore';
+import { useInsertTarget } from '../../tray/useInsertTarget';
+import { WorkbenchTrayToggleButton } from '../../tray/WorkbenchTrayToggleButton';
 
 import { WorkbenchNoteFormatBar } from './WorkbenchNoteFormatBar';
 
+import type { NameReference } from '../../../../utils/formulas/nameReferences';
 import type { NotePart } from '@odysseus/shared-schemas';
 import type { Node as NoteNode } from 'prosemirror-model';
 
@@ -48,6 +57,7 @@ const NOTE_TEXT = [
   '[&_p]:my-1 [&_strong]:font-semibold',
   '[&_h3]:mb-1 [&_h3]:mt-3 [&_h3:first-child]:mt-1 [&_h3]:font-mono [&_h3]:text-label-xs [&_h3]:font-semibold [&_h3]:uppercase [&_h3]:tracking-meta [&_h3]:text-foreground/80',
   '[&_ul]:my-1 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-1 [&_ol]:list-decimal [&_ol]:pl-5',
+  'data-[drop-ok]:shadow-[var(--input-focus-shadow),0_0_0_2px_hsl(var(--primary)/0.55)]',
   '[&_li_ol]:list-[lower-alpha] [&_li_li_ol]:list-[lower-roman]',
 ].join(' ');
 
@@ -72,6 +82,16 @@ const PLUGINS = [
   keymap(baseKeymap),
 ];
 
+function referenceTo(board: SolvedBoard, name: string): NameReference {
+  const entry = findReferenced(board, { name });
+  return entry ? { name: entry.name, id: entry.id } : { name };
+}
+
+function caretBlockOf(view: EditorView): HTMLElement | null {
+  const { node } = view.domAtPos(view.state.selection.$from.start());
+  return node instanceof HTMLElement ? node : null;
+}
+
 const quoteViews = (board: SolvedBoard) => ({
   reference: (quote: NoteNode) => ({ dom: quoteNode(quotedReference(quote), board) }),
 });
@@ -84,6 +104,7 @@ export function WorkbenchNoteEditor({ body, emptyState, onChange }: WorkbenchNot
   const emittedBody = useRef(JSON.stringify(body));
   const latest = useRef({ board, onChange });
   const suggestionsRef = useRef<Suggestions>();
+  const caretBlockRef = useRef<HTMLElement | null>(null);
   const [editorState, setEditorState] = useState<EditorState>();
   const [suggestions, setSuggestions] = useState<Suggestions>();
 
@@ -99,8 +120,8 @@ export function WorkbenchNoteEditor({ body, emptyState, onChange }: WorkbenchNot
   const refreshSuggestions = (view: EditorView) => {
     const quote = view.hasFocus() ? typedQuoteAt(view.state) : undefined;
     const options = quote ? quoteOptions(latest.current.board, quote.typed) : [];
-    const block = view.domAtPos(view.state.selection.$from.start()).node;
-    if (!quote || !options.length || !(block instanceof HTMLElement)) {
+    const block = caretBlockOf(view);
+    if (!quote || !options.length || !block) {
       showSuggestions(undefined);
       return;
     }
@@ -118,8 +139,7 @@ export function WorkbenchNoteEditor({ body, emptyState, onChange }: WorkbenchNot
     const view = viewRef.current;
     const current = suggestionsRef.current;
     if (!view || !current || !option.name) return;
-    const entry = findReferenced(latest.current.board, { name: option.name });
-    const reference = entry ? { name: entry.name, id: entry.id } : { name: option.name };
+    const reference = referenceTo(latest.current.board, option.name);
     view.dispatch(quoteInPlaceOf(view.state, current.quote, reference));
     showSuggestions(undefined);
     view.focus();
@@ -145,9 +165,59 @@ export function WorkbenchNoteEditor({ body, emptyState, onChange }: WorkbenchNot
     return false;
   };
 
-  const steerRef = useRef({ refreshSuggestions, steerSuggestions });
+  const insertFromTray = (insertion: TrayInsertion) => {
+    const view = viewRef.current;
+    if (!view || insertion.kind !== 'name') return;
+    const reference = referenceTo(latest.current.board, insertion.name);
+    view.dispatch(quoteAtCaret(view.state, reference));
+    view.focus();
+  };
+
+  const placeCaretAt = (x: number, y: number) => {
+    const view = viewRef.current;
+    const at = view?.posAtCoords({ left: x, top: y });
+    if (!view || !at) return;
+    const { doc, tr } = view.state;
+    view.dispatch(tr.setSelection(TextSelection.near(doc.resolve(at.pos))));
+  };
+
+  const trayTarget = useInsertTarget({
+    mode: 'note',
+    anchorRef: caretBlockRef,
+    insert: insertFromTray,
+    placeCaretAt,
+  });
+  const isTrayTarget = useInsertTrayStore(
+    state => !!state.target && state.target.element === viewRef.current?.dom
+  );
+
+  const keepTrayAtCaret = (view: EditorView) => {
+    const block = caretBlockOf(view);
+    if (!view.hasFocus() || block === caretBlockRef.current) return;
+    caretBlockRef.current = block;
+    trayTarget.onFocus({ currentTarget: view.dom });
+  };
+
+  const handleFocus = (view: EditorView) => {
+    caretBlockRef.current = caretBlockOf(view);
+    trayTarget.onFocus({ currentTarget: view.dom });
+  };
+
+  const handleBlur = (view: EditorView, relatedTarget: EventTarget | null) => {
+    refreshSuggestions(view);
+    trayTarget.onBlur({ currentTarget: view.dom, relatedTarget });
+  };
+
+  const handlers = {
+    refreshSuggestions,
+    steerSuggestions,
+    keepTrayAtCaret,
+    handleFocus,
+    handleBlur,
+  };
+  const handlersRef = useRef(handlers);
   useEffect(() => {
-    steerRef.current = { refreshSuggestions, steerSuggestions };
+    handlersRef.current = handlers;
   });
 
   useLayoutEffect(() => {
@@ -172,12 +242,17 @@ export function WorkbenchNoteEditor({ body, emptyState, onChange }: WorkbenchNot
           emittedBody.current = JSON.stringify(nextBody);
           latest.current.onChange(nextBody);
         }
-        steerRef.current.refreshSuggestions(view);
+        handlersRef.current.refreshSuggestions(view);
+        handlersRef.current.keepTrayAtCaret(view);
       },
-      handleKeyDown: (_view, event) => steerRef.current.steerSuggestions(event),
+      handleKeyDown: (_view, event) => handlersRef.current.steerSuggestions(event),
       handleDOMEvents: {
-        blur: () => {
-          steerRef.current.refreshSuggestions(view);
+        focus: () => {
+          handlersRef.current.handleFocus(view);
+          return false;
+        },
+        blur: (_view, event) => {
+          handlersRef.current.handleBlur(view, event.relatedTarget);
           return false;
         },
       },
@@ -221,7 +296,13 @@ export function WorkbenchNoteEditor({ body, emptyState, onChange }: WorkbenchNot
         }`}
       >
         <div className="overflow-hidden">
-          {editorState && <WorkbenchNoteFormatBar state={editorState} onFormat={format} />}
+          {editorState && (
+            <WorkbenchNoteFormatBar
+              state={editorState}
+              trailing={isTrayTarget && <WorkbenchTrayToggleButton mode="note" />}
+              onFormat={format}
+            />
+          )}
         </div>
       </div>
       <div className="relative">

@@ -255,11 +255,12 @@ function boardNamesReading(protocol: Protocol, board: SolvedBoard): BoardName[] 
     ...plateTotalNames(protocol, [...cardNames, ...wellCounts]),
     ...cellCountNames(subjects, cardNames),
   ];
+  const dilutions = dilutionCalculationNames(protocol, ownNames, board);
   const generated = [
     ...ownNames,
     ...recipeCalculationNames(protocol, ownNames),
-    ...dilutionCalculationNames(protocol, ownNames, board),
-    ...cellCalculationNames(protocol, ownNames, board),
+    ...dilutions,
+    ...cellCalculationNames(protocol, ownNames, dilutions, board),
   ];
   const withMoi = [...generated, ...moiCalculationNames(protocol, generated, board)];
   return [...withMoi, ...flowCytometryCalculationNames(protocol, withMoi)];

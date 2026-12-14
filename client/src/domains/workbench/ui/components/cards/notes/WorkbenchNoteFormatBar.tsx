@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
 
 import { Bold, Heading, Italic, List, ListOrdered, type LucideIcon } from 'lucide-react';
 
@@ -11,6 +11,7 @@ import type { EditorState } from 'prosemirror-state';
 interface WorkbenchNoteFormatBarProps {
   state: EditorState;
   onFormat: (format: NoteFormat) => void;
+  trailing: ReactNode;
 }
 
 const FORMAT_GROUPS: ReadonlyArray<ReadonlyArray<[NoteFormat, LucideIcon, string]>> = [
@@ -25,7 +26,7 @@ const FORMAT_GROUPS: ReadonlyArray<ReadonlyArray<[NoteFormat, LucideIcon, string
   ],
 ];
 
-export function WorkbenchNoteFormatBar({ state, onFormat }: WorkbenchNoteFormatBarProps) {
+export function WorkbenchNoteFormatBar({ state, onFormat, trailing }: WorkbenchNoteFormatBarProps) {
   return (
     <div className="flex items-center gap-0.5 border-b border-line-soft px-2 py-1">
       {FORMAT_GROUPS.map((group, groupIndex) => (
@@ -56,6 +57,7 @@ export function WorkbenchNoteFormatBar({ state, onFormat }: WorkbenchNoteFormatB
           })}
         </Fragment>
       ))}
+      <span className="ml-auto">{trailing}</span>
     </div>
   );
 }

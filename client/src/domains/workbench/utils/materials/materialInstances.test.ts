@@ -230,6 +230,27 @@ describe('remembered donors', () => {
       'Freezer box',
     ]);
   });
+
+  it('forgets what was typed in a column you made, and keeps the rest of the donor', () => {
+    const item = pbmc();
+    addCustomInstanceField(item.instances, 'Freezer box');
+    addInstance(item, 'D4007', {
+      values: {
+        'internal-id': 'D4007.PBMC',
+        'cells-per-vial': '5.00E+7',
+        'custom-freezer-box': '12',
+      },
+      units: {},
+    });
+    const memory = learnFromMaterials(EMPTY_LAB_MEMORY, [item]);
+    expect(memory.instances['pbmc']).toEqual([
+      {
+        name: 'D4007',
+        values: { 'internal-id': 'D4007.PBMC', 'cells-per-vial': '5.00E+7' },
+        units: {},
+      },
+    ]);
+  });
 });
 
 describe('lots of a reagent', () => {

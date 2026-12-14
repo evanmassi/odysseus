@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import type { FocusEvent, RefObject } from 'react';
+import type { RefObject } from 'react';
 
 import { useInsertTrayStore, type InsertTarget, type TrayMode } from './insertTrayStore';
 import { isInInsertTray } from './trayFocus';
@@ -10,6 +10,14 @@ interface InsertTargetOptions {
   insert: InsertTarget['insert'];
   placeCaretAt?: InsertTarget['placeCaretAt'];
   onLeave?: () => void;
+}
+
+interface TargetFocusEvent {
+  currentTarget: HTMLElement;
+}
+
+interface TargetBlurEvent extends TargetFocusEvent {
+  relatedTarget: EventTarget | null;
 }
 
 export function useInsertTarget({
@@ -35,7 +43,7 @@ export function useInsertTarget({
   );
 
   const onFocus = useCallback(
-    (event: FocusEvent<HTMLElement>) => {
+    (event: TargetFocusEvent) => {
       const element = event.currentTarget;
       focusedElement.current = element;
       focusTarget({
@@ -54,7 +62,7 @@ export function useInsertTarget({
   );
 
   const onBlur = useCallback(
-    (event: FocusEvent<HTMLElement>) => {
+    (event: TargetBlurEvent) => {
       if (isInInsertTray(event.relatedTarget)) return;
       focusedElement.current = undefined;
       releaseTarget(event.currentTarget);

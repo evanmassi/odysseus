@@ -4,16 +4,12 @@ import vialInside from '../../../../assets/dilution-pictures/vial-inside.webp';
 import vialOutline from '../../../../assets/dilution-pictures/vial-outline.webp';
 import { dilutionArrowPoints, type Point } from '../../../../utils/dilutions/dilutionArrow';
 import { seriesTint, tinted, WELL_EDGE_TINT } from '../../../../utils/plateMap/wellContents';
-import {
-  FINAL_CONCENTRATION,
-  REPLICATES,
-  TOP_POSITION,
-  WORKING_CONCENTRATION,
-} from '../../../../utils/terms/termList';
+import { CELLS_PER_WELL, REPLICATES, TOP_POSITION } from '../../../../utils/terms/termList';
 
 import type { DilutionPrep } from '../../../../utils/dilutions/dilutionPrep';
 
 type ReadyPrep = Extract<DilutionPrep, { kind: 'ready' }>;
+type PrepPoint = ReadyPrep['points'][number];
 
 interface WorkbenchDilutionStripPreviewProps {
   prep: ReadyPrep;
@@ -92,11 +88,20 @@ export function WorkbenchDilutionStripPreview({
   const vialTop = BASE - VIAL_HEIGHT;
   const vialCenter = VIAL_X + widthOf(VIAL, VIAL_HEIGHT) / 2;
   const hasStockIssue = prep.stock.kind === 'ask' || prep.stock.kind === 'problem';
-  const rowsBelow = prep.isUneven ? 4 : 3;
+  const rows: ReadonlyArray<{ label: string; textOf: (point: PrepPoint) => string }> = [
+    { label: prep.finalLabel, textOf: point => point.final },
+    ...(prep.points.some(point => point.cellsPerWell)
+      ? [{ label: CELLS_PER_WELL.word, textOf: (point: PrepPoint) => point.cellsPerWell ?? '' }]
+      : []),
+    { label: prep.workingLabel, textOf: point => point.workingConc },
+    ...(prep.isUneven
+      ? [{ label: REPLICATES.word, textOf: (point: PrepPoint) => String(point.wells) }]
+      : []),
+  ];
   const missing = Math.max(0, (prep.platePoints ?? 0) - prep.points.length);
   const isUnused = (index: number) => prep.platePoints !== undefined && index >= prep.platePoints;
   const width = tubeX(prep.points.length + missing) + 10;
-  const height = BASE + 20 + rowsBelow * ROW_GAP;
+  const height = BASE + 20 + (rows.length + 1) * ROW_GAP;
   const maskId = (vessel: 'tube' | 'vial', part: 'inside' | 'outline') =>
     `${svgId}-${vessel}-${part}`;
 
@@ -239,11 +244,7 @@ export function WorkbenchDilutionStripPreview({
       <text x={vialCenter} y={rowY(0)} fontSize={11} className="fill-muted-foreground">
         Stock
       </text>
-      {[
-        FINAL_CONCENTRATION.word,
-        `${WORKING_CONCENTRATION.word} (${prep.strength})`,
-        ...(prep.isUneven ? [REPLICATES.word] : []),
-      ].map((label, index) => (
+      {rows.map(({ label }, index) => (
         <text
           key={label}
           x={0}
@@ -280,28 +281,18 @@ export function WorkbenchDilutionStripPreview({
             <text x={center} y={rowY(0)} fontSize={11} className="fill-muted-foreground">
               {index ? point.point : TOP_POSITION}
             </text>
-            <text
-              x={center}
-              y={rowY(1)}
-              fontSize={13}
-              fontWeight={600}
-              className="fill-foreground font-mono"
-            >
-              {point.final}
-            </text>
-            <text x={center} y={rowY(2)} fontSize={11} className="fill-muted-foreground font-mono">
-              {point.workingConc}
-            </text>
-            {prep.isUneven && (
+            {rows.map(({ label, textOf }, row) => (
               <text
+                key={label}
                 x={center}
-                y={rowY(3)}
-                fontSize={11}
-                className="fill-muted-foreground font-mono"
+                y={rowY(row + 1)}
+                fontSize={row ? 11 : 13}
+                fontWeight={row ? undefined : 600}
+                className={`font-mono ${row ? 'fill-muted-foreground' : 'fill-foreground'}`}
               >
-                {point.wells}
+                {textOf(point)}
               </text>
-            )}
+            ))}
           </g>
         );
       })}

@@ -6,6 +6,8 @@ import { RestingTooltipProvider } from '@shared/ui';
 
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { blankProtocol } from '../../../../utils/protocolFile/blankProtocol';
+import { useInsertTrayStore } from '../../tray/insertTrayStore';
+import { WorkbenchNameTray } from '../../tray/WorkbenchNameTray';
 
 import { WorkbenchNotePanel } from './WorkbenchNotePanel';
 
@@ -65,7 +67,10 @@ beforeEach(() => {
   useWorkbenchStore.getState().openProtocol(protocol, 'test.json');
 });
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  useInsertTrayStore.setState({ target: undefined, isOpen: false });
+});
 
 describe('the note editor', () => {
   it('keeps its undo after a quote is copied and pasted', async () => {
@@ -121,5 +126,60 @@ describe('the note editor', () => {
         ],
       },
     ]);
+  });
+});
+
+describe('the insert list beside a note', () => {
+  const pickRow = (name: string) => {
+    const row = document.querySelector(`[data-insert-name="${name}"]`);
+    if (!row) throw new Error(`no ${name} in the list`);
+    fireEvent.mouseDown(row);
+    fireEvent.mouseUp(row);
+  };
+
+  beforeEach(() => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      }
+    );
+    Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+    Range.prototype.getBoundingClientRect = () => new DOMRect();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(Range.prototype, 'getClientRects');
+    Reflect.deleteProperty(Range.prototype, 'getBoundingClientRect');
+  });
+
+  it('puts the clicked name in the note, live, and undoes in one step', async () => {
+    render(<WorkbenchNameTray />);
+    const { editor, undo } = await openNoteEditor();
+    expect(screen.queryByRole('button', { name: /insert/i })).toBeNull();
+    act(() => editor.focus());
+    fireEvent.mouseDown(screen.getByRole('button', { name: '+ Insert a value' }));
+    expect(screen.queryByText('Common steps')).toBeNull();
+    act(() => pickRow('Per well'));
+    const quotes = noteBody()[0].runs.filter(run => run.kind === 'reference');
+    expect(quotes).toEqual([
+      { kind: 'reference', name: 'Per well', id: 'v1' },
+      { kind: 'reference', name: 'Per well', id: 'v1' },
+    ]);
+    expect(document.activeElement).toBe(editor);
+    undo();
+    expect(noteBody()).toEqual(QUOTED);
+  });
+
+  it('closes when the note is left', async () => {
+    render(<WorkbenchNameTray />);
+    const { editor } = await openNoteEditor();
+    act(() => editor.focus());
+    fireEvent.mouseDown(screen.getByRole('button', { name: '+ Insert a value' }));
+    expect(screen.getByRole('textbox', { name: 'Search the insert list' })).toBeInTheDocument();
+    act(() => editor.blur());
+    expect(screen.queryByRole('textbox', { name: 'Search the insert list' })).toBeNull();
   });
 });

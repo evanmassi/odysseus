@@ -1,10 +1,30 @@
 import { unitScale, type MaterialItem, type Protocol } from '@odysseus/shared-schemas';
 
-import { dimensionKey, readableAmount, readNumber } from '../formulas/quantities';
-import { fieldUnit, materialFields } from '../materials/materialCatalog';
+import {
+  quantityOfName,
+  type BoardName,
+  type KindIndex,
+  type SolvedBoard,
+} from '../formulas/boardCalculation';
+import {
+  dimensionKey,
+  formatQuantityIn,
+  PAIR_NOTATION,
+  RATIO_NOTATION,
+  readableAmount,
+  readNumber,
+} from '../formulas/quantities';
+import {
+  CELLS_PER_ML,
+  cellStock,
+  isCellConcentration,
+  MISSING_CELL_STOCK,
+} from '../materials/cellStock';
+import { CELL_TYPES, fieldUnit, materialFields } from '../materials/materialCatalog';
 import { isTherapeuticAntibodyName } from '../materials/materialGuesser';
 import { displayNameOf } from '../materials/materialLookup';
 import { namedTarget } from '../materials/plateLinks';
+import { isCellCountUnit, seriesPartnerCells, type PartnerCells } from '../plateMap/cellRatios';
 import { MOLECULAR_WEIGHT, STOCK_CONCENTRATION, TOP_CONCENTRATION } from '../terms/termList';
 import { lowerLead } from '../values/valueNames';
 
@@ -65,6 +85,66 @@ export function runMaterial(
   const target = namedTarget(protocol, run, run.subject);
   return target && !target.instance ? target.material : undefined;
 }
+
+export const isCellsPerWell = (unit: string): boolean =>
+  unit === PAIR_NOTATION || isCellCountUnit(unit);
+
+const ONE_CELL: PartnerCells = { cells: 1 };
+
+export const cellsPerTopUnit = (
+  protocol: Pick<Protocol, 'plateMaps' | 'series'>,
+  run: Pick<DilutionRun, 'key'>,
+  topUnit: string,
+  board: SolvedBoard
+): PartnerCells =>
+  topUnit === PAIR_NOTATION ? seriesPartnerCells(protocol, run.key, board) : ONE_CELL;
+
+type CellStockSource = { entry: BoardName; material: MaterialItem } | { issue: string };
+
+export function cellStockSource(
+  protocol: Pick<Protocol, 'materials'>,
+  run: Pick<DilutionRun, 'links' | 'subject'>,
+  topUnit: string,
+  kinds: KindIndex
+): CellStockSource | undefined {
+  const target = namedTarget(protocol, run, run.subject);
+  if (!target) return undefined;
+  const isCells = CELL_TYPES.includes(target.material.type);
+  if (!isCellsPerWell(topUnit) && !(isCells && isCellConcentration(topUnit))) return undefined;
+  const entry = cellStock(kinds, target);
+  if (entry) return { entry, material: target.material };
+  return isCells ? { issue: MISSING_CELL_STOCK.problem } : undefined;
+}
+
+export function runStock(
+  protocol: Pick<Protocol, 'materials'>,
+  run: Pick<DilutionRun, 'links' | 'subject'>,
+  topUnit: string,
+  board: SolvedBoard
+): StockReading {
+  const cells = cellStockSource(protocol, run, topUnit, board.kinds);
+  if (!cells) return materialStock(protocol, run, topUnit);
+  if ('issue' in cells) return { kind: 'problem', issue: cells.issue };
+  const quantity = quantityOfName(board, cells.entry);
+  return {
+    kind: 'ready',
+    unit: CELLS_PER_ML,
+    shown: quantity ? formatQuantityIn(quantity, CELLS_PER_ML).text : '?',
+    material: displayNameOf(cells.material),
+  };
+}
+
+export const materialStock = (
+  protocol: Pick<Protocol, 'materials'>,
+  run: Pick<DilutionRun, 'links' | 'subject'>,
+  topUnit: string
+): StockReading =>
+  stockFor(
+    runMaterial(protocol, run),
+    run.subject,
+    isCellsPerWell(topUnit) ? CELLS_PER_ML : topUnit,
+    topUnit === RATIO_NOTATION
+  );
 
 export function stockFor(
   material: MaterialItem | undefined,

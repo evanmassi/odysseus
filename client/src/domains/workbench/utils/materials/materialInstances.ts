@@ -8,7 +8,7 @@ import {
   INTERNAL_ID_FIELD,
   LOT_FIELD,
   SOURCE_ID_FIELD,
-  fieldKey,
+  customField,
   isPlaceholder,
 } from './materialCatalog';
 import { findNamed, listedMaterials, nameWithoutNotes } from './materialLookup';
@@ -204,18 +204,11 @@ export function toggleInstanceField(
 }
 
 export function addCustomInstanceField(instances: MaterialInstances, label: string): void {
-  const key = `custom-${fieldKey(label)}`;
-  if (!instances.customFields.some(custom => custom.key === key)) {
-    instances.customFields.push({
-      key,
-      label,
-      kind: 'text',
-      scope: 'material',
-      unit: '',
-      options: [],
-    });
+  const definition = customField(label);
+  if (!instances.customFields.some(custom => custom.key === definition.key)) {
+    instances.customFields.push(definition);
   }
-  if (!instances.shownFields.includes(key)) instances.shownFields.push(key);
+  if (!instances.shownFields.includes(definition.key)) instances.shownFields.push(definition.key);
 }
 
 export function writeInstanceField(

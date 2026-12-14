@@ -4,25 +4,33 @@ import { quantityOfName, type BoardName, type SolvedBoard } from '../formulas/bo
 import { readReference } from '../formulas/nameReferences';
 import {
   formatNumber,
+  formatNumberIn,
   formatQuantityIn,
+  formatRatio,
   numbersInText,
+  PAIR_NOTATION,
   RATIO_NOTATION,
   readableAmount,
   shortNumber,
 } from '../formulas/quantities';
+import { CELLS_PER_ML } from '../materials/cellStock';
 import { displayNameOf } from '../materials/materialLookup';
-import { linkOwner } from '../materials/plateLinks';
+import { linkOwner, linkOwners } from '../materials/plateLinks';
 import { seriesDilutionFactor, seriesTop } from '../plateMap/plateSeries';
 import {
+  CELLS_PER_WELL,
   DILUTION_FACTOR,
   DILUTION_VOLUME_PER_WELL,
   EXTRA,
+  FINAL_CONCENTRATION,
+  PLATING_CONCENTRATION,
   POINTS,
   REPLICATES,
   ROUND_TO,
   TOP_POSITION,
   TOTAL_WELL_VOLUME,
   VOLUME_PER_WELL,
+  WORKING_CONCENTRATION,
   type Term,
 } from '../terms/termList';
 import { findTerm } from '../terms/termLookup';
@@ -42,7 +50,7 @@ import {
   type SharedPrepKey,
 } from './dilutionCalculations';
 import { diluentChoice } from './dilutionDiluents';
-import { runMaterial, stockFor, type StockReading } from './dilutionStock';
+import { cellsPerTopUnit, isCellsPerWell, runStock, type StockReading } from './dilutionStock';
 import { dialNumber, pipetteFor, type PipetteUse } from './pipettes';
 import { plateCounts, runCounts, seriesTopWord } from './seriesNumbers';
 
@@ -54,6 +62,7 @@ interface PrepPoint {
   volume: string;
   level: number;
   final: string;
+  cellsPerWell?: string;
   workingConc: string;
 }
 
@@ -77,6 +86,7 @@ interface SeriesRoundTo {
 }
 
 interface PrepBase {
+  isCellsPerWell: boolean;
   roundTo: SeriesRoundTo;
   shared: Record<SeriesPrepKey, SharedPrepField>;
   summary: string;
@@ -86,7 +96,9 @@ export type DilutionPrep =
   | (PrepBase & { kind: 'problem'; problem: string })
   | (PrepBase & {
       kind: 'ready';
-      strength: string;
+      strength?: string;
+      finalLabel: string;
+      workingLabel: string;
       points: PrepPoint[];
       platePoints: number | undefined;
       isUneven: boolean;
@@ -101,6 +113,8 @@ export type DilutionPrep =
 const MICROLITER = unitScale('µL')?.factor ?? 1;
 
 const MICROLITERS_PER_MILLILITER = 1000;
+
+const RATIO_LABEL = 'Ratio';
 
 const microliters = (volume: number) => readableAmount(String(volume), 'µL');
 const dialed = (use: PipetteUse, volume: number) =>
@@ -142,13 +156,13 @@ function sharedPrepField(
   run: DilutionRun,
   key: SeriesPrepKey
 ): SharedPrepField {
-  const owner = linkOwner(protocol, run, run.subject);
+  const owners = linkOwners(protocol, run, run.subject);
   const { term, unit } = SHARED_PREP_VALUES[key];
-  const own = findTerm(board.kinds, term, [owner]);
-  const found = sharedPrepSource(board.kinds, owner, key);
+  const own = findTerm(board.kinds, term, [linkOwner(protocol, run, run.subject)]);
+  const found = sharedPrepSource(board.kinds, owners, key)?.entry;
   return {
     key,
-    inherited: found?.isAssaySetup ? numberIn(board, found.entry, unit) : '',
+    inherited: found && found !== own ? numberIn(board, found, unit) : '',
     ...settingOf(protocol, board, own, { name: ownPrepValueName(run.subject, key), unit }),
   };
 }
@@ -194,7 +208,7 @@ function sharedMicroliters(
   run: DilutionRun,
   key: SharedPrepKey
 ) {
-  const entry = sharedPrepSource(board.kinds, linkOwner(protocol, run, run.subject), key)?.entry;
+  const entry = sharedPrepSource(board.kinds, linkOwners(protocol, run, run.subject), key)?.entry;
   const quantity = entry && quantityOfName(board, entry);
   return quantity && quantity.magnitude / MICROLITER;
 }
@@ -213,8 +227,11 @@ export function dilutionPrep(
   const pointCount = counts.points;
   const unit = top?.unit ?? '';
   const isRatio = unit === RATIO_NOTATION;
-  const show = (value: number) =>
-    isRatio ? `1:${shortNumber(value)}` : readableAmount(formatNumber(value), unit);
+  const isPerWell = isCellsPerWell(unit);
+  const show = (value: number) => {
+    if (unit === PAIR_NOTATION) return formatRatio(value);
+    return isRatio ? `1:${shortNumber(value)}` : readableAmount(formatNumber(value), unit);
+  };
   const summary = [
     top ? show(top.value) : readReference(run.series.top).name || '?',
     `1:${Number.isNaN(dilutionFactor) ? '?' : shortNumber(dilutionFactor)}`,
@@ -226,6 +243,7 @@ export function dilutionPrep(
     ? numberIn(board, roundToSetting.shared, 'µL')
     : roundToShown(roundToSetting);
   const base = {
+    isCellsPerWell: isPerWell,
     roundTo: {
       own: roundToSetting.own,
       inherited: roundToSetting.own ? '' : inheritedRoundTo,
@@ -251,33 +269,47 @@ export function dilutionPrep(
       problem: `Type how many ${lowerLead(POINTS.word)} and ${lowerLead(REPLICATES.word)} this series has, or paint it on a plate.`,
     };
   }
+  const topCells = cellsPerTopUnit(protocol, run, unit, board);
+  if ('problem' in topCells) return { ...base, kind: 'problem', problem: topCells.problem };
   const added = sharedMicroliters(protocol, board, run, 'volumePerWell');
   const wellVolume = sharedMicroliters(protocol, board, run, 'totalWellVolume');
   const shownVolume = lowerLead(VOLUME_PER_WELL.word);
   const shownWellVolume = lowerLead(TOTAL_WELL_VOLUME.word);
-  const problem = !(added && added > 0)
-    ? `Set the ${shownVolume} here, or as "${ownPrepValueName(run.subject, 'volumePerWell')}" in Values.`
+  if (!(added && added > 0)) {
+    return {
+      ...base,
+      kind: 'problem',
+      problem: `Set the ${shownVolume} here, or as "${ownPrepValueName(run.subject, 'volumePerWell')}" in Values.`,
+    };
+  }
+  const wellVolumeProblem = isPerWell
+    ? undefined
     : !(wellVolume && wellVolume > 0)
       ? `Set the ${shownWellVolume} here, or as "${TOTAL_WELL_VOLUME.word}" in Values.`
       : wellVolume < added
         ? `The ${shownVolume} is more than the ${shownWellVolume}.`
         : undefined;
-  if (problem) return { ...base, kind: 'problem', problem };
-  const strengthAnswer = lineAnswer(board, run, 'strength');
+  if (wellVolumeProblem) return { ...base, kind: 'problem', problem: wellVolumeProblem };
+  const strengthAnswer = isPerWell ? undefined : lineAnswer(board, run, 'strength');
   const volumeAnswers = (['transfer', 'diluent', 'topVolume'] as const).map(line =>
     lineAnswer(board, run, line)
   );
-  const blocked = [strengthAnswer, ...volumeAnswers].find(answer => 'problem' in answer);
+  const blocked = [strengthAnswer, ...volumeAnswers].find(answer => answer && 'problem' in answer);
   if (blocked && 'problem' in blocked)
     return { ...base, kind: 'problem', problem: blocked.problem };
-  const strength = 'magnitude' in strengthAnswer ? strengthAnswer.magnitude : NaN;
+  const strength = strengthAnswer && 'magnitude' in strengthAnswer ? strengthAnswer.magnitude : NaN;
   const [transfer, diluent, total] = volumeAnswers.map(answer => inMicroliters(answer) ?? NaN);
 
   const inWell = (point: number) =>
     isRatio ? top.value * dilutionFactor ** point : top.value / dilutionFactor ** point;
-  const workingConcAt = (point: number) =>
-    isRatio ? inWell(point) / strength : inWell(point) * strength;
-  const stock = stockFor(runMaterial(protocol, run), run.subject, unit, isRatio);
+  const cellsInWell = (point: number) => inWell(point) * topCells.cells;
+  const platingConcAt = (point: number) =>
+    formatNumberIn((cellsInWell(point) * MICROLITERS_PER_MILLILITER) / added, CELLS_PER_ML);
+  const workingConcAt = (point: number) => {
+    if (isPerWell) return platingConcAt(point);
+    return show(isRatio ? inWell(point) / strength : inWell(point) * strength);
+  };
+  const stock = runStock(protocol, run, unit, board);
   const warnings: PrepWarning[] = [];
   const warn = (line: PrepLine, text: string) => warnings.push({ line, text });
   if (isRatio && top.value / strength < 1) {
@@ -303,7 +335,7 @@ export function dilutionPrep(
       stock.kind === 'ready' ? `${stock.shown} ${stock.material}` : 'undiluted stock';
     warn(
       'stock',
-      `The stock concentration (${stockName}) is lower than the top dilution (${show(workingConcAt(0))}).`
+      `The stock concentration (${stockName}) is lower than the top dilution (${workingConcAt(0)}${isPerWell ? ` ${CELLS_PER_ML}` : ''}).`
     );
     rawStock = undefined;
   }
@@ -313,8 +345,12 @@ export function dilutionPrep(
     wells: run.replicatesByPoint.get(point) ?? 0,
     volume: dialNumber(pipetteFor('series', diluent), point ? diluent : total),
     level: point === pointCount - 1 ? 1 : diluent / fullest,
-    final: show(inWell(point)),
-    workingConc: show(workingConcAt(point)),
+    final:
+      isPerWell && unit !== PAIR_NOTATION
+        ? formatNumberIn(cellsInWell(point), unit)
+        : show(inWell(point)),
+    ...(unit === PAIR_NOTATION && { cellsPerWell: formatNumberIn(cellsInWell(point), 'cells') }),
+    workingConc: workingConcAt(point),
   }));
   const topDiluent = inMicroliters(topDiluentAnswer);
   const diluentTotal = inMicroliters(lineAnswer(board, run, 'diluentTotal'));
@@ -344,7 +380,16 @@ export function dilutionPrep(
   return {
     ...base,
     kind: 'ready',
-    strength: `${shortNumber(strength)}×`,
+    ...(!isPerWell && { strength: `${shortNumber(strength)}×` }),
+    finalLabel:
+      unit === PAIR_NOTATION
+        ? RATIO_LABEL
+        : isPerWell
+          ? CELLS_PER_WELL.word
+          : FINAL_CONCENTRATION.word,
+    workingLabel: isPerWell
+      ? `${PLATING_CONCENTRATION.word} (${CELLS_PER_ML})`
+      : `${WORKING_CONCENTRATION.word} (${shortNumber(strength)}×)`,
     points,
     platePoints: plate.points,
     isUneven: new Set(run.replicatesByPoint.values()).size > 1,

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type TrayMode = 'step' | 'formula';
+export type TrayMode = 'step' | 'formula' | 'note';
 
 export type TrayInsertion =
   | { kind: 'name'; name: string }

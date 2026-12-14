@@ -14,7 +14,7 @@ import {
 import { guessMaterial } from './materialGuesser';
 import { materialFromGuess, switchLot } from './materialItems';
 
-import type { MaterialItem, Protocol } from '@odysseus/shared-schemas';
+import type { LabMemory, MaterialItem, Protocol } from '@odysseus/shared-schemas';
 
 const material = (name: string, group = 'chem', type = 'Chemical'): MaterialItem =>
   materialFromGuess({ group, type, name, values: {}, why: '', source: 'list' }, EMPTY_LAB_MEMORY);
@@ -152,6 +152,58 @@ describe('recalling a remembered material', () => {
 
   it('never fills in an N/A', () => {
     expect(recalled({})['catalog']).toBeUndefined();
+  });
+
+  const onShelf = (item: MaterialItem): MaterialItem => ({
+    ...item,
+    customFields: [...item.customFields, shelf],
+    shownFields: [...item.shownFields, shelf.key],
+    values: { ...item.values, [shelf.key]: 'Freezer 2' },
+  });
+
+  it('offers a column you made but never shows it by itself', () => {
+    const seen = learnFromMaterials(EMPTY_LAB_MEMORY, [onShelf(antibody({ clone: 'OKT3' }))]);
+    const item = materialFromGuess(
+      { group: 'ab', type: 'Antibody', name: 'hCD3', values: {}, why: '', source: 'list' },
+      seen
+    );
+    expect(item.values).toEqual({ clone: 'OKT3' });
+    expect(item.customFields).toEqual([]);
+    expect(item.shownFields).not.toContain(shelf.key);
+    expect(learnedFields(seen, item)).toEqual([shelf]);
+  });
+
+  it('starts a pinned column you made empty', () => {
+    const seen = learnFromMaterials(EMPTY_LAB_MEMORY, [onShelf(antibody({ clone: 'OKT3' }))]);
+    const pinned = toggleStartingField(seen, 'startingFields', 'ab', shelf.key, ['clone']);
+    const item = materialFromGuess(
+      { group: 'ab', type: 'Antibody', name: 'hCD3', values: {}, why: '', source: 'list' },
+      pinned
+    );
+    expect(item.shownFields).toContain(shelf.key);
+    expect(item.values).toEqual({ clone: 'OKT3' });
+  });
+
+  it('brings back a known field the type lacks, with its value', () => {
+    const flowJo = (values: Record<string, string>, from: LabMemory) =>
+      materialFromGuess(
+        {
+          group: 'soft',
+          type: 'Analysis software',
+          name: 'FlowJo',
+          values,
+          why: '',
+          source: 'list',
+        },
+        from
+      );
+    const seen = learnFromMaterials(EMPTY_LAB_MEMORY, [
+      flowJo({ rrid: 'SCR_008520' }, EMPTY_LAB_MEMORY),
+    ]);
+    const item = flowJo({}, seen);
+    expect(item.values['rrid']).toBe('SCR_008520');
+    expect(item.customFields.map(field => field.key)).toEqual(['rrid']);
+    expect(item.shownFields).toContain('rrid');
   });
 });
 

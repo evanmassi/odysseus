@@ -5,7 +5,7 @@ import {
   normalizeMaterialKey,
 } from '@odysseus/shared-schemas';
 
-import { sharedPrepSource } from '../dilutions/dilutionCalculations';
+import { prepLineId, sharedPrepSource } from '../dilutions/dilutionCalculations';
 import { dilutionRuns, firstRuns, runTags, type DilutionRun } from '../dilutions/dilutionRuns';
 import { STOCK_FIELD } from '../dilutions/dilutionStock';
 import { isSameNumber } from '../dilutions/seriesMatching';
@@ -188,8 +188,11 @@ function missingCount(
   board: SolvedBoard,
   isKnown: (count: CellCount) => boolean
 ): CellCount | undefined {
-  const failed = (part: string) => board.results.get(cellPartId(subject, part))?.status === 'error';
-  if (failed('stock') && !isKnown('liveConcentration')) return 'liveConcentration';
+  const hasFailed = (id: string) => board.results.get(id)?.status === 'error';
+  const failed = (part: string) => hasFailed(cellPartId(subject, part));
+  const isDilutionShort = subject.dilutionIds.some(key => hasFailed(prepLineId({ key }, 'stock')));
+  if ((failed('stock') || isDilutionShort) && !isKnown('liveConcentration'))
+    return 'liveConcentration';
   if (failed('resuspend') && !isKnown('liveCells')) return 'liveCells';
   return undefined;
 }
@@ -844,7 +847,7 @@ export function buildValueTable(
         status: 'current',
       });
     const target = tag ? subRowOf(owner, `series${tag}`) : owner;
-    const sharedVolume = material && sharedPrepSource(board.kinds, material.id, 'volumePerWell');
+    const sharedVolume = material && sharedPrepSource(board.kinds, [material.id], 'volumePerWell');
     if (material && sharedVolume?.isAssaySetup && !inheritedVolumeIds.has(material.id)) {
       inheritedVolumeIds.add(material.id);
       const inherited = dilutionVolumeCell(

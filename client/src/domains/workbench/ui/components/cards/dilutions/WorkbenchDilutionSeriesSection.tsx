@@ -143,12 +143,14 @@ export function WorkbenchDilutionSeriesSection({
       />
       <div className="flex flex-wrap gap-x-7 gap-y-2">
         {sharedField('volumePerWell')}
-        <div className="flex flex-col gap-1">
-          <WorkbenchSettingLabel label={WORKING_STRENGTH.word} />
-          <b className="flex h-7 items-center font-mono text-data text-primary">
-            {prep.kind === 'ready' ? prep.strength : '—'}
-          </b>
-        </div>
+        {!prep.isCellsPerWell && (
+          <div className="flex flex-col gap-1">
+            <WorkbenchSettingLabel label={WORKING_STRENGTH.word} />
+            <b className="flex h-7 items-center font-mono text-data text-primary">
+              {prep.kind === 'ready' ? prep.strength : '—'}
+            </b>
+          </div>
+        )}
         {sharedField('extra')}
         <WorkbenchSetting label={ROUND_TO.word} unit="µL">
           <WorkbenchSettingInput

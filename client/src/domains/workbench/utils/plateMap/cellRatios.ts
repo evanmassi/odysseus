@@ -21,7 +21,7 @@ import { wellAmount } from './plateSeries';
 
 import type { SolvedBoard } from '../formulas/boardCalculation';
 
-const isCellCountUnit = (unit: string) =>
+export const isCellCountUnit = (unit: string): boolean =>
   UNIT_REGISTRY.some(entry => entry.id === unit && entry.kind === 'cell-count');
 
 export const readsSeriesFromBoard = (seriesById: Protocol['series']): boolean =>
@@ -114,6 +114,37 @@ export function cellCount(
   return ratio !== undefined && partnerCount !== undefined
     ? withoutFloatNoise(ratio * partnerCount)
     : undefined;
+}
+
+export type PartnerCells = { cells: number } | { problem: string };
+
+const PICK_RATIO_CELLS = 'Pick the cells this ratio is for, in the well editor.';
+const NEEDS_TARGET_CELLS =
+  'Needs the target cells/well: add the target cells to the same wells, with a cell number.';
+const TARGET_CELLS_DIFFER =
+  'Target cells/well differ between these wells, so one dilution cannot make this ratio in all of them.';
+
+export function seriesPartnerCells(
+  { plateMaps, series }: Pick<Protocol, 'plateMaps' | 'series'>,
+  seriesId: string,
+  board: SolvedBoard
+): PartnerCells {
+  const counts = new Set<number>();
+  let isAmongSeveral = false;
+  for (const card of plateMaps) {
+    for (const [key, lines] of Object.entries(card.samples)) {
+      for (const line of card.lines) {
+        if (lines[line.id]?.seriesId !== seriesId) continue;
+        const count = partnerCells(card, series, key, line, board);
+        if (count !== undefined) counts.add(count);
+        else if (countedLinesAt(card, series, key, line, board).length > 1) isAmongSeveral = true;
+      }
+    }
+  }
+  if (counts.size > 1) return { problem: TARGET_CELLS_DIFFER };
+  const [cells] = counts;
+  if (cells !== undefined) return { cells };
+  return { problem: isAmongSeveral ? PICK_RATIO_CELLS : NEEDS_TARGET_CELLS };
 }
 
 export function partnerName(card: PlateMap, key: string, partner: PlateLine): string {

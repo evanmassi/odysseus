@@ -17,6 +17,7 @@ import { capsKeepingGreek } from './capsKeepingGreek';
 import { CARD_HEADER_BUTTON } from './cardHeaderStyles';
 import { CARD_ICONS } from './cardIcons';
 import { CARD_HEADER_CONTROLS, CARD_PANELS } from './cardPanels';
+import { WorkbenchCardErrorBoundary } from './WorkbenchCardErrorBoundary';
 import { WorkbenchCardUsageTip } from './WorkbenchCardUsageTip';
 import { WorkbenchNameField } from './WorkbenchNameField';
 
@@ -139,7 +140,11 @@ export const WorkbenchCardShell = memo(function WorkbenchCardShell({
               <WorkbenchCardUsageTip tip={cardType.usageTip} cardLabel={cardType.label} />
             )}
           </span>
-          {HeaderControls && !card.isCollapsed && <HeaderControls card={card} />}
+          {HeaderControls && !card.isCollapsed && (
+            <WorkbenchCardErrorBoundary part="header">
+              <HeaderControls card={card} />
+            </WorkbenchCardErrorBoundary>
+          )}
           <button
             type="button"
             className={CARD_HEADER_BUTTON}
@@ -154,7 +159,9 @@ export const WorkbenchCardShell = memo(function WorkbenchCardShell({
             ref={contentRef}
             className={`mx-1.5 mb-1.5 min-h-0 flex-1 overflow-auto ${WELL_BASE}`}
           >
-            <Panel card={card} />
+            <WorkbenchCardErrorBoundary part="body">
+              <Panel card={card} />
+            </WorkbenchCardErrorBoundary>
           </div>
         )}
       </ConsolePanel>

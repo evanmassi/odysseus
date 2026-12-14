@@ -148,3 +148,14 @@ export function linkOwner(
   const target = namedTarget(protocol, holder, text);
   return target ? (target.instance ?? target.material).id : ownerNamed(protocol, text);
 }
+
+export function linkOwners(
+  protocol: Pick<Protocol, 'materials'>,
+  holder: { links?: readonly MaterialLink[] } | undefined,
+  text: string
+): string[] {
+  const target = namedTarget(protocol, holder, text);
+  return target?.instance
+    ? [target.instance.id, target.material.id]
+    : [linkOwner(protocol, holder, text)];
+}

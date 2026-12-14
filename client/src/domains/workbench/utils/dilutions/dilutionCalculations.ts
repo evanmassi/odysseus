@@ -10,10 +10,17 @@ import {
   type WorkedOutGroup,
 } from '../formulas/boardCalculation';
 import { referenceText } from '../formulas/nameReferences';
-import { dimensionKey, FOLD_UNIT, RATIO_NOTATION, readNumber } from '../formulas/quantities';
+import {
+  dimensionKey,
+  FOLD_UNIT,
+  PAIR_NOTATION,
+  RATIO_NOTATION,
+  readNumber,
+} from '../formulas/quantities';
+import { CELLS_PER_ML } from '../materials/cellStock';
 import { fieldName, materialFields } from '../materials/materialCatalog';
 import { displayNameOf } from '../materials/materialLookup';
-import { linkOwner } from '../materials/plateLinks';
+import { linkOwner, linkOwners } from '../materials/plateLinks';
 import { seriesUnit } from '../plateMap/plateSeries';
 import { ownSeriesValue } from '../plateMap/seriesValues';
 import { boardKind } from '../terms/savedTerms';
@@ -37,9 +44,12 @@ import { assaySetupTitleOf, GENERAL, joinValueName, lowerLead } from '../values/
 import { diluentChoice, diluentNeedId, runDiluents, type DiluentChoice } from './dilutionDiluents';
 import { dilutionRuns, firstRuns, isDilutionRun, runTags, type DilutionRun } from './dilutionRuns';
 import {
+  cellsPerTopUnit,
+  cellStockSource,
+  isCellsPerWell,
+  materialStock,
   runMaterial,
   STOCK_FIELD,
-  stockFor,
   WEIGHT_FIELD,
   MASS_CONCENTRATION,
 } from './dilutionStock';
@@ -94,12 +104,14 @@ interface SharedPrepSource {
 
 export function sharedPrepSource(
   kinds: KindIndex,
-  owner: string,
+  owners: readonly string[],
   key: SharedPrepKey
 ): SharedPrepSource | undefined {
   const { term, assaySetupTerm, readsFrom } = SHARED_PREP_VALUES[key];
-  const own = readsFrom === 'assaySetup' ? undefined : findTerm(kinds, term, [owner]);
-  if (own && hasNumber(own)) return { entry: own, isAssaySetup: false };
+  for (const owner of readsFrom === 'assaySetup' ? [] : owners) {
+    const own = findTerm(kinds, term, [owner]);
+    if (own && hasNumber(own)) return { entry: own, isAssaySetup: false };
+  }
   const general = findTerm(kinds, assaySetupTerm, [GENERAL]);
   return general && hasNumber(general) ? { entry: general, isAssaySetup: true } : undefined;
 }
@@ -142,7 +154,8 @@ const INTERMEDIATE_LINES: ReadonlySet<PrepLine> = new Set([
   'topWorking',
 ]);
 
-export const prepLineId = (run: DilutionRun, line: PrepLine): string => `${run.key}:prep:${line}`;
+export const prepLineId = (run: Pick<DilutionRun, 'key'>, line: PrepLine): string =>
+  `${run.key}:prep:${line}`;
 
 export const prepRoundToId = (run: DilutionRun): string => `${run.key}:prep:roundTo`;
 
@@ -161,11 +174,17 @@ function stockSource(
   protocol: Protocol,
   run: DilutionRun,
   topUnit: string,
-  names: ReadonlyMap<string, BoardName>
+  names: ReadonlyMap<string, BoardName>,
+  kinds: KindIndex
 ): StockSource {
-  const isRatio = topUnit === RATIO_NOTATION;
+  const cells = cellStockSource(protocol, run, topUnit, kinds);
+  if (cells) {
+    return 'issue' in cells
+      ? { problem: cells.issue }
+      : { formula: (volume, working) => `${volume} × ${working} ÷ ${cells.entry.name}` };
+  }
   const material = runMaterial(protocol, run);
-  const reading = stockFor(material, run.subject, topUnit, isRatio);
+  const reading = materialStock(protocol, run, topUnit);
   if (reading.kind === 'undiluted')
     return { formula: (volume, working) => `${volume} × ${working}` };
   if (reading.kind !== 'ready') return { problem: reading.issue };
@@ -176,7 +195,7 @@ function stockSource(
     };
   }
   const stockKind = dimensionOf(reading.unit);
-  const seriesKind = dimensionOf(topUnit);
+  const seriesKind = dimensionOf(isCellsPerWell(topUnit) ? CELLS_PER_ML : topUnit);
   if (stockKind === seriesKind)
     return { formula: (volume, working) => `${volume} × ${working} ÷ ${stock}` };
   const weight = fieldNameOf(material, WEIGHT_FIELD);
@@ -193,14 +212,14 @@ function stockSource(
 function missingSharedValue(
   subject: string,
   volume: string | undefined,
-  wellVolume: string | undefined,
+  hasWellVolume: boolean,
   assaySetupTitle: string
 ): CalculationGap | undefined {
   if (!volume) {
     const need = ownPrepValueName(subject, 'volumePerWell');
     return { problem: `Needs "${need}" in Values, the volume added to each well`, need };
   }
-  return wellVolume ? undefined : totalWellVolumeGap(assaySetupTitle);
+  return hasWellVolume ? undefined : totalWellVolumeGap(assaySetupTitle);
 }
 
 interface RunNaming {
@@ -220,7 +239,8 @@ function runNames(
   const roundToSetting = roundToOf(kinds, run);
   const named = (label: string) => `${subject} ${label}${tag}`;
   const owner = linkOwner(protocol, run, subject);
-  const shared = (key: SharedPrepKey) => sharedPrepSource(kinds, owner, key)?.entry.name;
+  const owners = linkOwners(protocol, run, subject);
+  const shared = (key: SharedPrepKey) => sharedPrepSource(kinds, owners, key)?.entry.name;
   const line = (key: PrepLine) => named(PREP_LINES[key]);
   const volume = shared('volumePerWell');
   const wellVolume = shared('totalWellVolume');
@@ -242,7 +262,11 @@ function runNames(
   const replicates = numberName('replicates');
   const points = numberName('points');
   const roundsTo = (readNumber(roundToShown(roundToSetting)) ?? 0) > 0 ? roundTo : '1 µL';
-  const stock = stockSource(protocol, run, topUnit, names);
+  const stock = stockSource(protocol, run, topUnit, names, kinds);
+  const isPerWell = isCellsPerWell(topUnit);
+  const topCells = cellsPerTopUnit(protocol, run, topUnit, board);
+  const topPerWell =
+    topUnit === PAIR_NOTATION && 'cells' in topCells ? `${top} × ${topCells.cells} cells` : top;
   const hasStock = 'formula' in stock;
 
   const formulas: Record<PrepLine, string> = {
@@ -251,7 +275,7 @@ function runNames(
     transfer: `round up(${line('needed')} ÷ (${fold} − 1), ${roundsTo})`,
     diluent: `${line('transfer')} × (${fold} − 1)`,
     topVolume: `${line('transfer')} + ${line('diluent')}`,
-    topWorking: `${top} × ${line('strength')}`,
+    topWorking: isPerWell ? `${topPerWell} ÷ ${volume}` : `${top} × ${line('strength')}`,
     stock: hasStock ? stock.formula(line('topVolume'), line('topWorking')) : '',
     topDiluent: `${line('topVolume')} − ${line('stock')}`,
     diluentTotal: `${line(hasStock ? 'topDiluent' : 'topVolume')} + ${line('diluent')} × (${points} − 1)`,
@@ -259,6 +283,7 @@ function runNames(
   const units: Partial<Record<PrepLine, string>> = {
     strength: FOLD_UNIT,
     ...(topUnit === RATIO_NOTATION && { topWorking: RATIO_NOTATION }),
+    ...(isPerWell && { topWorking: CELLS_PER_ML }),
   };
   const negativeProblems: Partial<Record<PrepLine, string>> = {
     transfer: DILUTION_FACTOR_TOO_SMALL,
@@ -312,14 +337,18 @@ function runNames(
           origin: { type: 'dilutions' },
         },
       ];
-  const takenName = [
-    ...inputs.map(entry => entry.name),
-    ...Object.keys(formulas).map(key => line(key as PrepLine)),
-  ].find(name => names.has(nameKey(name)));
+  const lineKeys = (Object.keys(formulas) as PrepLine[]).filter(
+    key => !(isPerWell && key === 'strength')
+  );
+  const takenName = [...inputs.map(entry => entry.name), ...lineKeys.map(line)].find(name =>
+    names.has(nameKey(name))
+  );
   const gap: CalculationGap | undefined = takenName
     ? { problem: `Rename "${takenName}": the ${subject} dilution prep needs that name.` }
-    : missingSharedValue(subject, volume, wellVolume, assaySetupTitleOf(protocol));
-  const lines = (Object.keys(formulas) as PrepLine[])
+    : 'problem' in topCells
+      ? { problem: topCells.problem }
+      : missingSharedValue(subject, volume, isPerWell || !!wellVolume, assaySetupTitleOf(protocol));
+  const lines = lineKeys
     .filter(key => !names.has(nameKey(line(key))))
     .map(
       (key): BoardName => ({

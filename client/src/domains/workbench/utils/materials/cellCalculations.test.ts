@@ -125,7 +125,7 @@ describe('cell math for a donor on the plate', () => {
     expect(cellWarnings(board).size).toBe(0);
   });
 
-  it('prepares every cell of a diluted point, and shows the count rounded', () => {
+  it('counts every cell of a diluted point, and prepares what its top tube needs', () => {
     const board = calculate(
       produce(protocolWith({ 'live-cells': '1e7' }, PLATING), draft => {
         draft.diluent = '';
@@ -149,11 +149,7 @@ describe('cell math for a donor on the plate', () => {
       magnitude: expect.closeTo(10000, 6),
       shown: '1.00E+4 cells',
     });
-    expect(read('donor 1 cells/well')).toEqual({
-      magnitude: expect.closeTo(10000 / 3, 6),
-      shown: '3330 cells/well',
-    });
-    expect(answer(board, 'needed')).toBe('1.10E+4 cells');
+    expect(answer(board, 'needed')).toBe('4.95E+4 cells');
   });
 
   it('reads the per-well volume and a whole-experiment extra under their other spellings', () => {
@@ -448,7 +444,7 @@ describe('cells plated through a series', () => {
       }
     );
     const board = calculate(protocol);
-    expect(answer(board, 'needed')).toBe('3.85E+5 cells');
+    expect(answer(board, 'needed')).toBe('4.40E+5 cells');
     expect(board.names.get('donor 1 wells')).toMatchObject({ kind: 'count', count: 3 });
   });
 });

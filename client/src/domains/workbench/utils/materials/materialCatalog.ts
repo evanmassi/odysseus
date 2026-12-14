@@ -54,6 +54,13 @@ const dateField = (label: string, extras: FieldExtras = {}) => field(label, 'dat
 const choiceField = (label: string, options: string[], extras: FieldExtras = {}) =>
   field(label, 'choice', { options, ...extras });
 
+const CUSTOM_KEY_PREFIX = 'custom-';
+
+export const customField = (label: string): FieldDefinition =>
+  field(label, 'text', { key: `${CUSTOM_KEY_PREFIX}${fieldKey(label)}` });
+
+export const isCustomFieldKey = (key: string): boolean => key.startsWith(CUSTOM_KEY_PREFIX);
+
 export const UNIT_PER_ITEM = '*';
 
 export const AMOUNT_FIELD = 'amount';

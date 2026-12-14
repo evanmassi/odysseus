@@ -15,8 +15,6 @@ import { validateCacheVersion } from '../cache/cacheVersionValidation';
 import { queryClient } from '../cache/queryClient';
 import { queryKeys } from '../cache/queryKeys';
 
-import { clearChunkReloadFlag } from './chunkErrorRecovery';
-
 import type { AppBootstrapState, BootstrapStep } from './types';
 
 const LOADING_SCREEN_RENDER_DELAY_MS = 500;
@@ -197,8 +195,6 @@ class AppBootstrapService {
       this.updateStep('complete');
       this.state.isLoading = false;
       this.isInitialized = true;
-
-      clearChunkReloadFlag();
 
       this.notify();
     } catch (error) {

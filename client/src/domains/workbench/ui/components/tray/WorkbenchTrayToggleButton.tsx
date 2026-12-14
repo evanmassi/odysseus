@@ -7,6 +7,7 @@ interface WorkbenchTrayToggleButtonProps {
 const CLOSED_LABELS: Record<TrayMode, string> = {
   step: '+ Insert a value or a common step',
   formula: '+ Name or operator',
+  note: '+ Insert a value',
 };
 
 export function WorkbenchTrayToggleButton({ mode }: WorkbenchTrayToggleButtonProps) {

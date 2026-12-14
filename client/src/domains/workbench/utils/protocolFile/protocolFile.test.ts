@@ -189,7 +189,7 @@ function savedFacts(protocol: Protocol) {
       dilutionsSettings: factorSeries.prep,
       sharedValues: Object.fromEntries(
         (['totalWellVolume', 'volumePerWell', 'extra'] as const).map(key => {
-          const entry = sharedPrepSource(board.kinds, ownerNamed(protocol, 'Drug X'), key)?.entry;
+          const entry = sharedPrepSource(board.kinds, [ownerNamed(protocol, 'Drug X')], key)?.entry;
           return [key, entry?.kind === 'value' ? `${entry.value} ${entry.unit}` : undefined];
         })
       ),

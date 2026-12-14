@@ -1,7 +1,7 @@
 import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
 import { instanceListOf } from './instanceLists';
-import { LOT_FIELD, UNSORTED_GROUP, fieldScopes } from './materialCatalog';
+import { LOT_FIELD, UNSORTED_GROUP, fieldScopes, isCustomFieldKey } from './materialCatalog';
 import { type MaterialKnowledge, type RememberedMaterialType } from './materialGuesser';
 import {
   INSTANCE_KEYS,
@@ -88,7 +88,7 @@ const keptOutsideRuns = (fields: readonly FieldDefinition[]) => {
   const scopes = new Map(fields.map(field => [field.key, field.scope]));
   return (key: string) => {
     const scope = scopes.get(key);
-    return !!scope && scope !== 'run';
+    return !isCustomFieldKey(key) && !!scope && scope !== 'run';
   };
 };
 
@@ -174,9 +174,11 @@ function learnMaterials(memory: LabMemory, items: readonly MaterialItem[]): LabM
     const learned = {
       group: item.group,
       type: item.type,
-      ...valuesWhere(item, field => scopeOf(field) === 'material'),
-      customFields: item.customFields.map(definition => ({ ...definition })),
-      shownFields: [...item.shownFields],
+      ...valuesWhere(item, field => !isCustomFieldKey(field) && scopeOf(field) === 'material'),
+      customFields: item.customFields
+        .filter(({ key: field }) => !isCustomFieldKey(field))
+        .map(definition => ({ ...definition })),
+      shownFields: item.shownFields.filter(field => !isCustomFieldKey(field)),
     };
     if (!sameJson(materials[key], learned)) {
       materials[key] = learned;
