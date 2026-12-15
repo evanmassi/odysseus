@@ -19,7 +19,8 @@ mechanical sweeps. Baseline before any fix: typecheck, lint, 104 test files / 85
   204 test files / 1882 tests. Not yet checked on Evan's current protocols: the computer this was done on only had a
   version 3 file, so run the old-against-new comparison below where they live. Cell dilutions change "Total needed" on
   purpose; nothing else should differ.
-- **Next:** the export.
+- **Next:** section I below, steps 5 (drugs made together) and 6 (vehicle); steps 1-4 are built and committed. Then the
+  export.
 - **Checking his protocols:** they stay on his computer (`Documents/Professional/Workbench`), never in the repo. A
   scratch test in `client/src/domains/workbench/scratch` opens each one in place and writes every board name with its
   answer, every series point and every Values cell to a JSON outside the repo. Run it before and after a change, compare
@@ -606,9 +607,34 @@ Designed with Evan over three mocks, then built in six steps, each checked with 
    swatches shade by amount like fills. **Built.**
 3. Controls: a Control field (name and color) at the top of the well editor, stored once for the protocol; the
    grey-by-name rule goes. **Built.**
-4. The legend: one row per kind of well, a Controls section, headings only from names Evan gives.
+4. The legend: one row per kind of well, a Controls section, headings only from names Evan gives. **Built.**
 5. Drugs that step down together in the same wells are one dilution, with "Make apart" and "Step with".
 6. Vehicle: the vehicle in each well, "Vehicle only" on a drug line, and its control tube in Dilutions.
+
+**Still to build, as agreed with Evan:**
+
+- **Step 5, drugs made together (Dilutions and Calculations).** Drugs that step down together in the same wells (same
+  dil. factor, steps lined up in every shared well) are one dilution, found from the wells, for any number of drugs;
+  their stocks and top conc. may differ. A drug that stays at one amount in those wells goes in that dilution's diluent;
+  drugs stepping in different directions stay separate, and wells missing one get that dilution's diluent instead. A
+  "Make apart" button in the Dilutions card splits a joined dilution (each well then gets one vol./well per dilution).
+  In the well editor each drug keeps its own line and dilution; the dilution form offers "Step with <drug already
+  stepping in these wells>", copying the dil. factor and direction so only the top conc. is typed. Calculations names
+  shared steps with the joined name ("Drug A1 + Drug A2 transfer") while each drug keeps its own stock line ("Drug A1
+  stock to take"). A drug at one fixed amount with no dilution gets prep math too (one tube; same amounts are one tube).
+  The legend adds "made together" or "made apart" to the dose key. Today a series holds one optional `materialId`
+  (`protocolFileSchemas.ts`) and `utils/dilutions/dilutionRuns.ts` groups wells into runs by series, so this changes the
+  file (a version bump, Evan's protocols converted with a throwaway script as in step 3).
+- **Step 6, vehicle.** The vehicle in a well is the sum over its drugs of final conc. ÷ stock conc., from the Vehicle
+  and Stock conc. fields Materials already has on drugs. The Dilutions card gets "<vehicle> across the wells: Falls with
+  the drug / Same in every well" (same: vehicle in the diluent, weaker dilutions topped up, so the control is the same
+  mix as the diluent) and "Control matches: Top dose / Every dose" (every dose: the same pipetting as the leading
+  dilution with vehicle in place of stocks, only when each well gets one addition). On a drug line in the well editor,
+  "Vehicle only" (one pick covers drugs made together) puts vehicle matched to the top drug well, adding up across drugs
+  (0.1% + 0.2% = 0.3%). The vehicle control tube and any vehicle diluent live in the Dilutions card. The legend shows a
+  control's DMSO % ("DMSO 0.3%, as in the top drug well").
+- Mocks of the agreed design are kept outside the repo (`drugs-diluted-together.html` and its sources,
+  `control-wells.html`, `legend-with-without.html`); Evan's own wording above is the record.
 
 - **I1** Every plate line is a row in the well editor, in the plate's order. A line the selected wells don't have reads
   "Not in this well" with its color, Show as and Shows faded; typing on it puts it on the wells, × leaves the row in
@@ -638,3 +664,13 @@ Designed with Evan over three mocks, then built in six steps, each checked with 
   resizing labware carry it, and replicates shown as one stay apart from a control. Names offered say "on this plate",
   "in this protocol" or "used before": lab memory remembers a control's name once its box is left (Evan picked keeping a
   saved copy and starting the list empty, so nothing is lost). The grey given to names like "Untreated" is gone.
+- **I4** The legend (Evan picked it over four styles in a mock): a row for each kind of well, named by everything in it
+  but what every well holds (`plateLegend.ts`), its swatch drawn like the well, each name in it still renamed, recolored
+  or put into a formula on its own; a plain amount is in the name only where one name has several. A row lacking
+  something the closest fuller row has says so on a faded italic "−" line, and says nothing when the closest fuller rows
+  differ in what they add. Controls are listed under Controls by their bold names, with a "+" line of what their wells
+  hold and a "−" line of what they lack beside the fullest wells. A dose range is said once, in a key under the rows,
+  beside shade steps in each name's color: drugs stepping down in the same wells share a line ("Drug A1 + Drug A2: 10 µM
+  → 4.57 nM each, 1:3 dilution"), and a name at several plain amounts gets one too. The guessed Treatments and
+  Conditions headings are gone, and the row groups wrap under the plate instead of running off it. A lone row of what
+  every well holds is left out, since the plate says it already.

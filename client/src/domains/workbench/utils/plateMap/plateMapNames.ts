@@ -102,13 +102,6 @@ export const seriesLegendWord = (series: ProtocolSeries, board: SolvedBoard): st
 const keysHolding = (card: PlateMap, line: PlateLine, value: LineValue) =>
   Object.keys(card.samples).filter(key => card.samples[key][line.id]?.valueId === value.id);
 
-export const lineValueCounts = (card: PlateMap): ReadonlyMap<string, number> =>
-  new Map(
-    card.lines.flatMap(line =>
-      line.values.map(value => [value.id, keysHolding(card, line, value).length] as const)
-    )
-  );
-
 const allLabwareTypes = (card: PlateMap): LabwareType[] => [
   ...card.plates.map(candidate => candidate.labware),
   ...card.otherLabware.map(set => set.labware),

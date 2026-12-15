@@ -280,7 +280,7 @@ describe('a dilution set up in the well editor', () => {
         draft.series['s'] = { top: 'Start', unit: '', dilutionFactor: '3' };
       }
     );
-    expect(screen.getByText('stronger color = higher conc.')).toBeInTheDocument();
+    expect(screen.getByText(/stronger color = higher conc\./)).toBeInTheDocument();
   });
 });
 
@@ -723,7 +723,7 @@ describe('a control', () => {
     expect(screen.getByText('Controls')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Change the color of Unstimulated' }).parentElement
-        ?.nextElementSibling?.textContent
+        ?.parentElement?.nextElementSibling?.textContent
     ).toBe('1');
   });
 
@@ -810,13 +810,14 @@ describe('one name at several amounts', () => {
     'p:A3': { cells: raji('8e4') },
   };
   const legendCount = (name: string) =>
-    screen.getByRole('button', { name }).parentElement?.nextElementSibling?.textContent;
+    screen.getByRole('button', { name }).parentElement?.parentElement?.nextElementSibling
+      ?.textContent;
 
   it('is told apart in the legend, with the wells of each', () => {
     openPlateMap({ ...aspirinPlate, lines: [CELLS], samples });
     expect(legendCount('Change the color of Raji · 2.00E+4 cells')).toBe('2');
     expect(legendCount('Change the color of Raji · 8.00E+4 cells')).toBe('1');
-    expect(screen.getByText('stronger color = higher amount')).toBeInTheDocument();
+    expect(screen.getByText(/stronger color = higher amount/)).toBeInTheDocument();
   });
 
   it('is told apart when it outlines the wells instead of filling them', () => {
@@ -827,7 +828,9 @@ describe('one name at several amounts', () => {
     });
     expect(legendCount('Change the color of Raji · 2.00E+4 cells')).toBe('2');
     expect(legendCount('Change the color of Raji · 8.00E+4 cells')).toBe('1');
-    const keyShade = screen.getByText('stronger color = higher amount').querySelector('i')!;
+    const keyShade = screen
+      .getByText(/stronger color = higher amount/)
+      .parentElement!.querySelector('i')!;
     expect(keyShade.style.backgroundColor).not.toMatch(/currentcolor/i);
   });
 

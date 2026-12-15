@@ -1,24 +1,19 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 
-import { normalizeMaterialKey } from '@odysseus/shared-schemas';
+import { normalizeMaterialKey, type LineValue } from '@odysseus/shared-schemas';
 
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { renamePlateValue } from '../../../../utils/materials/renameFollowing';
-import { plainAmountProgress, plainAmountsOf } from '../../../../utils/plateMap/plainAmounts';
 import { recolorControl, renameControl } from '../../../../utils/plateMap/plateControls';
-import { solidTint } from '../../../../utils/plateMap/plateLayers';
 import {
-  lineValueCounts,
-  seriesLegendWord,
-  type PlateMapCount,
-} from '../../../../utils/plateMap/plateMapNames';
+  plateLegend,
+  type DoseKeyLine,
+  type LegendPart,
+  type LegendRow,
+} from '../../../../utils/plateMap/plateLegend';
 import { tinted } from '../../../../utils/plateMap/wellContents';
-import { recolorValue, renameLine } from '../../../../utils/plateMap/wellEdits';
-import {
-  indicatorSwatchClass,
-  indicatorSwatchStyle,
-  SWATCH_HOVER,
-} from '../../board/indicatorSwatch';
+import { recolorValue } from '../../../../utils/plateMap/wellEdits';
+import { SWATCH_HOVER } from '../../board/indicatorSwatch';
 import { META_LABEL } from '../../board/metaLabelClass';
 import { WorkbenchNameField } from '../../board/WorkbenchNameField';
 import { PICK_NAME_ATTRIBUTE } from '../../tray/useTrayPickDrag';
@@ -28,47 +23,26 @@ import { useRecoloring } from './useRecoloring';
 import { useUpdatePlateMap } from './useUpdatePlateMap';
 import { WorkbenchColorSwatchList } from './WorkbenchColorSwatchList';
 
-import type { IndicatorKind, PlateIndicator } from '../../../../utils/plateMap/plateLayers';
+import type { LineLayer } from '../../../../utils/plateMap/plateLayers';
+import type { PlateMapCount } from '../../../../utils/plateMap/plateMapNames';
 import type { ShownPlateMap } from '../../../../utils/plateMap/shownPlateMap';
-import type { PlateLine } from '@odysseus/shared-schemas';
 
 interface WorkbenchPlateLegendSectionProps {
   card: ShownPlateMap;
-  colorLines: readonly PlateLine[];
+  layers: readonly LineLayer[];
   counts: readonly PlateMapCount[];
-  indicators: readonly PlateIndicator[];
 }
 
 const SHADE_STEPS = [100, 60, 30] as const;
 const SEPARATOR = 'text-muted-foreground/60';
 const VALUE_NAME = 'text-body-sm text-foreground';
-const TREATMENTS_HEADING = 'Treatments';
-const CONDITIONS_HEADING = 'Conditions';
 const CONTROLS_HEADING = 'Controls';
 const MOST_ROWS_PER_COLUMN = 4;
-
-interface Treatment {
-  value: PlateLine['values'][number];
-  amounts: Array<{ text: string; keys: readonly string[]; shade: number }>;
-}
-
-interface LegendSection {
-  label: string;
-  lines: PlateLine[];
-  treatments: Treatment[];
-  indicators: PlateIndicator[];
-}
-
-interface LegendEntry {
-  key: string;
-  swatch: IndicatorKind;
-  color: string | undefined;
-  recolorId: string | undefined;
-  label: string;
-  name: ReactNode;
-  count: number | undefined;
-  pickName: string | undefined;
-}
+const WELL_SWATCH =
+  'relative mt-0.5 flex h-[15px] w-[22px] flex-none overflow-hidden border border-foreground/30 bg-background';
+const SWATCH_PART = `h-full flex-1 ${SWATCH_HOVER}`;
+const PLUS_LINE = 'text-caption text-foreground';
+const MINUS_LINE = 'text-caption italic text-muted-foreground/80';
 
 const withAmount = (name: string, amount: string) => [name, amount].filter(Boolean).join(' · ');
 
@@ -80,11 +54,13 @@ function balancedColumns<Item>(items: readonly Item[]): Item[][] {
   );
 }
 
+const onlyText = (row: LegendRow) =>
+  row.everyWellNames.length ? `${row.everyWellNames.join(' + ')} only` : 'Nothing added';
+
 export function WorkbenchPlateLegendSection({
   card,
-  colorLines,
+  layers,
   counts,
-  indicators,
 }: WorkbenchPlateLegendSectionProps) {
   const updatePlateMap = useUpdatePlateMap(card.id);
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
@@ -92,51 +68,18 @@ export function WorkbenchPlateLegendSection({
   const controls = useWorkbenchStore(state => state.protocol.controls);
   const board = usePlateMapBoard();
   const recoloring = useRecoloring();
-  const wellsOnLine = lineValueCounts(card);
+  const legend = useMemo(
+    () => plateLegend(card, seriesById, layers, controls, board),
+    [card, seriesById, layers, controls, board]
+  );
   const boardCountOf = new Map(
     counts
       .filter(count => count.kind === 'value')
-      .map(count => [normalizeMaterialKey(count.subject), count])
+      .map(count => [normalizeMaterialKey(count.subject), count.name])
   );
-  const valueTexts = new Map(
-    card.lines.flatMap(line => line.values.map(value => [value.id, value.text] as const))
-  );
-  const treatmentsOf = (line: PlateLine): Treatment[] =>
-    line.values
-      .filter(value => value.text.trim() && wellsOnLine.get(value.id))
-      .map(value => ({
-        value,
-        amounts: plainAmountsOf(card, line.id, value.id).map(({ text, keys }) => ({
-          text,
-          keys,
-          shade: solidTint(plainAmountProgress(card, keys[0], line)),
-        })),
-      }));
-  const treatments = colorLines.flatMap(treatmentsOf);
+  const pickNameOf = (value: LineValue | undefined) =>
+    value && boardCountOf.get(normalizeMaterialKey(value.text.trim()));
   const used = counts.filter(count => count.kind === 'used');
-  const legendWords = new Set(
-    Object.values(card.samples).flatMap(lines =>
-      colorLines.flatMap(line => {
-        const series = seriesById[lines[line.id]?.seriesId ?? ''];
-        return series ? [seriesLegendWord(series, board)] : [];
-      })
-    )
-  );
-  const shadeGroups = [
-    ...treatments.map(({ value, amounts }) => ({
-      color: value.color,
-      shades: amounts.map(({ shade }) => shade),
-    })),
-    ...card.lines.map(line => {
-      const onLine = indicators.filter(indicator => indicator.lineId === line.id);
-      return { color: onLine[0]?.color, shades: onLine.map(({ shade }) => shade) };
-    }),
-  ];
-  const shadedGroup = shadeGroups.find(({ shades }) => new Set(shades).size > 1);
-  if (shadedGroup) legendWords.add('amount');
-  const shadeKeyColor = treatments[0]?.value.color ?? shadedGroup?.color ?? 'currentColor';
-  const isShaded = legendWords.size > 0;
-  const legendWord = legendWords.size === 1 ? [...legendWords][0] : 'amount';
   const recoloredValue = card.lines
     .flatMap(line => line.values)
     .find(value => value.id === recoloring.recoloringId);
@@ -153,163 +96,167 @@ export function WorkbenchPlateLegendSection({
           updateProtocol(draft => recolorControl(draft, recoloredControl.id, color)),
       };
 
-  const sections = new Map<string, LegendSection>();
-  const addToSection = (line: PlateLine, fallback: string, content: Partial<LegendSection>) => {
-    const label = line.name.trim() || fallback;
-    const key = normalizeMaterialKey(label);
-    const section = sections.get(key) ?? { label, lines: [], treatments: [], indicators: [] };
-    section.lines.push(line);
-    section.treatments.push(...(content.treatments ?? []));
-    section.indicators.push(...(content.indicators ?? []));
-    sections.set(key, section);
-  };
-  for (const line of colorLines) {
-    const onLine = treatmentsOf(line);
-    if (onLine.length) addToSection(line, TREATMENTS_HEADING, { treatments: onLine });
-  }
-  for (const line of card.lines) {
-    const onLine = indicators.filter(
-      indicator => indicator.lineId === line.id && indicator.kind !== 'fill'
-    );
-    if (onLine.length) addToSection(line, CONDITIONS_HEADING, { indicators: onLine });
-  }
-
-  const valueName = (valueId: string, text: string, shown = text) => (
+  const nameOfValue = (value: LineValue, shown: ReactNode) => (
     <WorkbenchNameField
-      name={text}
+      name={value.text}
       shown={shown}
-      label={`Rename ${text}`}
+      label={`Rename ${value.text}`}
       className={VALUE_NAME}
-      onRename={next => updateProtocol(draft => renamePlateValue(draft, card.id, valueId, next))}
+      onRename={next => updateProtocol(draft => renamePlateValue(draft, card.id, value.id, next))}
     />
   );
 
-  const entriesOf = (section: LegendSection): LegendEntry[] => [
-    ...section.treatments.flatMap(({ value, amounts }): LegendEntry[] => {
-      const entry: LegendEntry = {
-        key: value.id,
-        swatch: 'fill',
-        color: value.color,
-        recolorId: value.id,
-        label: value.text,
-        name: valueName(value.id, value.text),
-        count: wellsOnLine.get(value.id),
-        pickName: boardCountOf.get(normalizeMaterialKey(value.text.trim()))?.name,
-      };
-      if (amounts.length < 2) return [entry];
-      const others = (entry.count ?? 0) - amounts.reduce((sum, { keys }) => sum + keys.length, 0);
-      return [
-        ...amounts.map(
-          ({ text, keys, shade }): LegendEntry => ({
-            ...entry,
-            key: `${value.id}:${text}`,
-            color: value.color && tinted(value.color, shade),
-            label: withAmount(value.text, text),
-            name: valueName(value.id, value.text, withAmount(value.text, text)),
-            count: keys.length,
-            pickName: undefined,
-          })
-        ),
-        ...(others > 0 ? [{ ...entry, count: others, pickName: undefined }] : []),
-      ];
-    }),
-    ...section.indicators.map((indicator, index): LegendEntry => {
-      const isRepeated = section.indicators.some(
-        other => other !== indicator && other.label === indicator.label
-      );
-      const shown =
-        isRepeated && indicator.amount
-          ? withAmount(indicator.label, indicator.amount)
-          : indicator.label;
-      return {
-        key: `${indicator.lineId}:${indicator.valueId}:${index}`,
-        swatch: indicator.kind === 'stripe' ? 'stripe' : 'band',
-        color: tinted(indicator.color, indicator.shade),
-        recolorId: indicator.valueId,
-        label: shown || indicator.text,
-        name: indicator.valueId
-          ? valueName(
-              indicator.valueId,
-              valueTexts.get(indicator.valueId) ?? indicator.label,
-              shown
-            )
-          : shown,
-        count: indicator.wellsInMap,
-        pickName: undefined,
-      };
-    }),
-  ];
+  const partName = (part: LegendPart) => {
+    const shown = withAmount(part.text, part.amount);
+    return (
+      <span key={part.key} {...{ [PICK_NAME_ATTRIBUTE]: pickNameOf(part.value) }}>
+        {part.value ? nameOfValue(part.value, shown) : <span className={VALUE_NAME}>{shown}</span>}
+      </span>
+    );
+  };
 
-  const controlEntries = controls.flatMap((control): LegendEntry[] => {
-    const count = Object.values(card.control).filter(id => id === control.id).length;
-    if (!count) return [];
-    return [
-      {
-        key: control.id,
-        swatch: 'fill',
-        color: control.color,
-        recolorId: control.id,
-        label: control.name,
-        name: (
-          <WorkbenchNameField
-            name={control.name}
-            shown={<b>{control.name}</b>}
-            label={`Rename ${control.name}`}
-            className={VALUE_NAME}
-            onRename={next => updateProtocol(draft => renameControl(draft, control.id, next))}
-          />
-        ),
-        count,
-        pickName: undefined,
-      },
-    ];
-  });
-
-  const sectionHeading = (section: LegendSection) => (
-    <div className="mb-1 border-b border-line-soft pb-1">
-      <WorkbenchNameField
-        name={section.label}
-        shown={section.label}
-        label="Line name"
-        className={META_LABEL}
-        onRename={name =>
-          updatePlateMap(draft => section.lines.forEach(line => renameLine(draft, line.id, name)))
-        }
-      />
-    </div>
+  const recolorButton = (
+    id: string,
+    label: string,
+    color: string | undefined,
+    pickName?: string
+  ) => (
+    <button
+      key={id}
+      type="button"
+      aria-label={`Change the color of ${label}`}
+      className={SWATCH_PART}
+      style={{ backgroundColor: color }}
+      onClick={event => recoloring.toggle(id, event)}
+      {...{ [PICK_NAME_ATTRIBUTE]: pickName }}
+    />
   );
 
-  const entryCells = (entry: LegendEntry) => [
-    <span
-      key={`${entry.key}:name`}
-      className="inline-flex items-center gap-1.5 whitespace-nowrap"
-      {...{ [PICK_NAME_ATTRIBUTE]: entry.pickName }}
-    >
-      <button
-        type="button"
-        aria-label={`Change the color of ${entry.label}`}
-        disabled={!entry.recolorId}
-        className={`${indicatorSwatchClass(entry.swatch)} ${SWATCH_HOVER}`}
-        style={indicatorSwatchStyle(entry.swatch, entry.color)}
-        onClick={event => entry.recolorId && recoloring.toggle(entry.recolorId, event)}
-      />
-      {entry.name}
+  const swatchOf = (row: LegendRow) => {
+    const fills = row.parts.filter(part => part.role === 'fill');
+    const stripes = row.parts.filter(part => part.role === 'stripe');
+    const band = row.parts.find(part => part.role === 'band');
+    const [onlyMark] = [band, ...stripes].filter(part => part?.value);
+    const shadedColor = (part: LegendPart) => part.color && tinted(part.color, part.shade);
+    const partButton = (part: LegendPart, color: string | undefined) =>
+      part.value &&
+      recolorButton(
+        part.value.id,
+        withAmount(part.text, part.amount),
+        color,
+        pickNameOf(part.value)
+      );
+    return (
+      <span className={WELL_SWATCH} style={band ? { borderColor: shadedColor(band) } : undefined}>
+        {row.control
+          ? recolorButton(row.control.id, row.control.name, row.control.color)
+          : fills.length
+            ? fills.map(
+                part =>
+                  partButton(part, shadedColor(part)) ?? (
+                    <i key={part.key} className="h-full flex-1" />
+                  )
+              )
+            : onlyMark && partButton(onlyMark, undefined)}
+        {stripes.length > 0 && (
+          <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 flex flex-col">
+            {stripes.map(part => (
+              <i
+                key={part.key}
+                className="h-[3px]"
+                style={{ backgroundColor: shadedColor(part) }}
+              />
+            ))}
+          </span>
+        )}
+      </span>
+    );
+  };
+
+  const rowName = (row: LegendRow) => {
+    if (row.control) {
+      const { control } = row;
+      return (
+        <WorkbenchNameField
+          name={control.name}
+          shown={<b>{control.name}</b>}
+          label={`Rename ${control.name}`}
+          className={VALUE_NAME}
+          onRename={next => updateProtocol(draft => renameControl(draft, control.id, next))}
+        />
+      );
+    }
+    if (!row.parts.length) return <span className={VALUE_NAME}>{onlyText(row)}</span>;
+    return (
+      <span className="inline-flex flex-wrap items-baseline gap-x-1">
+        {row.parts.flatMap((part, index) => [
+          index > 0 && (
+            <span key={`${part.key}:plus`} className={SEPARATOR}>
+              +
+            </span>
+          ),
+          partName(part),
+        ])}
+      </span>
+    );
+  };
+
+  const rowCells = (row: LegendRow) => [
+    <span key={`${row.key}:name`} className="flex items-start gap-1.5">
+      {swatchOf(row)}
+      <span className="flex flex-col">
+        {rowName(row)}
+        {row.control && (
+          <span className={PLUS_LINE}>
+            {row.parts.length
+              ? row.parts.map(part => `+ ${withAmount(part.text, part.amount)}`).join('   ')
+              : onlyText(row)}
+          </span>
+        )}
+        {row.missing.length > 0 && (
+          <span className={MINUS_LINE}>
+            {row.missing.map(part => `− ${part.text}`).join('   ')}
+          </span>
+        )}
+      </span>
     </span>,
-    <b key={`${entry.key}:count`} className="text-right font-mono text-data-sm text-foreground">
-      {entry.count}
+    <b key={`${row.key}:count`} className="text-right font-mono text-data-sm text-foreground">
+      {row.wellKeys.length}
     </b>,
   ];
 
-  const entryColumns = (entries: readonly LegendEntry[]) => (
-    <div className="flex gap-x-7">
-      {balancedColumns(entries).map(column => (
+  const rowColumns = (rows: readonly LegendRow[]) => (
+    <div className="flex flex-wrap gap-x-7 gap-y-2">
+      {balancedColumns(rows).map(column => (
         <div
           key={column[0].key}
-          className="grid grid-cols-[max-content_max-content] items-center gap-x-4 gap-y-1 text-body-sm text-foreground"
+          className="grid grid-cols-[max-content_max-content] items-start gap-x-4 gap-y-1.5 text-body-sm text-foreground"
         >
-          {column.flatMap(entryCells)}
+          {column.flatMap(rowCells)}
         </div>
       ))}
+    </div>
+  );
+
+  const doseLine = (dose: DoseKeyLine) => (
+    <div key={dose.key} className="flex items-start gap-2 text-caption text-muted-foreground">
+      <span aria-hidden className="flex flex-col gap-0.5 pt-0.5">
+        {dose.owners.map((owner, index) => (
+          <span key={`${owner.text}:${index}`} className="flex gap-0.5">
+            {SHADE_STEPS.map(strength => (
+              <i
+                key={strength}
+                className="h-2.5 w-2.5"
+                style={{ backgroundColor: tinted(owner.color ?? 'currentColor', strength) }}
+              />
+            ))}
+          </span>
+        ))}
+      </span>
+      <span>
+        <span className="text-foreground">{dose.owners.map(owner => owner.text).join(' + ')}:</span>{' '}
+        {dose.range} <span className={SEPARATOR}>·</span> stronger color = higher {dose.word}
+      </span>
     </div>
   );
 
@@ -318,27 +265,23 @@ export function WorkbenchPlateLegendSection({
   return (
     <div
       role="presentation"
-      className="flex flex-col gap-2 border-t border-line-soft pt-2"
+      className="flex flex-col gap-3 border-t border-line-soft pt-2"
       onKeyDown={recoloring.closeOnEscape}
     >
       <div className="flex flex-wrap items-start gap-x-10 gap-y-3">
-        {[...sections.values()].map(section => {
-          return (
-            <section key={section.lines.map(line => line.id).join('|')} className="flex flex-col">
-              {sectionHeading(section)}
-              {entryColumns(entriesOf(section))}
-            </section>
-          );
-        })}
-        {controlEntries.length > 0 && (
+        {legend.rows.length > 0 && <section>{rowColumns(legend.rows)}</section>}
+        {legend.controls.length > 0 && (
           <section className="flex flex-col">
             <div className="mb-1 border-b border-line-soft pb-1">
               <span className={META_LABEL}>{CONTROLS_HEADING}</span>
             </div>
-            {entryColumns(controlEntries)}
+            {rowColumns(legend.controls)}
           </section>
         )}
       </div>
+      {legend.doses.length > 0 && (
+        <div className="flex flex-col gap-1">{legend.doses.map(doseLine)}</div>
+      )}
       {recolored && (
         <WorkbenchColorSwatchList
           current={recolored.current}
@@ -355,23 +298,6 @@ export function WorkbenchPlateLegendSection({
             <b className="font-mono text-data-sm text-foreground">{count.count}</b>
           </span>
         ))}
-        {used.length > 0 && isShaded && <span className={SEPARATOR}>·</span>}
-        {isShaded && (
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-flex gap-0.5">
-              {SHADE_STEPS.map(strength => (
-                <i
-                  key={strength}
-                  className="h-2.5 w-2.5"
-                  style={{
-                    backgroundColor: tinted(shadeKeyColor, strength),
-                  }}
-                />
-              ))}
-            </span>
-            stronger color = higher {legendWord}
-          </span>
-        )}
       </div>
     </div>
   );

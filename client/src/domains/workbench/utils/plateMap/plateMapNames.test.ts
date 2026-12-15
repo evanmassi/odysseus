@@ -3,7 +3,7 @@ import { produce } from 'immer';
 import { linkPlateNames } from '../materials/renameFollowing';
 
 import { plateMapWith } from './fixtures/plateMaps';
-import { lineValueCounts, materialWellCounts, plateAmounts, plateMapCounts } from './plateMapNames';
+import { materialWellCounts, plateAmounts, plateMapCounts } from './plateMapNames';
 
 import type { MaterialItem, PlateLine, PlateMap, Protocol } from '@odysseus/shared-schemas';
 
@@ -63,15 +63,6 @@ describe('plate map counts', () => {
       ['Donor A wells', 3],
       ['Donor B wells', 3],
     ]);
-  });
-
-  it('counts each line’s own wells for each of its names, for the legend', () => {
-    expect(Object.fromEntries(lineValueCounts(mixedDonors))).toEqual({
-      'responder-a': 2,
-      'responder-b': 1,
-      'stimulator-a': 1,
-      'stimulator-b': 2,
-    });
   });
 });
 

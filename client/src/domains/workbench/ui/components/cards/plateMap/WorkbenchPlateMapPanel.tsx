@@ -402,9 +402,8 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
         ) : (
           <WorkbenchPlateLegendSection
             card={plateMap}
-            colorLines={colorLines}
+            layers={layers}
             counts={plateMapCounts(plateMap)}
-            indicators={indicators}
           />
         )}
         {editor && !isStain && selection.keys.size > 0 && (

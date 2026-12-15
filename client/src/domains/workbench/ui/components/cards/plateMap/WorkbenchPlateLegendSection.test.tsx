@@ -1,9 +1,11 @@
+import { colorLinesOf } from '@odysseus/shared-schemas';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
 import { RestingTooltipProvider } from '@shared/ui';
 
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { APP_ROOT_ID } from '../../../../utils/dom/appRoot';
+import { lineLayers } from '../../../../utils/plateMap/plateLayers';
 import { newPlateMap } from '../../../../utils/plateMap/plateMapEdits';
 import { plateMapCounts } from '../../../../utils/plateMap/plateMapNames';
 import { blankProtocol } from '../../../../utils/protocolFile/blankProtocol';
@@ -18,7 +20,7 @@ const DRUG_PLATE: PlateMap = {
   ...newPlateMap(),
   id: 'map',
   plates: [{ id: 'p', labware: '96', name: '' }],
-  lines: [{ id: 'line', name: '', role: 'auto', values: [{ id: 'aspirin', text: 'Aspirin' }] }],
+  lines: [{ id: 'line', name: '', role: 'fill', values: [{ id: 'aspirin', text: 'Aspirin' }] }],
   samples: { 'p:A1': { line: { valueId: 'aspirin' } } },
 };
 const DOSE: CalculationItem = {
@@ -43,9 +45,13 @@ function openLegendBesideFormula() {
     <RestingTooltipProvider>
       <WorkbenchPlateLegendSection
         card={{ ...DRUG_PLATE, side: 'assay', activeTabId: '', showsReplicatesAsOne: false }}
-        colorLines={DRUG_PLATE.lines}
+        layers={lineLayers(
+          DRUG_PLATE,
+          {},
+          colorLinesOf(DRUG_PLATE),
+          useWorkbenchStore.getState().board
+        )}
         counts={plateMapCounts(DRUG_PLATE)}
-        indicators={[]}
       />
       <WorkbenchCalculationEditor
         calculation={DOSE}

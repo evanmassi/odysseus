@@ -193,23 +193,18 @@ export function seriesSummary(
   if ('typedValues' in series)
     return [series.typedValues.join(', '), arrow].filter(Boolean).join(' ');
   const top = pointAmount(series, 0, board);
-  const dilutionFactor = readSeriesPart(board, seriesText(series, 'dilutionFactor', board)).text;
-  if (top.unit === PAIR_NOTATION) {
-    return [
-      top.amount,
-      dilutionFactor && `÷${dilutionFactorOf(dilutionFactor) || dilutionFactor}`,
-      arrow,
-    ]
-      .filter(Boolean)
-      .join(' ');
-  }
-  return [
-    top.amount && displayValue(top.amount, top.unit),
-    dilutionFactor && `1:${dilutionFactorOf(dilutionFactor) || dilutionFactor}`,
-    arrow,
-  ]
+  const factor = seriesFactorText(series, board);
+  if (top.unit === PAIR_NOTATION) return [top.amount, factor, arrow].filter(Boolean).join(' ');
+  return [top.amount && displayValue(top.amount, top.unit), factor, arrow]
     .filter(Boolean)
     .join(', ');
+}
+
+export function seriesFactorText(series: StepSeries, board: SolvedBoard): string {
+  const dilutionFactor = readSeriesPart(board, seriesText(series, 'dilutionFactor', board)).text;
+  if (!dilutionFactor) return '';
+  const shown = dilutionFactorOf(dilutionFactor) || dilutionFactor;
+  return pointAmount(series, 0, board).unit === PAIR_NOTATION ? `÷${shown}` : `1:${shown}`;
 }
 
 export function seriesTop(
