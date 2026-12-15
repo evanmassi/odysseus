@@ -49,7 +49,7 @@ import {
 import { smallestFirst } from './plainAmounts';
 import { labwareTitle } from './plateMapTabs';
 import { seriesUnit } from './plateSeries';
-import { colorLineAt } from './wellContents';
+import { colorLinesAt } from './wellContents';
 
 import type { SolvedBoard } from '../formulas/boardCalculation';
 
@@ -244,7 +244,7 @@ function amountsOnPlate(card: PlateMap): PlateAmount[] {
   const amounts: PlateAmount[] = [];
   const colorLines = colorLinesOf(card);
   const colorValueAt = (key: string) => {
-    const line = colorLineAt(card, key, colorLines);
+    const [line] = colorLinesAt(card, key, colorLines);
     return line && lineValueOf(line, card.samples[key]?.[line.id]);
   };
 

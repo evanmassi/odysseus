@@ -84,23 +84,25 @@ function seriesProgress(card: PlateMap, key: string, line: PlateLine): number | 
 export const amountProgress = (card: PlateMap, key: string, line: PlateLine): number | undefined =>
   seriesProgress(card, key, line) ?? plainAmountProgress(card, key, line);
 
-export const colorLineAt = (
+export const colorLinesAt = (
   card: PlateMap,
   key: string,
   colorLines: readonly PlateLine[]
-): PlateLine | undefined => colorLines.find(line => isFilledEntry(card.samples[key]?.[line.id]));
+): PlateLine[] => colorLines.filter(line => isFilledEntry(card.samples[key]?.[line.id]));
 
-export function wellColor(
-  card: PlateMap,
-  key: string,
-  colorLine: PlateLine | undefined
-): WellColor | undefined {
-  const entry = colorLine && card.samples[key]?.[colorLine.id];
-  const color = colorLine && lineValueOf(colorLine, entry)?.color;
-  if (!colorLine || !entry || !color) return undefined;
+function wellColor(card: PlateMap, key: string, colorLine: PlateLine): WellColor | undefined {
+  const color = lineValueOf(colorLine, card.samples[key]?.[colorLine.id])?.color;
+  if (!color) return undefined;
   const progress = amountProgress(card, key, colorLine);
   return {
     color,
     tint: progress === undefined ? PLAIN_TINT : seriesTint(progress),
   };
 }
+
+export const wellColors = (
+  card: PlateMap,
+  key: string,
+  colorLines: readonly PlateLine[]
+): Array<WellColor | undefined> =>
+  colorLinesAt(card, key, colorLines).map(line => wellColor(card, key, line));

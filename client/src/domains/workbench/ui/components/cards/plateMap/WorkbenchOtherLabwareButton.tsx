@@ -1,8 +1,9 @@
-import { memo, type CSSProperties } from 'react';
+import { memo, useId, type CSSProperties } from 'react';
 
 import { Tooltip } from '@shared/ui';
 
 import { SHAPE_METRICS, type LabwareShape } from '../../../../utils/plateMap/labwareSizing';
+import { tinted } from '../../../../utils/plateMap/wellContents';
 
 import { WorkbenchLabwareShape } from './WorkbenchLabwareShape';
 import { WorkbenchWellTooltip } from './WorkbenchWellTooltip';
@@ -24,7 +25,7 @@ export interface OtherLabwareView {
   sizeLabel: string;
   tooltipHeading: string;
   lines: WellLine[];
-  color: WellColor | undefined;
+  colors: Array<WellColor | undefined>;
   stainLook: 'stained' | 'unassigned' | undefined;
   wellBorderColor: string | undefined;
   poolSize: number | undefined;
@@ -41,17 +42,29 @@ interface WorkbenchOtherLabwareButtonProps {
 const WELL_BORDER_STROKE = 3;
 const UNASSIGNED_DASH = '4 3';
 
-function bodyTint(view: OtherLabwareView, isSelected: boolean): CSSProperties {
-  const { color, wellBorderColor, stainLook } = view;
+function bodyTint(view: OtherLabwareView, isSelected: boolean, splitFill: string): CSSProperties {
+  const { colors, wellBorderColor, stainLook } = view;
+  const [only, ...others] = colors;
   return {
-    ...(color && {
-      fill: `color-mix(in srgb, ${color.color} ${color.tint}%, transparent)`,
-      stroke: color.color,
-    }),
+    ...(only && !others.length && { fill: tinted(only.color, only.tint), stroke: only.color }),
+    ...(others.length > 0 && { fill: splitFill }),
     ...(wellBorderColor && { stroke: wellBorderColor, strokeWidth: WELL_BORDER_STROKE }),
     ...(stainLook === 'unassigned' && { strokeDasharray: UNASSIGNED_DASH }),
     ...(isSelected && { stroke: 'hsl(var(--primary))', strokeWidth: 2.4 }),
   };
+}
+
+function WellSplit({ id, colors }: { id: string; colors: ReadonlyArray<WellColor | undefined> }) {
+  return (
+    <linearGradient id={id}>
+      {colors.flatMap((part, slot) => {
+        const stopColor = part ? tinted(part.color, part.tint) : 'transparent';
+        return [slot, slot + 1].map(edge => (
+          <stop key={`${slot}-${edge}`} offset={edge / colors.length} style={{ stopColor }} />
+        ));
+      })}
+    </linearGradient>
+  );
 }
 
 export const WorkbenchOtherLabwareButton = memo(function WorkbenchOtherLabwareButton({
@@ -71,6 +84,7 @@ export const WorkbenchOtherLabwareButton = memo(function WorkbenchOtherLabwareBu
     isCut,
     isCopied,
   } = view;
+  const splitId = useId();
   const metrics = SHAPE_METRICS[shape];
   const [left, top, boxWidth, boxHeight] = metrics.textBox;
   return (
@@ -95,9 +109,13 @@ export const WorkbenchOtherLabwareButton = memo(function WorkbenchOtherLabwareBu
             shape={shape}
             className="block h-auto overflow-visible"
             style={{ width }}
+            defs={
+              view.colors.length > 1 ? <WellSplit id={splitId} colors={view.colors} /> : undefined
+            }
             lookOf={(part: ShapePart) => ({
               className: PART_CLASSES[part.role],
-              style: part.role === 'body' ? bodyTint(view, isSelected) : undefined,
+              style:
+                part.role === 'body' ? bodyTint(view, isSelected, `url(#${splitId})`) : undefined,
             })}
           />
           <div

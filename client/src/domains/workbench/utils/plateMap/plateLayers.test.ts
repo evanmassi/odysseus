@@ -12,7 +12,7 @@ import { calculateBoard } from '../formulas/boardCalculation';
 import { plateMapWith } from './fixtures/plateMaps';
 import { lineLayers, plateIndicators, wellStripes } from './plateLayers';
 import { sheetOf, plateMapTabs } from './plateMapTabs';
-import { wellColor } from './wellContents';
+import { wellColors } from './wellContents';
 
 const NO_NAMES = calculateBoard([]);
 const NO_SERIES: Protocol['series'] = {};
@@ -167,10 +167,30 @@ describe('plate indicators', () => {
       Object.assign(plated.samples[`p:${well}`]['cells'], { amount, unit: 'cells' });
     }
     const tints = ['p:A1', 'p:A2', 'p:A3'].map(
-      key => wellColor(plated, key, plated.lines[0])?.tint ?? 0
+      key => wellColors(plated, key, plated.lines)[0]?.tint ?? 0
     );
     expect(tints).toEqual([...tints].sort((a, b) => a - b));
     expect(new Set(tints).size).toBe(3);
+  });
+
+  it('shades the marks of each amount like the wells, stronger the more of it there is', () => {
+    const marked = plateWith(
+      { A1: { cells: 'Raji' }, A2: { cells: 'Raji' }, A3: { cells: 'Raji' } },
+      [line('cells', ['Raji'], 'band')]
+    );
+    for (const [well, amount] of [
+      ['A1', '2e4'],
+      ['A2', '4e4'],
+      ['A3', '8e4'],
+    ]) {
+      Object.assign(marked.samples[`p:${well}`]['cells'], { amount, unit: 'cells' });
+    }
+    const sheet = sheetOf(marked, plateMapTabs(marked)[0]);
+    const layered = lineLayers(marked, NO_SERIES, [], NO_NAMES);
+    const shades = plateIndicators(marked, NO_SERIES, sheet, layered, NO_NAMES, true).map(
+      ({ shade }) => shade
+    );
+    expect(shades).toEqual([30, 65, 100]);
   });
 
   it('marks each well of a scattered line in the well, or on its border when wells print nothing', () => {
@@ -237,29 +257,37 @@ describe('plate indicators', () => {
     ]);
   });
 
-  it('keeps one fill per well when two drugs titrate across each other', () => {
+  it('fills with both drugs where two titrate across each other, splitting the wells they share', () => {
     const checkerboard = plateWith(
       { A1: { a: 'Drug A', b: 'Drug B' }, A2: { a: 'Drug A', b: 'Drug B' }, A3: { b: 'Drug B' } },
       [line('a', ['Drug A']), line('b', ['Drug B'], 'fill')]
     );
     checkerboard.samples['p:A1']['a'].seriesId = 's';
+    normalizePlateMap(checkerboard);
     const colorLines = colorLinesOf(checkerboard);
-    expect(colorLines.map(line => line.id)).toEqual(['b']);
+    expect(colorLines.map(line => line.id)).toEqual(['b', 'a']);
     expect(
       lineLayers(checkerboard, NO_SERIES, colorLines, NO_NAMES).map(({ role }) => role)
-    ).toEqual(['band', 'fill']);
+    ).toEqual(['fill', 'fill']);
+    expect(
+      ['p:A1', 'p:A2', 'p:A3'].map(key => wellColors(checkerboard, key, colorLines).length)
+    ).toEqual([2, 2, 1]);
   });
 
-  it('draws a picked Fill that shares wells with another fill as a band, never nothing', () => {
+  it('fills with every picked Fill, each in its own part of the wells they share', () => {
     const overlapping = plateWith({ A1: { a: 'Drug A', b: 'Drug B' }, A2: { a: 'Drug A' } }, [
       line('a', ['Drug A'], 'fill'),
       line('b', ['Drug B'], 'fill'),
     ]);
+    normalizePlateMap(overlapping);
     const colorLines = colorLinesOf(overlapping);
-    expect(colorLines.map(line => line.id)).toEqual(['a']);
-    expect(
-      lineLayers(overlapping, NO_SERIES, colorLines, NO_NAMES).map(({ role }) => role)
-    ).toEqual(['fill', 'band']);
+    expect(colorLines.map(line => line.id)).toEqual(['a', 'b']);
+    const [drugA, drugB] = overlapping.lines.map(({ values }) => values[0].color);
+    expect(drugA).not.toBe(drugB);
+    expect(wellColors(overlapping, 'p:A1', colorLines).map(part => part?.color)).toEqual([
+      drugA,
+      drugB,
+    ]);
   });
 });
 

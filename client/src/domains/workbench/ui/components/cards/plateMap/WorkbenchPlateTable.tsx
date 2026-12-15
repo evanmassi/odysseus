@@ -27,7 +27,7 @@ import {
   type StainSamples,
 } from '../../../../utils/plateMap/stainLayout';
 import { dimmedForStain, type PlateStain } from '../../../../utils/plateMap/stainSide';
-import { colorLineAt, wellColor, wellLine } from '../../../../utils/plateMap/wellContents';
+import { colorLinesAt, wellColors, wellLine } from '../../../../utils/plateMap/wellContents';
 import { rowLetter } from '../../../../utils/plateMap/wellKeys';
 import { selectionName } from '../../../../utils/plateMap/wellSelection';
 
@@ -90,6 +90,11 @@ interface IndicatorOverlayProps {
   isDimmed: boolean;
 }
 
+const AREA_FILL = 0.09;
+const AREA_EDGE = 0.75;
+
+const shaded = (opacity: number, shade: number) => (opacity * shade) / 100;
+
 function IndicatorOverlay({ indicators, geometry, isDimmed }: IndicatorOverlayProps) {
   const shapes = indicatorShapes(indicators, geometry);
   return (
@@ -99,14 +104,27 @@ function IndicatorOverlay({ indicators, geometry, isDimmed }: IndicatorOverlayPr
       width={plateWidth(geometry)}
       height={plateHeight(geometry)}
     >
-      {shapes.areas.map(({ fill, edge, color }, index) => (
+      {shapes.areas.map(({ fill, edge, color, shade }, index) => (
         <g key={`area-${index}`}>
-          <path d={fill} fill={color} fillOpacity={0.09} />
-          <path d={edge} fill="none" stroke={color} strokeOpacity={0.75} strokeWidth={1.2} />
+          <path d={fill} fill={color} fillOpacity={shaded(AREA_FILL, shade)} />
+          <path
+            d={edge}
+            fill="none"
+            stroke={color}
+            strokeOpacity={shaded(AREA_EDGE, shade)}
+            strokeWidth={1.2}
+          />
         </g>
       ))}
-      {shapes.rings.map(({ color, ...box }, index) => (
-        <rect key={`ring-${index}`} {...box} fill="none" stroke={color} strokeWidth={1.8} />
+      {shapes.rings.map(({ color, shade, ...box }, index) => (
+        <rect
+          key={`ring-${index}`}
+          {...box}
+          fill="none"
+          stroke={color}
+          strokeOpacity={shaded(1, shade)}
+          strokeWidth={1.8}
+        />
       ))}
       {shapes.tags.map(({ x, y, width, text, color }, index) => (
         <g key={`tag-${index}`}>
@@ -130,17 +148,29 @@ function IndicatorOverlay({ indicators, geometry, isDimmed }: IndicatorOverlayPr
           {text}
         </text>
       ))}
-      {shapes.topBrackets.map(({ path, x, y, text, color }, index) => (
+      {shapes.topBrackets.map(({ path, x, y, text, color, shade }, index) => (
         <g key={`top-${index}`}>
-          <path d={path} fill="none" stroke={color} strokeWidth={1.4} />
+          <path
+            d={path}
+            fill="none"
+            stroke={color}
+            strokeOpacity={shaded(1, shade)}
+            strokeWidth={1.4}
+          />
           <text x={x} y={y} textAnchor="middle" fill={color}>
             {text}
           </text>
         </g>
       ))}
-      {shapes.leftBrackets.map(({ path, x, y, text, color }, index) => (
+      {shapes.leftBrackets.map(({ path, x, y, text, color, shade }, index) => (
         <g key={`left-${index}`}>
-          <path d={path} fill="none" stroke={color} strokeWidth={1.4} />
+          <path
+            d={path}
+            fill="none"
+            stroke={color}
+            strokeOpacity={shaded(1, shade)}
+            strokeWidth={1.4}
+          />
           <text transform={`translate(${x} ${y}) rotate(-90)`} textAnchor="middle" fill={color}>
             {text}
           </text>
@@ -175,10 +205,10 @@ export function WorkbenchPlateTable({
   const seriesById = useWorkbenchStore(state => state.protocol.series);
   const views = useMemo(() => {
     const shownLineAt = (key: string) => {
-      const line = colorLineAt(card, key, colorLines);
-      return line && wellLine(card, seriesById, key, line, board);
+      const [line, ...others] = colorLinesAt(card, key, colorLines);
+      return line && !others.length ? wellLine(card, seriesById, key, line, board) : undefined;
     };
-    const colorAt = (key: string) => wellColor(card, key, colorLineAt(card, key, colorLines));
+    const colorsAt = (key: string) => wellColors(card, key, colorLines);
     return sheet.positions.flatMap((position): PlateWellView[] => {
       const replicateGroup = shownAsOne.anchors.get(position.key);
       if (!replicateGroup && shownAsOne.covered.has(position.key)) return [];
@@ -198,7 +228,7 @@ export function WorkbenchPlateTable({
             tooltipHeading: where,
             shownLine: shownLineAt(position.key),
             isFilled: isWellFilled(card, position.key),
-            color: colorAt(position.key),
+            colors: colorsAt(position.key),
             stripes: wellStripes(card, position.key, layers),
             stainLook: undefined,
             wellBorderColor: undefined,
@@ -220,9 +250,9 @@ export function WorkbenchPlateTable({
           tooltipHeading: heading.filter(Boolean).join(' · '),
           shownLine: sharedByAll(wells, shownLineAt),
           isFilled: isInUse,
-          color: dimmedForStain(sharedByAll(wells, colorAt)),
+          colors: (sharedByAll(wells, colorsAt) ?? []).map(part => part && dimmedForStain(part)),
           stripes: (sharedByAll(wells, well => wellStripes(card, well, layers)) ?? []).map(
-            dimmedForStain
+            stripe => stripe && dimmedForStain(stripe)
           ),
           stainLook: stain ? 'stained' : isInUse ? 'unassigned' : undefined,
           wellBorderColor: stain?.color,

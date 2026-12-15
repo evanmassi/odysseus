@@ -25,8 +25,10 @@ const EMPTY_STAIN_COLOR = '#7d8494';
 export const STAIN_TINT = 40;
 const STAIN_SIDE_DIM = 0.45;
 
-export const dimmedForStain = (color: WellColor | undefined): WellColor | undefined =>
-  color && { ...color, tint: Math.round(color.tint * STAIN_SIDE_DIM) };
+export const dimmedForStain = (color: WellColor): WellColor => ({
+  ...color,
+  tint: Math.round(color.tint * STAIN_SIDE_DIM),
+});
 
 export function plateStains(panels: readonly FlowCytometryPanel[]): PlateStain[] {
   let colored = 0;

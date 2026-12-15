@@ -119,9 +119,19 @@ export function WorkbenchPlateLegendSection({
       })
     )
   );
-  if (treatments.some(({ amounts }) => new Set(amounts.map(({ shade }) => shade)).size > 1)) {
-    legendWords.add('amount');
-  }
+  const shadeGroups = [
+    ...treatments.map(({ value, amounts }) => ({
+      color: value.color,
+      shades: amounts.map(({ shade }) => shade),
+    })),
+    ...card.lines.map(line => {
+      const onLine = indicators.filter(indicator => indicator.lineId === line.id);
+      return { color: onLine[0]?.color, shades: onLine.map(({ shade }) => shade) };
+    }),
+  ];
+  const shadedGroup = shadeGroups.find(({ shades }) => new Set(shades).size > 1);
+  if (shadedGroup) legendWords.add('amount');
+  const shadeKeyColor = treatments[0]?.value.color ?? shadedGroup?.color ?? 'currentColor';
   const isShaded = legendWords.size > 0;
   const legendWord = legendWords.size === 1 ? [...legendWords][0] : 'amount';
   const recoloredValue = card.lines
@@ -199,7 +209,7 @@ export function WorkbenchPlateLegendSection({
       return {
         key: `${indicator.lineId}:${indicator.valueId}:${index}`,
         swatch: indicator.kind === 'stripe' ? 'stripe' : 'band',
-        color: indicator.color,
+        color: tinted(indicator.color, indicator.shade),
         valueId: indicator.valueId,
         label: shown || indicator.text,
         name: indicator.valueId
@@ -302,7 +312,7 @@ export function WorkbenchPlateLegendSection({
                   key={strength}
                   className="h-2.5 w-2.5"
                   style={{
-                    backgroundColor: `color-mix(in srgb, ${treatments[0]?.value.color ?? 'currentColor'} ${strength}%, transparent)`,
+                    backgroundColor: tinted(shadeKeyColor, strength),
                   }}
                 />
               ))}

@@ -23,6 +23,7 @@ const indicator: PlateIndicator = {
   label: 'Cells',
   text: 'Cells',
   color: '#6fbf73',
+  shade: 100,
   valueId: undefined,
   wellsInMap: 2,
   clusters: [column],

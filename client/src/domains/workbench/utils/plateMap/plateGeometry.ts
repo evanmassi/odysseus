@@ -31,13 +31,22 @@ interface Bracket extends Span {
   lane: number;
 }
 
+interface BracketShape {
+  path: string;
+  x: number;
+  y: number;
+  text: string;
+  color: string;
+  shade: number;
+}
+
 interface IndicatorShapes {
-  areas: Array<{ fill: string; edge: string; color: string }>;
-  rings: Array<Box & { color: string }>;
+  areas: Array<{ fill: string; edge: string; color: string; shade: number }>;
+  rings: Array<Box & { color: string; shade: number }>;
   tags: Array<{ x: number; y: number; width: number; text: string; color: string }>;
   wellTags: Array<{ x: number; y: number; text: string; color: string }>;
-  topBrackets: Array<{ path: string; x: number; y: number; text: string; color: string }>;
-  leftBrackets: Array<{ path: string; x: number; y: number; text: string; color: string }>;
+  topBrackets: BracketShape[];
+  leftBrackets: BracketShape[];
 }
 
 const GAP = 4;
@@ -208,12 +217,17 @@ export function indicatorShapes(
             width: geometry.cellWidth - 2,
             height: geometry.cellHeight - 2,
             color: indicator.color,
+            shade: indicator.shade,
           });
         }
         continue;
       }
       if (indicator.showsOutline)
-        shapes.areas.push({ ...clusterOutline(cluster, geometry), color: indicator.color });
+        shapes.areas.push({
+          ...clusterOutline(cluster, geometry),
+          color: indicator.color,
+          shade: indicator.shade,
+        });
       if (place === 'corner') {
         const firstCol = Math.min(
           ...cluster.cells.filter(cell => cell.row === cluster.top).map(cell => cell.col)
@@ -240,6 +254,7 @@ export function indicatorShapes(
       y: y - 2,
       text: fitLabel(indicator.text, x2 - x1),
       color: indicator.color,
+      shade: indicator.shade,
     });
   }
   for (const { indicator, from, to, lane } of left.brackets) {
@@ -252,6 +267,7 @@ export function indicatorShapes(
       y: (y1 + y2) / 2,
       text: fitLabel(indicator.text, y2 - y1),
       color: indicator.color,
+      shade: indicator.shade,
     });
   }
   return shapes;

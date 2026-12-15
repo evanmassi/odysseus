@@ -6,7 +6,7 @@ import { OTHER_LABWARE } from '../../../../utils/plateMap/labwareCatalog';
 import { SHAPE_METRICS } from '../../../../utils/plateMap/labwareSizing';
 import { sharedByAll, type StainSamples } from '../../../../utils/plateMap/stainLayout';
 import { dimmedForStain, type PlateStain } from '../../../../utils/plateMap/stainSide';
-import { colorLineAt, wellColor, wellLine } from '../../../../utils/plateMap/wellContents';
+import { wellColors, wellLine } from '../../../../utils/plateMap/wellContents';
 
 import { pressWellsGrid, useWellPointerActions } from './useWellPointerActions';
 import { WellTooltipSourceContext } from './wellTooltipSource';
@@ -73,9 +73,7 @@ export function WorkbenchOtherLabwareList({
             .map((position): OtherLabwareView => {
               const wells = stainSamples?.get(position.key) ?? [position.key];
               const stain = stainSamples && stains.get(card.stain[position.key] ?? '');
-              const color = sharedByAll(wells, well =>
-                wellColor(card, well, colorLineAt(card, well, colorLines))
-              );
+              const colors = sharedByAll(wells, well => wellColors(card, well, colorLines)) ?? [];
               const stainLook = stain ? 'stained' : wells.length ? 'unassigned' : undefined;
               const heading = [
                 labware.label,
@@ -94,7 +92,7 @@ export function WorkbenchOtherLabwareList({
                   );
                   return shown ? [shown] : [];
                 }),
-                color: stainSamples ? dimmedForStain(color) : color,
+                colors: stainSamples ? colors.map(part => part && dimmedForStain(part)) : colors,
                 stainLook: stainSamples ? stainLook : undefined,
                 wellBorderColor: stain?.color,
                 poolSize: wells.length > 1 ? wells.length : undefined,

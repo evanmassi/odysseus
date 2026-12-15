@@ -79,15 +79,11 @@ function wellsByPlate(plateMap: PlateMap): WellLines[][] {
 }
 
 export function colorLinesOf(plateMap: PlateMap): PlateLine[] {
-  const taken: PlateLine[] = [];
-  const sharesNoWell = (line: PlateLine) => !taken.some(other => holdsBoth(plateMap, other, line));
-  const candidates = [
+  const taken = [
     ...plateMap.lines.filter(line => line.role === 'fill'),
     ...plateMap.lines.filter(line => line.role === 'auto' && hasSeries(plateMap, line)),
   ];
-  for (const line of candidates) {
-    if (sharesNoWell(line)) taken.push(line);
-  }
+  const sharesNoWell = (line: PlateLine) => !taken.some(other => holdsBoth(plateMap, other, line));
   for (const wells of wellsByPlate(plateMap)) {
     if (wells.some(lines => taken.some(line => lines[line.id]))) continue;
     const varying = plateMap.lines.find(

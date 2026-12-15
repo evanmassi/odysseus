@@ -8,6 +8,7 @@ import {
   type RefObject,
 } from 'react';
 
+import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 import { Plus } from 'lucide-react';
 import { createPortal } from 'react-dom';
 
@@ -136,6 +137,10 @@ interface WorkbenchWellEditorPanelProps {
   onClose: () => void;
 }
 
+const LINE_ROW = 'data-line-id';
+
+const lineRowOf = (element: Element) => element.closest(`[${LINE_ROW}]`);
+
 const BLANK_ROW: WellRow = {
   line: undefined,
   value: undefined,
@@ -191,12 +196,13 @@ export function WorkbenchWellEditorPanel({
   const inShownOrder = (unordered: EditorRow[]): EditorRow[] => {
     const order = rowOrder.current;
     for (const { lineId } of unordered) {
-      if (!order.includes(lineId)) order.push(lineId);
+      if (order.includes(lineId)) continue;
+      if (lineId === freshLineId) order.unshift(lineId);
+      else order.push(lineId);
     }
     return unordered.sort((a, b) => order.indexOf(a.lineId) - order.indexOf(b.lineId));
   };
-  const isFresh = ({ lineId }: EditorRow) => lineId === freshLineId;
-  const unorderedRows: EditorRow[] = [
+  const rows = inShownOrder([
     ...shownDrafts.map(draft => ({ row: BLANK_ROW, lineId: draft.id, draft, isOffWells: false })),
     ...card.lines.map(line => {
       const held = heldRows.find(row => row.line === line);
@@ -207,10 +213,6 @@ export function WorkbenchWellEditorPanel({
         isOffWells: !held,
       };
     }),
-  ];
-  const rows = inShownOrder([
-    ...unorderedRows.filter(isFresh),
-    ...unorderedRows.filter(target => !isFresh(target)),
   ]);
   const editedRows = rows.filter(target => !target.isOffWells);
   const offeredNames = (lineId: string) => [
@@ -240,16 +242,17 @@ export function WorkbenchWellEditorPanel({
   useLayoutEffect(() => {
     if (!followed) return;
     const row =
-      editorRef.current?.querySelector<HTMLElement>(`[data-line-id="${followed.lineId}"]`) ?? null;
+      editorRef.current?.querySelector<HTMLElement>(`[${LINE_ROW}="${followed.lineId}"]`) ?? null;
     if (followed.part === 'name') focusItem(row);
     else row?.querySelector('input')?.focus();
   }, [followed]);
 
+  const writtenCard = () =>
+    useWorkbenchStore.getState().protocol.plateMaps.find(candidate => candidate.id === card.id);
+
   const followRow = ({ lineId, row, draft }: EditorRow) => {
     const otherDrafts = shownDrafts.filter(other => other !== draft);
-    const written = useWorkbenchStore
-      .getState()
-      .protocol.plateMaps.find(candidate => candidate.id === card.id);
+    const written = writtenCard();
     const heldIds = written ? wellRows(written, keyList).map(({ line }) => line?.id) : [];
     if (heldIds.includes(lineId)) return setDrafts(otherDrafts);
     const joinedId = heldIds.find(
@@ -340,8 +343,8 @@ export function WorkbenchWellEditorPanel({
 
   const nameRow = (target: EditorRow, name: string) => {
     const existing = target.isOffWells ? undefined : lineNamed(card, keyList, name);
-    if (existing) setFollowed({ lineId: existing.id, part: 'name' });
     if (target.draft) {
+      if (existing) setFollowed({ lineId: existing.id, part: 'name' });
       const named = existing ?? { ...target.draft, name: name.trim() };
       setDrafts(shownDrafts.map(draft => (draft === target.draft ? named : draft)));
       return;
@@ -351,6 +354,14 @@ export function WorkbenchWellEditorPanel({
         ? moveWellsToLine(draft, keyList, target.lineId, existing.id)
         : renameLine(draft, target.lineId, name)
     );
+    const lines = writtenCard()?.lines ?? [];
+    const isMergedAway = !lines.some(line => line.id === target.lineId);
+    const landed =
+      existing ??
+      (isMergedAway
+        ? lines.find(line => normalizeMaterialKey(line.name) === normalizeMaterialKey(name))
+        : undefined);
+    if (landed) setFollowed({ lineId: landed.id, part: 'name' });
   };
 
   const startingSeriesFor = ({ heldValues, amount, unit }: WellRow, lineId: string) => {
@@ -476,6 +487,12 @@ export function WorkbenchWellEditorPanel({
       aria-label={`Edit ${where || count}`}
       className={WIDE_POPOUT_PANEL}
       style={editorPosition}
+      onBlur={event => {
+        const goingTo = event.relatedTarget;
+        const isLeavingRow =
+          goingTo instanceof Element && lineRowOf(goingTo) !== lineRowOf(event.target);
+        if (isLeavingRow) setFollowed(undefined);
+      }}
     >
       <div className="flex items-center gap-2">
         <b className="text-label-md text-foreground">{where || count}</b>
@@ -509,7 +526,12 @@ export function WorkbenchWellEditorPanel({
         const picked = instancePickOf(row);
         const swatch = swatchOf(row, lineId);
         return (
-          <div key={lineId} data-focus-item data-line-id={lineId} className="flex flex-col gap-2">
+          <div
+            key={lineId}
+            data-focus-item
+            {...{ [LINE_ROW]: lineId }}
+            className="flex flex-col gap-2"
+          >
             <WorkbenchWellLineRow
               words={words}
               knownNames={knownNames}

@@ -20,7 +20,7 @@ export interface PlateWellView {
   tooltipHeading: string;
   shownLine: WellLine | undefined;
   isFilled: boolean;
-  color: WellColor | undefined;
+  colors: Array<WellColor | undefined>;
   stripes: Array<WellColor | undefined>;
   stainLook: 'stained' | 'unassigned' | undefined;
   wellBorderColor: string | undefined;
@@ -51,11 +51,11 @@ const DENSITY_CLASSES: Readonly<Record<WellDensity, string>> = {
   roomy: 'px-2.5 text-label-2xs leading-[14px]',
 };
 
-const colorStyle = (color: WellColor | undefined): CSSProperties =>
-  color
+const colorStyle = ([only, ...others]: ReadonlyArray<WellColor | undefined>): CSSProperties =>
+  only && !others.length
     ? {
-        backgroundColor: tinted(color.color, color.tint),
-        borderColor: tinted(color.color, WELL_EDGE_TINT),
+        backgroundColor: tinted(only.color, only.tint),
+        borderColor: tinted(only.color, WELL_EDGE_TINT),
       }
     : {};
 
@@ -75,7 +75,7 @@ export const WorkbenchPlateWellButton = memo(function WorkbenchPlateWellButton({
     tooltipHeading,
     shownLine,
     isFilled,
-    color,
+    colors,
     stripes,
     stainLook,
     wellBorderColor,
@@ -108,10 +108,21 @@ export const WorkbenchPlateWellButton = memo(function WorkbenchPlateWellButton({
         style={{
           gridRow: `${row + 2} / span ${replicateGroup?.height ?? 1}`,
           gridColumn: `${col + 2} / span ${replicateGroup?.width ?? 1}`,
-          ...colorStyle(color),
+          ...colorStyle(colors),
           ...(wellBorderColor && { borderColor: wellBorderColor, borderWidth: WELL_BORDER_WIDTH }),
         }}
       >
+        {colors.length > 1 && (
+          <span aria-hidden className="pointer-events-none absolute inset-0 flex">
+            {colors.map((part, slot) => (
+              <i
+                key={slot}
+                className="flex-1"
+                style={{ backgroundColor: part && tinted(part.color, part.tint) }}
+              />
+            ))}
+          </span>
+        )}
         {stripes.length > 0 && (
           <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 flex flex-col">
             {stripes.map((stripe, slot) => (

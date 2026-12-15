@@ -9,6 +9,7 @@ import {
   isWellFilled,
 } from '@odysseus/shared-schemas';
 
+import { plainAmountProgress } from './plainAmounts';
 import { amountProgress, wellLine, wellLineText, type WellColor } from './wellContents';
 
 import type { PlateMapSheet } from './plateMapTabs';
@@ -47,11 +48,12 @@ export function lineLayers(
       ),
     ];
     const isOnEveryWell = keysOnLine.length === usedKeys.length && texts.length === 1;
-    const isColorLine = colorLines.includes(line);
-    const autoRole: ShownRole = isColorLine ? 'fill' : isOnEveryWell ? 'caption' : 'band';
-    const role: ShownRole =
-      line.role === 'auto' ? autoRole : line.role === 'fill' && !isColorLine ? 'band' : line.role;
-    return [{ line, role, texts }];
+    const autoRole: ShownRole = colorLines.includes(line)
+      ? 'fill'
+      : isOnEveryWell
+        ? 'caption'
+        : 'band';
+    return [{ line, role: line.role === 'auto' ? autoRole : line.role, texts }];
   });
 }
 
@@ -118,6 +120,7 @@ export interface PlateIndicator {
   amount: string;
   text: string;
   color: string;
+  shade: number;
   valueId: string | undefined;
   wellsInMap: number;
   clusters: IndicatorCluster[];
@@ -271,6 +274,7 @@ export function plateIndicators(
         color: isLabeledFill
           ? (value?.color ?? indicatorColorOf(card, value))
           : indicatorColorOf(card, value),
+        shade: solidTint(plainAmountProgress(card, mapKeys[0], line)),
         valueId: value?.id,
         wellsInMap: mapKeys.length,
         clusters: clusters.map(cluster => ({

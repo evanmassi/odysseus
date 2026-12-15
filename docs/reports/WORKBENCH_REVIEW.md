@@ -603,7 +603,7 @@ Designed with Evan over three mocks, then built in six steps, each checked with 
 
 1. The well editor lists every line. **Built.**
 2. Several dilutions in one well split it side by side, each fading with its own dose; brackets, outlines and legend
-   swatches shade by amount like fills.
+   swatches shade by amount like fills. **Built.**
 3. Controls: a Control field (name and color) at the top of the well editor, stored once for the protocol; the
    grey-by-name rule goes.
 4. The legend: one row per kind of well, a Controls section, headings only from names Evan gives.
@@ -615,3 +615,14 @@ Designed with Evan over three mocks, then built in six steps, each checked with 
   place, and renaming it renames the line. The new-line box is on top whether empty wells are opened with Enter or typed
   on (`EditorOpening.freshLineId`). A name another line already has takes the cursor to that line's own row instead of
   moving the line (Evan), and so does renaming onto another line's name. The boxes line up on every row.
+- **I2** Every Fill line and every line with a dilution colors its wells (`colorLinesOf`), so a second one no longer turns
+  into a bracket. A well holding several splits side by side, each part fading with its own dose, and prints nothing;
+  tubes and flasks split the same way. Brackets, outlines and their legend swatches fade by amount like the wells
+  (`PlateIndicator.shade`) while their labels stay full strength, and the legend's shade key shows for them too.
+  Evan's four protocols give the same names, answers and wells.
+- **I1–I2 review** (a second reader, each fix with a test that failed before it and a Firefox check): a well holding a
+  named line and an unnamed Fill or dilution split into a colored and an empty part instead of filling whole and
+  printing nothing, so the unnamed line still shows; renaming a line, or leaving a box whose name becomes another
+  line's (gamma → γ), no longer pulls the cursor back from where it was going; renaming a faded line to another
+  line's name lands on that line's name instead of losing the cursor; after Clear the new-line box is on top again; the
+  "stronger color" key takes a bracket's color when only brackets vary by amount.
