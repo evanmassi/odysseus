@@ -315,6 +315,36 @@ describe('naming a line in the well editor', () => {
     );
     expect(within(editor()!).getByRole('button', { name: 'Cells' })).toHaveFocus();
   });
+
+  it('leaves both lines in their places when the one it moved from is on other wells', () => {
+    openPlateMap({
+      ...aspirinPlate,
+      lines: [
+        {
+          id: 'drug',
+          name: 'Drug',
+          role: 'auto',
+          values: [
+            { id: 'aspirin', text: 'Aspirin' },
+            { id: 'ibuprofen', text: 'Ibuprofen' },
+          ],
+        },
+        { id: 'cells', name: 'Cells', role: 'auto', values: [{ id: 'jurkat', text: 'Jurkat' }] },
+      ],
+      samples: {
+        ...aspirinPlate.samples,
+        'p:C1': { drug: { valueId: 'ibuprofen' } },
+        'p:B1': { cells: { valueId: 'jurkat' } },
+      },
+    });
+    nameLine(within(openEditorOnA1()).getByRole('button', { name: 'Drug' }), 'Cells');
+    expect(Object.keys(useWorkbenchStore.getState().protocol.plateMaps[0].samples['p:A1'])).toEqual(
+      ['cells']
+    );
+    const names = within(editor()!).getAllByRole('button', { name: /^(Drug|Cells)$/ });
+    expect(names.map(name => name.textContent)).toEqual(['Drug', 'Cells']);
+    expect(names[1]).toHaveFocus();
+  });
 });
 
 describe('typing in the well editor', () => {
@@ -430,7 +460,7 @@ describe('typing in the well editor', () => {
     }
   );
 
-  it('keeps the cursor when the name typed moves the wells to the line that already has it', () => {
+  it('takes the cursor to the line that already has the name typed, in its own place', () => {
     openPlateMap({
       ...aspirinPlate,
       lines: [CELLS, DRUG],
@@ -440,14 +470,93 @@ describe('typing in the well editor', () => {
       },
     });
     fireEvent.click(within(openEditorOnA1()).getByRole('button', { name: 'Add line' }));
-    const added = boxes()[1];
-    act(() => added.focus());
+    act(() => boxes().at(-1)!.focus());
     typeLetters('Raji');
     expect(nameOn('A1', 'cells')).toBe('Raji');
-    expect(added).toHaveFocus();
+    expect(boxes().map(box => box.value)).toEqual(['Raji', 'Aspirin']);
+    expect(boxes()[0]).toHaveFocus();
     typeLetters(' WT');
     expect(nameOn('A1', 'cells')).toBe('Raji WT');
-    expect(boxes().map(box => box.value)).toEqual(['Aspirin', 'Raji WT']);
+    expect(boxes().map(box => box.value)).toEqual(['Raji WT', 'Aspirin']);
+  });
+
+  it('puts what is typed onto empty wells in the box on top, as Enter does', () => {
+    openPlateMap({
+      ...aspirinPlate,
+      lines: [CELLS, DRUG],
+      samples: {
+        'p:B1': { cells: { valueId: 'raji' } },
+        'p:B2': { drug: { valueId: 'aspirin' } },
+      },
+    });
+    openEditorOnA1();
+    press('Escape');
+    fireEvent.keyDown(grid(), { key: 'R' });
+    expect(boxes().map(box => box.value)).toEqual(['R', '', '']);
+    expect(boxes()[0]).toHaveFocus();
+    typeLetters('aji');
+    expect(nameOn('A1', 'cells')).toBe('Raji');
+    expect(boxes().map(box => box.value)).toEqual(['Raji', '']);
+    expect(boxes()[0]).toHaveFocus();
+  });
+
+  describe('a line the selected wells do not have', () => {
+    const cellsAboveDrug = (samples: PlateMap['samples']) =>
+      openPlateMap({ ...aspirinPlate, lines: [CELLS, DRUG], samples });
+    const placeholders = () => boxes().map(box => box.placeholder);
+    const removeButtons = () =>
+      within(editor()!).queryAllByRole('button', { name: /^Remove this line/ });
+
+    it('is listed in the plate’s order as not in them, with the cursor on the line they have', () => {
+      cellsAboveDrug({
+        'p:A1': { drug: { valueId: 'aspirin' } },
+        'p:B1': { cells: { valueId: 'raji' } },
+      });
+      openEditorOnA1();
+      expect(boxes().map(box => box.value)).toEqual(['', 'Aspirin']);
+      expect(placeholders()[0]).toBe('Not in this well');
+      expect(boxes()[1]).toHaveFocus();
+      expect(removeButtons()).toHaveLength(0);
+    });
+
+    it('goes on the wells once something is typed on its row', () => {
+      cellsAboveDrug({
+        'p:A1': { drug: { valueId: 'aspirin' } },
+        'p:B1': { cells: { valueId: 'raji' } },
+      });
+      openEditorOnA1();
+      const cells = boxes()[0];
+      typeOver(cells, 'Jurkat');
+      expect(nameOn('A1', 'cells')).toBe('Jurkat');
+      expect(nameOn('B1', 'cells')).toBe('Raji');
+      expect(cells).toHaveFocus();
+      expect(boxes().map(box => box.value)).toEqual(['Jurkat', 'Aspirin']);
+    });
+
+    it('stays in its place, not in the wells, when it is removed from them', () => {
+      cellsAboveDrug({
+        'p:A1': { drug: { valueId: 'aspirin' }, cells: { valueId: 'raji' } },
+        'p:B1': { cells: { valueId: 'raji' } },
+      });
+      openEditorOnA1();
+      fireEvent.click(removeButtons()[0]);
+      expect(plate().samples['p:A1']).toEqual({ drug: { valueId: 'aspirin' } });
+      expect(boxes().map(box => box.value)).toEqual(['', 'Aspirin']);
+      expect(placeholders()[0]).toBe('Not in this well');
+    });
+
+    it('is renamed on every well that has it, leaving these wells as they are', () => {
+      cellsAboveDrug({
+        'p:A1': { drug: { valueId: 'aspirin' } },
+        'p:B1': { cells: { valueId: 'raji' } },
+      });
+      fireEvent.click(within(openEditorOnA1()).getByRole('button', { name: 'Cells' }));
+      const name = screen.getByRole('textbox', { name: 'Line name' });
+      fireEvent.change(name, { target: { value: 'Target cells' } });
+      fireEvent.keyDown(name, { key: 'Enter' });
+      expect(plate().lines.map(line => line.name)).toEqual(['Target cells', 'Drug']);
+      expect(plate().samples['p:A1']).toEqual({ drug: { valueId: 'aspirin' } });
+    });
   });
 });
 

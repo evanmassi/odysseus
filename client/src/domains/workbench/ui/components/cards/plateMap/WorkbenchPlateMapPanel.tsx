@@ -17,6 +17,7 @@ import { useUpdateCard } from '../../../../hooks/useUpdateCard';
 import { useWorkbenchData } from '../../../../hooks/useWorkbenchSlice';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { APP_ROOT_ID } from '../../../../utils/dom/appRoot';
+import { createId } from '../../../../utils/ids/createId';
 import { instanceSummaries } from '../../../../utils/materials/materialInstances';
 import { labwareLabelInGroup } from '../../../../utils/plateMap/labwareCatalog';
 import { otherLabwareScaleFor, wellSizeFor } from '../../../../utils/plateMap/labwareSizing';
@@ -73,6 +74,7 @@ const APP_HEADER = '.app-header';
 
 interface EditorOpening {
   generation: number;
+  freshLineId: string;
 }
 
 export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPanelProps) {
@@ -124,7 +126,9 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
     focusWells();
     closeEditor();
   }, [focusWells, closeEditor]);
-  const focusEditor = () => setEditor(current => ({ generation: (current?.generation ?? 0) + 1 }));
+  const openEditorOn = (freshLineId: string) =>
+    setEditor(current => ({ generation: (current?.generation ?? 0) + 1, freshLineId }));
+  const focusEditor = () => openEditorOn(createId());
   const samples = useMemo(
     () => (isStain ? stainSamples(plateMap, sheet) : undefined),
     [plateMap, sheet, isStain]
@@ -143,10 +147,11 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
   const openEditorWith = (seedText?: string) => {
     if (seedText === undefined) return focusEditor();
     const keys = [...selection.keys];
-    const firstLineId = startingLineId(plateMap, keys);
+    const freshLineId = createId();
+    const firstLineId = startingLineId(plateMap, keys) ?? freshLineId;
     startBeforeTyping();
     updatePlateMap(draft => setWellsText(draft, keys, firstLineId, seedText));
-    focusEditor();
+    openEditorOn(freshLineId);
   };
 
   const [menuPosition, setMenuPosition] = useState<{ x: number; y: number }>();
@@ -396,6 +401,7 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
         {editor && !isStain && selection.keys.size > 0 && (
           <WorkbenchWellEditorPanel
             key={editor.generation}
+            freshLineId={editor.freshLineId}
             card={plateMap}
             tab={tab}
             sheet={sheet}

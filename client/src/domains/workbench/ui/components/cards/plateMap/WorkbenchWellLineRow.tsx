@@ -43,6 +43,7 @@ interface WorkbenchWellLineRowProps {
   swatch: WellSwatch | undefined;
   lineName: string;
   lineOffers: readonly string[];
+  isOffWells: boolean;
   textPlaceholder: string;
   seriesText: string | undefined;
   autoRole: ShownRole | undefined;
@@ -77,6 +78,8 @@ const INDICATOR_PARTS: ReadonlyArray<{ part: IndicatorPart; label: string }> = [
   { part: 'bracket', label: 'Bracket' },
 ];
 
+const REMOVE_SLOT = 'h-6 w-6 flex-none';
+
 const hasIndicatorParts = (role: ShownRole | PlateLine['role'] | undefined) =>
   role === 'band' || role === 'stripe';
 
@@ -97,6 +100,7 @@ export function WorkbenchWellLineRow({
   swatch,
   lineName,
   lineOffers,
+  isOffWells,
   textPlaceholder,
   seriesText,
   autoRole,
@@ -140,6 +144,7 @@ export function WorkbenchWellLineRow({
       : instancePick && one
         ? `Several ${instancePick.listLabel.toLowerCase()} here. Select one ${one}'s wells to change its color.`
         : `Several here: ${row.heldValues.map(value => value.text).join(', ')}. Select one's wells to change its color.`;
+  const lineWideFade = isOffWells ? 'opacity-35' : '';
   const roleOptions = Object.entries(ROLE_LABELS).map(([value, label]) => ({
     value,
     label: value === 'auto' && autoRole ? `Auto: ${ROLE_LABELS[autoRole].toLowerCase()}` : label,
@@ -258,38 +263,46 @@ export function WorkbenchWellLineRow({
             </Tooltip>
           </>
         )}
-        {showsRole && row.line && (
-          <Tooltip
-            content={`Show ${lineName || 'this line'} as… (every ${words.noun} on that line)`}
-          >
-            <span className="inline-flex">
-              <Select
-                size="xs"
-                isQuiet
-                options={roleOptions}
-                value={row.line.role}
-                aria-label={`Show ${lineName || 'this line'} as`}
-                onChange={next => onRoleChange(String(next) as PlateLine['role'])}
-                className="w-32"
-              />
-            </span>
-          </Tooltip>
+        {showsRole && (
+          <span className={`inline-flex w-32 flex-none justify-end ${lineWideFade}`}>
+            {row.line && (
+              <Tooltip
+                content={`Show ${lineName || 'this line'} as… (every ${words.noun} on that line)`}
+              >
+                <span className="inline-flex">
+                  <Select
+                    size="xs"
+                    isQuiet
+                    options={roleOptions}
+                    value={row.line.role}
+                    aria-label={`Show ${lineName || 'this line'} as`}
+                    onChange={next => onRoleChange(String(next) as PlateLine['role'])}
+                    className="w-32"
+                  />
+                </span>
+              </Tooltip>
+            )}
+          </span>
         )}
-        {canRemove && (
+        {canRemove ? (
           <button
             type="button"
             aria-label={`Remove this line from these ${words.plural}`}
-            className="inline-flex h-6 w-6 flex-none items-center justify-center text-muted-foreground hover:text-danger-text"
+            className={`${REMOVE_SLOT} inline-flex items-center justify-center text-muted-foreground hover:text-danger-text`}
             onClick={onRemove}
           >
             <X className="h-3.5 w-3.5" />
           </button>
+        ) : (
+          <span aria-hidden className={REMOVE_SLOT} />
         )}
       </div>
       {showsRole &&
         row.line &&
         hasIndicatorParts(row.line.role === 'auto' ? autoRole : row.line.role) && (
-          <p className="flex items-center gap-1.5 pl-7 text-caption text-muted-foreground">
+          <p
+            className={`flex items-center gap-1.5 pl-7 text-caption text-muted-foreground ${lineWideFade}`}
+          >
             Shows
             {INDICATOR_PARTS.map(({ part, label }) => {
               const isShown = !row.line?.hiddenIndicators?.includes(part);

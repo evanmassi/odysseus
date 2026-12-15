@@ -596,3 +596,22 @@ per-density numbers.
 - Names typed into separate empty areas each start their own line, so wells show brackets instead of colors and names.
 - Pasting one well onto many fills only the first; a click on replicates shown as one picks one well; the plate moves
   down when the "Every well" line appears.
+
+## I. Drugs made together, vehicle and controls (2026-12-14)
+
+Designed with Evan over three mocks, then built in six steps, each checked with tests and in Firefox before the next:
+
+1. The well editor lists every line. **Built.**
+2. Several dilutions in one well split it side by side, each fading with its own dose; brackets, outlines and legend
+   swatches shade by amount like fills.
+3. Controls: a Control field (name and color) at the top of the well editor, stored once for the protocol; the
+   grey-by-name rule goes.
+4. The legend: one row per kind of well, a Controls section, headings only from names Evan gives.
+5. Drugs that step down together in the same wells are one dilution, with "Make apart" and "Step with".
+6. Vehicle: the vehicle in each well, "Vehicle only" on a drug line, and its control tube in Dilutions.
+
+- **I1** Every plate line is a row in the well editor, in the plate's order. A line the selected wells don't have reads
+  "Not in this well" with its color, Show as and Shows faded; typing on it puts it on the wells, × leaves the row in
+  place, and renaming it renames the line. The new-line box is on top whether empty wells are opened with Enter or typed
+  on (`EditorOpening.freshLineId`). A name another line already has takes the cursor to that line's own row instead of
+  moving the line (Evan), and so does renaming onto another line's name. The boxes line up on every row.
