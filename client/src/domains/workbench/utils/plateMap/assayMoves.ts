@@ -38,6 +38,7 @@ export function moveAssayWells(
     samples: card.samples[key],
     position: stainPositionOf(card, key),
     stainId: card.stain[key],
+    controlId: card.control[key],
     travels: travelsWithStain.has(key),
   }));
   for (const { position, travels } of moved) {
@@ -46,9 +47,12 @@ export function moveAssayWells(
   for (const key of leaving) {
     delete card.samples[key];
     delete card.stainedIn[key];
+    delete card.control[key];
   }
-  for (const { to, samples: cells, position, stainId: stainId, travels } of moved) {
+  for (const { to, samples: cells, position, stainId, controlId, travels } of moved) {
     if (cells) card.samples[to] = cells;
+    if (controlId) card.control[to] = controlId;
+    else delete card.control[to];
     if (travels) {
       if (stainId) card.stain[to] = stainId;
       else delete card.stain[to];

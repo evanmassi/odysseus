@@ -1,6 +1,6 @@
 import { plateMapWith } from './fixtures/plateMaps';
 import { sheetOf, plateMapTabs } from './plateMapTabs';
-import { copyWells, keysInRect, movedPoint, pasteTargets } from './wellSelection';
+import { copyWells, keysInRect, movedPoint, pasteTargets, pasteWells } from './wellSelection';
 
 const plateMap = plateMapWith({
   plates: [{ id: 'p', labware: '6', name: '' }],
@@ -31,6 +31,19 @@ describe('well selection', () => {
       { key: 'p:B2', lines: { drug: { valueId: 'x' } }, stainId: 'full' },
       { key: 'p:B3', lines: { drug: { valueId: 'y' } }, stainId: undefined },
     ]);
+  });
+
+  it("pastes a well's control with it, and takes it off a well pasted over with none", () => {
+    const card = plateMapWith({ ...plateMap, control: { 'p:A2': 'vehicle', 'p:B2': 'vehicle' } });
+    const copied = copyWells(card, sheet, new Set(['p:A1', 'p:A2']));
+    const vehicle = { id: 'vehicle', name: 'Vehicle', color: '#62b8b0' };
+    pasteWells(
+      card,
+      { series: {}, controls: [vehicle] },
+      copied.lines,
+      pasteTargets(sheet, copied.wells, new Set(['p:B2']))
+    );
+    expect(card.control).toEqual({ 'p:A2': 'vehicle', 'p:B3': 'vehicle' });
   });
 
   it('drops copied wells that would land off the plate', () => {

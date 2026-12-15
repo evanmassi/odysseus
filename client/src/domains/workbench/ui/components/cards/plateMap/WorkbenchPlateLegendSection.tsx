@@ -5,6 +5,7 @@ import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { renamePlateValue } from '../../../../utils/materials/renameFollowing';
 import { plainAmountProgress, plainAmountsOf } from '../../../../utils/plateMap/plainAmounts';
+import { recolorControl, renameControl } from '../../../../utils/plateMap/plateControls';
 import { solidTint } from '../../../../utils/plateMap/plateLayers';
 import {
   lineValueCounts,
@@ -43,6 +44,7 @@ const SEPARATOR = 'text-muted-foreground/60';
 const VALUE_NAME = 'text-body-sm text-foreground';
 const TREATMENTS_HEADING = 'Treatments';
 const CONDITIONS_HEADING = 'Conditions';
+const CONTROLS_HEADING = 'Controls';
 const MOST_ROWS_PER_COLUMN = 4;
 
 interface Treatment {
@@ -61,7 +63,7 @@ interface LegendEntry {
   key: string;
   swatch: IndicatorKind;
   color: string | undefined;
-  valueId: string | undefined;
+  recolorId: string | undefined;
   label: string;
   name: ReactNode;
   count: number | undefined;
@@ -87,6 +89,7 @@ export function WorkbenchPlateLegendSection({
   const updatePlateMap = useUpdatePlateMap(card.id);
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
   const seriesById = useWorkbenchStore(state => state.protocol.series);
+  const controls = useWorkbenchStore(state => state.protocol.controls);
   const board = usePlateMapBoard();
   const recoloring = useRecoloring();
   const wellsOnLine = lineValueCounts(card);
@@ -137,6 +140,18 @@ export function WorkbenchPlateLegendSection({
   const recoloredValue = card.lines
     .flatMap(line => line.values)
     .find(value => value.id === recoloring.recoloringId);
+  const recoloredControl = controls.find(control => control.id === recoloring.recoloringId);
+  const recolored = recoloredValue
+    ? {
+        current: recoloredValue.color,
+        apply: (color: string) =>
+          updatePlateMap(draft => recolorValue(draft, recoloredValue.id, color)),
+      }
+    : recoloredControl && {
+        current: recoloredControl.color,
+        apply: (color: string) =>
+          updateProtocol(draft => recolorControl(draft, recoloredControl.id, color)),
+      };
 
   const sections = new Map<string, LegendSection>();
   const addToSection = (line: PlateLine, fallback: string, content: Partial<LegendSection>) => {
@@ -175,7 +190,7 @@ export function WorkbenchPlateLegendSection({
         key: value.id,
         swatch: 'fill',
         color: value.color,
-        valueId: value.id,
+        recolorId: value.id,
         label: value.text,
         name: valueName(value.id, value.text),
         count: wellsOnLine.get(value.id),
@@ -210,7 +225,7 @@ export function WorkbenchPlateLegendSection({
         key: `${indicator.lineId}:${indicator.valueId}:${index}`,
         swatch: indicator.kind === 'stripe' ? 'stripe' : 'band',
         color: tinted(indicator.color, indicator.shade),
-        valueId: indicator.valueId,
+        recolorId: indicator.valueId,
         label: shown || indicator.text,
         name: indicator.valueId
           ? valueName(
@@ -224,6 +239,31 @@ export function WorkbenchPlateLegendSection({
       };
     }),
   ];
+
+  const controlEntries = controls.flatMap((control): LegendEntry[] => {
+    const count = Object.values(card.control).filter(id => id === control.id).length;
+    if (!count) return [];
+    return [
+      {
+        key: control.id,
+        swatch: 'fill',
+        color: control.color,
+        recolorId: control.id,
+        label: control.name,
+        name: (
+          <WorkbenchNameField
+            name={control.name}
+            shown={<b>{control.name}</b>}
+            label={`Rename ${control.name}`}
+            className={VALUE_NAME}
+            onRename={next => updateProtocol(draft => renameControl(draft, control.id, next))}
+          />
+        ),
+        count,
+        pickName: undefined,
+      },
+    ];
+  });
 
   const sectionHeading = (section: LegendSection) => (
     <div className="mb-1 border-b border-line-soft pb-1">
@@ -248,10 +288,10 @@ export function WorkbenchPlateLegendSection({
       <button
         type="button"
         aria-label={`Change the color of ${entry.label}`}
-        disabled={!entry.valueId}
+        disabled={!entry.recolorId}
         className={`${indicatorSwatchClass(entry.swatch)} ${SWATCH_HOVER}`}
         style={indicatorSwatchStyle(entry.swatch, entry.color)}
-        onClick={event => entry.valueId && recoloring.toggle(entry.valueId, event)}
+        onClick={event => entry.recolorId && recoloring.toggle(entry.recolorId, event)}
       />
       {entry.name}
     </span>,
@@ -259,6 +299,19 @@ export function WorkbenchPlateLegendSection({
       {entry.count}
     </b>,
   ];
+
+  const entryColumns = (entries: readonly LegendEntry[]) => (
+    <div className="flex gap-x-7">
+      {balancedColumns(entries).map(column => (
+        <div
+          key={column[0].key}
+          className="grid grid-cols-[max-content_max-content] items-center gap-x-4 gap-y-1 text-body-sm text-foreground"
+        >
+          {column.flatMap(entryCells)}
+        </div>
+      ))}
+    </div>
+  );
 
   if (!used.some(({ count }) => count)) return null;
 
@@ -273,25 +326,24 @@ export function WorkbenchPlateLegendSection({
           return (
             <section key={section.lines.map(line => line.id).join('|')} className="flex flex-col">
               {sectionHeading(section)}
-              <div className="flex gap-x-7">
-                {balancedColumns(entriesOf(section)).map(column => (
-                  <div
-                    key={column[0].key}
-                    className="grid grid-cols-[max-content_max-content] items-center gap-x-4 gap-y-1 text-body-sm text-foreground"
-                  >
-                    {column.flatMap(entryCells)}
-                  </div>
-                ))}
-              </div>
+              {entryColumns(entriesOf(section))}
             </section>
           );
         })}
+        {controlEntries.length > 0 && (
+          <section className="flex flex-col">
+            <div className="mb-1 border-b border-line-soft pb-1">
+              <span className={META_LABEL}>{CONTROLS_HEADING}</span>
+            </div>
+            {entryColumns(controlEntries)}
+          </section>
+        )}
       </div>
-      {recoloredValue && (
+      {recolored && (
         <WorkbenchColorSwatchList
-          current={recoloredValue.color}
+          current={recolored.current}
           onPick={color => {
-            updatePlateMap(draft => recolorValue(draft, recoloredValue.id, color));
+            recolored.apply(color);
             recoloring.close();
           }}
         />

@@ -53,6 +53,7 @@ function protocolWith(mixValues: Array<[name: string, value: string, unit: strin
     calculations: { items: [] },
     series: {},
     plateMaps: [],
+    controls: [],
     flowCytometryPanels: [],
     notes: [],
     cards: [
@@ -105,6 +106,7 @@ describe('recipe finals in the well', () => {
       seriesDirections: {},
       stain: {},
       stainedIn: {},
+      control: {},
     });
     const board = calculate(protocol);
     expect(answer(board, `${recipeFinalId('mix', 'r1')}:well`)).toBe('5 ng/mL');

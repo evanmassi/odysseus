@@ -22,8 +22,6 @@ const BAND_COLORS = [
   '#b8875a',
   '#8fdcb0',
 ] as const;
-const NEUTRAL_VALUE_COLOR = '#7d8494';
-const NEUTRAL_VALUE = /^(?:no|none|vehicle|media|medium|untreated|unstim\w*|blank|empty|mock)\b/i;
 
 export const plateValueKey = (text: string) => text.trim().toLowerCase();
 
@@ -198,8 +196,7 @@ function unifyPlateValues(plateMap: PlateMap): void {
   for (const line of plateMap.lines) mergeSameValues(plateMap, line);
 }
 
-function nextValueColor(plateMap: PlateMap, text: string): string {
-  if (NEUTRAL_VALUE.test(text.trim())) return NEUTRAL_VALUE_COLOR;
+function nextValueColor(plateMap: PlateMap): string {
   const uses = new Map<string, number>(VALUE_COLORS.map(color => [color, 0]));
   for (const { color } of plateMap.lines.flatMap(line => line.values)) {
     const count = color === undefined ? undefined : uses.get(color);
@@ -256,7 +253,7 @@ export function normalizePlateMap(plateMap: PlateMap): void {
   unifyPlateValues(plateMap);
   keepOrderColors(plateMap, orderColors);
   for (const line of colorLinesOf(plateMap)) {
-    for (const value of line.values) value.color ??= nextValueColor(plateMap, value.text);
+    for (const value of line.values) value.color ??= nextValueColor(plateMap);
   }
 }
 

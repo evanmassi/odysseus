@@ -40,6 +40,13 @@ describe('moving assay wells', () => {
     expect(plateMap.stain).toEqual({ 'p:A1': 'full' });
   });
 
+  it("carries a well's control, and a landing well takes it or loses its own", () => {
+    const plateMap = plate(['A1', 'B1'], {});
+    plateMap.control = { 'p:A1': 'vehicle', 'p:B2': 'unstim' };
+    move(plateMap, ['A1', 'B1'], ['A2', 'B2']);
+    expect(plateMap.control).toEqual({ 'p:A2': 'vehicle' });
+  });
+
   it('replaces what was in the landing wells, stain and all', () => {
     const plateMap = plate(['A1', 'B1'], { 'p:B1': 'fmo' });
     move(plateMap, ['A1'], ['B1']);

@@ -1,6 +1,6 @@
 {
   "format": "odysseus-workbench-protocol",
-  "version": 22,
+  "version": 23,
   "savedAt": "2026-11-24T00:00:00.000Z",
   "protocol": {
     "title": "T cell killing assay",
@@ -1015,11 +1015,13 @@
         },
         "stain": {},
         "stainedIn": {},
+        "control": {},
         "seriesDirections": {
           "c61a7yx": "right"
         }
       }
     ],
+    "controls": [],
     "flowCytometryPanels": [],
     "notes": [],
     "cards": [

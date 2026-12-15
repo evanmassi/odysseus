@@ -22,7 +22,12 @@ import { instanceSummaries } from '../../../../utils/materials/materialInstances
 import { labwareLabelInGroup } from '../../../../utils/plateMap/labwareCatalog';
 import { otherLabwareScaleFor, wellSizeFor } from '../../../../utils/plateMap/labwareSizing';
 import { indicatorWidthPad } from '../../../../utils/plateMap/plateGeometry';
-import { lineLayers, plateIndicators, plateCaptions } from '../../../../utils/plateMap/plateLayers';
+import {
+  controlIndicators,
+  lineLayers,
+  plateIndicators,
+  plateCaptions,
+} from '../../../../utils/plateMap/plateLayers';
 import { plateMapCounts } from '../../../../utils/plateMap/plateMapNames';
 import {
   activeTabOf,
@@ -80,6 +85,7 @@ interface EditorOpening {
 export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPanelProps) {
   const board = usePlateMapBoard();
   const seriesById = useWorkbenchStore(state => state.protocol.series);
+  const controls = useWorkbenchStore(state => state.protocol.controls);
   const summaries = useWorkbenchData(state => instanceSummaries(state.protocol));
   const updateDisplay = useUpdateCard(card);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -105,9 +111,12 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
   const indicators = useMemo(
     () =>
       sheet.isPlate
-        ? plateIndicators(plateMap, seriesById, sheet, layers, board, printsInWells)
+        ? [
+            ...plateIndicators(plateMap, seriesById, sheet, layers, board, printsInWells),
+            ...(printsInWells ? [] : controlIndicators(plateMap, controls, sheet)),
+          ]
         : [],
-    [plateMap, seriesById, sheet, layers, board, printsInWells]
+    [plateMap, seriesById, controls, sheet, layers, board, printsInWells]
   );
   const stainCounts = useMemo(() => stainedWellCounts([plateMap]), [plateMap]);
   const updatePlateMap = useUpdatePlateMap(plateMap.id);

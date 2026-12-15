@@ -20,6 +20,7 @@ interface CopiedWell {
   colOffset: number;
   lines: Record<string, SampleEntry>;
   stainId: string | undefined;
+  controlId: string | undefined;
 }
 
 export interface CopiedWells {
@@ -31,6 +32,7 @@ interface PasteTarget {
   key: string;
   lines: Record<string, SampleEntry>;
   stainId: string | undefined;
+  controlId: string | undefined;
 }
 
 const between = (value: number, a: number, b: number) =>
@@ -108,6 +110,7 @@ export function copyWells(
       colOffset: position.col - corner.col,
       lines: structuredClone(card.samples[position.key] ?? {}),
       stainId: card.stain[position.key],
+      controlId: card.control[position.key],
     }));
   const copiedLineIds = new Set(wells.flatMap(well => Object.keys(well.lines)));
   return { wells, lines: structuredClone(card.lines.filter(line => copiedLineIds.has(line.id))) };
@@ -119,11 +122,11 @@ export function pasteTargets(
   keys: ReadonlySet<string>
 ): PasteTarget[] {
   const corner = cornerOf(sheet, keys);
-  return copied.flatMap(({ rowOffset, colOffset, lines, stainId }) => {
+  return copied.flatMap(({ rowOffset, colOffset, lines, stainId, controlId }) => {
     const target = sheet.positions.find(
       position => position.row === corner.row + rowOffset && position.col === corner.col + colOffset
     );
-    return target ? [{ key: target.key, lines, stainId }] : [];
+    return target ? [{ key: target.key, lines, stainId, controlId }] : [];
   });
 }
 
@@ -146,7 +149,7 @@ function withExistingSeries(entry: SampleEntry, seriesById: Protocol['series']):
 
 export function pasteWells(
   card: PlateMap,
-  seriesById: Protocol['series'],
+  protocol: Pick<Protocol, 'series' | 'controls'>,
   copiedLines: readonly PlateLine[],
   targets: readonly PasteTarget[]
 ): void {
@@ -156,11 +159,14 @@ export function pasteWells(
       const copied = copiedLines.find(line => line.id === lineId);
       if (!copied) continue;
       const line = pastedLine(card, copied);
-      const entry = withExistingSeries(copiedEntry, seriesById);
+      const entry = withExistingSeries(copiedEntry, protocol.series);
       const value = copied.values.find(candidate => candidate.id === entry.valueId);
       lines[lineId] = value ? { ...entry, valueId: pastedValue(line, value).id } : entry;
     }
     card.samples[target.key] = lines;
+    const control = protocol.controls.find(candidate => candidate.id === target.controlId);
+    if (control) card.control[target.key] = control.id;
+    else delete card.control[target.key];
   }
 }
 

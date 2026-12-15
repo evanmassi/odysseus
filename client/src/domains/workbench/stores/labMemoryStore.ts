@@ -10,6 +10,7 @@ import {
   rememberFluors,
   rememberKind,
   rememberName,
+  rememberControlName,
   replaceFluor,
   toggleStartingField,
   withLoadedMemory,
@@ -34,6 +35,7 @@ interface LabMemoryState {
   memory: LabMemory;
   rememberKind: (name: string, group: string, type: string) => void;
   rememberName: (from: string, to: string) => void;
+  rememberControlName: (name: string) => void;
   learnFromMaterials: (items: readonly MaterialItem[]) => void;
   rememberFluors: (fluors: readonly ProtocolFluor[]) => void;
   replaceFluor: (replacedName: string, fluor: ProtocolFluor) => void;
@@ -63,6 +65,11 @@ export const useLabMemoryStore = create<LabMemoryState>()(
           const memory = learnFromMaterials(state.memory, items);
           return memory === state.memory ? state : { memory };
         }),
+      rememberControlName: name =>
+        set(state => {
+          const memory = rememberControlName(state.memory, name);
+          return memory === state.memory ? state : { memory };
+        }),
       rememberFluors: fluors =>
         set(state => {
           const memory = rememberFluors(state.memory, fluors);
@@ -80,7 +87,11 @@ export const useLabMemoryStore = create<LabMemoryState>()(
       partialize: state => ({ memory: state.memory }),
       merge: (persisted, current) => ({
         ...current,
-        memory: (persisted as { memory: LabMemory } | undefined)?.memory ?? EMPTY_LAB_MEMORY,
+        // PITFALL: a copy saved before a list was added to lab memory lacks it; the empty memory fills it in.
+        memory: {
+          ...EMPTY_LAB_MEMORY,
+          ...(persisted as { memory: LabMemory } | undefined)?.memory,
+        },
       }),
     }
   )

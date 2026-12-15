@@ -605,7 +605,7 @@ Designed with Evan over three mocks, then built in six steps, each checked with 
 2. Several dilutions in one well split it side by side, each fading with its own dose; brackets, outlines and legend
    swatches shade by amount like fills. **Built.**
 3. Controls: a Control field (name and color) at the top of the well editor, stored once for the protocol; the
-   grey-by-name rule goes.
+   grey-by-name rule goes. **Built.**
 4. The legend: one row per kind of well, a Controls section, headings only from names Evan gives.
 5. Drugs that step down together in the same wells are one dilution, with "Make apart" and "Step with".
 6. Vehicle: the vehicle in each well, "Vehicle only" on a drug line, and its control tube in Dilutions.
@@ -626,3 +626,15 @@ Designed with Evan over three mocks, then built in six steps, each checked with 
   line's (gamma → γ), no longer pulls the cursor back from where it was going; renaming a faded line to another
   line's name lands on that line's name instead of losing the cursor; after Clear the new-line box is on top again; the
   "stronger color" key takes a bracket's color when only brackets vary by amount.
+- **I3** Controls (protocol file v23; Evan's four protocols converted, v22 copies in `Old versions/Version 22`, every
+  name, answer and well unchanged). A Control row at the top of the well editor names the selected wells a control and
+  colors them; typing renames the control while only these wells use it, a name another control has joins it, and Clear
+  (or emptying the name) stops them being one. Controls are stored once for the protocol (`protocol.controls`, name and
+  color) and wells point to one (`plateMap.control`); one no well uses is dropped. A new control's color is never one a
+  line or another control shows, or looks like (`plateControls.ts`). Control wells fill with its color, stripes and
+  brackets on top, and are labeled with its name instead of what they hold, tubes too, and beside a plate too small to
+  print in (Evan: the labels show where the controls are; contents stay in the tooltip); the tooltip names it and the
+  legend lists it under Controls, renamed and recolored there too. Moves, copy and paste, Clear, duplicating a plate and
+  resizing labware carry it, and replicates shown as one stay apart from a control. Names offered say "on this plate",
+  "in this protocol" or "used before": lab memory remembers a control's name once its box is left (Evan picked keeping a
+  saved copy and starting the list empty, so nothing is lost). The grey given to names like "Untreated" is gone.

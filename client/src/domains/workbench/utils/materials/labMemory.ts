@@ -36,6 +36,7 @@ export const EMPTY_LAB_MEMORY: LabMemory = {
   startingInstanceFields: {},
   names: {},
   kitParts: {},
+  controlNames: {},
 };
 
 type ListsByKey<Entry> = Record<string, Entry[]>;
@@ -68,6 +69,7 @@ export function withLoadedMemory(memory: LabMemory, loaded: LabMemory): LabMemor
     startingInstanceFields: { ...memory.startingInstanceFields, ...loaded.startingInstanceFields },
     names: { ...memory.names, ...loaded.names },
     kitParts: { ...memory.kitParts, ...loaded.kitParts },
+    controlNames: { ...memory.controlNames, ...loaded.controlNames },
   };
 }
 
@@ -142,6 +144,13 @@ export function rememberName(memory: LabMemory, from: string, to: string): LabMe
   const name = to.trim();
   if (!key || !name || name === from.trim()) return memory;
   return { ...memory, names: { ...memory.names, [key]: name } };
+}
+
+export function rememberControlName(memory: LabMemory, name: string): LabMemory {
+  const key = normalizeMaterialKey(name);
+  const trimmed = name.trim();
+  if (!key || memory.controlNames[key] === trimmed) return memory;
+  return { ...memory, controlNames: { ...memory.controlNames, [key]: trimmed } };
 }
 
 export function rememberKind(

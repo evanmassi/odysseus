@@ -64,3 +64,8 @@ export function removeValuesTwinnedByPlate(
     return !newPlateNames.has(nameKey(fullName));
   });
 }
+
+export function forgetUnusedControls(draft: Protocol): void {
+  const used = new Set(draft.plateMaps.flatMap(plateMap => Object.values(plateMap.control)));
+  draft.controls = draft.controls.filter(control => used.has(control.id));
+}

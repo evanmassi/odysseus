@@ -17,6 +17,7 @@ export function blankProtocol(): Protocol {
     calculations: { items: [] },
     series: {},
     plateMaps: [],
+    controls: [],
     flowCytometryPanels: [],
     notes: [],
     cards: [

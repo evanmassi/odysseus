@@ -28,6 +28,12 @@ describe('lab memory file', () => {
     expect(readLabMemoryFile(writeLabMemoryFile(learned))).toEqual(learned);
   });
 
+  it('loads a file saved before control names were remembered, with none remembered', () => {
+    const saved = JSON.parse(writeLabMemoryFile(learned));
+    delete saved.memory.controlNames;
+    expect(readLabMemoryFile(JSON.stringify(saved))).toEqual(learned);
+  });
+
   it('turns away a protocol or anything else', () => {
     expect(() => readLabMemoryFile('{"format":"odysseus-workbench-protocol"}')).toThrow(
       new WorkbenchFileError("This isn't a workbench lab memory file.")

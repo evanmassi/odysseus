@@ -12,6 +12,7 @@ import {
 import { produce } from 'immer';
 
 import { CARD_ID_ATTRIBUTE } from '../../../../hooks/useShowCard';
+import { useLabMemoryStore } from '../../../../stores/labMemoryStore';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { showPlateMap } from '../../../../utils/cards/createCard';
 import { APP_ROOT_ID } from '../../../../utils/dom/appRoot';
@@ -684,6 +685,114 @@ describe('two drugs in one well', () => {
     openPlateMap(twoDrugs);
     expect(parts('p:A2')).toHaveLength(0);
     expect(well('p:A2')).toHaveTextContent('Drug A');
+  });
+});
+
+describe('a control', () => {
+  const drugFill: Partial<PlateMap> = {
+    plates: [{ id: 'p', labware: '96', name: '' }],
+    lines: [
+      { id: 'drug', name: 'Drug', role: 'fill', values: [{ id: 'aspirin', text: 'Aspirin' }] },
+    ],
+    samples: { 'p:A1': { drug: { valueId: 'aspirin' } }, 'p:B1': { drug: { valueId: 'aspirin' } } },
+  };
+  const controlBox = () => within(editor()!).getByRole('textbox', { name: 'Control name' });
+  const nameControl = (name: string) => {
+    act(() => controlBox().focus());
+    fireEvent.change(controlBox(), { target: { value: name } });
+  };
+  const saved = () => useWorkbenchStore.getState().protocol;
+  const wellA1 = () =>
+    within(grid())
+      .getAllByRole('gridcell')
+      .find(cell => cell.dataset['wellKey'] === 'p:A1')!;
+
+  afterEach(() => useLabMemoryStore.setState({ memory: EMPTY_LAB_MEMORY }));
+
+  it('is named in the Control field, fills its wells with its color and is listed under Controls', () => {
+    openPlateMap(drugFill);
+    openEditorOnA1();
+    nameControl('Unstimulated');
+    const [control] = saved().controls;
+    expect(control).toMatchObject({ name: 'Unstimulated' });
+    expect(saved().plateMaps[0].control).toEqual({ 'p:A1': control.id });
+    expect(
+      screen.getByText('This well is a control: “Unstimulated”. Clear it and it is not.')
+    ).toBeInTheDocument();
+    expect(wellA1().style.backgroundColor).toContain('rgb(146, 191, 134)');
+    expect(screen.getByText('Controls')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Change the color of Unstimulated' }).parentElement
+        ?.nextElementSibling?.textContent
+    ).toBe('1');
+  });
+
+  it('labels its wells with its name instead of what they hold', () => {
+    openPlateMap(drugFill);
+    expect(wellA1()).toHaveTextContent('Aspirin');
+    openEditorOnA1();
+    nameControl('Unstimulated');
+    expect(wellA1()).toHaveTextContent('Unstimulated');
+    expect(wellA1()).not.toHaveTextContent('Aspirin');
+  });
+
+  it('labels a tube with its name instead of what it holds', () => {
+    openPlateMap(
+      {
+        ...tubesAndFlask,
+        lines: drugFill.lines,
+        samples: { 'tubes#0:1': { drug: { valueId: 'aspirin' } } },
+        control: { 'tubes#0:1': 'vehicle' },
+      },
+      draft => {
+        draft.controls = [{ id: 'vehicle', name: 'Vehicle', color: '#62b8b0' }];
+      }
+    );
+    const tube = within(grid())
+      .getAllByRole('gridcell')
+      .find(cell => cell.dataset['wellKey'] === 'tubes#0:1')!;
+    expect(tube).toHaveTextContent('Vehicle');
+    expect(tube).not.toHaveTextContent('Aspirin');
+  });
+
+  it('is remembered for later protocols once its box is left', () => {
+    openPlateMap(drugFill);
+    openEditorOnA1();
+    nameControl('Unstimulated');
+    expect(useLabMemoryStore.getState().memory.controlNames).toEqual({});
+    fireEvent.blur(controlBox());
+    expect(useLabMemoryStore.getState().memory.controlNames).toEqual({
+      unstimulated: 'Unstimulated',
+    });
+  });
+
+  it('stops being one when cleared, and is forgotten once no well uses it', () => {
+    openPlateMap(drugFill);
+    openEditorOnA1();
+    nameControl('Unstimulated');
+    fireEvent.click(within(editor()!).getByRole('button', { name: 'Clear the control' }));
+    expect(saved().plateMaps[0].control).toEqual({});
+    expect(saved().controls).toEqual([]);
+    expect(screen.queryByText('Controls')).not.toBeInTheDocument();
+  });
+
+  it('offers names on this plate and used before, and only a pick applies one', () => {
+    useLabMemoryStore.setState({
+      memory: { ...EMPTY_LAB_MEMORY, controlNames: { nodrug: 'No drug' } },
+    });
+    openPlateMap({ ...drugFill, control: { 'p:B1': 'vehicle' } }, draft => {
+      draft.controls = [{ id: 'vehicle', name: 'Vehicle', color: '#62b8b0' }];
+    });
+    openEditorOnA1();
+    act(() => controlBox().focus());
+    expect(
+      within(editor()!).getByRole('button', { name: 'Vehicle on this plate' })
+    ).toBeInTheDocument();
+    expect(saved().plateMaps[0].control['p:A1']).toBeUndefined();
+    fireEvent.click(within(editor()!).getByRole('button', { name: 'No drug used before' }));
+    expect(saved().plateMaps[0].control['p:A1']).toBe(
+      saved().controls.find(control => control.name === 'No drug')?.id
+    );
   });
 });
 

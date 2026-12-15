@@ -78,6 +78,7 @@ const plateMap = (id: string, title: string, content: Partial<PlateMap>): PlateM
   seriesDirections: {},
   stain: {},
   stainedIn: {},
+  control: {},
   ...content,
 });
 

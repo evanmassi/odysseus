@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const PROTOCOL_FILE_FORMAT = 'odysseus-workbench-protocol';
-export const PROTOCOL_FILE_VERSION = 22;
+export const PROTOCOL_FILE_VERSION = 23;
 
 const id = z.string().min(1);
 const textMap = z.record(z.string(), z.string());
@@ -215,7 +215,10 @@ const plateMapSchema = z.object({
   otherLabwareTabName: z.string().optional(),
   stain: textMap,
   stainedIn: textMap,
+  control: textMap,
 });
+
+const controlSchema = z.object({ id, name: z.string(), color: z.string() });
 
 const plateMapCardSchema = z.object({
   ...cardFrame,
@@ -342,6 +345,7 @@ const protocolSchema = z.object({
   calculations: protocolCalculationsSchema,
   series: z.record(z.string(), seriesSchema),
   plateMaps: z.array(plateMapSchema),
+  controls: z.array(controlSchema),
   flowCytometryPanels: z.array(flowCytometryPanelSchema),
   notes: z.array(noteSchema),
   cards: z.array(protocolCardSchema),
@@ -374,6 +378,7 @@ export type ProtocolCalculations = z.infer<typeof protocolCalculationsSchema>;
 export type CalculationItem = ProtocolCalculations['items'][number];
 export type PlateMap = z.infer<typeof plateMapSchema>;
 export type PlateMapCard = z.infer<typeof plateMapCardSchema>;
+export type ProtocolControl = z.infer<typeof controlSchema>;
 export type FlowCytometryPanel = z.infer<typeof flowCytometryPanelSchema>;
 export type FlowCytometryPanelCard = z.infer<typeof flowCytometryPanelCardSchema>;
 export type ProtocolNote = z.infer<typeof noteSchema>;

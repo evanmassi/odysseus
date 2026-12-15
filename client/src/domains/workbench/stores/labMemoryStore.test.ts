@@ -45,6 +45,11 @@ describe('lab memory saved in the browser', () => {
     expect(await reloadWith(savedLabMemory)).toEqual(savedLabMemory);
   });
 
+  it('loads a copy saved before control names were remembered, with none remembered yet', async () => {
+    const { controlNames: _controlNames, ...savedBefore } = savedLabMemory;
+    expect(await reloadWith(savedBefore)).toEqual({ ...savedLabMemory, controlNames: {} });
+  });
+
   it('keeps remembering, without throwing, when the browser storage is full', () => {
     const before = useLabMemoryStore.getState().memory;
     const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {

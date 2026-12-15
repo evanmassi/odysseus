@@ -10,7 +10,7 @@ import {
 import { calculateBoard } from '../formulas/boardCalculation';
 
 import { plateMapWith } from './fixtures/plateMaps';
-import { lineLayers, plateIndicators, wellStripes } from './plateLayers';
+import { controlIndicators, lineLayers, plateIndicators, wellStripes } from './plateLayers';
 import { sheetOf, plateMapTabs } from './plateMapTabs';
 import { wellColors } from './wellContents';
 
@@ -167,7 +167,7 @@ describe('plate indicators', () => {
       Object.assign(plated.samples[`p:${well}`]['cells'], { amount, unit: 'cells' });
     }
     const tints = ['p:A1', 'p:A2', 'p:A3'].map(
-      key => wellColors(plated, key, plated.lines)[0]?.tint ?? 0
+      key => wellColors(plated, key, plated.lines, [])[0]?.tint ?? 0
     );
     expect(tints).toEqual([...tints].sort((a, b) => a - b));
     expect(new Set(tints).size).toBe(3);
@@ -191,6 +191,25 @@ describe('plate indicators', () => {
       ({ shade }) => shade
     );
     expect(shades).toEqual([30, 65, 100]);
+  });
+
+  it('labels control wells by the control on a plate too small to print in, and the fill there leaves them', () => {
+    const tiny = plateWith(
+      { A1: { cells: 'Raji' }, A2: { cells: 'Raji' }, A3: { cells: 'Raji' } },
+      [line('cells', ['Raji'], 'fill')]
+    );
+    tiny.plates = [{ id: 'p', labware: '384', name: '' }];
+    tiny.control = { 'p:A3': 'unstim' };
+    const sheet = sheetOf(tiny, plateMapTabs(tiny)[0]);
+    const layered = lineLayers(tiny, NO_SERIES, colorLinesOf(tiny), NO_NAMES);
+    const fill = plateIndicators(tiny, NO_SERIES, sheet, layered, NO_NAMES, false);
+    expect(
+      fill.flatMap(({ clusters }) => clusters.flatMap(({ cells }) => cells.map(({ col }) => col)))
+    ).toEqual([0, 1]);
+    const unstim = { id: 'unstim', name: 'Unstimulated', color: '#7f8794' };
+    expect(controlIndicators(tiny, [unstim], sheet)).toMatchObject([
+      { kind: 'fill', label: 'Unstimulated', color: '#7f8794', wellsInMap: 1 },
+    ]);
   });
 
   it('marks each well of a scattered line in the well, or on its border when wells print nothing', () => {
@@ -270,7 +289,7 @@ describe('plate indicators', () => {
       lineLayers(checkerboard, NO_SERIES, colorLines, NO_NAMES).map(({ role }) => role)
     ).toEqual(['fill', 'fill']);
     expect(
-      ['p:A1', 'p:A2', 'p:A3'].map(key => wellColors(checkerboard, key, colorLines).length)
+      ['p:A1', 'p:A2', 'p:A3'].map(key => wellColors(checkerboard, key, colorLines, []).length)
     ).toEqual([2, 2, 1]);
   });
 
@@ -284,7 +303,7 @@ describe('plate indicators', () => {
     expect(colorLines.map(line => line.id)).toEqual(['a', 'b']);
     const [drugA, drugB] = overlapping.lines.map(({ values }) => values[0].color);
     expect(drugA).not.toBe(drugB);
-    expect(wellColors(overlapping, 'p:A1', colorLines).map(part => part?.color)).toEqual([
+    expect(wellColors(overlapping, 'p:A1', colorLines, []).map(part => part?.color)).toEqual([
       drugA,
       drugB,
     ]);
@@ -354,6 +373,16 @@ describe('plate colors', () => {
     plateMap.samples['q:A1'] = { donors: { valueId: 'donors-Donor 1' } };
     plateMap.samples['q:A2'] = { donors: { valueId: 'donors-Donor 2' } };
     expect(colorLinesOf(plateMap).map(colorLine => colorLine.id)).toEqual(['stim', 'donors']);
+  });
+
+  it('colors a name like Untreated as any other, since wells become controls only by name in Control', () => {
+    const plateMap = plateWith({ A1: { stim: 'Untreated' }, A2: { stim: 'Stim X' } }, [
+      line('stim', ['Untreated', 'Stim X'], 'fill'),
+    ]);
+    normalizePlateMap(plateMap);
+    const [untreated, stim] = plateMap.lines[0].values.map(value => value.color);
+    expect(untreated).not.toBe('#7d8494');
+    expect(untreated).not.toBe(stim);
   });
 
   it('leaves a lone plate’s second varying line as it is', () => {

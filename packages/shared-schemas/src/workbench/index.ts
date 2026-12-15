@@ -21,6 +21,7 @@ export {
   type ValueRow,
   type PlateMap,
   type PlateMapCard,
+  type ProtocolControl,
   type FlowCytometryPanel,
   type FlowCytometryPanelCard,
   type ProtocolNote,

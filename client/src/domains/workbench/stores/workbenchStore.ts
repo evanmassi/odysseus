@@ -9,6 +9,7 @@ import { countBareNumbersAsCells } from '../utils/materials/cellUnits';
 import {
   forgetSeriesOfEmptiedWells,
   forgetStainsOfEmptiedWells,
+  forgetUnusedControls,
   removeValuesTwinnedByPlate,
 } from '../utils/plateMap/plateEditEffects';
 import { blankProtocol } from '../utils/protocolFile/blankProtocol';
@@ -152,6 +153,7 @@ export const useWorkbenchStore = create<WorkbenchState>(set => ({
             removeValuesTwinnedByPlate(draft, state.knownNames);
             forgetStainsOfEmptiedWells(draft, state.protocol);
             forgetSeriesOfEmptiedWells(draft, state.protocol);
+            forgetUnusedControls(draft);
           });
       const reconciled = reconcile(changed, state.protocol, state.knownNames);
       const now = Date.now();

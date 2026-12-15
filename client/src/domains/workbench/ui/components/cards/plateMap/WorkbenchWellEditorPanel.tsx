@@ -44,6 +44,12 @@ import { linkOwner, namedTarget } from '../../../../utils/materials/plateLinks';
 import { nameChangeOf } from '../../../../utils/materials/renameFollowing';
 import { ratioRow } from '../../../../utils/plateMap/cellRatios';
 import { MIXED_LABWARE_WORDS, wordsForTypes } from '../../../../utils/plateMap/labwareCatalog';
+import {
+  controlAt,
+  controlSuggestions,
+  recolorControl,
+  setWellsControl,
+} from '../../../../utils/plateMap/plateControls';
 import { indicatorKindOf, shownColorOf } from '../../../../utils/plateMap/plateLayers';
 import { seriesSummary, type StepSeries } from '../../../../utils/plateMap/plateSeries';
 import {
@@ -93,6 +99,7 @@ import { WIDE_POPOUT_PANEL } from '../../board/popoutPanelClass';
 
 import { selectionBox } from './selectionBox';
 import { useUpdatePlateMap } from './useUpdatePlateMap';
+import { WorkbenchWellControlField } from './WorkbenchWellControlField';
 import {
   WorkbenchWellLineRow,
   type WellInstancePick,
@@ -186,6 +193,7 @@ export function WorkbenchWellEditorPanel({
   const [fit, setFit] = useState<SeriesFit>();
   const protocol = useWorkbenchStore(state => state.protocol);
   const memory = useLabMemoryStore(state => state.memory);
+  const rememberControlName = useLabMemoryStore(state => state.rememberControlName);
   const runs = useMemo(() => dilutionRuns(protocol), [protocol]);
   const keyList = [...keys];
   const heldRows = wellRows(card, keyList);
@@ -227,6 +235,10 @@ export function WorkbenchWellEditorPanel({
   );
   const { noun, plural } = words;
   const here = keys.size === 1 ? `this ${noun}` : `these ${plural}`;
+  const heldControlIds = new Set(keyList.map(key => card.control[key]));
+  const isControlMixed = heldControlIds.size > 1;
+  const heldControl = isControlMixed ? undefined : controlAt(protocol.controls, card, keyList[0]);
+  const sheetKeys = new Set(sheet.positions.map(position => position.key));
   const where = selectionName(sheet, keys);
   const count =
     words === MIXED_LABWARE_WORDS
@@ -512,6 +524,37 @@ export function WorkbenchWellEditorPanel({
           Done
         </Button>
       </div>
+      <WorkbenchWellControlField
+        words={words}
+        count={keys.size}
+        control={heldControl}
+        isMixed={isControlMixed}
+        suggestionsFor={typed =>
+          controlSuggestions(
+            protocol,
+            memory,
+            {
+              keys: sheetKeys,
+              hint: tab.kind === 'plate' ? 'on this plate' : `on these ${plural}`,
+            },
+            typed
+          )
+        }
+        onNameChange={name =>
+          updatePlateMap((draft, protocolDraft) =>
+            setWellsControl(protocolDraft, draft, keyList, name)
+          )
+        }
+        onNameLeave={rememberControlName}
+        onClear={() =>
+          updatePlateMap((draft, protocolDraft) =>
+            setWellsControl(protocolDraft, draft, keyList, '')
+          )
+        }
+        onRecolor={color =>
+          heldControl && updateProtocol(draft => recolorControl(draft, heldControl.id, color))
+        }
+      />
       {rows.map(target => {
         const { row, lineId, draft, isOffWells } = target;
         const series = row.seriesId === undefined ? undefined : seriesById[row.seriesId];

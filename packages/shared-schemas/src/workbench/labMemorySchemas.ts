@@ -34,6 +34,7 @@ const labMemorySchema = z.object({
   startingInstanceFields: z.record(z.string(), keyList),
   names: textMap,
   kitParts: z.record(z.string(), keyList),
+  controlNames: textMap.default({}),
 });
 
 export const labMemoryFileSchema = z.object({

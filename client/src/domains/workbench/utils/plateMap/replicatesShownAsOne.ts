@@ -34,7 +34,9 @@ export function replicatesShownAsOne(
   );
   const contents = new Map(
     sheet.positions.map(position => {
-      const details = wellDetails(card, seriesById, position.key, board).join('|');
+      const contents = wellDetails(card, seriesById, position.key, board).join('|');
+      const controlId = card.control[position.key];
+      const details = contents && controlId ? `${contents}|control:${controlId}` : contents;
       if (!stainSamples) return [position.key, details];
       if (!isAtHome(stainSamples, position.key)) return [position.key, ''];
       const stainId = card.stain[position.key];

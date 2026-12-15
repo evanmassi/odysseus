@@ -4,11 +4,13 @@ import {
   type PlateLine,
   type PlateMap,
   type Protocol,
+  type ProtocolControl,
 } from '@odysseus/shared-schemas';
 
 import { displayValue, readableAmount } from '../formulas/quantities';
 
 import { plainAmountProgress } from './plainAmounts';
+import { controlAt } from './plateControls';
 import { wellAmount } from './plateSeries';
 
 import type { SolvedBoard } from '../formulas/boardCalculation';
@@ -53,6 +55,12 @@ export function wellLine(
     readable: amount ? readableAmount(amount, unit) : '',
   };
 }
+
+export const controlWellLine = (control: ProtocolControl): WellLine => ({
+  label: control.name,
+  amount: '',
+  readable: '',
+});
 
 export const wellLineText = ({ label, readable }: WellLine) =>
   [label, readable].filter(Boolean).join(' · ');
@@ -100,9 +108,13 @@ function wellColor(card: PlateMap, key: string, colorLine: PlateLine): WellColor
   };
 }
 
-export const wellColors = (
+export function wellColors(
   card: PlateMap,
   key: string,
-  colorLines: readonly PlateLine[]
-): Array<WellColor | undefined> =>
-  colorLinesAt(card, key, colorLines).map(line => wellColor(card, key, line));
+  colorLines: readonly PlateLine[],
+  controls: readonly ProtocolControl[]
+): Array<WellColor | undefined> {
+  const control = controlAt(controls, card, key);
+  if (control) return [{ color: control.color, tint: PLAIN_TINT }];
+  return colorLinesAt(card, key, colorLines).map(line => wellColor(card, key, line));
+}

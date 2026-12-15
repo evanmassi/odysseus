@@ -33,6 +33,7 @@ const plateMap = (): PlateMap => ({
   seriesDirections: {},
   stain: {},
   stainedIn: {},
+  control: {},
 });
 
 const cardShowing = (plateMapId: string, activeTabId = ''): PlateMapCard => ({
@@ -89,8 +90,10 @@ describe('plate map edits', () => {
     const smaller = withPlateFormat(shown, 'p', '24');
     expect(smaller.plates).toEqual([{ id: 'p', labware: '24', name: 'Day 1' }]);
     expect(wellsLostTo(shown, smaller)).toBe(1);
+    shown.control = { 'p:A1': 'vehicle', 'p:H12': 'vehicle' };
     applyLabware({ cards: [card], plateMaps: [shown] }, shown.id, smaller);
     expect(Object.keys(shown.samples).sort()).toEqual(['p:A1', 's#2:1']);
+    expect(shown.control).toEqual({ 'p:A1': 'vehicle' });
   });
 
   it('keeps the colors of what stays when a change clears the rest', () => {
@@ -120,6 +123,7 @@ describe('plate map edits', () => {
   it('duplicates a plate tab into a new plate map with fresh well keys', () => {
     const card = plateMap();
     card.stain = { 'p:A1': 'full', 's#2:1': 'fmo' };
+    card.control = { 'p:A1': 'vehicle', 's#2:1': 'unstim' };
     const copy = duplicateOfTab(card, plateMapTabs(card)[0]);
     const [plate] = copy.plates;
     expect(plate).toMatchObject({ labware: '96', name: 'Day 1 copy' });
@@ -127,6 +131,7 @@ describe('plate map edits', () => {
     expect(copy.otherLabware).toEqual([]);
     expect(Object.keys(copy.samples).sort()).toEqual([`${plate.id}:A1`, `${plate.id}:H12`]);
     expect(copy.stain).toEqual({ [`${plate.id}:A1`]: 'full' });
+    expect(copy.control).toEqual({ [`${plate.id}:A1`]: 'vehicle' });
     expect(copy.id).not.toBe('map');
   });
 
@@ -134,6 +139,7 @@ describe('plate map edits', () => {
     const card = plateMap();
     card.samples['p:B1'] = { l: { valueId: 'v', seriesId: 'ser', seriesPoint: 0 } };
     card.stain = { 'p:A1': 'full' };
+    card.control = { 'p:A1': 'vehicle' };
     const copyId = duplicatePlateAsTab(card, card.plates[0]);
     const [original, copy] = card.plates;
     expect(original.id).toBe('p');
@@ -141,6 +147,7 @@ describe('plate map edits', () => {
     expect(copyId).toBe(copy.id);
     expect(card.samples[`${copy.id}:A1`]).toEqual({ l: { valueId: 'v' } });
     expect(card.stain).toEqual({ 'p:A1': 'full', [`${copy.id}:A1`]: 'full' });
+    expect(card.control).toEqual({ 'p:A1': 'vehicle', [`${copy.id}:A1`]: 'vehicle' });
     expect(card.samples[`${copy.id}:B1`]['l'].seriesId).toBe('ser');
     expect(card.samples['s#2:1']).toEqual({ l: { valueId: 'v' } });
   });

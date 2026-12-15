@@ -147,7 +147,7 @@ export function useWellKeyboard(
       apply: () => {
         updatePlateMap((draft, protocol) => {
           forgetStainOf(draft, new Set(pasted.filter(key => isWellFilled(draft, key))));
-          pasteWells(draft, protocol.series, copied.lines, targets);
+          pasteWells(draft, protocol, copied.lines, targets);
         });
         finishPaste();
       },
@@ -172,8 +172,12 @@ export function useWellKeyboard(
   const clearWells = (keys: ReadonlySet<string>) =>
     updatePlateMap(draft => {
       for (const key of keys) {
-        if (isStainSide) delete draft.stain[key];
-        else delete draft.samples[key];
+        if (isStainSide) {
+          delete draft.stain[key];
+        } else {
+          delete draft.samples[key];
+          delete draft.control[key];
+        }
       }
     });
 

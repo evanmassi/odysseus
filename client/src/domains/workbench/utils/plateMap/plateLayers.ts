@@ -6,6 +6,7 @@ import {
   type PlateLine,
   type PlateMap,
   type Protocol,
+  type ProtocolControl,
   isWellFilled,
 } from '@odysseus/shared-schemas';
 
@@ -211,6 +212,14 @@ function placeClusters(
 const isScatteredPlace = (place: IndicatorPlacement) =>
   place === 'wellBorder' || place === 'corner';
 
+const usedPositionsOf = (card: PlateMap, sheet: PlateMapSheet) =>
+  sheet.positions.filter(position => isWellFilled(card, position.key));
+
+const rowSpanOf = (positions: readonly IndicatorCell[]) => ({
+  top: Math.min(...positions.map(position => position.row)),
+  bottom: Math.max(...positions.map(position => position.row)),
+});
+
 export function plateIndicators(
   card: PlateMap,
   seriesById: Protocol['series'],
@@ -219,17 +228,17 @@ export function plateIndicators(
   board: SolvedBoard,
   printsInWells: boolean
 ): PlateIndicator[] {
-  const usedPositions = sheet.positions.filter(position => isWellFilled(card, position.key));
+  const usedPositions = usedPositionsOf(card, sheet);
   if (!usedPositions.length) return [];
-  const usedTop = Math.min(...usedPositions.map(position => position.row));
-  const usedBottom = Math.max(...usedPositions.map(position => position.row));
+  const used = rowSpanOf(usedPositions);
   const indicators: PlateIndicator[] = [];
   for (const { line, role } of layers) {
     const isLabeledFill = role === 'fill' && !printsInWells;
     if (role !== 'band' && role !== 'stripe' && role !== 'tag' && !isLabeledFill) continue;
     const groupOf = (key: string) => {
       const shown = wellLine(card, seriesById, key, line, board);
-      if (!shown || !wellLineText(shown) || (isLabeledFill && shown.readable)) return undefined;
+      const isLabelSkipped = isLabeledFill && (!!shown?.readable || !!card.control[key]);
+      if (!shown || !wellLineText(shown) || isLabelSkipped) return undefined;
       const entry = card.samples[key][line.id];
       const amountKey = entry.seriesId === undefined ? shown.readable : `series:${entry.seriesId}`;
       return { key: `${entry.valueId ?? ''}|${amountKey}`, label: shown.label };
@@ -251,7 +260,7 @@ export function plateIndicators(
       .map(group => ({
         ...group,
         amount: amountSummary(card, seriesById, line, group.mapKeys, board),
-        clusters: placeClusters(group.cells, usedTop, usedBottom),
+        clusters: placeClusters(group.cells, used.top, used.bottom),
       }));
     const isScattered =
       role === 'tag' ||
@@ -285,4 +294,34 @@ export function plateIndicators(
     }
   }
   return indicators;
+}
+
+export function controlIndicators(
+  card: PlateMap,
+  controls: readonly ProtocolControl[],
+  sheet: PlateMapSheet
+): PlateIndicator[] {
+  const usedPositions = usedPositionsOf(card, sheet);
+  if (!usedPositions.length) return [];
+  const used = rowSpanOf(usedPositions);
+  return controls.flatMap((control): PlateIndicator[] => {
+    const cells = sheet.positions.filter(position => card.control[position.key] === control.id);
+    if (!cells.length) return [];
+    return [
+      {
+        lineId: control.id,
+        kind: 'fill',
+        showsOutline: false,
+        showsBracket: true,
+        label: control.name,
+        amount: '',
+        text: control.name,
+        color: control.color,
+        shade: solidTint(undefined),
+        valueId: undefined,
+        wellsInMap: Object.values(card.control).filter(id => id === control.id).length,
+        clusters: placeClusters(cells, used.top, used.bottom),
+      },
+    ];
+  });
 }

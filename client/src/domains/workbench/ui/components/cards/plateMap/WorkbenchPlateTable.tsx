@@ -12,6 +12,7 @@ import { syncSelectionGlow } from '@shared/utils/syncSelectionGlow';
 
 import { useStructuralSharing } from '../../../../hooks/useStructuralSharing';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
+import { controlAt } from '../../../../utils/plateMap/plateControls';
 import {
   indicatorShapes,
   plateGeometry,
@@ -27,7 +28,12 @@ import {
   type StainSamples,
 } from '../../../../utils/plateMap/stainLayout';
 import { dimmedForStain, type PlateStain } from '../../../../utils/plateMap/stainSide';
-import { colorLinesAt, wellColors, wellLine } from '../../../../utils/plateMap/wellContents';
+import {
+  colorLinesAt,
+  controlWellLine,
+  wellColors,
+  wellLine,
+} from '../../../../utils/plateMap/wellContents';
 import { rowLetter } from '../../../../utils/plateMap/wellKeys';
 import { selectionName } from '../../../../utils/plateMap/wellSelection';
 
@@ -203,12 +209,15 @@ export function WorkbenchPlateTable({
 }: WorkbenchPlateTableProps) {
   const actions = useWellPointerActions(sheet, selection, onOpenWell, onOpenMenu);
   const seriesById = useWorkbenchStore(state => state.protocol.series);
+  const controls = useWorkbenchStore(state => state.protocol.controls);
   const views = useMemo(() => {
     const shownLineAt = (key: string) => {
+      const control = controlAt(controls, card, key);
+      if (control) return controlWellLine(control);
       const [line, ...others] = colorLinesAt(card, key, colorLines);
       return line && !others.length ? wellLine(card, seriesById, key, line, board) : undefined;
     };
-    const colorsAt = (key: string) => wellColors(card, key, colorLines);
+    const colorsAt = (key: string) => wellColors(card, key, colorLines, controls);
     return sheet.positions.flatMap((position): PlateWellView[] => {
       const replicateGroup = shownAsOne.anchors.get(position.key);
       if (!replicateGroup && shownAsOne.covered.has(position.key)) return [];
@@ -260,12 +269,23 @@ export function WorkbenchPlateTable({
         },
       ];
     });
-  }, [card, seriesById, sheet, colorLines, layers, board, shownAsOne, stains, stainSamples]);
+  }, [
+    card,
+    seriesById,
+    controls,
+    sheet,
+    colorLines,
+    layers,
+    board,
+    shownAsOne,
+    stains,
+    stainSamples,
+  ]);
   const wells = useStructuralSharing(views);
   const isStainSide = card.side === 'stain';
   const tooltipSource = useMemo(
-    () => ({ card, seriesById, sheet, layers, board, instanceSummaries, stains }),
-    [card, seriesById, sheet, layers, board, instanceSummaries, stains]
+    () => ({ card, seriesById, controls, sheet, layers, board, instanceSummaries, stains }),
+    [card, seriesById, controls, sheet, layers, board, instanceSummaries, stains]
   );
   const showsAssayIndicators = !isStainSide || !isRearranged(card, sheet);
   const geometry = plateGeometry(size, sheet.rows, sheet.cols, indicators);

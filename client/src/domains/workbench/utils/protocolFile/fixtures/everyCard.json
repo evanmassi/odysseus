@@ -1,6 +1,6 @@
 {
   "format": "odysseus-workbench-protocol",
-  "version": 22,
+  "version": 23,
   "savedAt": "2026-11-22T12:00:00.000Z",
   "protocol": {
     "title": "Safety net protocol",
@@ -539,12 +539,14 @@
           "plate-1:A2": "plate-1:A1",
           "plate-1:A3": "plate-1:D3"
         },
+        "control": {},
         "seriesDirections": {
           "series-factor": "right",
           "series-list": "right"
         }
       }
     ],
+    "controls": [],
     "flowCytometryPanels": [
       {
         "id": "card-flow-cytometry",

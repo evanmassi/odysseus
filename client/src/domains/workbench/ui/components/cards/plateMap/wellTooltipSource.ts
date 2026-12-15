@@ -11,6 +11,7 @@ import type { Protocol } from '@odysseus/shared-schemas';
 export interface WellTooltipSource {
   card: ShownPlateMap;
   seriesById: Protocol['series'];
+  controls: Protocol['controls'];
   sheet: PlateMapSheet;
   layers: readonly LineLayer[];
   board: SolvedBoard;

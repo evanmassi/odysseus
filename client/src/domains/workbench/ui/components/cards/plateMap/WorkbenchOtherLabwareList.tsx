@@ -4,9 +4,10 @@ import { useStructuralSharing } from '../../../../hooks/useStructuralSharing';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { OTHER_LABWARE } from '../../../../utils/plateMap/labwareCatalog';
 import { SHAPE_METRICS } from '../../../../utils/plateMap/labwareSizing';
+import { controlAt } from '../../../../utils/plateMap/plateControls';
 import { sharedByAll, type StainSamples } from '../../../../utils/plateMap/stainLayout';
 import { dimmedForStain, type PlateStain } from '../../../../utils/plateMap/stainSide';
-import { wellColors, wellLine } from '../../../../utils/plateMap/wellContents';
+import { controlWellLine, wellColors, wellLine } from '../../../../utils/plateMap/wellContents';
 
 import { pressWellsGrid, useWellPointerActions } from './useWellPointerActions';
 import { WellTooltipSourceContext } from './wellTooltipSource';
@@ -61,6 +62,7 @@ export function WorkbenchOtherLabwareList({
 }: WorkbenchOtherLabwareListProps) {
   const actions = useWellPointerActions(sheet, selection, onOpenWell, onOpenMenu);
   const seriesById = useWorkbenchStore(state => state.protocol.series);
+  const controls = useWorkbenchStore(state => state.protocol.controls);
   const labwareRowViews = useMemo(
     () =>
       card.otherLabware.map((set, row) => {
@@ -73,7 +75,9 @@ export function WorkbenchOtherLabwareList({
             .map((position): OtherLabwareView => {
               const wells = stainSamples?.get(position.key) ?? [position.key];
               const stain = stainSamples && stains.get(card.stain[position.key] ?? '');
-              const colors = sharedByAll(wells, well => wellColors(card, well, colorLines)) ?? [];
+              const control = sharedByAll(wells, well => controlAt(controls, card, well));
+              const colors =
+                sharedByAll(wells, well => wellColors(card, well, colorLines, controls)) ?? [];
               const stainLook = stain ? 'stained' : wells.length ? 'unassigned' : undefined;
               const heading = [
                 labware.label,
@@ -86,12 +90,14 @@ export function WorkbenchOtherLabwareList({
                 width,
                 sizeLabel: labware.short,
                 tooltipHeading: stainSamples ? heading.filter(Boolean).join(' · ') : labware.label,
-                lines: card.lines.flatMap(line => {
-                  const shown = sharedByAll(wells, well =>
-                    wellLine(card, seriesById, well, line, board)
-                  );
-                  return shown ? [shown] : [];
-                }),
+                lines: control
+                  ? [controlWellLine(control)]
+                  : card.lines.flatMap(line => {
+                      const shown = sharedByAll(wells, well =>
+                        wellLine(card, seriesById, well, line, board)
+                      );
+                      return shown ? [shown] : [];
+                    }),
                 colors: stainSamples ? colors.map(part => part && dimmedForStain(part)) : colors,
                 stainLook: stainSamples ? stainLook : undefined,
                 wellBorderColor: stain?.color,
@@ -102,12 +108,24 @@ export function WorkbenchOtherLabwareList({
             }),
         };
       }),
-    [card, seriesById, sheet, colorLines, scale, board, stains, stainSamples, cutKeys, copiedKeys]
+    [
+      card,
+      seriesById,
+      controls,
+      sheet,
+      colorLines,
+      scale,
+      board,
+      stains,
+      stainSamples,
+      cutKeys,
+      copiedKeys,
+    ]
   );
   const labwareRows = useStructuralSharing(labwareRowViews);
   const tooltipSource = useMemo(
-    () => ({ card, seriesById, sheet, layers, board, instanceSummaries, stains }),
-    [card, seriesById, sheet, layers, board, instanceSummaries, stains]
+    () => ({ card, seriesById, controls, sheet, layers, board, instanceSummaries, stains }),
+    [card, seriesById, controls, sheet, layers, board, instanceSummaries, stains]
   );
 
   return (

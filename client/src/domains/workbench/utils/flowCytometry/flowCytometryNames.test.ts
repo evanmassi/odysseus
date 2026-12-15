@@ -57,6 +57,7 @@ const plateMap: PlateMap = {
   seriesDirections: {},
   stain: { 'p1:A1': 'full', 'p1:A2': 'full', 'p1:A3': 'fmo' },
   stainedIn: {},
+  control: {},
 };
 
 const panelCard: ProtocolCard = {
@@ -96,6 +97,7 @@ const protocol = (
       calculations: data.calculations ?? { items: [] },
       series: {},
       plateMaps: [plateMap],
+      controls: [],
       flowCytometryPanels: [panel],
       notes: [],
       cards: [

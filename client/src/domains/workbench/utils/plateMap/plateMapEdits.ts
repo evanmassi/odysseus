@@ -24,6 +24,7 @@ export const newPlateMap = (): PlateMap => ({
   seriesDirections: {},
   stain: {},
   stainedIn: {},
+  control: {},
 });
 const NUMBER = /^\d+$/;
 
@@ -184,6 +185,9 @@ export function applyLabware(
   for (const key of Object.keys(plateMap.stain)) {
     if (!wellFits(labware, key)) delete plateMap.stain[key];
   }
+  for (const key of Object.keys(plateMap.control)) {
+    if (!wellFits(labware, key)) delete plateMap.control[key];
+  }
   for (const [key, position] of Object.entries(plateMap.stainedIn)) {
     if (!wellFits(labware, key) || !wellFits(labware, position)) delete plateMap.stainedIn[key];
   }
@@ -226,6 +230,9 @@ export function duplicatePlateAsTab(plateMap: PlateMap, plate: Plate): string {
   }
   for (const [key, stainId] of Object.entries(plateMap.stain)) {
     if (isOnPlate(key)) plateMap.stain[copied(key)] = stainId;
+  }
+  for (const [key, controlId] of Object.entries(plateMap.control)) {
+    if (isOnPlate(key)) plateMap.control[copied(key)] = controlId;
   }
   for (const [key, position] of Object.entries(plateMap.stainedIn)) {
     if (isOnPlate(key)) plateMap.stainedIn[copied(key)] = copied(position);
@@ -271,6 +278,7 @@ export function duplicateOfTab(plateMap: PlateMap, tab: PlateMapTab): PlateMap {
     );
   copy.samples = renamed(copy.samples);
   copy.stain = renamed(copy.stain);
+  copy.control = renamed(copy.control);
   copy.stainedIn = Object.fromEntries(
     Object.entries(copy.stainedIn).flatMap(([key, position]) => {
       const [freshKey, freshPosition] = [renamedKey(key), renamedKey(position)];

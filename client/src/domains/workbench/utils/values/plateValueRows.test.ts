@@ -36,6 +36,7 @@ function protocolWithPlate(): Protocol {
     seriesDirections: {},
     stain: {},
     stainedIn: {},
+    control: {},
   };
   return { plateMaps: [plateMap] } as unknown as Protocol;
 }
