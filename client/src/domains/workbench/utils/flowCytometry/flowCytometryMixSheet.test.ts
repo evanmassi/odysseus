@@ -55,6 +55,7 @@ function protocolWith(
           seriesDirections: {},
           stain: { 'p1:A1': 'full', 'p1:A2': 'full', 'p1:A3': 'twin' },
           stainedIn: {},
+          control: {},
         },
       ],
       flowCytometryPanels: [

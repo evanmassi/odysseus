@@ -69,6 +69,18 @@ const isHeldOnlyBy = (
     )
   );
 
+function ownControlOf(
+  protocol: ControlProtocol,
+  card: PlateMap,
+  keys: readonly string[]
+): ProtocolControl | undefined {
+  const held = new Set(keys.map(key => card.control[key]));
+  const [heldId] = held;
+  const own =
+    held.size === 1 ? protocol.controls.find(control => control.id === heldId) : undefined;
+  return own && isHeldOnlyBy(protocol, own.id, card, keys) ? own : undefined;
+}
+
 export function setWellsControl(
   protocol: ControlProtocol,
   card: PlateMap,
@@ -80,12 +92,11 @@ export function setWellsControl(
     for (const key of keys) delete card.control[key];
     return;
   }
-  const named = protocol.controls.find(control => isSameName(control.name, trimmed));
-  const held = new Set(keys.map(key => card.control[key]));
-  const [heldId] = held;
-  const own =
-    held.size === 1 ? protocol.controls.find(control => control.id === heldId) : undefined;
-  if (own && (!named || named === own) && isHeldOnlyBy(protocol, own.id, card, keys)) {
+  const own = ownControlOf(protocol, card, keys);
+  const named = protocol.controls.find(
+    control => control !== own && isSameName(control.name, trimmed)
+  );
+  if (own && !named) {
     own.name = trimmed;
     return;
   }
@@ -95,6 +106,19 @@ export function setWellsControl(
     protocol.controls.push(control);
   }
   for (const key of keys) card.control[key] = control.id;
+}
+
+export function typeWellsControl(
+  protocol: ControlProtocol,
+  card: PlateMap,
+  keys: readonly string[],
+  name: string
+): void {
+  const trimmed = name.trim();
+  if (!trimmed) return;
+  const own = ownControlOf(protocol, card, keys);
+  if (own) own.name = trimmed;
+  else setWellsControl(protocol, card, keys, trimmed);
 }
 
 export function renameControl(protocol: ControlProtocol, controlId: string, name: string): void {
@@ -129,12 +153,12 @@ export interface ControlSuggestion {
 export function controlSuggestions(
   protocol: ControlProtocol,
   memory: Pick<LabMemory, 'controlNames'>,
-  shown: { keys: ReadonlySet<string>; hint: string },
+  shown: { card: PlateMap; keys: ReadonlySet<string>; hint: string },
   typed: string
 ): ControlSuggestion[] {
   const isOnShownWells = (control: ProtocolControl) =>
-    protocol.plateMaps.some(plateMap =>
-      Object.entries(plateMap.control).some(([key, id]) => id === control.id && shown.keys.has(key))
+    Object.entries(shown.card.control).some(
+      ([key, id]) => id === control.id && shown.keys.has(key)
     );
   const inProtocol = [...protocol.controls].sort(
     (a, b) => Number(isOnShownWells(b)) - Number(isOnShownWells(a))

@@ -64,6 +64,12 @@ describe('plate map counts', () => {
       ['Donor B wells', 3],
     ]);
   });
+
+  it('counts a control well with nothing else in it among the wells used', () => {
+    const withBlank = { ...mixedDonors, control: { 'p1:B1': 'blank' } };
+    const used = plateMapCounts(withBlank).find(count => count.kind === 'used');
+    expect(used?.count).toBe(4);
+  });
 });
 
 describe('plate amounts', () => {

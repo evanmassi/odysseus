@@ -25,7 +25,7 @@ describe('well selection', () => {
   });
 
   it('pastes copied wells and their stains in the same layout from the top-left of the new selection', () => {
-    const copied = copyWells(plateMap, sheet, new Set(['p:A1', 'p:A2']));
+    const copied = copyWells(plateMap, [], sheet, new Set(['p:A1', 'p:A2']));
     const targets = pasteTargets(sheet, copied.wells, new Set(['p:B2']));
     expect(targets).toEqual([
       { key: 'p:B2', lines: { drug: { valueId: 'x' } }, stainId: 'full' },
@@ -35,19 +35,38 @@ describe('well selection', () => {
 
   it("pastes a well's control with it, and takes it off a well pasted over with none", () => {
     const card = plateMapWith({ ...plateMap, control: { 'p:A2': 'vehicle', 'p:B2': 'vehicle' } });
-    const copied = copyWells(card, sheet, new Set(['p:A1', 'p:A2']));
     const vehicle = { id: 'vehicle', name: 'Vehicle', color: '#62b8b0' };
+    const copied = copyWells(card, [vehicle], sheet, new Set(['p:A1', 'p:A2']));
     pasteWells(
       card,
       { series: {}, controls: [vehicle] },
-      copied.lines,
+      copied,
       pasteTargets(sheet, copied.wells, new Set(['p:B2']))
     );
     expect(card.control).toEqual({ 'p:A2': 'vehicle', 'p:B3': 'vehicle' });
   });
 
+  it('brings back a copied control dropped before pasting, or joins one named the same', () => {
+    const vehicle = { id: 'vehicle', name: 'Vehicle', color: '#62b8b0' };
+    const pasteInto = (controls: Array<typeof vehicle>) => {
+      const card = plateMapWith({ ...plateMap, control: { 'p:A2': 'vehicle' } });
+      const copied = copyWells(card, [vehicle], sheet, new Set(['p:A2']));
+      card.control = {};
+      const protocol = { series: {}, controls };
+      pasteWells(card, protocol, copied, pasteTargets(sheet, copied.wells, new Set(['p:B2'])));
+      return { card, protocol };
+    };
+    const restored = pasteInto([]);
+    expect(restored.protocol.controls).toEqual([vehicle]);
+    expect(restored.card.control).toEqual({ 'p:B2': 'vehicle' });
+    const remade = { id: 'remade', name: 'vehicle', color: '#d6aa64' };
+    const joined = pasteInto([remade]);
+    expect(joined.protocol.controls).toEqual([remade]);
+    expect(joined.card.control).toEqual({ 'p:B2': 'remade' });
+  });
+
   it('drops copied wells that would land off the plate', () => {
-    const { wells } = copyWells(plateMap, sheet, new Set(['p:A1', 'p:A2']));
+    const { wells } = copyWells(plateMap, [], sheet, new Set(['p:A1', 'p:A2']));
     expect(pasteTargets(sheet, wells, new Set(['p:B3'])).map(({ key }) => key)).toEqual(['p:B3']);
   });
 });

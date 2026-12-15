@@ -16,6 +16,10 @@ export function useRecoloring() {
       setRecoloringId(recoloringId === id ? undefined : id);
     },
     close,
+    closeOnPick: (apply: (color: string) => void) => (color: string) => {
+      apply(color);
+      close();
+    },
     closeOnEscape: (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || recoloringId === undefined) return;
       event.preventDefault();

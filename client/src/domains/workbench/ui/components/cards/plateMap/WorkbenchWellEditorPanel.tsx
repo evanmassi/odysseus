@@ -49,6 +49,7 @@ import {
   controlSuggestions,
   recolorControl,
   setWellsControl,
+  typeWellsControl,
 } from '../../../../utils/plateMap/plateControls';
 import { indicatorKindOf, shownColorOf } from '../../../../utils/plateMap/plateLayers';
 import { seriesSummary, type StepSeries } from '../../../../utils/plateMap/plateSeries';
@@ -111,6 +112,7 @@ import type { lineLayers } from '../../../../utils/plateMap/plateLayers';
 import type { PlateMapSheet, PlateMapTab } from '../../../../utils/plateMap/plateMapTabs';
 import type { ShownPlateMap } from '../../../../utils/plateMap/shownPlateMap';
 import type {
+  LineValue,
   MaterialInstance,
   MaterialItem,
   PlateLine,
@@ -320,8 +322,8 @@ export function WorkbenchWellEditorPanel({
     };
   };
 
-  const swatchOf = (row: WellRow, lineId: string): WellSwatch | undefined => {
-    const [held, ...others] = row.heldValues;
+  const swatchOf = (values: readonly LineValue[], lineId: string): WellSwatch | undefined => {
+    const [held, ...others] = values;
     if (!held || others.length) return undefined;
     const instanceName = namedTarget(protocol, held, held.text)?.instance?.name.trim();
     const role = layers.find(layer => layer.line.id === lineId)?.role;
@@ -354,6 +356,18 @@ export function WorkbenchWellEditorPanel({
     });
 
   const nameRow = (target: EditorRow, name: string) => {
+    const nameKey = normalizeMaterialKey(name);
+    const heldNamed = editedRows.find(
+      other =>
+        other.lineId !== target.lineId &&
+        !!nameKey &&
+        normalizeMaterialKey(other.row.line?.name ?? other.draft?.name ?? '') === nameKey
+    );
+    if (heldNamed) {
+      setFollowed({ lineId: heldNamed.lineId, part: 'name' });
+      if (target.draft) setDrafts(shownDrafts.filter(draft => draft !== target.draft));
+      return;
+    }
     const existing = target.isOffWells ? undefined : lineNamed(card, keyList, name);
     if (target.draft) {
       if (existing) setFollowed({ lineId: existing.id, part: 'name' });
@@ -457,9 +471,7 @@ export function WorkbenchWellEditorPanel({
       updatePlateMap(write);
       if (row?.draft) setDrafts(shownDrafts.filter(draft => draft !== row.draft));
     }
-    const painted = useWorkbenchStore
-      .getState()
-      .protocol.plateMaps.find(candidate => candidate.id === card.id);
+    const painted = writtenCard();
     const [firstKey] = keyList;
     const landedOn = painted?.lines.find(
       line => painted.samples[firstKey]?.[line.id]?.seriesId === seriesId
@@ -534,18 +546,24 @@ export function WorkbenchWellEditorPanel({
             protocol,
             memory,
             {
+              card,
               keys: sheetKeys,
               hint: tab.kind === 'plate' ? 'on this plate' : `on these ${plural}`,
             },
             typed
           )
         }
-        onNameChange={name =>
+        onNameType={name =>
           updatePlateMap((draft, protocolDraft) =>
-            setWellsControl(protocolDraft, draft, keyList, name)
+            typeWellsControl(protocolDraft, draft, keyList, name)
           )
         }
-        onNameLeave={rememberControlName}
+        onNameLeave={name => {
+          updatePlateMap((draft, protocolDraft) =>
+            setWellsControl(protocolDraft, draft, keyList, name)
+          );
+          if (name.trim()) rememberControlName(name);
+        }}
         onClear={() =>
           updatePlateMap((draft, protocolDraft) =>
             setWellsControl(protocolDraft, draft, keyList, '')
@@ -567,7 +585,7 @@ export function WorkbenchWellEditorPanel({
             ? nameElsewhere(card, lineId, started.valueId, keyList)
             : undefined;
         const picked = instancePickOf(row);
-        const swatch = swatchOf(row, lineId);
+        const swatch = swatchOf(isOffWells ? (row.line?.values ?? []) : row.heldValues, lineId);
         return (
           <div
             key={lineId}

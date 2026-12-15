@@ -19,8 +19,8 @@ mechanical sweeps. Baseline before any fix: typecheck, lint, 104 test files / 85
   204 test files / 1882 tests. Not yet checked on Evan's current protocols: the computer this was done on only had a
   version 3 file, so run the old-against-new comparison below where they live. Cell dilutions change "Total needed" on
   purpose; nothing else should differ.
-- **Next:** section I below, steps 5 (drugs made together) and 6 (vehicle); steps 1-4 are built and committed. Then the
-  export.
+- **Next:** section I below, steps 5 (drugs made together) and 6 (vehicle); steps 1-4 are built and committed, and the
+  legend was reworked after step 4 (I4b, 2026-12-15). Then the export.
 - **Checking his protocols:** they stay on his computer (`Documents/Professional/Workbench`), never in the repo. A
   scratch test in `client/src/domains/workbench/scratch` opens each one in place and writes every board name with its
   answer, every series point and every Values cell to a JSON outside the repo. Run it before and after a change, compare
@@ -607,7 +607,8 @@ Designed with Evan over three mocks, then built in six steps, each checked with 
    swatches shade by amount like fills. **Built.**
 3. Controls: a Control field (name and color) at the top of the well editor, stored once for the protocol; the
    grey-by-name rule goes. **Built.**
-4. The legend: one row per kind of well, a Controls section, headings only from names Evan gives. **Built.**
+4. The legend: one row per kind of well, a Controls section, headings only from names Evan gives. **Built**, then
+   reworked to a block per name (I4b).
 5. Drugs that step down together in the same wells are one dilution, with "Make apart" and "Step with".
 6. Vehicle: the vehicle in each well, "Vehicle only" on a drug line, and its control tube in Dilutions.
 
@@ -622,7 +623,9 @@ Designed with Evan over three mocks, then built in six steps, each checked with 
   stepping in these wells>", copying the dil. factor and direction so only the top conc. is typed. Calculations names
   shared steps with the joined name ("Drug A1 + Drug A2 transfer") while each drug keeps its own stock line ("Drug A1
   stock to take"). A drug at one fixed amount with no dilution gets prep math too (one tube; same amounts are one tube).
-  The legend adds "made together" or "made apart" to the dose key. Today a series holds one optional `materialId`
+  The legend says "made together" or "made apart" under the drugs' names. Names a plate amount takes from its
+  wells ("Raji cells in Drug A") see only a well's first colored line, so a well holding two drugs is named by one;
+  step 5 renames joined drugs anyway, so fix it there rather than renaming what formulas use twice (review, I4c). Today a series holds one optional `materialId`
   (`protocolFileSchemas.ts`) and `utils/dilutions/dilutionRuns.ts` groups wells into runs by series, so this changes the
   file (a version bump, Evan's protocols converted with a throwaway script as in step 3).
 - **Step 6, vehicle.** The vehicle in a well is the sum over its drugs of final conc. ÷ stock conc., from the Vehicle
@@ -674,3 +677,33 @@ Designed with Evan over three mocks, then built in six steps, each checked with 
   → 4.57 nM each, 1:3 dilution"), and a name at several plain amounts gets one too. The guessed Treatments and
   Conditions headings are gone, and the row groups wrap under the plate instead of running off it. A lone row of what
   every well holds is left out, since the plate says it already.
+- **I4b** The legend reworked on Evan's real plate (2026-12-15), where three densities crossed with the drugs made 19
+  rows: picked over a mock, every choice his. A block per name instead of a row per kind of well (`plateLegend.ts`),
+  names always in the same wells sharing one ("Drug A1 + Drug A2"), on one grid across the width. Rows come from the
+  wells: names that never share a well outside the controls sit on a row together (his drugs, two cell lines), the
+  rest on a row before them, with no headings (he turned down grouping by Materials type). Under each name its range,
+  high to low ("10 nM → 13.7 pM each, 1:3 dilution"), or its one amount; a name at several amounts lists each high to
+  low with its wells and a small square of the shade those wells show (Evan: only there, not beside ranges). A block shows no count when Wells used or its amount lines already say it, and nothing a control
+  says is said again on a row. A control is one block however many densities its wells hold: "−" lists every name in
+  the other wells it lacks, "+" only what no other well holds ("DMSO 0.1%"). Wells holding exactly what a control's
+  wells hold, amounts included, but not marked as it get an amber line under Controls whose "Select it" selects them,
+  going to their plate first. One footer: a grey "brighter → darker = higher → lower" key, only when something fades,
+  then Wells used. Numbers stay 8.00E+4. His R3 plate (with its controls marked in a copy) and his other three render
+  without overflow, and "Select it" picks the one CPI well left unmarked. Pointing at a name to rename it keeps it on one
+  line with the pencil beside it: the names take the block's free width, so the pencil no longer squeezes them.
+
+- **I4c** Review of all the plate map work since the last push (three readers, every finding checked in the code, all
+  applied at Evan's say-so, 2026-12-15). Copy, Delete, paste brings a dropped control back (or joins one named the
+  same); typing in the Control box only renames the wells' own control, so emptying it or passing another control's
+  name keeps its color, and joining or clearing waits for leaving the box; Clear after Add line, and naming a new line
+  after one these wells hold, behave as I1 promised; a faded line shows its color; "Select it" stays on the shown
+  plate and closes the well editor, and the amber line names the plate when it is another; every name in a block can be
+  recolored; a line with no name gets its own block, named by its dose; a dilution made the same way twice is said
+  once; tube and flask splits line up across neck and body. Rows of names now come from the wells in any line order:
+  names share a row when they never share a well outside the controls and are on one line or meet the same other names
+  (names in every well, or only ever inside one name's wells, don't count). A name at several amounts lists its wells
+  with none as "no amount" (new wording); typed lists of doses fade by size; a split well follows the plate's line order;
+  a control well holding nothing else is a used well (Wells used, Clear, paste, labels). Cleanups: four indicator fields
+  only the old legend read, duplicated helpers (fill/stripe/band kind, used wells, dilution ranges, color button,
+  pick-then-close), a hand-copied shade step, a shadowed name, and a per-well rescan that made a full 384-well plate
+  redo about 300,000 steps per keystroke, now cached per plate.

@@ -1,7 +1,13 @@
 import { indicatorColorOf, type Protocol } from '@odysseus/shared-schemas';
 
 import { plateMapWith } from './fixtures/plateMaps';
-import { controlAt, controlSuggestions, renameControl, setWellsControl } from './plateControls';
+import {
+  controlAt,
+  controlSuggestions,
+  renameControl,
+  setWellsControl,
+  typeWellsControl,
+} from './plateControls';
 import { forgetUnusedControls } from './plateEditEffects';
 
 const drugPlate = () =>
@@ -88,6 +94,49 @@ describe('naming wells a control', () => {
   });
 });
 
+describe('typing a control name', () => {
+  const typeEach = (protocol: Pick<Protocol, 'controls' | 'plateMaps'>, typed: string[]) => {
+    for (const text of typed) {
+      typeWellsControl(protocol, protocol.plateMaps[0], ['p:C1'], text);
+      forgetUnusedControls(protocol as Protocol);
+    }
+  };
+
+  it('keeps the control and its color while its name is emptied and typed again', () => {
+    const protocol = protocolWith(drugPlate());
+    setWellsControl(protocol, protocol.plateMaps[0], ['p:C1'], 'Vehicle high');
+    protocol.controls[0].color = '#123456';
+    typeEach(protocol, ['Vehicle hig', '', 'V', 'Vehicle low']);
+    expect(protocol.controls).toEqual([
+      { id: expect.any(String), name: 'Vehicle low', color: '#123456' },
+    ]);
+  });
+
+  it('keeps its own control while typing through another one’s name, and joins it only on leaving', () => {
+    const protocol = protocolWith(drugPlate());
+    const [plate] = protocol.plateMaps;
+    setWellsControl(protocol, plate, ['p:B1'], 'Vehicle');
+    setWellsControl(protocol, plate, ['p:C1'], 'Vehicle high');
+    const ownId = plate.control['p:C1'];
+    typeEach(protocol, ['Vehicle hig', 'Vehicle ', 'Vehicle l', 'Vehicle low', 'Vehicle']);
+    expect(plate.control['p:C1']).toBe(ownId);
+    setWellsControl(protocol, plate, ['p:C1'], 'Vehicle');
+    forgetUnusedControls(protocol as Protocol);
+    expect(plate.control['p:C1']).toBe(plate.control['p:B1']);
+    expect(protocol.controls.map(control => control.name)).toEqual(['Vehicle']);
+  });
+
+  it('stops being a control only once an emptied box is left', () => {
+    const protocol = protocolWith(drugPlate());
+    const [plate] = protocol.plateMaps;
+    setWellsControl(protocol, plate, ['p:C1'], 'Vehicle');
+    typeEach(protocol, ['']);
+    expect(name(protocol, 'p:C1')).toBe('Vehicle');
+    setWellsControl(protocol, plate, ['p:C1'], '');
+    expect(name(protocol, 'p:C1')).toBeUndefined();
+  });
+});
+
 describe('renaming a control', () => {
   it('renames it on every plate, and joins one that already has the new name', () => {
     const protocol = protocolWith(drugPlate(), { ...drugPlate(), id: 'other' });
@@ -109,14 +158,8 @@ describe('control names offered', () => {
     setWellsControl(protocol, plate, ['p:B1'], 'Vehicle');
     setWellsControl(protocol, other, ['p:B1'], 'Unstimulated');
     const memory = { controlNames: { nodrug: 'No drug', vehicle: 'vehicle' } };
-    const shown = { keys: new Set(['p:B1']), hint: 'on this plate' };
-    const offered = (typed: string) =>
-      controlSuggestions(
-        { ...protocol, plateMaps: [plate, { ...other, control: {} }] },
-        memory,
-        shown,
-        typed
-      );
+    const shown = { card: plate, keys: new Set(['p:B1']), hint: 'on this plate' };
+    const offered = (typed: string) => controlSuggestions(protocol, memory, shown, typed);
     expect(offered('').map(({ text, hint }) => `${text} · ${hint}`)).toEqual([
       'Vehicle · on this plate',
       'Unstimulated · in this protocol',

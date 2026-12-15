@@ -7,11 +7,19 @@ import {
   type PlateMap,
   type Protocol,
   type ProtocolControl,
-  isWellFilled,
+  isWellUsed,
+  usedWellKeys,
 } from '@odysseus/shared-schemas';
 
 import { plainAmountProgress } from './plainAmounts';
-import { amountProgress, wellLine, wellLineText, type WellColor } from './wellContents';
+import { controlAt } from './plateControls';
+import {
+  amountProgress,
+  dilutionRanges,
+  wellLine,
+  wellLineText,
+  type WellColor,
+} from './wellContents';
 
 import type { PlateMapSheet } from './plateMapTabs';
 import type { SolvedBoard } from '../formulas/boardCalculation';
@@ -36,9 +44,9 @@ export function lineLayers(
   colorLines: readonly PlateLine[],
   board: SolvedBoard
 ): LineLayer[] {
-  const usedKeys = Object.keys(card.samples).filter(key => isWellFilled(card, key));
+  const usedKeys = usedWellKeys(card);
   return card.lines.flatMap(line => {
-    const keysOnLine = usedKeys.filter(key => isFilledEntry(card.samples[key][line.id]));
+    const keysOnLine = usedKeys.filter(key => isFilledEntry(card.samples[key]?.[line.id]));
     if (!keysOnLine.length) return [];
     const texts = [
       ...new Set(
@@ -60,6 +68,7 @@ export function lineLayers(
 
 export function wellStripes(
   card: PlateMap,
+  seriesById: Protocol['series'],
   key: string,
   layers: readonly LineLayer[]
 ): Array<WellColor | undefined> {
@@ -70,7 +79,7 @@ export function wellStripes(
       if (!value) return undefined;
       return {
         color: indicatorColorOf(card, value),
-        tint: solidTint(amountProgress(card, key, line)),
+        tint: solidTint(amountProgress(card, seriesById, key, line)),
       };
     });
   return slots.some(Boolean) ? slots : [];
@@ -113,17 +122,13 @@ export interface IndicatorCluster {
 }
 
 export interface PlateIndicator {
-  lineId: string;
   kind: IndicatorKind;
   showsOutline: boolean;
   showsBracket: boolean;
   label: string;
-  amount: string;
   text: string;
   color: string;
   shade: number;
-  valueId: string | undefined;
-  wellsInMap: number;
   clusters: IndicatorCluster[];
 }
 
@@ -170,22 +175,14 @@ function amountSummary(
   keys: readonly string[],
   board: SolvedBoard
 ): string {
-  const readableAt = (key: string) => wellLine(card, seriesById, key, line, board)?.readable ?? '';
-  const runs = new Map<string, string[]>();
-  const plain = new Set<string>();
-  for (const key of keys) {
-    const seriesId = card.samples[key]?.[line.id]?.seriesId;
-    if (seriesId !== undefined) runs.set(seriesId, [...(runs.get(seriesId) ?? []), key]);
-    else if (readableAt(key)) plain.add(readableAt(key));
-  }
-  const ranges = [...runs.values()].map(run => {
-    const byStep = [...run].sort(
-      (a, b) =>
-        (card.samples[a][line.id].seriesPoint ?? 0) - (card.samples[b][line.id].seriesPoint ?? 0)
-    );
-    const [first, last] = [readableAt(byStep[0]), readableAt(byStep[byStep.length - 1])];
-    return first === last ? first : `${first} → ${last}`;
-  });
+  const plain = new Set(
+    keys.flatMap(key => {
+      if (card.samples[key]?.[line.id]?.seriesId !== undefined) return [];
+      const readable = wellLine(card, seriesById, key, line, board)?.readable;
+      return readable ? [readable] : [];
+    })
+  );
+  const ranges = dilutionRanges(card, seriesById, line, keys, board).map(range => range.amounts);
   return [...ranges, ...plain].join(', ');
 }
 
@@ -213,7 +210,7 @@ const isScatteredPlace = (place: IndicatorPlacement) =>
   place === 'wellBorder' || place === 'corner';
 
 const usedPositionsOf = (card: PlateMap, sheet: PlateMapSheet) =>
-  sheet.positions.filter(position => isWellFilled(card, position.key));
+  sheet.positions.filter(position => isWellUsed(card, position.key));
 
 const rowSpanOf = (positions: readonly IndicatorCell[]) => ({
   top: Math.min(...positions.map(position => position.row)),
@@ -225,6 +222,7 @@ export function plateIndicators(
   seriesById: Protocol['series'],
   sheet: PlateMapSheet,
   layers: readonly LineLayer[],
+  controls: readonly ProtocolControl[],
   board: SolvedBoard,
   printsInWells: boolean
 ): PlateIndicator[] {
@@ -237,7 +235,8 @@ export function plateIndicators(
     if (role !== 'band' && role !== 'stripe' && role !== 'tag' && !isLabeledFill) continue;
     const groupOf = (key: string) => {
       const shown = wellLine(card, seriesById, key, line, board);
-      const isLabelSkipped = isLabeledFill && (!!shown?.readable || !!card.control[key]);
+      const isLabelSkipped =
+        isLabeledFill && (!!shown?.readable || !!controlAt(controls, card, key));
       if (!shown || !wellLineText(shown) || isLabelSkipped) return undefined;
       const entry = card.samples[key][line.id];
       const amountKey = entry.seriesId === undefined ? shown.readable : `series:${entry.seriesId}`;
@@ -273,19 +272,15 @@ export function plateIndicators(
     for (const { label, amount, mapKeys, clusters } of shownGroups) {
       const value = lineValueOf(line, card.samples[mapKeys[0]][line.id]);
       indicators.push({
-        lineId: line.id,
         kind: isLabeledFill ? 'fill' : role === 'stripe' ? 'stripe' : 'band',
         showsOutline: !isLabeledFill && !hidden.has('outline'),
         showsBracket: !hidden.has('bracket'),
         label,
-        amount,
         text: isAmountShared ? label || amount : [label, amount].filter(Boolean).join(' · '),
         color: isLabeledFill
           ? (value?.color ?? indicatorColorOf(card, value))
           : indicatorColorOf(card, value),
         shade: solidTint(plainAmountProgress(card, mapKeys[0], line)),
-        valueId: value?.id,
-        wellsInMap: mapKeys.length,
         clusters: clusters.map(cluster => ({
           ...cluster,
           place: isScattered ? (printsInWells ? 'inWell' : 'wellBorder') : cluster.place,
@@ -309,17 +304,13 @@ export function controlIndicators(
     if (!cells.length) return [];
     return [
       {
-        lineId: control.id,
         kind: 'fill',
         showsOutline: false,
         showsBracket: true,
         label: control.name,
-        amount: '',
         text: control.name,
         color: control.color,
         shade: solidTint(undefined),
-        valueId: undefined,
-        wellsInMap: Object.values(card.control).filter(id => id === control.id).length,
         clusters: placeClusters(cells, used.top, used.bottom),
       },
     ];

@@ -130,8 +130,7 @@ export const WorkbenchPlateWellButton = memo(function WorkbenchPlateWellButton({
                 key={slot}
                 className="h-1"
                 style={{
-                  backgroundColor:
-                    stripe && `color-mix(in srgb, ${stripe.color} ${stripe.tint}%, transparent)`,
+                  backgroundColor: stripe && tinted(stripe.color, stripe.tint),
                 }}
               />
             ))}

@@ -1,8 +1,10 @@
 import {
+  normalizeMaterialKey,
   type LineValue,
   type PlateLine,
   type PlateMap,
   type Protocol,
+  type ProtocolControl,
   type SampleEntry,
 } from '@odysseus/shared-schemas';
 
@@ -26,6 +28,7 @@ interface CopiedWell {
 export interface CopiedWells {
   wells: CopiedWell[];
   lines: PlateLine[];
+  controls: ProtocolControl[];
 }
 
 interface PasteTarget {
@@ -99,6 +102,7 @@ export function cornerOf(sheet: PlateMapSheet, keys: ReadonlySet<string>): GridP
 
 export function copyWells(
   card: PlateMap,
+  controls: readonly ProtocolControl[],
   sheet: PlateMapSheet,
   keys: ReadonlySet<string>
 ): CopiedWells {
@@ -113,7 +117,12 @@ export function copyWells(
       controlId: card.control[position.key],
     }));
   const copiedLineIds = new Set(wells.flatMap(well => Object.keys(well.lines)));
-  return { wells, lines: structuredClone(card.lines.filter(line => copiedLineIds.has(line.id))) };
+  const copiedControlIds = new Set(wells.map(well => well.controlId));
+  return {
+    wells,
+    lines: structuredClone(card.lines.filter(line => copiedLineIds.has(line.id))),
+    controls: structuredClone(controls.filter(control => copiedControlIds.has(control.id))),
+  };
 }
 
 export function pasteTargets(
@@ -138,6 +147,24 @@ function pastedLine(card: PlateMap, copied: PlateLine): PlateLine {
   return restored;
 }
 
+function pastedControl(
+  protocol: Pick<Protocol, 'controls'>,
+  copiedControls: readonly ProtocolControl[],
+  controlId: string | undefined
+): ProtocolControl | undefined {
+  const existing = protocol.controls.find(control => control.id === controlId);
+  const copied = copiedControls.find(control => control.id === controlId);
+  if (existing) return existing;
+  if (!copied) return undefined;
+  const sameName = protocol.controls.find(
+    control => normalizeMaterialKey(control.name) === normalizeMaterialKey(copied.name)
+  );
+  if (sameName) return sameName;
+  const restored = structuredClone(copied);
+  protocol.controls.push(restored);
+  return restored;
+}
+
 const pastedValue = (line: PlateLine, copied: LineValue): LineValue =>
   line.values.find(value => value.id === copied.id) ?? valueOnLine(line, copied);
 
@@ -150,21 +177,21 @@ function withExistingSeries(entry: SampleEntry, seriesById: Protocol['series']):
 export function pasteWells(
   card: PlateMap,
   protocol: Pick<Protocol, 'series' | 'controls'>,
-  copiedLines: readonly PlateLine[],
+  copied: Pick<CopiedWells, 'lines' | 'controls'>,
   targets: readonly PasteTarget[]
 ): void {
   for (const target of targets) {
     const lines: Record<string, SampleEntry> = {};
     for (const [lineId, copiedEntry] of Object.entries(target.lines)) {
-      const copied = copiedLines.find(line => line.id === lineId);
-      if (!copied) continue;
-      const line = pastedLine(card, copied);
+      const copiedLine = copied.lines.find(line => line.id === lineId);
+      if (!copiedLine) continue;
+      const line = pastedLine(card, copiedLine);
       const entry = withExistingSeries(copiedEntry, protocol.series);
-      const value = copied.values.find(candidate => candidate.id === entry.valueId);
+      const value = copiedLine.values.find(candidate => candidate.id === entry.valueId);
       lines[lineId] = value ? { ...entry, valueId: pastedValue(line, value).id } : entry;
     }
     card.samples[target.key] = lines;
-    const control = protocol.controls.find(candidate => candidate.id === target.controlId);
+    const control = pastedControl(protocol, copied.controls, target.controlId);
     if (control) card.control[target.key] = control.id;
     else delete card.control[target.key];
   }

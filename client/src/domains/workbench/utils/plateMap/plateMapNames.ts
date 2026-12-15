@@ -7,8 +7,7 @@ import {
   type MaterialItem,
   type PlateLine,
   type PlateMap,
-  type ProtocolSeries,
-  isWellFilled,
+  usedWellKeys,
 } from '@odysseus/shared-schemas';
 
 import {
@@ -28,14 +27,12 @@ import {
   MOI,
   perLabwareKind,
   type SampleNoun,
-  TOP_CONCENTRATION,
-  TOP_DILUTION,
   VOLUME_PER_WELL,
   WELLS,
   WELLS_USED,
   type Term,
 } from '../terms/termList';
-import { isConcentrationUnit, seriesTopTerm } from '../terms/termLookup';
+import { isConcentrationUnit } from '../terms/termLookup';
 import { lowerLead, upperLead } from '../values/valueNames';
 
 import { cachedPerObject } from './cachedPerObject';
@@ -48,10 +45,7 @@ import {
 } from './labwareCatalog';
 import { smallestFirst } from './plainAmounts';
 import { labwareTitle } from './plateMapTabs';
-import { seriesUnit } from './plateSeries';
 import { colorLinesAt } from './wellContents';
-
-import type { SolvedBoard } from '../formulas/boardCalculation';
 
 export interface PlateMapCount {
   name: string;
@@ -89,15 +83,6 @@ const PER_LABWARE_KIND_TERMS = new Map([
   [dimensionKey({ count: 1 }), CELLS_PER_WELL],
   [dimensionKey({ mass: 1 }), MASS_PER_WELL],
 ]);
-
-const LEGEND_WORDS = new Map<Term, string>([
-  [TOP_CONCENTRATION, 'conc.'],
-  [TOP_DILUTION, 'dil.'],
-]);
-
-export const seriesLegendWord = (series: ProtocolSeries, board: SolvedBoard): string =>
-  ('top' in series ? LEGEND_WORDS.get(seriesTopTerm(seriesUnit(series, board))) : undefined) ??
-  'amount';
 
 const keysHolding = (card: PlateMap, line: PlateLine, value: LineValue) =>
   Object.keys(card.samples).filter(key => card.samples[key][line.id]?.valueId === value.id);
@@ -138,7 +123,7 @@ function valueCounts(card: PlateMap): PlateMapCount[] {
 }
 
 function countLabware(card: PlateMap): PlateMapCount[] {
-  const usedKeys = Object.keys(card.samples).filter(key => isWellFilled(card, key));
+  const usedKeys = usedWellKeys(card);
   const nouns = [...new Set(allLabwareTypes(card).map(type => labwareOf(type).kind))];
   const used = (nouns.length > 1 ? nouns : [undefined]).map((noun): PlateMapCount => {
     const keys = noun

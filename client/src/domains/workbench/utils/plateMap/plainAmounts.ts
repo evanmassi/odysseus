@@ -43,9 +43,9 @@ const amountsOnPlate = cachedPerObject((card: PlateMap): ReadonlyMap<string, Amo
   for (const [key, lines] of Object.entries(card.samples)) {
     for (const [lineId, entry] of Object.entries(lines)) {
       const amount = entry.amount?.trim();
-      if (!entry.valueId || !amount || entry.seriesId !== undefined) continue;
+      if (!amount || entry.seriesId !== undefined) continue;
       const unit = entry.unit ?? '';
-      const holder = holderKey(lineId, entry.valueId);
+      const holder = holderKey(lineId, entry.valueId ?? '');
       const byText = byHolder.get(holder) ?? new Map<string, PlainAmount>();
       byHolder.set(holder, byText);
       const text = readableAmount(amount, unit);
@@ -65,9 +65,9 @@ const amountsOnPlate = cachedPerObject((card: PlateMap): ReadonlyMap<string, Amo
 export const plainAmountsOf = (
   card: PlateMap,
   lineId: string,
-  valueId: string
+  valueId: string | undefined
 ): readonly PlainAmount[] =>
-  (amountsOnPlate(card).get(holderKey(lineId, valueId)) ?? NO_AMOUNTS).amounts;
+  (amountsOnPlate(card).get(holderKey(lineId, valueId ?? '')) ?? NO_AMOUNTS).amounts;
 
 export function plainAmountProgress(
   card: PlateMap,

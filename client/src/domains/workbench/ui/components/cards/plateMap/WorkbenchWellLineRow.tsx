@@ -14,6 +14,7 @@ import { WorkbenchNameField } from '../../board/WorkbenchNameField';
 import { WorkbenchNameSuggestionList } from '../../board/WorkbenchNameSuggestionList';
 
 import { useRecoloring } from './useRecoloring';
+import { WorkbenchColorSwatchButton } from './WorkbenchColorSwatchButton';
 import { WorkbenchColorSwatchList } from './WorkbenchColorSwatchList';
 
 import type { RatioRow } from '../../../../utils/plateMap/cellRatios';
@@ -137,13 +138,14 @@ export function WorkbenchWellLineRow({
     ? []
     : wellValueSuggestions(row.text, row.line?.values ?? [], knownNames);
   const one = instancePick && oneOfList(instancePick.listLabel);
+  const colorValues = isOffWells ? (row.line?.values ?? []) : row.heldValues;
   const swatchNote = swatch
     ? `${swatch.owner}'s color`
-    : row.heldValues.length < 2
+    : colorValues.length < 2
       ? 'Name it to pick a color'
       : instancePick && one
         ? `Several ${instancePick.listLabel.toLowerCase()} here. Select one ${one}'s wells to change its color.`
-        : `Several here: ${row.heldValues.map(value => value.text).join(', ')}. Select one's wells to change its color.`;
+        : `Several here: ${colorValues.map(value => value.text).join(', ')}. Select one's wells to change its color.`;
   const lineWideFade = isOffWells ? 'opacity-35' : '';
   const roleOptions = Object.entries(ROLE_LABELS).map(([value, label]) => ({
     value,
@@ -167,14 +169,12 @@ export function WorkbenchWellLineRow({
       <div className="flex items-center gap-3">
         <Tooltip content={swatchNote}>
           <span className="inline-flex flex-none">
-            <button
-              type="button"
-              disabled={!swatch}
-              aria-label={swatch ? `Change ${swatch.owner}'s color` : swatchNote}
-              aria-expanded={isRecoloring}
-              className="h-4 w-4 border border-foreground/30 disabled:opacity-30"
-              style={{ backgroundColor: swatch?.color }}
-              onClick={event => swatch && recoloring.toggle(swatch.valueId, event)}
+            <WorkbenchColorSwatchButton
+              label={swatch ? `Change ${swatch.owner}'s color` : swatchNote}
+              color={swatch?.color}
+              isOpen={isRecoloring}
+              isDisabled={!swatch}
+              onToggle={event => swatch && recoloring.toggle(swatch.valueId, event)}
             />
           </span>
         </Tooltip>
@@ -366,10 +366,7 @@ export function WorkbenchWellLineRow({
       {isRecoloring && swatch && (
         <WorkbenchColorSwatchList
           current={swatch.color}
-          onPick={color => {
-            onPickColor(color);
-            recoloring.close();
-          }}
+          onPick={recoloring.closeOnPick(onPickColor)}
         />
       )}
       <WorkbenchNameSuggestionList

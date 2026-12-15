@@ -47,3 +47,52 @@ export const SHAPE_PARTS: Readonly<Record<LabwareShape, readonly ShapePart[]>> =
     { role: 'body', path: 'M5 16 H51 V80 L33 100 Q28 104 23 100 L5 80 Z' },
   ],
 };
+
+const ARGUMENT_COUNTS: Readonly<Record<string, number>> = {
+  M: 2,
+  L: 2,
+  H: 1,
+  V: 1,
+  Q: 4,
+  A: 7,
+  Z: 0,
+};
+const X_ARGUMENTS: Readonly<Record<string, readonly number[]>> = {
+  M: [0],
+  L: [0],
+  H: [0],
+  V: [],
+  Q: [0, 2],
+  A: [5],
+  Z: [],
+};
+
+function pathXs(path: string): number[] {
+  const xs: number[] = [];
+  let command = '';
+  let numbers: number[] = [];
+  for (const token of path.match(/[A-Z]|-?\d*\.?\d+/g) ?? []) {
+    if (/[A-Z]/.test(token)) {
+      command = token;
+      numbers = [];
+      continue;
+    }
+    numbers.push(Number(token));
+    if (numbers.length < ARGUMENT_COUNTS[command]) continue;
+    xs.push(...X_ARGUMENTS[command].map(index => numbers[index]));
+    numbers = [];
+  }
+  return xs;
+}
+
+const partXs = (part: ShapePart): number[] =>
+  'rect' in part
+    ? [part.rect[0], part.rect[0] + part.rect[2]]
+    : 'circle' in part
+      ? [part.circle[0] - part.circle[2], part.circle[0] + part.circle[2]]
+      : pathXs(part.path);
+
+export function bodySpanOf(shape: LabwareShape): readonly [left: number, right: number] {
+  const xs = SHAPE_PARTS[shape].filter(part => part.role === 'body').flatMap(partXs);
+  return [Math.min(...xs), Math.max(...xs)];
+}

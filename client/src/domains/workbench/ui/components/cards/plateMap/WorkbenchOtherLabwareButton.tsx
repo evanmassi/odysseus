@@ -2,6 +2,11 @@ import { memo, useId, type CSSProperties } from 'react';
 
 import { Tooltip } from '@shared/ui';
 
+import {
+  bodySpanOf,
+  type PartRole,
+  type ShapePart,
+} from '../../../../utils/plateMap/labwareShapes';
 import { SHAPE_METRICS, type LabwareShape } from '../../../../utils/plateMap/labwareSizing';
 import { tinted } from '../../../../utils/plateMap/wellContents';
 
@@ -9,7 +14,6 @@ import { WorkbenchLabwareShape } from './WorkbenchLabwareShape';
 import { WorkbenchWellTooltip } from './WorkbenchWellTooltip';
 
 import type { WellPointerActions } from './useWellPointerActions';
-import type { PartRole, ShapePart } from '../../../../utils/plateMap/labwareShapes';
 import type { WellColor, WellLine } from '../../../../utils/plateMap/wellContents';
 
 const PART_CLASSES: Readonly<Record<PartRole, string>> = {
@@ -54,9 +58,15 @@ function bodyTint(view: OtherLabwareView, isSelected: boolean, splitFill: string
   };
 }
 
-function WellSplit({ id, colors }: { id: string; colors: ReadonlyArray<WellColor | undefined> }) {
+interface WellSplitProps {
+  id: string;
+  colors: ReadonlyArray<WellColor | undefined>;
+  span: readonly [left: number, right: number];
+}
+
+function WellSplit({ id, colors, span: [left, right] }: WellSplitProps) {
   return (
-    <linearGradient id={id}>
+    <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={left} x2={right} y1={0} y2={0}>
       {colors.flatMap((part, slot) => {
         const stopColor = part ? tinted(part.color, part.tint) : 'transparent';
         return [slot, slot + 1].map(edge => (
@@ -110,7 +120,9 @@ export const WorkbenchOtherLabwareButton = memo(function WorkbenchOtherLabwareBu
             className="block h-auto overflow-visible"
             style={{ width }}
             defs={
-              view.colors.length > 1 ? <WellSplit id={splitId} colors={view.colors} /> : undefined
+              view.colors.length > 1 ? (
+                <WellSplit id={splitId} colors={view.colors} span={bodySpanOf(shape)} />
+              ) : undefined
             }
             lookOf={(part: ShapePart) => ({
               className: PART_CLASSES[part.role],

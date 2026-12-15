@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 
-import { isWellFilled } from '@odysseus/shared-schemas';
+import { isWellFilled, isWellUsed } from '@odysseus/shared-schemas';
 
 import { notifications } from '@shared/utils/notifications';
 
+import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { ARROW_STEPS } from '../../../../utils/dom/arrowSteps';
 import { moveAssayWells } from '../../../../utils/plateMap/assayMoves';
 import { tabWords } from '../../../../utils/plateMap/plateMapTabs';
@@ -47,7 +48,7 @@ interface ClipboardMarks {
 }
 
 const NO_KEYS: ReadonlySet<string> = new Set();
-const NOTHING_COPIED: CopiedWells = { wells: [], lines: [] };
+const NOTHING_COPIED: CopiedWells = { wells: [], lines: [], controls: [] };
 
 const SECONDARY_BUTTON = 2;
 
@@ -66,6 +67,7 @@ export function useWellKeyboard(
   onOpenMenu: () => void
 ) {
   const updatePlateMap = useUpdatePlateMap(card.id);
+  const controls = useWorkbenchStore(state => state.protocol.controls);
   const clipboard = useRef(NOTHING_COPIED);
   const [marks, setMarks] = useState<ClipboardMarks>();
   const { side } = card;
@@ -88,7 +90,7 @@ export function useWellKeyboard(
   const counted = (count: number) => `${count} ${count === 1 ? noun : plural}`;
 
   const confirmIfFilled = ({ keys, title, confirmText, describe, apply }: FilledCheck) => {
-    const filled = keys.filter(key => isWellFilled(card, key)).length;
+    const filled = keys.filter(key => isWellUsed(card, key)).length;
     if (!filled) return apply();
     ask({ title, confirmText, message: describe(counted(filled)), onConfirm: apply });
   };
@@ -147,7 +149,7 @@ export function useWellKeyboard(
       apply: () => {
         updatePlateMap((draft, protocol) => {
           forgetStainOf(draft, new Set(pasted.filter(key => isWellFilled(draft, key))));
-          pasteWells(draft, protocol, copied.lines, targets);
+          pasteWells(draft, protocol, copied, targets);
         });
         finishPaste();
       },
@@ -160,7 +162,7 @@ export function useWellKeyboard(
     setMarks({ tabId: tab.id, side, keys: new Set(selection.keys), isCut });
 
   const copySelected = () => {
-    clipboard.current = copyWells(card, sheet, selection.keys);
+    clipboard.current = copyWells(card, controls, sheet, selection.keys);
     markSelected(false);
   };
 
@@ -181,20 +183,24 @@ export function useWellKeyboard(
       }
     });
 
-  const clearSelected = () =>
-    isStainSide
-      ? clearWells(selection.keys)
-      : confirmIfFilled({
-          keys: [...selection.keys],
-          title: 'Clear wells',
-          confirmText: 'Clear',
-          describe: filled => `Clear everything in ${filled}?`,
-          apply: () => clearWells(selection.keys),
-        });
+  const clearSelected = (onCleared?: () => void) => {
+    const clear = () => {
+      clearWells(selection.keys);
+      onCleared?.();
+    };
+    if (isStainSide) return clear();
+    confirmIfFilled({
+      keys: [...selection.keys],
+      title: 'Clear wells',
+      confirmText: 'Clear',
+      describe: filled => `Clear everything in ${filled}?`,
+      apply: clear,
+    });
+  };
 
   const tabKeys = sheet.positions.map(position => position.key);
   const filledOnTab = tabKeys.filter(key =>
-    isStainSide ? card.stain[key] !== undefined : isWellFilled(card, key)
+    isStainSide ? card.stain[key] !== undefined : isWellUsed(card, key)
   ).length;
 
   const clearTab = () =>

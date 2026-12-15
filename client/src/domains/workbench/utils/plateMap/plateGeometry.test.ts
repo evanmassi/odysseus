@@ -15,17 +15,13 @@ const column: IndicatorCluster = {
   place: 'wellBorder',
 };
 const indicator: PlateIndicator = {
-  lineId: 'cells',
   kind: 'band',
   showsOutline: true,
   showsBracket: true,
-  amount: '',
   label: 'Cells',
   text: 'Cells',
   color: '#6fbf73',
   shade: 100,
-  valueId: undefined,
-  wellsInMap: 2,
   clusters: [column],
 };
 const rowCluster = (row: number, from: number, to: number): IndicatorCluster => ({

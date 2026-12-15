@@ -55,6 +55,8 @@ export {
   colorLinesOf,
   isFilledEntry,
   isWellFilled,
+  isWellUsed,
+  usedWellKeys,
   lineValueOf,
   normalizePlateMap,
   lineValueKey,

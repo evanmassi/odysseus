@@ -37,6 +37,16 @@ export const isFilledEntry = (cell: SampleEntry | undefined): cell is SampleEntr
 export const isWellFilled = (plateMap: Pick<PlateMap, 'samples'>, wellKey: string): boolean =>
   Object.values(plateMap.samples[wellKey] ?? {}).some(isFilledEntry);
 
+type WellsInUse = Pick<PlateMap, 'samples' | 'control'>;
+
+export const isWellUsed = (plateMap: WellsInUse, wellKey: string): boolean =>
+  isWellFilled(plateMap, wellKey) || plateMap.control[wellKey] !== undefined;
+
+export const usedWellKeys = (plateMap: WellsInUse): string[] =>
+  [...new Set([...Object.keys(plateMap.samples), ...Object.keys(plateMap.control)])].filter(key =>
+    isWellUsed(plateMap, key)
+  );
+
 export const lineValueOf = (
   line: PlateLine,
   cell: SampleEntry | undefined

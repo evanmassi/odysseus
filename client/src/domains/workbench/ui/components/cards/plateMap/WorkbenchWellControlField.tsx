@@ -9,6 +9,7 @@ import { META_LABEL } from '../../board/metaLabelClass';
 import { WorkbenchNameSuggestionList } from '../../board/WorkbenchNameSuggestionList';
 
 import { useRecoloring } from './useRecoloring';
+import { WorkbenchColorSwatchButton } from './WorkbenchColorSwatchButton';
 import { WorkbenchColorSwatchList } from './WorkbenchColorSwatchList';
 
 import type { LabwareWords } from '../../../../utils/plateMap/labwareCatalog';
@@ -20,13 +21,11 @@ interface WorkbenchWellControlFieldProps {
   control: ProtocolControl | undefined;
   isMixed: boolean;
   suggestionsFor: (typed: string) => ControlSuggestion[];
-  onNameChange: (name: string) => void;
+  onNameType: (name: string) => void;
   onNameLeave: (name: string) => void;
   onClear: () => void;
   onRecolor: (color: string) => void;
 }
-
-const HINT_INDENT = 'pl-[76px]';
 
 function controlHint(
   { noun, plural }: LabwareWords,
@@ -48,7 +47,7 @@ export function WorkbenchWellControlField({
   control,
   isMixed,
   suggestionsFor,
-  onNameChange,
+  onNameType,
   onNameLeave,
   onClear,
   onRecolor,
@@ -64,15 +63,13 @@ export function WorkbenchWellControlField({
   return (
     <div
       role="presentation"
-      className={`flex flex-col gap-1.5 border px-2.5 py-2 ${
+      className={`grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 border px-2.5 py-2 ${
         control ? 'border-success-border/60 bg-success-light/10' : 'border-line-soft'
       }`}
       onKeyDown={recoloring.closeOnEscape}
     >
+      <span className={`${META_LABEL} ${control ? 'text-success-text' : ''}`}>Control</span>
       <div className="flex items-center gap-3">
-        <span className={`w-16 flex-none ${META_LABEL} ${control ? 'text-success-text' : ''}`}>
-          Control
-        </span>
         <span className="min-w-[9rem] flex-1">
           <Input
             size="sm"
@@ -85,26 +82,21 @@ export function WorkbenchWellControlField({
             onFocus={() => setIsTyping(true)}
             onValueChange={text => {
               setTypedText(text);
-              onNameChange(text);
+              onNameType(text);
             }}
             onBlur={event => {
               setTypedText(undefined);
               setIsTyping(false);
-              const typed = event.currentTarget.value;
-              const converted = withGreekLetters(typed);
-              if (converted !== typed) onNameChange(converted);
-              if (converted.trim()) onNameLeave(converted);
+              onNameLeave(withGreekLetters(event.currentTarget.value));
             }}
           />
         </span>
         {control && (
-          <button
-            type="button"
-            aria-label="Change the control's color"
-            aria-expanded={isRecoloring}
-            className="h-4 w-4 flex-none border border-foreground/30"
-            style={{ backgroundColor: control.color }}
-            onClick={event => recoloring.toggle(control.id, event)}
+          <WorkbenchColorSwatchButton
+            label="Change the control's color"
+            color={control.color}
+            isOpen={isRecoloring}
+            onToggle={event => recoloring.toggle(control.id, event)}
           />
         )}
         {control && (
@@ -114,24 +106,23 @@ export function WorkbenchWellControlField({
         )}
       </div>
       {isRecoloring && (
-        <WorkbenchColorSwatchList
-          current={control.color}
-          onPick={color => {
-            onRecolor(color);
-            recoloring.close();
-          }}
-        />
+        <div className="col-span-2">
+          <WorkbenchColorSwatchList
+            current={control.color}
+            onPick={recoloring.closeOnPick(onRecolor)}
+          />
+        </div>
       )}
-      <p className={`${HINT_INDENT} text-caption text-muted-foreground`}>
+      <p className="col-start-2 text-caption text-muted-foreground">
         {controlHint(words, count, name, isMixed)}
       </p>
       {suggestions.length > 0 && (
-        <span className={HINT_INDENT}>
+        <span className="col-start-2">
           <WorkbenchNameSuggestionList
             suggestions={suggestions}
             onPick={text => {
               setTypedText(undefined);
-              onNameChange(text);
+              onNameLeave(text);
             }}
           />
         </span>

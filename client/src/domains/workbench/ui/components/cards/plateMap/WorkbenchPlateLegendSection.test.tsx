@@ -14,7 +14,7 @@ import { WorkbenchCalculationEditor } from '../calculations/WorkbenchCalculation
 
 import { WorkbenchPlateLegendSection } from './WorkbenchPlateLegendSection';
 
-import type { PlateMap, CalculationItem } from '@odysseus/shared-schemas';
+import type { PlateMap, CalculationItem, ProtocolControl } from '@odysseus/shared-schemas';
 
 const DRUG_PLATE: PlateMap = {
   ...newPlateMap(),
@@ -31,12 +31,13 @@ const DOSE: CalculationItem = {
 };
 
 const onClose = vi.fn();
+const onSelectWells = vi.fn();
 
-function openLegendBesideFormula() {
+function openLegendBesideFormula(plate = DRUG_PLATE, controls: ProtocolControl[] = []) {
   useWorkbenchStore
     .getState()
     .openProtocol(
-      { ...blankProtocol(), plateMaps: [DRUG_PLATE], calculations: { items: [DOSE] } },
+      { ...blankProtocol(), plateMaps: [plate], calculations: { items: [DOSE] }, controls },
       'legend.json'
     );
   const appRoot = document.createElement('div');
@@ -44,14 +45,10 @@ function openLegendBesideFormula() {
   render(
     <RestingTooltipProvider>
       <WorkbenchPlateLegendSection
-        card={{ ...DRUG_PLATE, side: 'assay', activeTabId: '', showsReplicatesAsOne: false }}
-        layers={lineLayers(
-          DRUG_PLATE,
-          {},
-          colorLinesOf(DRUG_PLATE),
-          useWorkbenchStore.getState().board
-        )}
-        counts={plateMapCounts(DRUG_PLATE)}
+        card={{ ...plate, side: 'assay', activeTabId: '', showsReplicatesAsOne: false }}
+        layers={lineLayers(plate, {}, colorLinesOf(plate), useWorkbenchStore.getState().board)}
+        counts={plateMapCounts(plate)}
+        onSelectWells={onSelectWells}
       />
       <WorkbenchCalculationEditor
         calculation={DOSE}
@@ -135,5 +132,33 @@ describe('the colors opened from a legend swatch', () => {
     fireEvent.click(openColors());
     expect(colorChoices()).toBeNull();
     expect(swatch()).toHaveFocus();
+  });
+});
+
+describe('a well that holds what a control holds', () => {
+  const UNTREATED: ProtocolControl = { id: 'untreated', name: 'Untreated', color: '#62b8b0' };
+  const raji = { valueId: 'raji' };
+  const CONTROL_PLATE: PlateMap = {
+    ...DRUG_PLATE,
+    lines: [
+      ...DRUG_PLATE.lines,
+      { id: 'cells', name: '', role: 'band', values: [{ id: 'raji', text: 'Raji' }] },
+    ],
+    samples: {
+      'p:A1': { line: { valueId: 'aspirin' }, cells: raji },
+      'p:A2': { cells: raji },
+      'p:A3': { cells: raji },
+    },
+    control: { 'p:A2': UNTREATED.id },
+  };
+
+  it('is pointed out under Controls, and Select it picks it on the plate', () => {
+    onSelectWells.mockClear();
+    openLegendBesideFormula(CONTROL_PLATE, [UNTREATED]);
+    expect(
+      screen.getByText(/1 well holds what Untreated wells hold but isn.t marked Untreated\./)
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Select it' }));
+    expect(onSelectWells).toHaveBeenCalledWith(['p:A3']);
   });
 });

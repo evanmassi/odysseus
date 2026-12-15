@@ -92,6 +92,8 @@ const selectedWells = () =>
     .getAllByRole('gridcell', { selected: true })
     .map(well => well.dataset['wellKey']);
 const editor = () => screen.queryByRole('dialog', { name: /^Edit/ });
+const legend = () => screen.getByText(/Wells used/).closest<HTMLElement>('[role="presentation"]')!;
+const legendBlock = (name: string) => within(legend()).getByRole('group', { name });
 const menu = () => screen.queryByRole('menu', { name: 'Context menu' });
 
 function focusWells() {
@@ -269,18 +271,22 @@ describe('a dilution set up in the well editor', () => {
     expect(savedItem('own-Replicates')).toMatchObject({ value: '2' });
   });
 
-  it('heads the legend by the unit of the value its top names', () => {
+  it('says the dilution under the drug in the legend, high to low, from the value its top names', () => {
     openPlateMap(
       {
         ...PLATE,
-        samples: { 'p:A1': { drug: { valueId: 'aspirin', seriesId: 's', seriesPoint: 0 } } },
+        samples: {
+          'p:A1': { drug: { valueId: 'aspirin', seriesId: 's', seriesPoint: 0 } },
+          'p:A2': { drug: { valueId: 'aspirin', seriesId: 's', seriesPoint: 1 } },
+        },
       },
       draft => {
         draft.values.items.push({ id: 'start', name: 'Start', value: '300', unit: 'nM' });
         draft.series['s'] = { top: 'Start', unit: '', dilutionFactor: '3' };
       }
     );
-    expect(screen.getByText(/stronger color = higher conc\./)).toBeInTheDocument();
+    expect(screen.getByText('300 nM → 100 nM, 1:3 dilution')).toBeInTheDocument();
+    expect(screen.getByText('brighter → darker = higher → lower')).toBeInTheDocument();
   });
 });
 
@@ -293,6 +299,29 @@ describe('naming a line in the well editor', () => {
   };
   const lineNames = () =>
     within(editor()!).getAllByRole('button', { name: /^(Name this line|Dose|Cells)$/ });
+
+  it('goes to the line these wells already have when a new line is given its name', () => {
+    openPlateMap(aspirinPlate);
+    fireEvent.click(within(openEditorOnA1()).getByRole('button', { name: 'Add line' }));
+    nameLine(within(editor()!).getByRole('button', { name: 'Name this line' }), 'drug');
+    expect(screen.getByRole('button', { name: 'Drug' })).toHaveFocus();
+    expect(within(editor()!).queryAllByRole('button', { name: /^(Name this line|drug)$/ })).toEqual(
+      []
+    );
+  });
+
+  it('shows the color of the one name on a line these wells do not have', () => {
+    openPlateMap({
+      ...aspirinPlate,
+      lines: [
+        ...aspirinPlate.lines!,
+        { id: 'cells', name: 'Cells', role: 'auto', values: [{ id: 'raji', text: 'Raji' }] },
+      ],
+      samples: { ...aspirinPlate.samples, 'p:B1': { cells: { valueId: 'raji' } } },
+    });
+    openEditorOnA1();
+    expect(within(editor()!).getByRole('button', { name: "Change Raji's color" })).toBeEnabled();
+  });
 
   it('goes back to the name of a line just added', () => {
     openPlateMap(aspirinPlate);
@@ -627,6 +656,19 @@ describe('typing in the well editor', () => {
       expect(placeholders()).toEqual(["What's in this well", 'Not in this well']);
     });
 
+    it('puts the box for a new line back on top when wells with a line being added are cleared', () => {
+      cellsAboveDrug({
+        'p:A1': { drug: { valueId: 'aspirin' } },
+        'p:B1': { cells: { valueId: 'raji' } },
+      });
+      fireEvent.click(within(openEditorOnA1()).getByRole('button', { name: 'Add line' }));
+      fireEvent.click(within(editor()!).getByRole('button', { name: 'Clear' }));
+      fireEvent.click(
+        within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Clear' })
+      );
+      expect(placeholders()).toEqual(["What's in this well", 'Not in this well']);
+    });
+
     it('is renamed on every well that has it, leaving these wells as they are', () => {
       cellsAboveDrug({
         'p:A1': { drug: { valueId: 'aspirin' } },
@@ -721,10 +763,7 @@ describe('a control', () => {
     ).toBeInTheDocument();
     expect(wellA1().style.backgroundColor).toContain('rgb(146, 191, 134)');
     expect(screen.getByText('Controls')).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Change the color of Unstimulated' }).parentElement
-        ?.parentElement?.nextElementSibling?.textContent
-    ).toBe('1');
+    expect(within(legendBlock('Unstimulated')).getByText('1')).toBeInTheDocument();
   });
 
   it('labels its wells with its name instead of what they hold', () => {
@@ -809,38 +848,104 @@ describe('one name at several amounts', () => {
     'p:A2': { cells: raji('2e4') },
     'p:A3': { cells: raji('8e4') },
   };
-  const legendCount = (name: string) =>
-    screen.getByRole('button', { name }).parentElement?.parentElement?.nextElementSibling
-      ?.textContent;
+  const amountLines = () =>
+    within(legendBlock('Raji'))
+      .getAllByText(/E\+4 cells$/)
+      .map(amount => [
+        amount.textContent,
+        amount.nextElementSibling?.textContent,
+        !!amount.querySelector('i'),
+      ]);
 
-  it('is told apart in the legend, with the wells of each', () => {
-    openPlateMap({ ...aspirinPlate, lines: [CELLS], samples });
-    expect(legendCount('Change the color of Raji · 2.00E+4 cells')).toBe('2');
-    expect(legendCount('Change the color of Raji · 8.00E+4 cells')).toBe('1');
-    expect(screen.getByText(/stronger color = higher amount/)).toBeInTheDocument();
-  });
+  it.each(['auto', 'band'] as const)(
+    'lists its amounts high to low under its name, with the wells of each (role %s)',
+    role => {
+      openPlateMap({ ...aspirinPlate, lines: [{ ...CELLS, role }], samples });
+      expect(amountLines()).toEqual([
+        ['8.00E+4 cells', '1', true],
+        ['2.00E+4 cells', '2', true],
+      ]);
+      expect(screen.getByText('brighter → darker = higher → lower')).toBeInTheDocument();
+    }
+  );
 
-  it('is told apart when it outlines the wells instead of filling them', () => {
-    openPlateMap({
-      ...aspirinPlate,
-      lines: [{ ...CELLS, role: 'band' }],
-      samples,
-    });
-    expect(legendCount('Change the color of Raji · 2.00E+4 cells')).toBe('2');
-    expect(legendCount('Change the color of Raji · 8.00E+4 cells')).toBe('1');
-    const keyShade = screen
-      .getByText(/stronger color = higher amount/)
-      .parentElement!.querySelector('i')!;
-    expect(keyShade.style.backgroundColor).not.toMatch(/currentcolor/i);
-  });
-
-  it('keeps the plain name in the legend when there is one amount', () => {
+  it('says its one amount under the plain name', () => {
     openPlateMap({
       ...aspirinPlate,
       lines: [CELLS],
       samples: { 'p:A1': { cells: raji('2e4') }, 'p:A2': { cells: { valueId: 'raji' } } },
     });
-    expect(legendCount('Change the color of Raji')).toBe('2');
+    expect(screen.getByRole('button', { name: 'Raji' })).toBeInTheDocument();
+    expect(within(legend()).getByText('2.00E+4 cells')).toBeInTheDocument();
+    expect(screen.queryByText('brighter → darker = higher → lower')).toBeNull();
+  });
+});
+
+describe('a well holding what a control holds', () => {
+  const raji = { valueId: 'raji' };
+  const twoPlates: Partial<PlateMap> = {
+    plates: [
+      { id: 'p', labware: '96', name: '' },
+      { id: 'q', labware: '96', name: 'Second' },
+    ],
+    lines: [
+      { id: 'drug', name: '', role: 'fill', values: [{ id: 'aspirin', text: 'Aspirin' }] },
+      { id: 'cells', name: '', role: 'band', values: [{ id: 'raji', text: 'Raji' }] },
+    ],
+    samples: { 'p:A1': { drug: { valueId: 'aspirin' }, cells: raji }, 'p:A2': { cells: raji } },
+    control: { 'p:A2': 'untreated' },
+  };
+  const withUntreated = (draft: Protocol) => {
+    draft.controls.push({ id: 'untreated', name: 'Untreated', color: '#62b8b0' });
+  };
+
+  it('closes the well editor when Select it picks other wells', () => {
+    openPlateMap(
+      { ...twoPlates, samples: { ...twoPlates.samples, 'p:A3': { cells: raji } } },
+      withUntreated
+    );
+    openEditorOnA1();
+    fireEvent.click(screen.getByRole('button', { name: 'Select it' }));
+    expect(editor()).toBeNull();
+    expect(selectedWells()).toEqual(['p:A3']);
+  });
+
+  it('is selected by Select it under Controls', () => {
+    openPlateMap(
+      { ...twoPlates, samples: { ...twoPlates.samples, 'p:A3': { cells: raji } } },
+      withUntreated
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Select it' }));
+    expect(selectedWells()).toEqual(['p:A3']);
+  });
+
+  it('is selected on its own plate when another plate is shown', () => {
+    openPlateMap(
+      { ...twoPlates, samples: { ...twoPlates.samples, 'q:B2': { cells: raji } } },
+      withUntreated
+    );
+    expect(
+      screen.getByText(/^1 well on Second holds what Untreated wells hold/)
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Select it' }));
+    expect(selectedWells()).toEqual(['q:B2']);
+    expect(within(grid()).getAllByRole('gridcell')[0].dataset['wellKey']).toBe('q:A1');
+  });
+});
+
+describe('a block of names always in the same wells', () => {
+  it('lets each name be recolored, however its wells show it', () => {
+    const both = { drug: { valueId: 'aspirin' }, stim: { valueId: 'cpi' } };
+    openPlateMap({
+      plates: [{ id: 'p', labware: '96', name: '' }],
+      lines: [
+        { id: 'drug', name: '', role: 'fill', values: [{ id: 'aspirin', text: 'Aspirin' }] },
+        { id: 'stim', name: '', role: 'band', values: [{ id: 'cpi', text: 'CPI' }] },
+      ],
+      samples: { 'p:A1': both, 'p:A2': both },
+    });
+    const block = within(legend()).getByRole('group', { name: 'Aspirin + CPI' });
+    expect(within(block).getAllByRole('button', { name: /^Change the color of/ })).toHaveLength(2);
   });
 });
 

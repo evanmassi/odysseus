@@ -217,7 +217,7 @@ export function WorkbenchPlateTable({
       const [line, ...others] = colorLinesAt(card, key, colorLines);
       return line && !others.length ? wellLine(card, seriesById, key, line, board) : undefined;
     };
-    const colorsAt = (key: string) => wellColors(card, key, colorLines, controls);
+    const colorsAt = (key: string) => wellColors(card, seriesById, key, colorLines, controls);
     return sheet.positions.flatMap((position): PlateWellView[] => {
       const replicateGroup = shownAsOne.anchors.get(position.key);
       if (!replicateGroup && shownAsOne.covered.has(position.key)) return [];
@@ -238,7 +238,7 @@ export function WorkbenchPlateTable({
             shownLine: shownLineAt(position.key),
             isFilled: isWellFilled(card, position.key),
             colors: colorsAt(position.key),
-            stripes: wellStripes(card, position.key, layers),
+            stripes: wellStripes(card, seriesById, position.key, layers),
             stainLook: undefined,
             wellBorderColor: undefined,
             poolSize: undefined,
@@ -259,10 +259,10 @@ export function WorkbenchPlateTable({
           tooltipHeading: heading.filter(Boolean).join(' · '),
           shownLine: sharedByAll(wells, shownLineAt),
           isFilled: isInUse,
-          colors: (sharedByAll(wells, colorsAt) ?? []).map(part => part && dimmedForStain(part)),
-          stripes: (sharedByAll(wells, well => wellStripes(card, well, layers)) ?? []).map(
-            stripe => stripe && dimmedForStain(stripe)
-          ),
+          colors: (sharedByAll(wells, colorsAt) ?? []).map(dimmedForStain),
+          stripes: (
+            sharedByAll(wells, well => wellStripes(card, seriesById, well, layers)) ?? []
+          ).map(dimmedForStain),
           stainLook: stain ? 'stained' : isInUse ? 'unassigned' : undefined,
           wellBorderColor: stain?.color,
           poolSize: wells.length > 1 ? wells.length : undefined,

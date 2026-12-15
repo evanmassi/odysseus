@@ -5,7 +5,7 @@ import {
   type PlateMap,
   type PlateMapCard,
   withGreekLetters,
-  isWellFilled,
+  isWellUsed,
 } from '@odysseus/shared-schemas';
 
 import { RestingTooltipProvider } from '@shared/ui';
@@ -35,6 +35,7 @@ import {
   sheetOf,
   otherLabwareKinds,
   otherLabwareTabNameOf,
+  tabOfWell,
   tabWords,
   plateMapTabs,
 } from '../../../../utils/plateMap/plateMapTabs';
@@ -112,7 +113,7 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
     () =>
       sheet.isPlate
         ? [
-            ...plateIndicators(plateMap, seriesById, sheet, layers, board, printsInWells),
+            ...plateIndicators(plateMap, seriesById, sheet, layers, controls, board, printsInWells),
             ...(printsInWells ? [] : controlIndicators(plateMap, controls, sheet)),
           ]
         : [],
@@ -147,6 +148,27 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
     [plateMap, seriesById, sheet, board, samples]
   );
   const selection = useWellSelection(sheet, tab.id, closeEditor);
+  const [pendingSelection, setPendingSelection] = useState<{ tabId: string; keys: string[] }>();
+  const { selectKeys } = selection;
+  useEffect(() => {
+    if (pendingSelection?.tabId !== tab.id) return;
+    selectKeys(pendingSelection.keys);
+    setPendingSelection(undefined);
+  }, [pendingSelection, tab.id, selectKeys]);
+  const selectWells = (keys: readonly string[]) => {
+    const tabsHolding = keys.flatMap(key => tabOfWell(plateMap, key) ?? []);
+    const target = tabsHolding.find(each => each.id === tab.id) ?? tabsHolding[0];
+    if (!target) return;
+    closeEditor();
+    if (target.id !== tab.id)
+      updateDisplay(draft => {
+        draft.activeTabId = target.id;
+      });
+    setPendingSelection({
+      tabId: target.id,
+      keys: keys.filter(key => tabOfWell(plateMap, key)?.id === target.id),
+    });
+  };
   const { startedNames, startBeforeTyping, forgetStartedName } = useWellEditSession(
     plateMap.id,
     selection.keys,
@@ -404,6 +426,7 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
             card={plateMap}
             layers={layers}
             counts={plateMapCounts(plateMap)}
+            onSelectWells={selectWells}
           />
         )}
         {editor && !isStain && selection.keys.size > 0 && (
@@ -418,7 +441,7 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
             onEmptyName={forgetStartedName}
             layers={layers}
             wellsRef={wellsRef}
-            onClear={clearSelected}
+            onClear={() => clearSelected(focusEditor)}
             onClose={leaveEditor}
           />
         )}
@@ -427,7 +450,7 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
           hasFilledSelection={[...selection.keys].some(key =>
             samples
               ? plateMap.stain[key] !== undefined || !!samples.get(key)?.length
-              : isWellFilled(plateMap, key)
+              : isWellUsed(plateMap, key)
           )}
           canPaste={!!menuPosition && canPaste()}
           pooling={menuPosition && samples ? poolingFor(samples) : undefined}

@@ -4,7 +4,7 @@ import {
   wordsForTypes,
   type LabwareWords,
 } from './labwareCatalog';
-import { otherLabwareKey, plateWellKey, rowLetter } from './wellKeys';
+import { otherLabwareKey, plateWellKey, readWellKey, rowLetter } from './wellKeys';
 
 import type { ShownPlateMap } from './shownPlateMap';
 import type { PlateMap } from '@odysseus/shared-schemas';
@@ -48,6 +48,18 @@ export const plateNameOf = (card: PlateMap, plate: Plate) =>
 
 export const otherLabwareTabNameOf = (card: PlateMap) =>
   card.otherLabwareTabName?.trim() ? card.otherLabwareTabName : otherLabwareKinds(card);
+
+export const tabNameOf = (card: PlateMap, tab: PlateMapTab): string =>
+  tab.kind === 'plate' ? plateNameOf(card, tab.plate) : otherLabwareTabNameOf(card);
+
+export function tabOfWell(card: PlateMap, key: string): PlateMapTab | undefined {
+  const { ownerId } = readWellKey(key);
+  const tabs = plateMapTabs(card);
+  return (
+    tabs.find(tab => tab.kind === 'plate' && tab.plate.id === ownerId) ??
+    tabs.find(tab => tab.kind === 'otherLabware')
+  );
+}
 
 function kindsList(words: readonly string[]): string {
   const [first = '', ...rest] = words;

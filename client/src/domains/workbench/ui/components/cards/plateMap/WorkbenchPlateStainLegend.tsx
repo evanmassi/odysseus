@@ -112,10 +112,7 @@ export function WorkbenchPlateStainLegend({
       {recoloredStain && (
         <WorkbenchColorSwatchList
           current={recoloredStain.color}
-          onPick={color => {
-            onRecolor(recoloredStain.id, color);
-            recoloring.close();
-          }}
+          onPick={recoloring.closeOnPick(color => onRecolor(recoloredStain.id, color))}
         />
       )}
     </div>

@@ -77,7 +77,9 @@ export function WorkbenchOtherLabwareList({
               const stain = stainSamples && stains.get(card.stain[position.key] ?? '');
               const control = sharedByAll(wells, well => controlAt(controls, card, well));
               const colors =
-                sharedByAll(wells, well => wellColors(card, well, colorLines, controls)) ?? [];
+                sharedByAll(wells, well =>
+                  wellColors(card, seriesById, well, colorLines, controls)
+                ) ?? [];
               const stainLook = stain ? 'stained' : wells.length ? 'unassigned' : undefined;
               const heading = [
                 labware.label,
@@ -98,7 +100,7 @@ export function WorkbenchOtherLabwareList({
                       );
                       return shown ? [shown] : [];
                     }),
-                colors: stainSamples ? colors.map(part => part && dimmedForStain(part)) : colors,
+                colors: stainSamples ? colors.map(dimmedForStain) : colors,
                 stainLook: stainSamples ? stainLook : undefined,
                 wellBorderColor: stain?.color,
                 poolSize: wells.length > 1 ? wells.length : undefined,
