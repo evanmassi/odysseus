@@ -160,4 +160,18 @@ describe('typing on a closed Select', () => {
     fireEvent.keyDown(unit, { key: 'Enter' });
     expect(picked).toEqual(['µg/mL']);
   });
+
+  it('picks the choice typed to in an open list when Tab leaves it, and nothing when none was', () => {
+    const picked: unknown[] = [];
+    render(<Select options={UNITS} aria-label="Unit" onChange={value => picked.push(value)} />);
+    const unit = screen.getByRole('combobox', { name: 'Unit' });
+    fireEvent.click(unit);
+    fireEvent.keyDown(unit, { key: 'Tab' });
+    expect(picked).toEqual([]);
+    expect(unit).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(unit);
+    fireEvent.keyDown(unit, { key: 'u' });
+    fireEvent.keyDown(unit, { key: 'Tab' });
+    expect(picked).toEqual(['µL']);
+  });
 });

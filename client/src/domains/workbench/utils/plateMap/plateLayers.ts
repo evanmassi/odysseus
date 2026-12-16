@@ -268,6 +268,7 @@ export function plateIndicators(
           group.clusters.every(cluster => isScatteredPlace(cluster.place))
         ));
     const isAmountShared = new Set(shownGroups.map(group => group.amount)).size <= 1;
+    const isOneName = new Set(shownGroups.map(group => group.label)).size <= 1;
     const hidden = new Set(line.hiddenIndicators);
     for (const { label, amount, mapKeys, clusters } of shownGroups) {
       const value = lineValueOf(line, card.samples[mapKeys[0]][line.id]);
@@ -276,7 +277,11 @@ export function plateIndicators(
         showsOutline: !isLabeledFill && !hidden.has('outline'),
         showsBracket: !hidden.has('bracket'),
         label,
-        text: isAmountShared ? label || amount : [label, amount].filter(Boolean).join(' · '),
+        text: isAmountShared
+          ? label || amount
+          : isOneName
+            ? amount || label
+            : [label, amount].filter(Boolean).join(' · '),
         color: isLabeledFill
           ? (value?.color ?? indicatorColorOf(card, value))
           : indicatorColorOf(card, value),

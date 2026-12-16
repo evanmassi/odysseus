@@ -135,7 +135,7 @@ describe('plate indicators', () => {
     ]);
   });
 
-  it('keeps different plain amounts apart and names them on the plate', () => {
+  it('keeps different plain amounts apart, saying only the amount when the line holds one name', () => {
     const dosed = plateWith({ A1: { drug: 'Drug X' }, A2: { drug: 'Drug X' } }, [
       line('drug', ['Drug X'], 'band'),
     ]);
@@ -150,9 +150,27 @@ describe('plate indicators', () => {
       NO_NAMES,
       true
     );
+    expect(indicators.map(indicator => indicator.text)).toEqual(['10 µM', '5 µM']);
+  });
+
+  it('keeps the name on a label when the line holds several names at several amounts', () => {
+    const dosed = plateWith({ A1: { drug: 'Drug X' }, A2: { drug: 'Drug Y' } }, [
+      line('drug', ['Drug X', 'Drug Y'], 'band'),
+    ]);
+    Object.assign(dosed.samples['p:A1']['drug'], { amount: '10', unit: 'µM' });
+    Object.assign(dosed.samples['p:A2']['drug'], { amount: '5', unit: 'µM' });
+    const indicators = plateIndicators(
+      dosed,
+      NO_SERIES,
+      sheetOf(dosed, plateMapTabs(dosed)[0]),
+      lineLayers(dosed, NO_SERIES, [], NO_NAMES),
+      [],
+      NO_NAMES,
+      true
+    );
     expect(indicators.map(indicator => indicator.text)).toEqual([
       'Drug X · 10 µM',
-      'Drug X · 5 µM',
+      'Drug Y · 5 µM',
     ]);
   });
 

@@ -106,18 +106,18 @@ export function WorkbenchPlateMapPanel({ card, plateMap }: WorkbenchPlateMapPane
     [plateMap, seriesById, colorLines, board]
   );
   const captions = useMemo(() => plateCaptions(layers), [layers]);
-  const printsInWells =
-    tab.kind !== 'plate' ||
-    wellSizeFor(tab.plate.labware, roomWidth, sheet.cols).density !== 'tiny';
+  const density =
+    tab.kind === 'plate' ? wellSizeFor(tab.plate.labware, roomWidth, sheet.cols).density : 'roomy';
+  const printsInWells = density !== 'tiny';
   const indicators = useMemo(
     () =>
       sheet.isPlate
         ? [
             ...plateIndicators(plateMap, seriesById, sheet, layers, controls, board, printsInWells),
-            ...(printsInWells ? [] : controlIndicators(plateMap, controls, sheet)),
+            ...(density === 'roomy' ? [] : controlIndicators(plateMap, controls, sheet)),
           ]
         : [],
-    [plateMap, seriesById, controls, sheet, layers, board, printsInWells]
+    [plateMap, seriesById, controls, sheet, layers, board, printsInWells, density]
   );
   const stainCounts = useMemo(() => stainedWellCounts([plateMap]), [plateMap]);
   const updatePlateMap = useUpdatePlateMap(plateMap.id);

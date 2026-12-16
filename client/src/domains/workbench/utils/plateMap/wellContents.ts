@@ -163,6 +163,23 @@ export function dilutionRanges(
   });
 }
 
+export function printedLineAt(
+  card: PlateMap,
+  seriesById: Protocol['series'],
+  key: string,
+  colorLines: readonly PlateLine[],
+  board: SolvedBoard
+): WellLine | undefined {
+  const shown = colorLinesAt(card, key, colorLines).flatMap(line => {
+    const printed = wellLine(card, seriesById, key, line, board);
+    return printed ? [printed] : [];
+  });
+  const [first] = shown;
+  const isOneDose = !!first?.readable && shown.every(line => line.readable === first.readable);
+  if (isOneDose) return { ...first, label: '' };
+  return shown.length === 1 ? first : undefined;
+}
+
 export const colorLinesAt = (
   card: PlateMap,
   key: string,

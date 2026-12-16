@@ -19,7 +19,7 @@ import { WorkbenchColorSwatchList } from './WorkbenchColorSwatchList';
 
 import type { RatioRow } from '../../../../utils/plateMap/cellRatios';
 import type { LabwareWords } from '../../../../utils/plateMap/labwareCatalog';
-import type { ShownRole } from '../../../../utils/plateMap/plateLayers';
+import type { IndicatorKind, ShownRole } from '../../../../utils/plateMap/plateLayers';
 import type { NameElsewhere, WellRow } from '../../../../utils/plateMap/wellEdits';
 import type { KnownName } from '../../../../utils/plateMap/wellValueSuggestions';
 
@@ -33,6 +33,7 @@ export interface WellInstancePick {
 
 export interface WellSwatch {
   valueId: string;
+  kind: IndicatorKind;
   color: string | undefined;
   owner: string;
 }
@@ -44,9 +45,10 @@ interface WorkbenchWellLineRowProps {
   swatch: WellSwatch | undefined;
   lineName: string;
   lineOffers: readonly string[];
-  isOffWells: boolean;
+  wellsHolding: string | undefined;
   textPlaceholder: string;
   seriesText: string | undefined;
+  isUnitMissing: boolean;
   autoRole: ShownRole | undefined;
   showsRole: boolean;
   canRemove: boolean;
@@ -80,6 +82,8 @@ const INDICATOR_PARTS: ReadonlyArray<{ part: IndicatorPart; label: string }> = [
 ];
 
 const REMOVE_SLOT = 'h-6 w-6 flex-none';
+const NO_UNIT = 'whitespace-nowrap text-caption text-warning-text';
+const NO_UNIT_TEXT = 'no unit';
 
 const hasIndicatorParts = (role: ShownRole | PlateLine['role'] | undefined) =>
   role === 'band' || role === 'stripe';
@@ -101,9 +105,10 @@ export function WorkbenchWellLineRow({
   swatch,
   lineName,
   lineOffers,
-  isOffWells,
+  wellsHolding,
   textPlaceholder,
   seriesText,
+  isUnitMissing,
   autoRole,
   showsRole,
   canRemove,
@@ -138,15 +143,13 @@ export function WorkbenchWellLineRow({
     ? []
     : wellValueSuggestions(row.text, row.line?.values ?? [], knownNames);
   const one = instancePick && oneOfList(instancePick.listLabel);
-  const colorValues = isOffWells ? (row.line?.values ?? []) : row.heldValues;
   const swatchNote = swatch
     ? `${swatch.owner}'s color`
-    : colorValues.length < 2
+    : row.heldValues.length < 2
       ? 'Name it to pick a color'
       : instancePick && one
         ? `Several ${instancePick.listLabel.toLowerCase()} here. Select one ${one}'s wells to change its color.`
-        : `Several here: ${colorValues.map(value => value.text).join(', ')}. Select one's wells to change its color.`;
-  const lineWideFade = isOffWells ? 'opacity-35' : '';
+        : `Several here: ${row.heldValues.map(value => value.text).join(', ')}. Select one's wells to change its color.`;
   const roleOptions = Object.entries(ROLE_LABELS).map(([value, label]) => ({
     value,
     label: value === 'auto' && autoRole ? `Auto: ${ROLE_LABELS[autoRole].toLowerCase()}` : label,
@@ -154,7 +157,7 @@ export function WorkbenchWellLineRow({
 
   return (
     <div role="presentation" className="flex flex-col gap-1" onKeyDown={recoloring.closeOnEscape}>
-      <span className="pl-7">
+      <span className="flex items-baseline gap-2 pl-7">
         <WorkbenchNameField
           name={lineName}
           shown={lineName || <span className="italic">Name this line</span>}
@@ -165,12 +168,14 @@ export function WorkbenchWellLineRow({
           offersLabel={`Put these ${words.plural} on`}
           onRename={onRenameLine}
         />
+        {wellsHolding && <span className="text-caption text-muted-foreground">{wellsHolding}</span>}
       </span>
       <div className="flex items-center gap-3">
         <Tooltip content={swatchNote}>
           <span className="inline-flex flex-none">
             <WorkbenchColorSwatchButton
               label={swatch ? `Change ${swatch.owner}'s color` : swatchNote}
+              kind={swatch?.kind ?? 'fill'}
               color={swatch?.color}
               isOpen={isRecoloring}
               isDisabled={!swatch}
@@ -227,16 +232,19 @@ export function WorkbenchWellLineRow({
           </span>
         )}
         {seriesText ? (
-          <Tooltip content="Change this dilution" disabled={isSeriesOpen}>
-            <button
-              ref={seriesButtonRef}
-              type="button"
-              className="flex h-8 items-center whitespace-nowrap border border-line-soft px-2 font-mono text-data-sm text-foreground hover:border-primary/60"
-              onClick={onOpenSeries}
-            >
-              {seriesText}
-            </button>
-          </Tooltip>
+          <>
+            <Tooltip content="Change this dilution" disabled={isSeriesOpen}>
+              <button
+                ref={seriesButtonRef}
+                type="button"
+                className="flex h-8 items-center whitespace-nowrap border border-line-soft px-2 font-mono text-data-sm text-foreground hover:border-primary/60"
+                onClick={onOpenSeries}
+              >
+                {seriesText}
+              </button>
+            </Tooltip>
+            {isUnitMissing && <span className={NO_UNIT}>{NO_UNIT_TEXT}</span>}
+          </>
         ) : (
           <>
             <WorkbenchAmountField
@@ -248,6 +256,7 @@ export function WorkbenchWellLineRow({
               onValueBlur={onAmountBlur}
               onUnitChange={onUnitChange}
             />
+            {isUnitMissing && <span className={NO_UNIT}>{NO_UNIT_TEXT}</span>}
             <Tooltip
               content={`Fill these ${words.plural} with a dilution or any stepped series`}
               disabled={isSeriesOpen}
@@ -264,7 +273,7 @@ export function WorkbenchWellLineRow({
           </>
         )}
         {showsRole && (
-          <span className={`inline-flex w-32 flex-none justify-end ${lineWideFade}`}>
+          <span className="inline-flex w-32 flex-none justify-end">
             {row.line && (
               <Tooltip
                 content={`Show ${lineName || 'this line'} as… (every ${words.noun} on that line)`}
@@ -300,9 +309,7 @@ export function WorkbenchWellLineRow({
       {showsRole &&
         row.line &&
         hasIndicatorParts(row.line.role === 'auto' ? autoRole : row.line.role) && (
-          <p
-            className={`flex items-center gap-1.5 pl-7 text-caption text-muted-foreground ${lineWideFade}`}
-          >
+          <p className="flex items-center gap-1.5 pl-7 text-caption text-muted-foreground">
             Shows
             {INDICATOR_PARTS.map(({ part, label }) => {
               const isShown = !row.line?.hiddenIndicators?.includes(part);

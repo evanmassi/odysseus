@@ -127,6 +127,18 @@ describe('donors on the plate', () => {
       'PBMC · Source ID 3128',
     ]);
   });
+
+  it('leaves out of the summary what the name already says, but never the lot', () => {
+    const item = pbmc();
+    addInstance(item, 'D2044.PBMC', { values: { 'internal-id': 'D2044.PBMC' }, units: {} });
+    addInstance(item, 'D3128 PBMC', { values: { 'lot-vial': '3' }, units: {} });
+    addInstance(item, 'Donor 3', { values: { 'lot-vial': '3' }, units: {} });
+    expect(Object.values(instanceSummaries(withMaterials(item)))).toEqual([
+      '',
+      'Lot 3',
+      'PBMC · Lot 3',
+    ]);
+  });
 });
 
 describe('naming a specific one in calculations', () => {

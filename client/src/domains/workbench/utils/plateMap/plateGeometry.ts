@@ -58,19 +58,32 @@ const HEADER_HEIGHT = 14;
 const TAG_CHARACTER_WIDTH = 6.2;
 const TAG_PADDING = 12;
 
-const LABEL_CHARACTER_WIDTH = 6.5;
+const LABEL_CHARACTER_WIDTH = 6;
 const WELL_TAG_CHARACTER_WIDTH = 5.4;
 const WELL_TAG_INSET = 3;
-const MOST_LANES_PER_SIDE = 2;
+const MOST_LANES_PER_SIDE = 3;
+const LABEL_SPACING = 4;
+const SIDE_LABEL_ROOM = 14;
+const SIDE_LINE_INSET = 6;
+const SIDE_TEXT_DROP = 4;
+const WIDEST_SIDE_LABEL = 150;
+
+const labelWidth = (text: string) => text.length * LABEL_CHARACTER_WIDTH;
 
 function fitLabel(text: string, room: number, characterWidth = LABEL_CHARACTER_WIDTH): string {
   const fits = Math.max(1, Math.floor(room / characterWidth));
   return text.length <= fits ? text : `${text.slice(0, Math.max(1, fits - 1)).trimEnd()}…`;
 }
 
-const overlaps = (a: Span, b: Span) => a.from <= b.to && b.from <= a.to;
+type Overlap = (a: Span, b: Span) => boolean;
 
-function assignLanes(spans: Span[]): { lanes: number; brackets: Bracket[]; overflow: Span[] } {
+const sharesRows: Overlap = (a, b) => a.from <= b.to && b.from <= a.to;
+const touches: Overlap = (a, b) => a.from < b.to + LABEL_SPACING && b.from < a.to + LABEL_SPACING;
+
+function assignLanes(
+  spans: Span[],
+  overlaps: Overlap
+): { lanes: number; brackets: Bracket[]; overflow: Span[] } {
   const lanes: Span[][] = [];
   const brackets: Bracket[] = [];
   const overflow: Span[] = [];
@@ -90,29 +103,72 @@ function assignLanes(spans: Span[]): { lanes: number; brackets: Bracket[]; overf
   return { lanes: lanes.length, brackets, overflow };
 }
 
-function bracketsOf(indicators: readonly PlateIndicator[]) {
-  const spansAt = (place: 'bracketTop' | 'bracketLeft') =>
+function topSpan(indicator: PlateIndicator, cluster: IndicatorCluster, cellWidth: number): Span {
+  const pitch = cellWidth + GAP;
+  const left = cluster.left * pitch + HALF_GAP;
+  const right = cluster.right * pitch + cellWidth - HALF_GAP;
+  const middle = (left + right) / 2;
+  const halfLabel = Math.min(labelWidth(indicator.text), right - left + 2 * pitch) / 2;
+  return {
+    indicator,
+    cluster,
+    from: Math.min(left, middle - halfLabel),
+    to: Math.max(right, middle + halfLabel),
+  };
+}
+
+function bracketsOf(indicators: readonly PlateIndicator[], cellWidth = 0) {
+  const clustersAt = (place: 'bracketTop' | 'bracketLeft') =>
     indicators
       .filter(indicator => indicator.showsBracket)
       .flatMap(indicator =>
         indicator.clusters
           .filter(cluster => cluster.place === place)
-          .map(cluster =>
-            place === 'bracketTop'
-              ? { indicator, cluster, from: cluster.left, to: cluster.right }
-              : { indicator, cluster, from: cluster.top, to: cluster.bottom }
-          )
+          .map(cluster => ({ indicator, cluster }))
       );
-  const top = assignLanes(spansAt('bracketTop'));
-  const left = assignLanes(spansAt('bracketLeft'));
+  const top = assignLanes(
+    clustersAt('bracketTop').map(({ indicator, cluster }) =>
+      topSpan(indicator, cluster, cellWidth)
+    ),
+    touches
+  );
+  const left = assignLanes(
+    clustersAt('bracketLeft').map(({ indicator, cluster }) => ({
+      indicator,
+      cluster,
+      from: cluster.top,
+      to: cluster.bottom,
+    })),
+    sharesRows
+  );
   const crowdedOut = new Set([...top.overflow, ...left.overflow].map(span => span.cluster));
   return { top, left, crowdedOut };
 }
 
 const lanePad = (lanes: number) => (lanes ? lanes * LANE + HALF_GAP : 0);
 
+interface Lanes {
+  lanes: number;
+  brackets: Bracket[];
+}
+
+const sideLaneWidths = ({ lanes, brackets }: Lanes): number[] =>
+  Array.from(
+    { length: lanes },
+    (_, lane) =>
+      Math.max(
+        ...brackets
+          .filter(bracket => bracket.lane === lane)
+          .map(bracket => Math.min(labelWidth(bracket.indicator.text), WIDEST_SIDE_LABEL))
+      ) + SIDE_LABEL_ROOM
+  );
+
+const sum = (numbers: readonly number[]) => numbers.reduce((total, each) => total + each, 0);
+
+const sidePad = (left: Lanes) => (left.lanes ? sum(sideLaneWidths(left)) + HALF_GAP : 0);
+
 export function indicatorWidthPad(indicators: readonly PlateIndicator[]): number {
-  return lanePad(bracketsOf(indicators).left.lanes) + (indicators.length ? OUTLINE_ROOM : 0);
+  return sidePad(bracketsOf(indicators).left) + (indicators.length ? OUTLINE_ROOM : 0);
 }
 
 export function plateGeometry(
@@ -121,9 +177,9 @@ export function plateGeometry(
   cols: number,
   indicators: readonly PlateIndicator[]
 ): PlateGeometry {
-  const { top, left } = bracketsOf(indicators);
+  const { top, left } = bracketsOf(indicators, size.width);
   return {
-    leftPad: lanePad(left.lanes),
+    leftPad: sidePad(left),
     topPad: lanePad(top.lanes),
     edgePad: indicators.length ? OUTLINE_ROOM : 0,
     headerWidth: HEADER_WIDTH,
@@ -187,7 +243,7 @@ export function indicatorShapes(
     topBrackets: [],
     leftBrackets: [],
   };
-  const { top, left, crowdedOut } = bracketsOf(indicators);
+  const { top, left, crowdedOut } = bracketsOf(indicators, geometry.cellWidth);
   for (const indicator of indicators) {
     for (const cluster of indicator.clusters) {
       const isBorderForText = cluster.place === 'wellBorder' && indicator.kind === 'fill';
@@ -244,28 +300,29 @@ export function indicatorShapes(
     }
   }
 
-  for (const { indicator, from, to, lane } of top.brackets) {
+  for (const { indicator, cluster, from, to, lane } of top.brackets) {
     const y = (top.lanes - lane - 1) * LANE + 12;
-    const x1 = cellLeft(geometry, from) + HALF_GAP;
-    const x2 = cellLeft(geometry, to) + geometry.cellWidth - HALF_GAP;
+    const x1 = cellLeft(geometry, cluster.left) + HALF_GAP;
+    const x2 = cellLeft(geometry, cluster.right) + geometry.cellWidth - HALF_GAP;
     shapes.topBrackets.push({
       path: `M${x1} ${y + 4}v-4H${x2}v4`,
       x: (x1 + x2) / 2,
       y: y - 2,
-      text: fitLabel(indicator.text, x2 - x1),
+      text: fitLabel(indicator.text, to - from),
       color: indicator.color,
       shade: indicator.shade,
     });
   }
+  const laneWidths = sideLaneWidths(left);
   for (const { indicator, from, to, lane } of left.brackets) {
-    const x = (left.lanes - lane - 1) * LANE + 12;
+    const x = geometry.leftPad - HALF_GAP - sum(laneWidths.slice(0, lane)) - SIDE_LINE_INSET;
     const y1 = cellTop(geometry, from) + HALF_GAP;
     const y2 = cellTop(geometry, to) + geometry.cellHeight - HALF_GAP;
     shapes.leftBrackets.push({
       path: `M${x + 4} ${y1}h-4V${y2}h4`,
-      x: x - 3,
-      y: (y1 + y2) / 2,
-      text: fitLabel(indicator.text, y2 - y1),
+      x: x - 4,
+      y: (y1 + y2) / 2 + SIDE_TEXT_DROP,
+      text: fitLabel(indicator.text, WIDEST_SIDE_LABEL),
       color: indicator.color,
       shade: indicator.shade,
     });

@@ -7,13 +7,17 @@ import { namedTarget } from './plateLinks';
 
 const CELLS = 'cells';
 
+export function isCellsValue(protocol: Pick<Protocol, 'materials'>, value: LineValue): boolean {
+  const type = namedTarget(protocol, value, value.text)?.material.type;
+  return type !== undefined && CELL_TYPES.includes(type);
+}
+
 export function countBareNumbersAsCells(draft: Protocol, before?: Protocol): void {
   const isCellsByValue = new Map<LineValue, boolean>();
   const isCells = (value: LineValue) => {
     const known = isCellsByValue.get(value);
     if (known !== undefined) return known;
-    const type = namedTarget(draft, value, value.text)?.material.type;
-    const found = type !== undefined && CELL_TYPES.includes(type);
+    const found = isCellsValue(draft, value);
     isCellsByValue.set(value, found);
     return found;
   };

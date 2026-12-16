@@ -4,7 +4,6 @@ import { withGreekLetters, type ProtocolControl } from '@odysseus/shared-schemas
 
 import { Button, Input } from '@shared/ui';
 
-import { upperLead } from '../../../../utils/values/valueNames';
 import { META_LABEL } from '../../board/metaLabelClass';
 import { WorkbenchNameSuggestionList } from '../../board/WorkbenchNameSuggestionList';
 
@@ -12,12 +11,9 @@ import { useRecoloring } from './useRecoloring';
 import { WorkbenchColorSwatchButton } from './WorkbenchColorSwatchButton';
 import { WorkbenchColorSwatchList } from './WorkbenchColorSwatchList';
 
-import type { LabwareWords } from '../../../../utils/plateMap/labwareCatalog';
 import type { ControlSuggestion } from '../../../../utils/plateMap/plateControls';
 
 interface WorkbenchWellControlFieldProps {
-  words: LabwareWords;
-  count: number;
   control: ProtocolControl | undefined;
   isMixed: boolean;
   suggestionsFor: (typed: string) => ControlSuggestion[];
@@ -27,23 +23,7 @@ interface WorkbenchWellControlFieldProps {
   onRecolor: (color: string) => void;
 }
 
-function controlHint(
-  { noun, plural }: LabwareWords,
-  count: number,
-  name: string,
-  isMixed: boolean
-): string {
-  const these = count === 1 ? `this ${noun}` : `these ${count} ${plural}`;
-  if (isMixed) return `These ${plural} have different Control names. Typing gives them all one.`;
-  if (!name) return `Not a control. Name it to make ${these} one.`;
-  const are = count === 1 ? 'is' : 'are';
-  const they = count === 1 ? 'it is' : 'they are';
-  return `${upperLead(these)} ${are} a control: “${name}”. Clear it and ${they} not.`;
-}
-
 export function WorkbenchWellControlField({
-  words,
-  count,
   control,
   isMixed,
   suggestionsFor,
@@ -94,6 +74,7 @@ export function WorkbenchWellControlField({
         {control && (
           <WorkbenchColorSwatchButton
             label="Change the control's color"
+            kind="fill"
             color={control.color}
             isOpen={isRecoloring}
             onToggle={event => recoloring.toggle(control.id, event)}
@@ -113,9 +94,6 @@ export function WorkbenchWellControlField({
           />
         </div>
       )}
-      <p className="col-start-2 text-caption text-muted-foreground">
-        {controlHint(words, count, name, isMixed)}
-      </p>
       {suggestions.length > 0 && (
         <span className="col-start-2">
           <WorkbenchNameSuggestionList

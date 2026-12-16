@@ -49,16 +49,65 @@ describe('plate geometry', () => {
     expect(shapesOf([{ ...indicator, kind: 'stripe' }]).rings).toHaveLength(0);
   });
 
-  it('gives the biggest clusters the two bracket lanes and tags the rest', () => {
-    const rowIndicators = [rowCluster(0, 0, 5), rowCluster(1, 0, 3), rowCluster(2, 1, 2)].map(
-      cluster => ({
-        ...indicator,
-        clusters: [cluster],
-      })
-    );
+  it('gives the biggest clusters the three bracket lanes and tags the rest', () => {
+    const rowIndicators = [
+      rowCluster(0, 0, 5),
+      rowCluster(1, 0, 3),
+      rowCluster(2, 1, 2),
+      rowCluster(3, 1, 1),
+    ].map(cluster => ({
+      ...indicator,
+      clusters: [cluster],
+    }));
     const shapes = shapesOf(rowIndicators);
-    expect(shapes.topBrackets).toHaveLength(2);
+    expect(shapes.topBrackets).toHaveLength(3);
     expect(shapes.tags).toHaveLength(1);
+  });
+
+  it('spreads a top label too long for its column, moving it up a row rather than touching its neighbour', () => {
+    const oneColumn = (col: number) => ({
+      ...indicator,
+      text: 'CPI Only',
+      clusters: [{ ...rowCluster(0, col, col), bottom: 3 }],
+    });
+    const { topBrackets } = shapesOf([oneColumn(2), oneColumn(3)]);
+    expect(topBrackets.map(bracket => bracket.text)).toEqual(['CPI Only', 'CPI Only']);
+    expect(new Set(topBrackets.map(bracket => bracket.y)).size).toBe(2);
+  });
+
+  it('fits neighbouring labels a little wider than their columns without pushing any into the wells', () => {
+    const block = (label: string, from: number, to: number) => ({
+      ...indicator,
+      text: label,
+      clusters: [{ ...rowCluster(0, from, to), bottom: 11 }],
+    });
+    const indicators = [
+      block('CPI', 1, 9),
+      block('CPI', 11, 12),
+      block('CPI', 14, 22),
+      ...[1, 9, 14, 22].map(col => block('CPI Only', col, col)),
+      block('CPI Only', 11, 12),
+      block('No Stim', 10, 10),
+      block('No Stim', 13, 13),
+    ];
+    const shapes = indicatorShapes(indicators, plateGeometry(size, 12, 24, indicators));
+    expect(shapes.tags).toEqual([]);
+    expect(shapes.topBrackets.map(bracket => bracket.text)).not.toContainEqual(
+      expect.stringContaining('…')
+    );
+  });
+
+  it('writes side labels level and whole, in a margin as wide as the longest', () => {
+    const side = {
+      ...indicator,
+      text: '8.00E+4 cells',
+      clusters: [{ ...column, left: 0, right: 0, place: 'bracketLeft' as const }],
+    };
+    const geometry = plateGeometry(size, 4, 6, [side]);
+    expect(geometry.leftPad).toBeGreaterThanOrEqual('8.00E+4 cells'.length * 6);
+    const [label] = indicatorShapes([side], geometry).leftBrackets;
+    expect(label.text).toBe('8.00E+4 cells');
+    expect(label.x).toBeLessThan(geometry.leftPad);
   });
 
   it('draws no bracket or outline a line has turned off', () => {

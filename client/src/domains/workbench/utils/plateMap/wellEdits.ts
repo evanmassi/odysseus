@@ -23,6 +23,7 @@ export interface WellRow {
   isAmountMixed: boolean;
   unit: string;
   seriesId: string | undefined;
+  wellCount: number;
 }
 
 const sharedOf = (texts: readonly string[]) => {
@@ -37,11 +38,14 @@ export function wellRows(card: PlateMap, keys: readonly string[]): WellRow[] {
   return card.lines
     .filter(line => isOnWells(card, keys, line))
     .map(line => {
-      const cells = keys.map(key => card.samples[key]?.[line.id]);
+      const cells = keys.flatMap(key => {
+        const entry = card.samples[key]?.[line.id];
+        return entry ? [entry] : [];
+      });
       const values = cells.map(entry => lineValueOf(line, entry));
       const text = sharedOf(values.map(value => value?.text ?? ''));
       const [firstValue] = values;
-      const amount = sharedOf(cells.map(entry => entry?.amount ?? ''));
+      const amount = sharedOf(cells.map(entry => entry.amount ?? ''));
       return {
         line,
         value: firstValue && values.every(value => value === firstValue) ? firstValue : undefined,
@@ -50,8 +54,9 @@ export function wellRows(card: PlateMap, keys: readonly string[]): WellRow[] {
         isTextMixed: text.isMixed,
         amount: amount.shared,
         isAmountMixed: amount.isMixed,
-        unit: sharedOf(cells.map(entry => entry?.unit ?? '')).shared,
-        seriesId: cells.find(entry => entry?.seriesId !== undefined)?.seriesId,
+        unit: sharedOf(cells.map(entry => entry.unit ?? '')).shared,
+        seriesId: cells.find(entry => entry.seriesId !== undefined)?.seriesId,
+        wellCount: cells.length,
       };
     });
 }

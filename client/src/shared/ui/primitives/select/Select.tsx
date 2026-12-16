@@ -300,6 +300,15 @@ export const Select = forwardRef<SelectRef, SelectProps>(
             }
             break;
 
+          case 'Tab': {
+            if (!isOpen) break;
+            const highlighted = shownOptions[highlightedIndex];
+            if (isSearchable) selectRef.current?.focus();
+            if (highlighted) handleOptionSelect(highlighted);
+            else setIsOpen(false);
+            break;
+          }
+
           case 'Escape':
             if (isOpen) {
               e.preventDefault();

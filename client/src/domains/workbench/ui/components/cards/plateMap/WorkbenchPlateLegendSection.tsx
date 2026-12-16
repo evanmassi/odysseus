@@ -1,11 +1,15 @@
-import { useMemo, type CSSProperties, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 
 import { normalizeMaterialKey, type LineValue } from '@odysseus/shared-schemas';
 
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
 import { renamePlateValue } from '../../../../utils/materials/renameFollowing';
 import { recolorControl, renameControl } from '../../../../utils/plateMap/plateControls';
-import { solidTint, type LineLayer } from '../../../../utils/plateMap/plateLayers';
+import {
+  solidTint,
+  type IndicatorKind,
+  type LineLayer,
+} from '../../../../utils/plateMap/plateLayers';
 import {
   plateLegend,
   type ControlLookalike,
@@ -17,7 +21,11 @@ import {
 import { activeTabOf } from '../../../../utils/plateMap/plateMapTabs';
 import { tinted } from '../../../../utils/plateMap/wellContents';
 import { recolorValue } from '../../../../utils/plateMap/wellEdits';
-import { SWATCH_HOVER } from '../../board/indicatorSwatch';
+import {
+  indicatorSwatchEdge,
+  indicatorSwatchStyle,
+  SWATCH_HOVER,
+} from '../../board/indicatorSwatch';
 import { META_LABEL } from '../../board/metaLabelClass';
 import { WorkbenchNameField } from '../../board/WorkbenchNameField';
 import { PICK_NAME_ATTRIBUTE } from '../../tray/useTrayPickDrag';
@@ -54,20 +62,6 @@ const PLUS_LINE = 'flex flex-wrap gap-x-2 text-caption text-foreground';
 const MINUS_LINE = 'flex flex-wrap gap-x-2 text-caption italic text-muted-foreground/80';
 const LIST_ITEM = 'whitespace-nowrap';
 const SHADE_SQUARE = 'h-2.5 w-2.5 flex-none';
-
-const BAND_EDGE = '2px';
-const STRIPE_HEIGHT = '3px';
-
-function swatchLook({ kind, color }: LegendName): CSSProperties | undefined {
-  if (!color) return undefined;
-  if (kind === 'fill') return { backgroundColor: color };
-  if (kind === 'band') return { boxShadow: `inset 0 0 0 ${BAND_EDGE} ${color}` };
-  return {
-    backgroundImage: `linear-gradient(${color}, ${color})`,
-    backgroundSize: `100% ${STRIPE_HEIGHT}`,
-    backgroundRepeat: 'no-repeat',
-  };
-}
 
 function lookalikeText(
   { control, wellKeys, words, tabName }: ControlLookalike,
@@ -145,15 +139,16 @@ export function WorkbenchPlateLegendSection({
   const recolorButton = (
     id: string,
     label: string,
-    look: CSSProperties | undefined,
+    kind: IndicatorKind,
+    color: string | undefined,
     pickName?: string
   ) => (
     <button
       key={id}
       type="button"
       aria-label={`Change the color of ${label}`}
-      className={SWATCH_PART}
-      style={look}
+      className={`${SWATCH_PART} ${color ? indicatorSwatchEdge(kind) : ''}`}
+      style={color ? indicatorSwatchStyle(kind, color) : undefined}
       onClick={event => recoloring.toggle(id, event)}
       {...{ [PICK_NAME_ATTRIBUTE]: pickName }}
     />
@@ -163,7 +158,7 @@ export function WorkbenchPlateLegendSection({
     <span className={WELL_SWATCH}>
       {names.map(name =>
         name.value ? (
-          recolorButton(name.value.id, name.text, swatchLook(name), pickNameOf(name.value))
+          recolorButton(name.value.id, name.text, name.kind, name.color, pickNameOf(name.value))
         ) : (
           <i key={name.key} className="h-full flex-1" />
         )
@@ -227,7 +222,7 @@ export function WorkbenchPlateLegendSection({
       className="flex min-w-0 items-start gap-2"
     >
       <span className={WELL_SWATCH}>
-        {recolorButton(control.id, control.name, { backgroundColor: control.color })}
+        {recolorButton(control.id, control.name, 'fill', control.color)}
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className={TOP_LINE}>

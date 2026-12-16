@@ -29,10 +29,9 @@ import {
 } from '../../../../utils/plateMap/stainLayout';
 import { dimmedForStain, type PlateStain } from '../../../../utils/plateMap/stainSide';
 import {
-  colorLinesAt,
   controlWellLine,
+  printedLineAt,
   wellColors,
-  wellLine,
 } from '../../../../utils/plateMap/wellContents';
 import { rowLetter } from '../../../../utils/plateMap/wellKeys';
 import { selectionName } from '../../../../utils/plateMap/wellSelection';
@@ -177,7 +176,7 @@ function IndicatorOverlay({ indicators, geometry, isDimmed }: IndicatorOverlayPr
             strokeOpacity={shaded(1, shade)}
             strokeWidth={1.4}
           />
-          <text transform={`translate(${x} ${y}) rotate(-90)`} textAnchor="middle" fill={color}>
+          <text x={x} y={y} textAnchor="end" fill={color}>
             {text}
           </text>
         </g>
@@ -213,9 +212,8 @@ export function WorkbenchPlateTable({
   const views = useMemo(() => {
     const shownLineAt = (key: string) => {
       const control = controlAt(controls, card, key);
-      if (control) return controlWellLine(control);
-      const [line, ...others] = colorLinesAt(card, key, colorLines);
-      return line && !others.length ? wellLine(card, seriesById, key, line, board) : undefined;
+      if (control) return size.density === 'roomy' ? controlWellLine(control) : undefined;
+      return printedLineAt(card, seriesById, key, colorLines, board);
     };
     const colorsAt = (key: string) => wellColors(card, seriesById, key, colorLines, controls);
     return sheet.positions.flatMap((position): PlateWellView[] => {
@@ -280,6 +278,7 @@ export function WorkbenchPlateTable({
     shownAsOne,
     stains,
     stainSamples,
+    size.density,
   ]);
   const wells = useStructuralSharing(views);
   const isStainSide = card.side === 'stain';

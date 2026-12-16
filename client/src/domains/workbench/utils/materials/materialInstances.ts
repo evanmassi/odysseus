@@ -76,11 +76,16 @@ export const instanceIdsOf = (values: Values): string[] =>
     return id ? [id] : [];
   });
 
-export function instanceIdFact(values: Values): string | undefined {
+function instanceIdOf(values: Values): { label: string; id: string } | undefined {
   const internalId = values[INTERNAL_ID_FIELD]?.trim();
-  if (internalId) return `ID ${internalId}`;
+  if (internalId) return { label: 'ID', id: internalId };
   const sourceId = values[SOURCE_ID_FIELD]?.trim();
-  return sourceId ? `Source ID ${sourceId}` : undefined;
+  return sourceId ? { label: 'Source ID', id: sourceId } : undefined;
+}
+
+export function instanceIdFact(values: Values): string | undefined {
+  const found = instanceIdOf(values);
+  return found && `${found.label} ${found.id}`;
 }
 
 export function instanceListName(material: MaterialItem): string {
@@ -274,9 +279,27 @@ export function instanceSubjectNames(
   };
 }
 
+const wordsOf = (text: string) =>
+  text
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+
+function isSaidBy(name: string, part: string): boolean {
+  const named = new Set(wordsOf(name));
+  const words = wordsOf(part);
+  return words.length > 0 && words.every(word => named.has(word));
+}
+
 function instanceSummary({ material, instance }: KnownInstanceMatch): string {
+  const materialName = material.name.trim();
+  const found = instanceIdOf(instance.values);
   const lot = instance.values[VIAL_LOT_FIELD]?.trim();
-  return [material.name.trim(), instanceIdFact(instance.values), lot && `Lot ${lot}`]
+  return [
+    !isSaidBy(instance.name, materialName) && materialName,
+    found && !isSaidBy(instance.name, found.id) && `${found.label} ${found.id}`,
+    lot && `Lot ${lot}`,
+  ]
     .filter(Boolean)
     .join(' · ');
 }

@@ -84,6 +84,13 @@ describe('editing wells', () => {
     ]);
   });
 
+  it('reads a line only some of the wells hold from those wells, and counts them', () => {
+    const card = edit(plateMap(), draft => setWellsText(draft, ['p:A1'], undefined, 'Aspirin'));
+    expect(wellRows(card, ['p:A1', 'p:A2', 'p:A3'])).toMatchObject([
+      { text: 'Aspirin', isTextMixed: false, wellCount: 1 },
+    ]);
+  });
+
   it('drops a line no well uses after it is removed', () => {
     const card = edit(plateMap(), draft => setWellsText(draft, ['p:A1'], undefined, 'Aspirin'));
     edit(card, draft => removeLineFromWells(draft, ['p:A1'], card.lines[0].id));

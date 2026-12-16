@@ -19,8 +19,9 @@ mechanical sweeps. Baseline before any fix: typecheck, lint, 104 test files / 85
   204 test files / 1882 tests. Not yet checked on Evan's current protocols: the computer this was done on only had a
   version 3 file, so run the old-against-new comparison below where they live. Cell dilutions change "Total needed" on
   purpose; nothing else should differ.
-- **Next:** section I below, steps 5 (drugs made together) and 6 (vehicle); steps 1-4 are built and committed, and the
-  legend was reworked after step 4 (I4b, 2026-12-15). Then the export.
+- **Next:** section I below, steps 5 (drugs made together) and 6 (vehicle); steps 1-4 are built and pushed, with the
+  legend reworked (I4b), a review of all of it fixed (I4c) and the well editor, units, hover and plate labels
+  reworked from Evan's use (I4d), all 2026-12-15. Then the export.
 - **Checking his protocols:** they stay on his computer (`Documents/Professional/Workbench`), never in the repo. A
   scratch test in `client/src/domains/workbench/scratch` opens each one in place and writes every board name with its
   answer, every series point and every Values cell to a JSON outside the repo. Run it before and after a change, compare
@@ -602,7 +603,7 @@ per-density numbers.
 
 Designed with Evan over three mocks, then built in six steps, each checked with tests and in Firefox before the next:
 
-1. The well editor lists every line. **Built.**
+1. The well editor lists every line. **Built**, then narrowed to what the selected wells hold (I4d).
 2. Several dilutions in one well split it side by side, each fading with its own dose; brackets, outlines and legend
    swatches shade by amount like fills. **Built.**
 3. Controls: a Control field (name and color) at the top of the well editor, stored once for the protocol; the
@@ -707,3 +708,24 @@ Designed with Evan over three mocks, then built in six steps, each checked with 
   only the old legend read, duplicated helpers (fill/stripe/band kind, used wells, dilution ranges, color button,
   pick-then-close), a hand-copied shade step, a shadowed name, and a per-well rescan that made a full 384-well plate
   redo about 300,000 steps per keystroke, now cached per plate.
+
+- **I4d** The well editor shows only what the selected wells hold (Evan, 2026-12-15, after using it): the "Not in
+  this well" rows from I1 are gone; a line only some of the selected wells hold says so on its row ("in 24 of 72
+  wells") and reads its name from those wells, so typing there (which fills all of them) is never a surprise; an
+  existing line still goes on the wells through Add line, whose name box offers the plate's other lines. A line that
+  newly appears (a name typed that another line has) takes its place in the plate's order, and an emptied box keeps
+  its row. The Control box lost its hint (the box, its placeholder and the labeled wells already say it), and every
+  swatch in the editor and legend is drawn the way its wells show it (stripe, outline or fill) by the helpers the well
+  tooltips already used; the legend's own copy is gone. A dilution with no unit, or a bare number
+  on anything but cells, is marked "no unit" in amber on its row (Drug B and C had lost theirs: an open unit list only
+  highlights what is typed until Enter or a click, so Tab now picks it, in every dropdown of the app). A specific one's
+  hover line leaves out the material and ID its name already says ("D2044.PBMC" no longer gets "PBMC"); lots stay. The plate reads quieter (Evan picked both over mocks of his R3 plate): a
+  well prints its dose and not its name (the color says which), a name only when it has no dose, and a well holding two
+  drugs at one dose prints that dose; on small wells a control's wells print nothing and each block of them is labeled
+  once beside the plate. Side labels are level and whole in a margin as wide as the longest, and say only the amount
+  when the line holds one name ("8.00E+4 cells"); a top label too long for its column spreads into the next, moving up
+  a row rather than touching another. Labels are measured at 6 px a character (they run about 5.5), not 6.5, so fewer are
+  cut short. A top label's overhang is
+  measured in pixels from the drawn line, not rounded to whole columns (Evan's narrower window pushed "No Stim" and
+  "CPI Only" into the wells as overlapping tags), and up to three rows of labels sit above the plate before any falls
+  back to a tag.
