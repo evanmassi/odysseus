@@ -38,13 +38,13 @@ interface PlacedRun extends Omit<DilutionRun, 'key' | 'seriesIds' | 'members' | 
 }
 
 interface PlateRun extends Omit<PlacedRun, 'place'> {
-  tabNames: string[];
+  plateIds: Set<string>;
 }
 
 const runsOnPlate = cachedPerObjectWith(
   (plateMap: PlateMap, seriesById: Protocol['series']): PlateRun[] =>
     plateMap.lines.flatMap(line => {
-      const runs = new Map<string, Omit<PlateRun, 'tabNames'> & { plateIds: Set<string> }>();
+      const runs = new Map<string, PlateRun>();
       for (const [key, lines] of Object.entries(plateMap.samples)) {
         const entry = lines[line.id];
         const series = entry?.seriesId === undefined ? undefined : seriesById[entry.seriesId];
@@ -64,24 +64,28 @@ const runsOnPlate = cachedPerObjectWith(
         const point = entry.seriesPoint ?? 0;
         run.replicatesByPoint.set(point, (run.replicatesByPoint.get(point) ?? 0) + 1);
       }
-      return [...runs.values()].map(({ plateIds, ...run }) => ({
-        ...run,
-        tabNames: plateMap.plates
-          .filter(candidate => plateIds.has(candidate.id))
-          .map(candidate => plateNameOf(plateMap, candidate)),
-      }));
+      return [...runs.values()];
     })
 );
 
+export function placeOn(
+  plates: readonly PlateMap[],
+  plateMap: PlateMap,
+  plateIds: ReadonlySet<string>
+): string {
+  const tabNames = plateMap.plates
+    .filter(candidate => plateIds.has(candidate.id))
+    .map(candidate => plateNameOf(plateMap, candidate));
+  const showsCard = plates.length > 1 || !tabNames.length;
+  return [showsCard ? labwareTitle(plateMap) : '', ...tabNames].filter(Boolean).join(' · ');
+}
+
 function placedRuns(plates: readonly PlateMap[], seriesById: Protocol['series']): PlacedRun[] {
   return plates.flatMap(plateMap =>
-    runsOnPlate(plateMap, seriesById).map(({ tabNames, ...run }) => {
-      const showsCard = plates.length > 1 || !tabNames.length;
-      return {
-        ...run,
-        place: [showsCard ? labwareTitle(plateMap) : '', ...tabNames].filter(Boolean).join(' · '),
-      };
-    })
+    runsOnPlate(plateMap, seriesById).map(({ plateIds, ...run }) => ({
+      ...run,
+      place: placeOn(plates, plateMap, plateIds),
+    }))
   );
 }
 

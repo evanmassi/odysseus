@@ -30,9 +30,16 @@ const asking = (stock: Extract<StockReading, { kind: 'ask' }>): DilutionPrep => 
   platePoints: undefined,
   isUneven: false,
   transferText: '',
-  stockText: undefined,
-  stockShown: undefined,
-  stock,
+  drugs: [
+    {
+      key: 's',
+      subject: 'Drug X',
+      color: undefined,
+      stock,
+      stockText: undefined,
+      stockShown: undefined,
+    },
+  ],
   notes: [],
   warnings: [],
 });
@@ -44,31 +51,18 @@ const section = (prep: DilutionPrep) => (
       subject="Drug X"
       places={[]}
       color={undefined}
-      swatch={{ color: '#000', kind: 'band' }}
+      swatches={[{ color: '#000', kind: 'band' }]}
       prep={prep}
       diluentField={null}
       onSharedChange={() => undefined}
       onRoundToChange={() => undefined}
       onStockSave={() => undefined}
-      seriesRow={{
-        topWord: 'Top conc.',
-        top: '300',
-        inheritedTop: '',
-        isTopUnreadable: false,
-        unit: 'nM',
-        dilutionFactor: '3',
-        inheritedDilutionFactor: '',
-        counts: {
-          points: { value: '4', inherited: '', counted: undefined, isUnreadable: false },
-          replicates: { value: '3', inherited: '', counted: undefined, isUnreadable: false },
-        },
-      }}
-      topUnits={undefined}
-      plateNames={[]}
-      assaySetupTitle="Assay setup"
+      numbers={null}
       isPainted={false}
-      onSeriesChange={() => undefined}
-      onTopUnitChange={() => undefined}
+      partners={[]}
+      issue={undefined}
+      onDiluteTogether={() => undefined}
+      onDiluteSeparately={undefined}
       onRemove={() => undefined}
       onPutOnPlate={undefined}
     />

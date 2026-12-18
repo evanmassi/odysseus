@@ -19,9 +19,10 @@ mechanical sweeps. Baseline before any fix: typecheck, lint, 104 test files / 85
   204 test files / 1882 tests. Not yet checked on Evan's current protocols: the computer this was done on only had a
   version 3 file, so run the old-against-new comparison below where they live. Cell dilutions change "Total needed" on
   purpose; nothing else should differ.
-- **Next:** section I below, steps 5 (drugs made together) and 6 (vehicle); steps 1-4 are built and pushed, with the
-  legend reworked (I4b), a review of all of it fixed (I4c) and the well editor, units, hover and plate labels
-  reworked from Evan's use (I4d), all 2026-12-15. Then the export.
+- **Next:** section I below, step 6 (vehicle). Steps 1-4 are built and pushed, with the legend reworked (I4b), a
+  review of all of it fixed (I4c) and the well editor, units, hover and plate labels reworked from Evan's use (I4d),
+  all 2026-12-15; step 5 (drugs diluted together or separately, one tube for a drug at one amount, tubes drawn to fit)
+  built and pushed 2026-12-18, protocol file v24. Then the export.
 - **Checking his protocols:** they stay on his computer (`Documents/Professional/Workbench`), never in the repo. A
   scratch test in `client/src/domains/workbench/scratch` opens each one in place and writes every board name with its
   answer, every series point and every Values cell to a JSON outside the repo. Run it before and after a change, compare
@@ -610,25 +611,43 @@ Designed with Evan over three mocks, then built in six steps, each checked with 
    grey-by-name rule goes. **Built.**
 4. The legend: one row per kind of well, a Controls section, headings only from names Evan gives. **Built**, then
    reworked to a block per name (I4b).
-5. Drugs that step down together in the same wells are one dilution, with "Make apart" and "Step with".
+5. Drugs diluted together or separately, Evan's choice per dilution; a drug at one amount gets one tube.
 6. Vehicle: the vehicle in each well, "Vehicle only" on a drug line, and its control tube in Dilutions.
 
 **Still to build, as agreed with Evan:**
 
-- **Step 5, drugs made together (Dilutions and Calculations).** Drugs that step down together in the same wells (same
-  dil. factor, steps lined up in every shared well) are one dilution, found from the wells, for any number of drugs;
-  their stocks and top conc. may differ. A drug that stays at one amount in those wells goes in that dilution's diluent;
-  drugs stepping in different directions stay separate, and wells missing one get that dilution's diluent instead. A
-  "Make apart" button in the Dilutions card splits a joined dilution (each well then gets one vol./well per dilution).
-  In the well editor each drug keeps its own line and dilution; the dilution form offers "Step with <drug already
-  stepping in these wells>", copying the dil. factor and direction so only the top conc. is typed. Calculations names
-  shared steps with the joined name ("Drug A1 + Drug A2 transfer") while each drug keeps its own stock line ("Drug A1
-  stock to take"). A drug at one fixed amount with no dilution gets prep math too (one tube; same amounts are one tube).
-  The legend says "made together" or "made apart" under the drugs' names. Names a plate amount takes from its
-  wells ("Raji cells in Drug A") see only a well's first colored line, so a well holding two drugs is named by one;
-  step 5 renames joined drugs anyway, so fix it there rather than renaming what formulas use twice (review, I4c). Today a series holds one optional `materialId`
-  (`protocolFileSchemas.ts`) and `utils/dilutions/dilutionRuns.ts` groups wells into runs by series, so this changes the
-  file (a version bump, Evan's protocols converted with a throwaway script as in step 3).
+- **Step 5, cut down with Evan 2026-12-17.** The opt-in redesign of 2026-12-16 (offers, "Mix into", fills, legend
+  notes, "Step with") was dropped as too much. Evan: "my workflow: I define 2 things in a well or possibly a titration.
+  they appear where they need to in materials and dilutions. I then define whether or not they're diluted together or
+  separately and the app still does the math based on volumes I set and how many wells there are". What is left:
+  - **Together or separately, per dilution (built and pushed 2026-12-18).** Each drug is its own dilution until Evan clicks
+    "Dilute together" on one, offered beside "Drug A2 is in the same wells" only when both step in exactly the same wells
+    at the same points with the same dil. factor (`dilutionGroups.ts`; cells per well never join). Together = one top
+    tube holding each drug's stock, one transfer down the steps: Calculations names the shared lines after both ("Drug
+    A1 + Drug A2 transfer", "... top vol.", "... diluent in top" = top vol. − every stock) while each drug keeps its own
+    top working conc. and stock to take, all from the first-made drug's vol./well, dil. factor, points and replicates.
+    The Dilutions card shows one section: a top conc. per drug, a vial per drug, tubes split in the drugs' colors, a row
+    per drug. "Dilute separately" undoes it. Saved as `togetherWith` on the later drugs' series (file v24; nothing else
+    in the file changed, so Evan's four protocols only need the version bumped). Drugs saved together share their
+    diluent and Round to wherever they are edited; when edits break the match the card says so ("Saved to dilute
+    together with ..., but they are no longer in the same wells at the same steps / their dil. factors differ, so each
+    is worked out on its own.") and works them out apart until fixed or separated. Hand-checked: 200 µL well, 50 µL/well,
+    10% extra, 6 replicates, 1:3, A1 10 µM from 10 mM and A2 from 5 mM = 165 µL transfer, 495 µL top, 1.98 + 3.96 µL
+    stocks, 489 µL diluent in top, 2.47 mL diluent total. His four protocols: every name, answer and well identical to
+    before.
+  - **A drug at one amount gets one tube (built and pushed 2026-12-18).** A plain amount in a concentration unit (not cells:
+    their own cell math covers them) is a `SingleDilution` (`singleDilutions.ts`): the same drug at the same amount
+    is one tube however many wells and plates, named by its amount only when the drug has several or also has a series
+    ("CPI 1 µg/mL ..."). Calculations: "CPI working strength", "vol. needed" (wells × vol./well × extra), "tube vol."
+    (rounded up), "working conc.", "stock to take", "diluent in tube", the diluent counted in the card diluent's total.
+    The Dilutions card shows a section with vol./well and extra (the card's diluent and Round to), a vial and "One
+    tube", and "Make 13.2 mL (52.8 µL stock + 13.1 mL diluent)". Hand-checked on R3 with placeholder volumes and a
+    1 mg/mL stock: 240 wells, 50 µL, 10% = 13.2 mL, 52.8 µL stock. Tube volumes now print with their unit ("13.2 mL").
+    Every tube in a strip is drawn to fit its volume (Evan, over a mock): his drawn 1.5 mL tube up to 1.5 mL, then the
+    plate map's 15 and 50 mL conical shapes (`labwareShapes.ts`, one source) with the line at his drawing's weight
+    (about 6 px, scaling with the strip) and the liquid at its true fill; microtubes keep their fill as before.
+    His four protocols converted to v24 (v23 copies in `Old versions/Version 23`); old against new, only R3 gains the
+    six CPI lines. More complex dilutions come later from a full protocol Evan will bring.
 - **Step 6, vehicle.** The vehicle in a well is the sum over its drugs of final conc. ÷ stock conc., from the Vehicle
   and Stock conc. fields Materials already has on drugs. The Dilutions card gets "<vehicle> across the wells: Falls with
   the drug / Same in every well" (same: vehicle in the diluent, weaker dilutions topped up, so the control is the same

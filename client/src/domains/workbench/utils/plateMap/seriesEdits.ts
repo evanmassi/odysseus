@@ -10,7 +10,9 @@ import { lowerLead } from '../values/valueNames';
 
 import {
   pointAmount,
+  savedTogether,
   seriesDilutionFactor,
+  togetherLead,
   typedAmount,
   type SeriesDirection,
 } from './plateSeries';
@@ -31,8 +33,10 @@ export function setPrepSetting(
   key: SeriesPrepKey,
   value: string
 ): void {
-  const series = draft.series[seriesId];
-  if (series) series.prep = { ...series.prep, [key]: value };
+  for (const id of savedTogether(draft.series, seriesId)) {
+    const series = draft.series[id];
+    series.prep = { ...series.prep, [key]: value };
+  }
 }
 
 export function setSeriesNumber(
@@ -310,11 +314,58 @@ export function startSeries(draft: Pick<Protocol, 'series'>, materialId: string)
   return seriesId;
 }
 
+const stepSeriesOf = (draft: Pick<Protocol, 'series'>, seriesId: string) => {
+  const series = draft.series[seriesId];
+  return series && 'top' in series ? series : undefined;
+};
+
+export function diluteTogether(
+  draft: Pick<Protocol, 'series'>,
+  seriesId: string,
+  partnerId: string
+): void {
+  const made = Object.keys(draft.series);
+  const [lead, joining] = [
+    togetherLead(draft.series, seriesId),
+    togetherLead(draft.series, partnerId),
+  ].sort((a, b) => made.indexOf(a) - made.indexOf(b));
+  const leadSeries = stepSeriesOf(draft, lead);
+  if (!leadSeries || lead === joining) return;
+  const joiningGroup = made.filter(id => togetherLead(draft.series, id) === joining);
+  for (const id of joiningGroup) {
+    const series = stepSeriesOf(draft, id);
+    if (!series) continue;
+    series.togetherWith = lead;
+    if (leadSeries.prep) series.prep = { ...leadSeries.prep };
+    else delete series.prep;
+  }
+}
+
+export function diluteSeparately(draft: Pick<Protocol, 'series'>, seriesId: string): void {
+  for (const id of savedTogether(draft.series, seriesId)) {
+    delete stepSeriesOf(draft, id)?.togetherWith;
+  }
+}
+
+function letGoOfRemoved(draft: Pick<Protocol, 'series'>, removed: ReadonlySet<string>): void {
+  const newLeads = new Map<string, string>();
+  for (const id of Object.keys(draft.series)) {
+    const series = stepSeriesOf(draft, id);
+    const lead = series?.togetherWith;
+    if (!series || removed.has(id) || lead === undefined || !removed.has(lead)) continue;
+    const newLead = newLeads.get(lead) ?? id;
+    newLeads.set(lead, newLead);
+    if (newLead === id) delete series.togetherWith;
+    else series.togetherWith = newLead;
+  }
+}
+
 export function removeSeriesEverywhere(
   draft: Pick<Protocol, 'plateMaps' | 'series'>,
   seriesIds: readonly string[]
 ): void {
   const removed = new Set(seriesIds);
+  letGoOfRemoved(draft, removed);
   for (const plateMap of draft.plateMaps) {
     for (const lines of Object.values(plateMap.samples)) {
       for (const [lineId, entry] of Object.entries(lines)) {

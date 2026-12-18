@@ -10,6 +10,7 @@ import { firstCardOrNew } from '../../../../utils/cards/createCard';
 import { listsAnswered, lookUpListed } from '../../../../utils/materials/fixtures/listedNames';
 import { EMPTY_LAB_MEMORY } from '../../../../utils/materials/labMemory';
 import { materialFromGuess } from '../../../../utils/materials/materialItems';
+import { plateMapWith } from '../../../../utils/plateMap/fixtures/plateMaps';
 import { blankProtocol } from '../../../../utils/protocolFile/blankProtocol';
 import { TOP_AMOUNT, TOP_CONCENTRATION, TOP_DILUTION } from '../../../../utils/terms/termList';
 
@@ -267,5 +268,67 @@ describe('the boxes of a dilution', () => {
     openWith({}, [assaySetup('Top amount', '8:1', 'N:N')]);
     expect(box('Top amount, first part')).toHaveAttribute('placeholder', '8');
     expect(box('Top amount, second part')).toHaveAttribute('placeholder', '1');
+  });
+});
+
+describe('drugs in the same wells', () => {
+  const twoDrugs = () =>
+    openDilutions(draft => {
+      draft.materials.items.push(materialNamed('a1', 'Drug A1'), materialNamed('a2', 'Drug A2'));
+      draft.series['sA1'] = { top: '10', unit: 'µM', dilutionFactor: '3', materialId: 'a1' };
+      draft.series['sA2'] = { top: '2', unit: 'µM', dilutionFactor: '3', materialId: 'a2' };
+      draft.plateMaps.push(
+        plateMapWith({
+          plates: [{ id: 'p', labware: '96', name: '' }],
+          lines: [
+            { id: 'a1', name: '', role: 'auto', values: [{ id: 'a1', text: 'Drug A1' }] },
+            { id: 'a2', name: '', role: 'auto', values: [{ id: 'a2', text: 'Drug A2' }] },
+          ],
+          samples: Object.fromEntries(
+            ['A', 'B'].flatMap(row =>
+              [0, 1, 2].map(step => [
+                `p:${row}${step + 1}`,
+                {
+                  a1: { valueId: 'a1', seriesId: 'sA1', seriesPoint: step },
+                  a2: { valueId: 'a2', seriesId: 'sA2', seriesPoint: step },
+                },
+              ])
+            )
+          ),
+        })
+      );
+    });
+  const saved = () => useWorkbenchStore.getState().protocol.series;
+
+  afterEach(cleanup);
+
+  it('says so on each, and dilutes them together or separately at a click', () => {
+    twoDrugs();
+    expect(screen.getByText('Drug A2 is in the same wells')).toBeInTheDocument();
+    expect(screen.getByText('Drug A1 is in the same wells')).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Dilute together' })[0]);
+    expect(saved()['sA2']).toMatchObject({ togetherWith: 'sA1' });
+    expect(screen.getByText('Drug A1 + Drug A2')).toBeInTheDocument();
+    expect(screen.queryByText(/is in the same wells/)).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Drug A1 top conc.' })).toHaveValue('10');
+    expect(screen.getByRole('textbox', { name: 'Drug A2 top conc.' })).toHaveValue('2');
+    fireEvent.click(screen.getByRole('button', { name: 'Dilute separately' }));
+    expect(saved()['sA2']).not.toHaveProperty('togetherWith');
+    expect(screen.getByText('Drug A2 is in the same wells')).toBeInTheDocument();
+  });
+
+  it('changes one drug’s top conc. and both drugs’ dil. factor', () => {
+    twoDrugs();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Dilute together' })[0]);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Drug A2 top conc.' }), {
+      target: { value: '5' },
+    });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Dil. factor' }), {
+      target: { value: '2' },
+    });
+    expect([saved()['sA1'], saved()['sA2']]).toMatchObject([
+      { top: '10', dilutionFactor: '2' },
+      { top: '5', dilutionFactor: '2' },
+    ]);
   });
 });

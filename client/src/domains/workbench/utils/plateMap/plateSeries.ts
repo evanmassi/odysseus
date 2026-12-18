@@ -22,6 +22,23 @@ import type { PlateLine, PlateMap, Protocol, ProtocolSeries } from '@odysseus/sh
 
 export type StepSeries = Extract<ProtocolSeries, { top: string }>;
 
+export function togetherLead(seriesById: Protocol['series'], seriesId: string): string {
+  const seen = new Set<string>();
+  let lead = seriesId;
+  for (;;) {
+    seen.add(lead);
+    const series = seriesById[lead];
+    const next = series && 'top' in series ? series.togetherWith : undefined;
+    if (next === undefined || !seriesById[next] || seen.has(next)) return lead;
+    lead = next;
+  }
+}
+
+export function savedTogether(seriesById: Protocol['series'], seriesId: string): string[] {
+  const lead = togetherLead(seriesById, seriesId);
+  return Object.keys(seriesById).filter(id => togetherLead(seriesById, id) === lead);
+}
+
 interface PointAmount {
   amount: string;
   unit: string;

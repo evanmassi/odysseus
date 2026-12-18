@@ -28,14 +28,16 @@ function Series({
     series: { top: '300', unit: 'nM', dilutionFactor: '3', ...(points && { points }) },
     replicatesByPoint: new Map(isPainted ? [0, 1, 2, 3].map(point => [point, 3]) : []),
   } as unknown as DilutionRun;
+  const view = seriesRowView(run, board);
   return (
     <RestingTooltipProvider>
       <WorkbenchDilutionSeriesRow
-        view={seriesRowView(run, board)}
-        topUnits={undefined}
+        view={view}
+        tops={[{ key: 's', subject: 'Drug X', swatch: undefined, view, units: undefined }]}
         places={['Assay plate']}
         assaySetupTitle="Assay setup"
         onChange={(field, value) => field === 'points' && setPoints(value)}
+        onTopChange={() => undefined}
         onTopUnitChange={() => undefined}
       />
       <output>{points}</output>

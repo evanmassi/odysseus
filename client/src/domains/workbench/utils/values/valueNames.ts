@@ -6,6 +6,11 @@ export const lowerLead = (label: string): string =>
 export const upperLead = (label: string): string =>
   /^[a-z](?![A-Z])/.test(label) ? label[0].toUpperCase() + label.slice(1) : label;
 
+export const listWithAnd = (words: readonly string[]): string =>
+  words.length > 1
+    ? `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
+    : words.join('');
+
 export const joinValueName = (owner: string, label: string): string =>
   owner ? `${owner} ${lowerLead(label.trim())}` : label;
 

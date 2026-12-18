@@ -6,9 +6,11 @@ import { Tooltip } from '@shared/ui';
 
 import { focusOnMount } from '../../../../utils/dom/focusOnMount';
 import { DILUTION_FACTOR, POINTS, REPLICATES } from '../../../../utils/terms/termList';
+import { lowerLead } from '../../../../utils/values/valueNames';
 import { unitChoices } from '../../../../utils/values/valueUnits';
 import { CARD_ICONS } from '../../board/cardIcons';
 import { WorkbenchAmountField } from '../../board/WorkbenchAmountField';
+import { WorkbenchIndicatorSwatch } from '../../board/WorkbenchIndicatorSwatch';
 import { WorkbenchSetting, WorkbenchSettingInput } from '../../board/WorkbenchSetting';
 
 import type {
@@ -17,14 +19,24 @@ import type {
   SeriesField,
   SeriesRowView,
 } from '../../../../utils/dilutions/seriesNumbers';
+import type { PlateSwatch } from '../../../../utils/plateMap/plateSwatches';
+
+export interface SeriesRowTop {
+  key: string;
+  subject: string;
+  swatch: PlateSwatch | undefined;
+  view: SeriesRowView;
+  units: readonly string[] | undefined;
+}
 
 interface WorkbenchDilutionSeriesRowProps {
   view: SeriesRowView;
-  topUnits: readonly string[] | undefined;
+  tops: readonly SeriesRowTop[];
   places: readonly string[];
   assaySetupTitle: string;
-  onChange: (field: SeriesField, value: string) => void;
-  onTopUnitChange: (unit: string) => void;
+  onChange: (field: Exclude<SeriesField, 'top'>, value: string) => void;
+  onTopChange: (key: string, value: string) => void;
+  onTopUnitChange: (key: string, unit: string) => void;
 }
 
 interface CountSettingProps {
@@ -104,10 +116,11 @@ function CountSetting({
 
 export function WorkbenchDilutionSeriesRow({
   view,
-  topUnits,
+  tops,
   places,
   assaySetupTitle,
   onChange,
+  onTopChange,
   onTopUnitChange,
 }: WorkbenchDilutionSeriesRowProps) {
   const countSetting = (field: CountField, label: string, unit?: string) => (
@@ -123,17 +136,24 @@ export function WorkbenchDilutionSeriesRow({
   return (
     <div className="flex flex-wrap gap-x-7 gap-y-2">
       <WorkbenchSetting label={view.topWord}>
-        <WorkbenchAmountField
-          size="xs"
-          value={view.top}
-          unit={view.unit}
-          unitOptions={topUnits && unitChoices(topUnits)}
-          placeholder={view.inheritedTop || '0'}
-          label={view.topWord}
-          isInvalid={view.isTopUnreadable}
-          onValueChange={value => onChange('top', value)}
-          onUnitChange={onTopUnitChange}
-        />
+        {tops.map(top => (
+          <span key={top.key} className="flex items-center gap-1.5">
+            {top.swatch && <WorkbenchIndicatorSwatch swatch={top.swatch} />}
+            <WorkbenchAmountField
+              size="xs"
+              value={top.view.top}
+              unit={top.view.unit}
+              unitOptions={top.units && unitChoices(top.units)}
+              placeholder={top.view.inheritedTop || '0'}
+              label={
+                top.swatch ? `${top.subject} ${lowerLead(top.view.topWord)}` : top.view.topWord
+              }
+              isInvalid={top.view.isTopUnreadable}
+              onValueChange={value => onTopChange(top.key, value)}
+              onUnitChange={unit => onTopUnitChange(top.key, unit)}
+            />
+          </span>
+        ))}
       </WorkbenchSetting>
       <WorkbenchSetting label={DILUTION_FACTOR.word}>
         1:

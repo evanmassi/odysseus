@@ -3,8 +3,11 @@ import tubeOutline from '../../../../assets/dilution-pictures/tube-outline.webp'
 import vialInside from '../../../../assets/dilution-pictures/vial-inside.webp';
 import vialOutline from '../../../../assets/dilution-pictures/vial-outline.webp';
 import { dilutionArrowPoints, type Point } from '../../../../utils/dilutions/dilutionArrow';
+import { bodySpanOf, SHAPE_PARTS } from '../../../../utils/plateMap/labwareShapes';
+import { SHAPE_METRICS } from '../../../../utils/plateMap/labwareSizing';
 import { seriesTint, tinted, WELL_EDGE_TINT } from '../../../../utils/plateMap/wellContents';
 import { CELLS_PER_WELL, REPLICATES, TOP_POSITION } from '../../../../utils/terms/termList';
+import { labwarePart } from '../plateMap/WorkbenchLabwareShape';
 
 import type { DilutionPrep } from '../../../../utils/dilutions/dilutionPrep';
 
@@ -14,7 +17,6 @@ type PrepPoint = ReadyPrep['points'][number];
 interface WorkbenchDilutionStripPreviewProps {
   prep: ReadyPrep;
   svgId: string;
-  color: string | undefined;
 }
 
 interface Vessel {
@@ -22,6 +24,13 @@ interface Vessel {
   outline: string;
   aspect: number;
   inner: readonly [left: number, top: number, right: number, bottom: number];
+}
+
+interface StripRow {
+  key: string;
+  label: string;
+  isMain: boolean;
+  textOf: (point: PrepPoint) => string;
 }
 
 const TUBE: Vessel = {
@@ -42,8 +51,10 @@ const VIAL_HEIGHT = 140;
 const TUBE_GAP = 98;
 const BASE = 236;
 const VIAL_X = 6;
+const VIAL_GAP = 14;
 const FIRST_TUBE_X = 116;
 const ARC_ABOVE_TUBE = 30;
+const ARC_STEP = 20;
 const MOUTH_DEPTH = 0.76;
 const SURFACE_LINE = 3;
 const FULLEST_LEVEL = 0.92;
@@ -57,6 +68,33 @@ const ROW_GAP = 15;
 const FALLBACK_COLOR = 'hsl(var(--primary))';
 const HALO = 'fill-foreground stroke-background font-mono font-bold';
 const UNUSED_OPACITY = 0.4;
+const ONE_TUBE = 'One tube';
+const MICROTUBE_CAPACITY = 1500;
+const CONICALS = [
+  { shape: 'conical15', capacity: 15000, height: 200 },
+  { shape: 'conical50', capacity: 50000, height: 190 },
+] as const;
+const TUBE_LINE = 6;
+const CONICAL_GAP = 14;
+
+type Conical = (typeof CONICALS)[number];
+
+const conicalFor = (microliters: number): Conical | undefined =>
+  microliters <= MICROTUBE_CAPACITY
+    ? undefined
+    : (CONICALS.find(conical => microliters <= conical.capacity) ?? CONICALS[CONICALS.length - 1]);
+
+const conicalScale = ({ shape, height }: Conical) => height / SHAPE_METRICS[shape].height;
+
+const conicalWidth = (conical: Conical) =>
+  SHAPE_METRICS[conical.shape].width * conicalScale(conical);
+
+const capBottomOf = ({ shape }: Conical) =>
+  Math.max(
+    ...SHAPE_PARTS[shape].flatMap(part =>
+      part.role === 'cap' && 'rect' in part ? [part.rect[1] + part.rect[3]] : []
+    )
+  );
 
 const widthOf = (vessel: Vessel, height: number) => height * vessel.aspect;
 
@@ -74,36 +112,93 @@ function splitAmount(text: string): [amount: string, unit: string] {
 const toPath = (points: readonly Point[]) =>
   points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
 
-export function WorkbenchDilutionStripPreview({
-  prep,
-  svgId,
-  color,
-}: WorkbenchDilutionStripPreviewProps) {
-  const seriesColor = color ?? FALLBACK_COLOR;
-  const lastPoint = prep.points.length - 1;
-  const tubeX = (index: number) => FIRST_TUBE_X + index * TUBE_GAP;
-  const tubeWidth = widthOf(TUBE, TUBE_HEIGHT);
-  const mouthY = BASE - TUBE_HEIGHT * MOUTH_DEPTH;
-  const arcTop = BASE - TUBE_HEIGHT - ARC_ABOVE_TUBE;
-  const vialTop = BASE - VIAL_HEIGHT;
-  const vialCenter = VIAL_X + widthOf(VIAL, VIAL_HEIGHT) / 2;
-  const hasStockIssue = prep.stock.kind === 'ask' || prep.stock.kind === 'problem';
-  const rows: ReadonlyArray<{ label: string; textOf: (point: PrepPoint) => string }> = [
-    { label: prep.finalLabel, textOf: point => point.final },
-    ...(prep.points.some(point => point.cellsPerWell)
-      ? [{ label: CELLS_PER_WELL.word, textOf: (point: PrepPoint) => point.cellsPerWell ?? '' }]
+function stripRows(prep: ReadyPrep): StripRow[] {
+  const replicates: StripRow[] = prep.isUneven
+    ? [
+        {
+          key: 'wells',
+          label: REPLICATES.word,
+          isMain: false,
+          textOf: point => String(point.wells),
+        },
+      ]
+    : [];
+  if (prep.drugs.length > 1) {
+    return [
+      ...prep.drugs.map((drug, at) => ({
+        key: `final-${drug.key}`,
+        label: drug.subject,
+        isMain: true,
+        textOf: (point: PrepPoint) => point.drugs[at].final,
+      })),
+      ...prep.drugs.map((drug, at) => ({
+        key: `working-${drug.key}`,
+        label: `${drug.subject} (${prep.strength})`,
+        isMain: false,
+        textOf: (point: PrepPoint) => point.drugs[at].workingConc,
+      })),
+      ...replicates,
+    ];
+  }
+  return [
+    { key: 'final', label: prep.finalLabel, isMain: true, textOf: point => point.drugs[0].final },
+    ...(prep.points.some(point => point.drugs[0].cellsPerWell)
+      ? [
+          {
+            key: 'cells',
+            label: CELLS_PER_WELL.word,
+            isMain: false,
+            textOf: (point: PrepPoint) => point.drugs[0].cellsPerWell ?? '',
+          },
+        ]
       : []),
-    { label: prep.workingLabel, textOf: point => point.workingConc },
-    ...(prep.isUneven
-      ? [{ label: REPLICATES.word, textOf: (point: PrepPoint) => String(point.wells) }]
-      : []),
+    {
+      key: 'working',
+      label: prep.workingLabel,
+      isMain: false,
+      textOf: point => point.drugs[0].workingConc,
+    },
+    ...replicates,
   ];
+}
+
+export function WorkbenchDilutionStripPreview({ prep, svgId }: WorkbenchDilutionStripPreviewProps) {
+  const isJoined = prep.drugs.length > 1;
+  const colors = prep.drugs.map(drug => drug.color ?? FALLBACK_COLOR);
+  const conicals = prep.points.map(point => conicalFor(point.microliters));
+  const tallest = Math.max(TUBE_HEIGHT, ...conicals.map(conical => conical?.height ?? 0));
+  const lift = (prep.drugs.length - 1) * ARC_STEP + tallest - TUBE_HEIGHT;
+  const base = BASE + lift;
+  const tubeGap = Math.max(
+    TUBE_GAP,
+    ...conicals.map(conical => (conical ? conicalWidth(conical) + CONICAL_GAP : 0))
+  );
+  const vialWidth = widthOf(VIAL, VIAL_HEIGHT);
+  const vialPitch = vialWidth + VIAL_GAP;
+  const firstTubeX = FIRST_TUBE_X + (prep.drugs.length - 1) * vialPitch;
+  const lastPoint = prep.points.length - 1;
+  const tubeX = (index: number) => firstTubeX + index * tubeGap;
+  const tubeWidth = widthOf(TUBE, TUBE_HEIGHT);
+  const mouthY = base - TUBE_HEIGHT * MOUTH_DEPTH;
+  const arcTop = base - tallest - ARC_ABOVE_TUBE;
+  const vialTop = base - VIAL_HEIGHT;
+  const vialX = (at: number) => VIAL_X + at * vialPitch;
+  const vialCenter = (at: number) => vialX(at) + vialWidth / 2;
+  const rows = stripRows(prep);
   const missing = Math.max(0, (prep.platePoints ?? 0) - prep.points.length);
   const isUnused = (index: number) => prep.platePoints !== undefined && index >= prep.platePoints;
   const width = tubeX(prep.points.length + missing) + 10;
-  const height = BASE + 20 + (rows.length + 1) * ROW_GAP;
+  const height = base + 20 + (rows.length + 1) * ROW_GAP;
   const maskId = (vessel: 'tube' | 'vial', part: 'inside' | 'outline') =>
     `${svgId}-${vessel}-${part}`;
+  const clipId = (conical: Conical) => `${svgId}-${conical.shape}`;
+  const tubeCenter = (index: number) => centerOf(TUBE, tubeX(index), TUBE_HEIGHT);
+  const tubeTop = (index: number) => base - (conicals[index]?.height ?? TUBE_HEIGHT);
+  const pourInto = (index: number): Point => [
+    tubeCenter(index) + 7,
+    (conicals[index] ? tubeTop(index) : mouthY) - 6,
+  ];
+  const pourFrom = (index: number): Point => [tubeCenter(index) + 17, tubeTop(index) - 2];
 
   const vessel = (
     shape: Vessel,
@@ -112,31 +207,47 @@ export function WorkbenchDilutionStripPreview({
     vesselHeight: number,
     level: number,
     tint: number,
+    fills: readonly string[],
     outlineClass: string
   ) => {
     const vesselWidth = widthOf(shape, vesselHeight);
-    const top = BASE - vesselHeight;
-    const [, innerTop, , innerBottom] = shape.inner;
+    const top = base - vesselHeight;
+    const [innerLeft, innerTop, innerRight, innerBottom] = shape.inner;
     const surface =
       vesselHeight * (1 - innerBottom) + (innerBottom - innerTop) * vesselHeight * level;
+    const innerX = x + vesselWidth * innerLeft;
+    const partWidth = (vesselWidth * (innerRight - innerLeft)) / fills.length;
+    const partX = (at: number) => (at ? innerX + at * partWidth : x);
+    const partSpan = (at: number) =>
+      fills.length === 1
+        ? vesselWidth
+        : at === 0
+          ? innerX + partWidth - x
+          : at === fills.length - 1
+            ? x + vesselWidth - partX(at)
+            : partWidth;
     return (
       <>
         <g mask={`url(#${maskId(kind, 'inside')})`}>
           <rect x={x} y={top} width={vesselWidth} height={vesselHeight} fill="none" />
-          <rect
-            x={x}
-            y={BASE - surface}
-            width={vesselWidth}
-            height={surface}
-            style={{ fill: tinted(seriesColor, tint) }}
-          />
-          <rect
-            x={x}
-            y={BASE - surface}
-            width={vesselWidth}
-            height={SURFACE_LINE}
-            style={{ fill: tinted(seriesColor, WELL_EDGE_TINT) }}
-          />
+          {fills.map((fill, at) => (
+            <g key={at}>
+              <rect
+                x={partX(at)}
+                y={base - surface}
+                width={partSpan(at)}
+                height={surface}
+                style={{ fill: tinted(fill, tint) }}
+              />
+              <rect
+                x={partX(at)}
+                y={base - surface}
+                width={partSpan(at)}
+                height={SURFACE_LINE}
+                style={{ fill: tinted(fill, WELL_EDGE_TINT) }}
+              />
+            </g>
+          ))}
         </g>
         <rect
           x={x}
@@ -147,6 +258,55 @@ export function WorkbenchDilutionStripPreview({
           className={outlineClass}
         />
       </>
+    );
+  };
+
+  const conicalTube = (
+    conical: Conical,
+    index: number,
+    level: number,
+    tint: number,
+    fills: readonly string[]
+  ) => {
+    const { width: shapeWidth, height: shapeHeight } = SHAPE_METRICS[conical.shape];
+    const scale = conicalScale(conical);
+    const [left, right] = bodySpanOf(conical.shape);
+    const capBottom = capBottomOf(conical);
+    const surface = shapeHeight - (shapeHeight - capBottom) * level;
+    const partWidth = (right - left) / fills.length;
+    return (
+      <g
+        transform={`translate(${tubeCenter(index) - (shapeWidth * scale) / 2} ${tubeTop(index)}) scale(${scale})`}
+      >
+        <g clipPath={`url(#${clipId(conical)})`}>
+          {fills.map((fill, at) => (
+            <g key={at}>
+              <rect
+                x={left + at * partWidth}
+                y={surface}
+                width={partWidth}
+                height={shapeHeight - surface}
+                style={{ fill: tinted(fill, tint) }}
+              />
+              <rect
+                x={left + at * partWidth}
+                y={surface}
+                width={partWidth}
+                height={SURFACE_LINE / scale}
+                style={{ fill: tinted(fill, WELL_EDGE_TINT) }}
+              />
+            </g>
+          ))}
+        </g>
+        {SHAPE_PARTS[conical.shape].map((part, at) =>
+          labwarePart(part, at, {
+            className: 'fill-none stroke-foreground',
+            strokeWidth: TUBE_LINE / scale,
+            strokeLinejoin: 'round',
+            strokeLinecap: 'round',
+          })
+        )}
+      </g>
     );
   };
 
@@ -172,17 +332,17 @@ export function WorkbenchDilutionStripPreview({
     );
   };
 
-  const arrow = (from: Point, to: Point, volume: string) => (
+  const arrow = (from: Point, to: Point, volume: string, top: number) => (
     <>
       <polygon
-        points={toPath(dilutionArrowPoints(from, to, arcTop))}
+        points={toPath(dilutionArrowPoints(from, to, top))}
         strokeWidth={1}
         strokeLinejoin="round"
         className="fill-muted-foreground stroke-muted-foreground"
       />
       <text
         x={from[0] + (to[0] - from[0]) * 0.6}
-        y={arcTop - 9}
+        y={top - 9}
         fontSize={13}
         className={HALO}
         paintOrder="stroke"
@@ -195,8 +355,19 @@ export function WorkbenchDilutionStripPreview({
   );
 
   const tubeRoom = tubeWidth * (TUBE.inner[2] - TUBE.inner[0]) - 2;
-  const vialRoom = widthOf(VIAL, VIAL_HEIGHT) * (VIAL.inner[2] - VIAL.inner[0]) - 2;
-  const rowY = (row: number) => BASE + 20 + row * ROW_GAP;
+  const roomIn = (conical: Conical | undefined) => {
+    if (!conical) return tubeRoom;
+    const [left, right] = bodySpanOf(conical.shape);
+    return (right - left) * conicalScale(conical) - TUBE_LINE * 2;
+  };
+  const textYIn = (index: number) => {
+    const conical = conicals[index];
+    if (!conical) return base - TUBE_HEIGHT + TUBE_HEIGHT * TUBE_TEXT_AT;
+    const capBottom = tubeTop(index) + capBottomOf(conical) * conicalScale(conical);
+    return (capBottom + base) / 2;
+  };
+  const vialRoom = vialWidth * (VIAL.inner[2] - VIAL.inner[0]) - 2;
+  const rowY = (row: number) => base + 20 + row * ROW_GAP;
 
   return (
     <svg
@@ -207,6 +378,13 @@ export function WorkbenchDilutionStripPreview({
       aria-label="How to make this series"
     >
       <defs>
+        {CONICALS.map(conical => (
+          <clipPath key={conical.shape} id={clipId(conical)}>
+            {SHAPE_PARTS[conical.shape].flatMap((part, at) =>
+              part.role === 'body' ? [labwarePart(part, at, {})] : []
+            )}
+          </clipPath>
+        ))}
         {(
           [
             ['tube', TUBE],
@@ -226,27 +404,35 @@ export function WorkbenchDilutionStripPreview({
           ))
         )}
       </defs>
-      {vessel(
-        VIAL,
-        'vial',
-        VIAL_X,
-        VIAL_HEIGHT,
-        VIAL_LEVEL,
-        seriesTint(0),
-        hasStockIssue ? 'fill-warning-text' : 'fill-foreground'
-      )}
-      {amountText(
-        prep.stockShown ?? '?',
-        vialCenter,
-        vialTop + VIAL_HEIGHT * VIAL_TEXT_AT,
-        vialRoom
-      )}
-      <text x={vialCenter} y={rowY(0)} fontSize={11} className="fill-muted-foreground">
-        Stock
-      </text>
-      {rows.map(({ label }, index) => (
+      {prep.drugs.map((drug, at) => {
+        const hasStockIssue = drug.stock.kind === 'ask' || drug.stock.kind === 'problem';
+        return (
+          <g key={drug.key}>
+            {vessel(
+              VIAL,
+              'vial',
+              vialX(at),
+              VIAL_HEIGHT,
+              VIAL_LEVEL,
+              seriesTint(0),
+              [colors[at]],
+              hasStockIssue ? 'fill-warning-text' : 'fill-foreground'
+            )}
+            {amountText(
+              drug.stockShown ?? '?',
+              vialCenter(at),
+              vialTop + VIAL_HEIGHT * VIAL_TEXT_AT,
+              vialRoom
+            )}
+            <text x={vialCenter(at)} y={rowY(0)} fontSize={11} className="fill-muted-foreground">
+              {isJoined ? drug.subject : 'Stock'}
+            </text>
+          </g>
+        );
+      })}
+      {rows.map(({ key, label }, index) => (
         <text
-          key={label}
+          key={key}
           x={0}
           y={rowY(index + 1)}
           fontSize={11}
@@ -257,38 +443,42 @@ export function WorkbenchDilutionStripPreview({
         </text>
       ))}
       {prep.points.map((point, index) => {
-        const x = tubeX(index);
-        const center = centerOf(TUBE, x, TUBE_HEIGHT);
+        const center = tubeCenter(index);
         const tint = seriesTint(lastPoint ? index / lastPoint : 0);
+        const conical = conicals[index];
         return (
           <g key={point.point} opacity={isUnused(index) ? UNUSED_OPACITY : undefined}>
             {isUnused(index) && <title>Not used on the plate</title>}
-            {vessel(
-              TUBE,
-              'tube',
-              x,
-              TUBE_HEIGHT,
-              point.level * FULLEST_LEVEL,
-              tint,
-              'fill-foreground'
-            )}
-            {amountText(
-              `${point.volume} µL`,
-              center,
-              BASE - TUBE_HEIGHT + TUBE_HEIGHT * TUBE_TEXT_AT,
-              tubeRoom
-            )}
+            {conical
+              ? conicalTube(
+                  conical,
+                  index,
+                  Math.min(1, point.microliters / conical.capacity),
+                  tint,
+                  colors
+                )
+              : vessel(
+                  TUBE,
+                  'tube',
+                  tubeX(index),
+                  TUBE_HEIGHT,
+                  point.level * FULLEST_LEVEL,
+                  tint,
+                  colors,
+                  'fill-foreground'
+                )}
+            {amountText(point.volume, center, textYIn(index), roomIn(conical))}
             <text x={center} y={rowY(0)} fontSize={11} className="fill-muted-foreground">
-              {index ? point.point : TOP_POSITION}
+              {index ? point.point : prep.points.length > 1 ? TOP_POSITION : ONE_TUBE}
             </text>
-            {rows.map(({ label, textOf }, row) => (
+            {rows.map(({ key, isMain, textOf }, row) => (
               <text
-                key={label}
+                key={key}
                 x={center}
                 y={rowY(row + 1)}
-                fontSize={row ? 11 : 13}
-                fontWeight={row ? undefined : 600}
-                className={`font-mono ${row ? 'fill-muted-foreground' : 'fill-foreground'}`}
+                fontSize={isMain ? 13 : 11}
+                fontWeight={isMain ? 600 : undefined}
+                className={`font-mono ${isMain ? 'fill-foreground' : 'fill-muted-foreground'}`}
               >
                 {textOf(point)}
               </text>
@@ -302,7 +492,7 @@ export function WorkbenchDilutionStripPreview({
         return (
           <g key={`missing-${index}`}>
             <title>Used on the plate, but no tube is made</title>
-            {vessel(TUBE, 'tube', x, TUBE_HEIGHT, 0, 0, 'fill-warning-text')}
+            {vessel(TUBE, 'tube', x, TUBE_HEIGHT, 0, 0, colors, 'fill-warning-text')}
             <text
               x={centerOf(TUBE, x, TUBE_HEIGHT)}
               y={rowY(0)}
@@ -314,17 +504,21 @@ export function WorkbenchDilutionStripPreview({
           </g>
         );
       })}
-      {prep.points.map((point, index) => {
-        const to: Point = [centerOf(TUBE, tubeX(index), TUBE_HEIGHT) + 7, mouthY - 6];
-        const from: Point = index
-          ? [centerOf(TUBE, tubeX(index - 1), TUBE_HEIGHT) + 17, BASE - TUBE_HEIGHT - 2]
-          : [vialCenter + 6, vialTop - 6];
-        return (
-          <g key={point.point}>
-            {arrow(from, to, index ? prep.transferText : (prep.stockText ?? '?'))}
-          </g>
-        );
-      })}
+      {prep.drugs.map((drug, at) => (
+        <g key={drug.key}>
+          {arrow(
+            [vialCenter(at) + 6, vialTop - 6],
+            pourInto(0),
+            drug.stockText ?? '?',
+            arcTop - (prep.drugs.length - 1 - at) * ARC_STEP
+          )}
+        </g>
+      ))}
+      {prep.points.slice(1).map((point, offset) => (
+        <g key={point.point}>
+          {arrow(pourFrom(offset), pourInto(offset + 1), prep.transferText, arcTop)}
+        </g>
+      ))}
     </svg>
   );
 }

@@ -8,9 +8,9 @@ import { useStableColumns } from '../../../../hooks/useStableColumns';
 import { useStructuralSharing } from '../../../../hooks/useStructuralSharing';
 import { useProtocolData } from '../../../../hooks/useWorkbenchSlice';
 import { useWorkbenchStore } from '../../../../stores/workbenchStore';
-import { prepLineId } from '../../../../utils/dilutions/dilutionCalculations';
-import { dilutionPrep } from '../../../../utils/dilutions/dilutionPrep';
-import { dilutionRuns, isDilutionRun } from '../../../../utils/dilutions/dilutionRuns';
+import { dilutionGroups } from '../../../../utils/dilutions/dilutionGroups';
+import { dilutionPrep, singleDilutionPrep } from '../../../../utils/dilutions/dilutionPrep';
+import { singleDilutions } from '../../../../utils/dilutions/singleDilutions';
 import { focusItem } from '../../../../utils/dom/focusItem';
 import {
   type SolvedBoard,
@@ -109,12 +109,14 @@ function prepWarnings(
   board: SolvedBoard
 ) {
   const byLine = new Map<string, string[]>();
-  for (const run of dilutionRuns(protocol).filter(each => isDilutionRun(each, board))) {
-    const prep = dilutionPrep(run, protocol, board, '');
+  const preps = [
+    ...dilutionGroups(protocol, board).map(group => dilutionPrep(group, protocol, board, '')),
+    ...singleDilutions(protocol).map(single => singleDilutionPrep(single, protocol, board, '')),
+  ];
+  for (const prep of preps) {
     if (prep.kind !== 'ready') continue;
     for (const warning of prep.warnings) {
-      const id = prepLineId(run, warning.line);
-      byLine.set(id, [...(byLine.get(id) ?? []), warning.text]);
+      byLine.set(warning.id, [...(byLine.get(warning.id) ?? []), warning.text]);
     }
   }
   return byLine;

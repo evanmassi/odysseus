@@ -16,6 +16,7 @@ import { keepRecognizedTerms } from '../terms/savedTerms';
 
 import { diluentUses, runDiluents } from './dilutionDiluents';
 import { recordOnMaterial, setDilutionDefault, setSharedPrepValue } from './dilutionEdits';
+import { dilutionGroups } from './dilutionGroups';
 import { dilutionDefaults, dilutionPrep, type DilutionDefaultKey } from './dilutionPrep';
 import { dilutionRuns, type DilutionRun } from './dilutionRuns';
 import { stockFor } from './dilutionStock';
@@ -123,13 +124,10 @@ const defaultOf = (protocol: Protocol, key: DilutionDefaultKey) => {
   if (!found) throw new Error(`no ${key}`);
   return found;
 };
-const prepFor = (protocol: Protocol) =>
-  dilutionPrep(
-    dilutionRuns(protocol)[0],
-    protocol,
-    calculateBoard(collectBoardNames(protocol)),
-    'RPMI'
-  );
+const prepFor = (protocol: Protocol) => {
+  const board = calculateBoard(collectBoardNames(protocol));
+  return dilutionPrep(dilutionGroups(protocol, board)[0], protocol, board, 'RPMI');
+};
 const resultOf = (protocol: Protocol, name: string) => {
   const board = calculateBoard(collectBoardNames(protocol));
   const entry = board.names.get(name);
@@ -183,14 +181,18 @@ describe('dilution prep', () => {
     expect(result.summary).toBe('300 nM · 1:3 · 4 points');
     expect(result.strength).toBe('4×');
     expect(result.transferText).toBe('40 µL');
-    expect(result.stockText).toBe('14.4 µL');
+    expect(result.drugs[0].stockText).toBe('14.4 µL');
     expect(
-      result.points.map(({ volume, final, workingConc }) => [volume, final, workingConc])
+      result.points.map(({ volume, drugs: [{ final, workingConc }] }) => [
+        volume,
+        final,
+        workingConc,
+      ])
     ).toEqual([
-      ['120', '300 nM', '1.2 µM'],
-      ['80', '100 nM', '400 nM'],
-      ['80', '33.3 nM', '133 nM'],
-      ['80', '11.1 nM', '44.4 nM'],
+      ['120 µL', '300 nM', '1.2 µM'],
+      ['80 µL', '100 nM', '400 nM'],
+      ['80 µL', '33.3 nM', '133 nM'],
+      ['80 µL', '11.1 nM', '44.4 nM'],
     ]);
     expect(result.points.map(({ level }) => level.toFixed(3))).toEqual([
       '0.667',
@@ -214,12 +216,8 @@ describe('dilution prep', () => {
     );
     const protocol = protocolWith(doseSeries, [drugStock, medium]);
     const notesFor = (chosen: string) => {
-      const result = dilutionPrep(
-        dilutionRuns(protocol)[0],
-        protocol,
-        calculateBoard(collectBoardNames(protocol)),
-        chosen
-      );
+      const board = calculateBoard(collectBoardNames(protocol));
+      const result = dilutionPrep(dilutionGroups(protocol, board)[0], protocol, board, chosen);
       return result.kind === 'ready' ? result.notes : [];
     };
     const expected = [
@@ -257,7 +255,7 @@ describe('dilution prep', () => {
     );
     const result = prepFor(protocolWith(doseSeries, [strong]));
     if (result.kind !== 'ready') throw new Error(result.problem);
-    expect(result.stockText).toBe('0.0144 µL');
+    expect(result.drugs[0].stockText).toBe('0.0144 µL');
     expect(result.warnings).toEqual([]);
   });
 
@@ -348,9 +346,14 @@ describe('dilution prep', () => {
     };
     const result = prepFor(protocolWith(ratio, []));
     if (result.kind !== 'ready') throw new Error(result.problem);
-    expect(result.points.map(({ final }) => final)).toEqual(['1:100', '1:200', '1:400', '1:800']);
-    expect(result.points[0].workingConc).toBe('1:25');
-    expect(result.stockShown).toBe('undiluted');
+    expect(result.points.map(({ drugs: [{ final }] }) => final)).toEqual([
+      '1:100',
+      '1:200',
+      '1:400',
+      '1:800',
+    ]);
+    expect(result.points[0].drugs[0].workingConc).toBe('1:25');
+    expect(result.drugs[0].stockShown).toBe('undiluted');
   });
 
   it('runs forward from a 1:N top named in Values', () => {
@@ -362,7 +365,12 @@ describe('dilution prep', () => {
       )
     );
     if (result.kind !== 'ready') throw new Error(result.problem);
-    expect(result.points.map(({ final }) => final)).toEqual(['1:100', '1:200', '1:400', '1:800']);
+    expect(result.points.map(({ drugs: [{ final }] }) => final)).toEqual([
+      '1:100',
+      '1:200',
+      '1:400',
+      '1:800',
+    ]);
   });
 });
 
@@ -376,7 +384,7 @@ describe('a series in a unit the app does not rescale', () => {
     );
     const result = prepFor(protocolWith({ ...units, unit: 'U/mL' }, [activity]));
     if (result.kind !== 'ready') throw new Error(result.problem);
-    expect(result.points[2].final).toBe('33.3 U/mL');
+    expect(result.points[2].drugs[0].final).toBe('33.3 U/mL');
   });
 
   it('makes the series from a stock in the same unit', () => {
@@ -389,8 +397,8 @@ describe('a series in a unit the app does not rescale', () => {
       protocolWith({ top: '300', unit: 'U/mL', dilutionFactor: '3' }, [activity])
     );
     if (result.kind !== 'ready') throw new Error(result.problem);
-    expect(result.stock).toMatchObject({ kind: 'ready' });
-    expect(result.stockText).toBe('14.4 µL');
+    expect(result.drugs[0].stock).toMatchObject({ kind: 'ready' });
+    expect(result.drugs[0].stockText).toBe('14.4 µL');
   });
 
   it('says the top conc. needs a unit when it has none', () => {
@@ -398,11 +406,11 @@ describe('a series in a unit the app does not rescale', () => {
       protocolWith({ top: '300', unit: '', dilutionFactor: '3' }, [drugStock])
     );
     if (result.kind !== 'ready') throw new Error(result.problem);
-    expect(result.stock).toEqual({
+    expect(result.drugs[0].stock).toEqual({
       kind: 'problem',
       issue: 'The top conc. has no unit. Add one so it can be made from the 10 µM stock.',
     });
-    expect(result.points[2].final).toBe('33.3');
+    expect(result.points[2].drugs[0].final).toBe('33.3');
   });
 });
 
@@ -478,7 +486,7 @@ describe('dilution prep as calculations', () => {
     weighed.group = 'ab';
     weighed.type = 'Antibody';
     const result = prepFor(protocolWith(doseSeries, [weighed]));
-    expect(result.kind === 'ready' && result.stockText).toBe('2.16 µL');
+    expect(result.kind === 'ready' && result.drugs[0].stockText).toBe('2.16 µL');
   });
 
   it("names the series' own numbers for the drug, not the plate, counting from the plate", () => {
@@ -559,7 +567,7 @@ describe('stock lookup', () => {
       { 'stock-concentration': 'mg/mL', 'molecular-weight': 'kDa' }
     );
     const prep = prepFor(protocolWith(doseSeries, [weighed]));
-    expect(prep.kind === 'ready' && prep.stockText).toBe('2.16 µL');
+    expect(prep.kind === 'ready' && prep.drugs[0].stockText).toBe('2.16 µL');
   });
 
   it('reads a stock or weight saved without a unit in the unit Materials shows for it', () => {
@@ -569,13 +577,13 @@ describe('stock lookup', () => {
       shown: '10 mM',
     });
     const prep = prepFor(protocolWith(doseSeries, [typedOnly]));
-    expect(prep.kind === 'ready' && prep.stockText).toBe('0.0144 µL');
+    expect(prep.kind === 'ready' && prep.drugs[0].stockText).toBe('0.0144 µL');
     const weighed = antibody(
       { 'stock-concentration': '10', 'molecular-weight': '150' },
       { 'stock-concentration': 'mg/mL' }
     );
     const weighedPrep = prepFor(protocolWith(doseSeries, [weighed]));
-    expect(weighedPrep.kind === 'ready' && weighedPrep.stockText).toBe('2.16 µL');
+    expect(weighedPrep.kind === 'ready' && weighedPrep.drugs[0].stockText).toBe('2.16 µL');
   });
 
   it('asks again for a molecular weight saved in a unit that is not a weight per mole', () => {
@@ -589,7 +597,10 @@ describe('stock lookup', () => {
       unit: 'kDa',
     });
     const prep = prepFor(protocolWith(doseSeries, [misfiled]));
-    expect(prep.kind === 'ready' && [prep.stock.kind, prep.stockText]).toEqual(['ask', undefined]);
+    expect(prep.kind === 'ready' && [prep.drugs[0].stock.kind, prep.drugs[0].stockText]).toEqual([
+      'ask',
+      undefined,
+    ]);
   });
 
   it('makes the top named in Values from the stock by its own unit, not one left on the dilution', () => {
@@ -604,7 +615,7 @@ describe('stock lookup', () => {
     );
     expect(resultOf(linkedTop, 'drug x stock to take')).toBe('2.16 µL');
     const prep = prepFor(linkedTop);
-    expect(prep.kind === 'ready' && prep.stockText).toBe('2.16 µL');
+    expect(prep.kind === 'ready' && prep.drugs[0].stockText).toBe('2.16 µL');
   });
 });
 
@@ -882,10 +893,10 @@ describe('a prep that cannot be made', () => {
     expect(diluentNeed(protocol)).toEqual([{ materialId: 'RPMI', need: '' }]);
     const prep = prepFor(protocol);
     if (prep.kind !== 'ready') throw new Error(prep.problem);
-    expect(prep.stockText).toBeUndefined();
+    expect(prep.drugs[0].stockText).toBeUndefined();
     expect(prep.warnings).toEqual([
       {
-        line: 'stock',
+        id: 's:prep:stock',
         text: 'The stock concentration (500 nM Drug X) is lower than the top dilution (1.2 µM).',
       },
     ]);
@@ -901,7 +912,7 @@ describe('a prep that cannot be made', () => {
     const prep = prepFor(protocol);
     if (prep.kind !== 'ready') throw new Error(prep.problem);
     expect(prep.warnings).toEqual([]);
-    expect(prep.stockText).toBe('120 µL');
+    expect(prep.drugs[0].stockText).toBe('120 µL');
     expect(resultOf(protocol, 'drug x diluent in top')).toBe('0 µL');
     expect(diluentNeed(protocol)).toEqual([{ materialId: 'RPMI', need: '240 µL' }]);
   });
@@ -943,7 +954,10 @@ describe('typed points and replicates', () => {
     const prep = prepFor(protocolWith({ ...doseSeries, replicates: '2' }, [drugStock]));
     if (prep.kind !== 'ready') throw new Error(prep.problem);
     expect(prep.warnings).toEqual([
-      { line: 'needed', text: 'Makes enough for 2 replicates, but the plate has 3 per point.' },
+      {
+        id: 's:prep:needed',
+        text: 'Makes enough for 2 replicates, but the plate has 3 per point.',
+      },
     ]);
     const more = prepFor(protocolWith({ ...doseSeries, replicates: '4' }, [drugStock]));
     expect(more.kind === 'ready' && more.warnings).toEqual([]);

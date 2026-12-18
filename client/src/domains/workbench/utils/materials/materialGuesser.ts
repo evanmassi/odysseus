@@ -2,6 +2,7 @@ import { normalizeMaterialKey } from '@odysseus/shared-schemas';
 
 import { BUILT_IN_CATALOG, laserLabel, yourFluor, type Fluor } from '../fluors/fluorCatalog';
 import { OTHER_CONJUGATES } from '../fluors/otherConjugates';
+import { listWithAnd } from '../values/valueNames';
 
 import { knownCloneIn, reactsWith, type KnownClone } from './antibodyClones';
 import { knownKitAnalytes } from './kitContents';
@@ -234,9 +235,6 @@ export const findFluorName = (name: string): string | undefined =>
 const THERAPEUTIC_ANTIBODY = /\b[a-z]{3,}mab\b/i;
 
 export const isTherapeuticAntibodyName = (name: string): boolean => THERAPEUTIC_ANTIBODY.test(name);
-
-const listWithAnd = (words: readonly string[]): string =>
-  `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
 
 const CD_MARKER_KEY = /^cd\d{1,3}[a-z]{0,2}$/;
 const INTERLEUKIN_KEY = /^il\d{1,2}[a-z0-9]{0,3}$/;

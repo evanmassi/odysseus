@@ -36,13 +36,15 @@ import {
   TOTAL_WELL_VOLUME,
   VOLUME_NEEDED,
   VOLUME_PER_WELL,
+  WORKING_CONCENTRATION,
   WORKING_STRENGTH,
 } from '../terms/termList';
 import { findTerm, totalWellVolumeGap } from '../terms/termLookup';
 import { assaySetupTitleOf, GENERAL, joinValueName, lowerLead } from '../values/valueNames';
 
 import { diluentChoice, diluentNeedId, runDiluents, type DiluentChoice } from './dilutionDiluents';
-import { dilutionRuns, firstRuns, isDilutionRun, runTags, type DilutionRun } from './dilutionRuns';
+import { dilutionGroups, type DilutionGroup } from './dilutionGroups';
+import { dilutionRuns, firstRuns, runTags, type DilutionRun } from './dilutionRuns';
 import {
   cellsPerTopUnit,
   cellStockSource,
@@ -54,6 +56,7 @@ import {
   MASS_CONCENTRATION,
 } from './dilutionStock';
 import { isTypedCount, seriesNumbers, type SeriesField } from './seriesNumbers';
+import { singleDilutions, type SingleDilution } from './singleDilutions';
 
 const DEFAULT_ROUND_TO = '5';
 
@@ -75,6 +78,11 @@ export function roundToOf(kinds: KindIndex, run: DilutionRun): RoundToSetting {
   const own = run.series.prep?.roundTo?.trim() ?? '';
   return { own, shared: own ? undefined : assaySetupRoundTo(kinds) };
 }
+
+export const cardRoundTo = (kinds: KindIndex): RoundToSetting => ({
+  own: '',
+  shared: assaySetupRoundTo(kinds),
+});
 
 export const roundToShown = ({ own, shared }: RoundToSetting): string =>
   own || (shared?.kind === 'value' ? shared.value : DEFAULT_ROUND_TO);
@@ -129,6 +137,9 @@ const PREP_LINES = {
   stock: 'stock to take',
   topDiluent: lowerLead(DILUENT_IN_TOP.word),
   diluentTotal: 'diluent total',
+  tubeVolume: 'tube vol.',
+  working: lowerLead(WORKING_CONCENTRATION.word),
+  tubeDiluent: 'diluent in tube',
 } as const;
 
 export type PrepLine = keyof typeof PREP_LINES;
@@ -136,6 +147,8 @@ export type PrepLine = keyof typeof PREP_LINES;
 export const DILUTION_FACTOR_TOO_SMALL = 'The dilution factor has to be greater than 1.';
 
 export const STOCK_TOO_WEAK = 'The stock concentration is lower than the top dilution.';
+
+export const STOCKS_TOO_WEAK = 'The stocks together are more than the top tube holds.';
 
 const VOLUME_LINES: ReadonlySet<PrepLine> = new Set([
   'needed',
@@ -145,6 +158,8 @@ const VOLUME_LINES: ReadonlySet<PrepLine> = new Set([
   'stock',
   'topDiluent',
   'diluentTotal',
+  'tubeVolume',
+  'tubeDiluent',
 ]);
 
 const INTERMEDIATE_LINES: ReadonlySet<PrepLine> = new Set([
@@ -152,12 +167,14 @@ const INTERMEDIATE_LINES: ReadonlySet<PrepLine> = new Set([
   'needed',
   'topVolume',
   'topWorking',
+  'working',
 ]);
 
-export const prepLineId = (run: Pick<DilutionRun, 'key'>, line: PrepLine): string =>
-  `${run.key}:prep:${line}`;
+export const prepLineId = (made: { key: string }, line: PrepLine): string =>
+  `${made.key}:prep:${line}`;
 
-export const prepRoundToId = (run: DilutionRun): string => `${run.key}:prep:roundTo`;
+export const prepRoundToId = (group: Pick<DilutionGroup, 'key'>): string =>
+  `${group.key}:prep:roundTo`;
 
 const dimensionOf = (unit: string) => dimensionKey(unitScale(unit)?.dimension ?? {});
 
@@ -172,7 +189,7 @@ type StockSource =
 
 function stockSource(
   protocol: Protocol,
-  run: DilutionRun,
+  run: Pick<DilutionRun, 'links' | 'subject'>,
   topUnit: string,
   names: ReadonlyMap<string, BoardName>,
   kinds: KindIndex
@@ -225,27 +242,31 @@ function missingSharedValue(
 interface RunNaming {
   tag: string;
   isFirst: boolean;
+}
+
+interface GroupNaming {
+  namingOf: (run: DilutionRun) => RunNaming;
   names: ReadonlyMap<string, BoardName>;
   kinds: KindIndex;
   board: SolvedBoard;
 }
 
-function runNames(
+interface LineSpec {
+  key: PrepLine;
+  id: string;
+  name: string;
+  formula: string;
+  unit: string;
+  problem: string | undefined;
+}
+
+function drugNaming(
   protocol: Protocol,
   run: DilutionRun,
-  { tag, isFirst, names, kinds, board }: RunNaming
-): BoardName[] {
-  const subject = run.subject;
-  const roundToSetting = roundToOf(kinds, run);
-  const named = (label: string) => `${subject} ${label}${tag}`;
-  const owner = linkOwner(protocol, run, subject);
-  const owners = linkOwners(protocol, run, subject);
-  const shared = (key: SharedPrepKey) => sharedPrepSource(kinds, owners, key)?.entry.name;
-  const line = (key: PrepLine) => named(PREP_LINES[key]);
-  const volume = shared('volumePerWell');
-  const wellVolume = shared('totalWellVolume');
-  const extra = shared('extra');
-  const roundTo = roundToSetting.shared?.name ?? named(ROUND_TO_LABEL);
+  { tag, isFirst }: RunNaming,
+  { names, kinds, board }: Omit<GroupNaming, 'namingOf'>
+) {
+  const owner = linkOwner(protocol, run, run.subject);
   const numbers = seriesNumbers(run, tag, kinds).map(number => ({
     ...number,
     name:
@@ -258,44 +279,29 @@ function runNames(
   };
   const topUnit = seriesUnit(run.series, board);
   const top = numberName('top') ?? run.series.top.trim();
-  const fold = numberName('dilutionFactor') ?? run.series.dilutionFactor.trim();
-  const replicates = numberName('replicates');
-  const points = numberName('points');
-  const roundsTo = (readNumber(roundToShown(roundToSetting)) ?? 0) > 0 ? roundTo : '1 µL';
-  const stock = stockSource(protocol, run, topUnit, names, kinds);
-  const isPerWell = isCellsPerWell(topUnit);
   const topCells = cellsPerTopUnit(protocol, run, topUnit, board);
-  const topPerWell =
-    topUnit === PAIR_NOTATION && 'cells' in topCells ? `${top} × ${topCells.cells} cells` : top;
-  const hasStock = 'formula' in stock;
+  return {
+    run,
+    tag,
+    owner,
+    numbers,
+    numberName,
+    topUnit,
+    top,
+    topPerWell:
+      topUnit === PAIR_NOTATION && 'cells' in topCells ? `${top} × ${topCells.cells} cells` : top,
+    topCells,
+    isPerWell: isCellsPerWell(topUnit),
+    stock: stockSource(protocol, run, topUnit, names, kinds),
+    line: (key: PrepLine) => `${run.subject} ${PREP_LINES[key]}${tag}`,
+  };
+}
 
-  const formulas: Record<PrepLine, string> = {
-    strength: `${wellVolume} ÷ ${volume}`,
-    needed: `${replicates} × ${volume}${extra ? ` × (1 + ${extra})` : ''}`,
-    transfer: `round up(${line('needed')} ÷ (${fold} − 1), ${roundsTo})`,
-    diluent: `${line('transfer')} × (${fold} − 1)`,
-    topVolume: `${line('transfer')} + ${line('diluent')}`,
-    topWorking: isPerWell ? `${topPerWell} ÷ ${volume}` : `${top} × ${line('strength')}`,
-    stock: hasStock ? stock.formula(line('topVolume'), line('topWorking')) : '',
-    topDiluent: `${line('topVolume')} − ${line('stock')}`,
-    diluentTotal: `${line(hasStock ? 'topDiluent' : 'topVolume')} + ${line('diluent')} × (${points} − 1)`,
-  };
-  const units: Partial<Record<PrepLine, string>> = {
-    strength: FOLD_UNIT,
-    ...(topUnit === RATIO_NOTATION && { topWorking: RATIO_NOTATION }),
-    ...(isPerWell && { topWorking: CELLS_PER_ML }),
-  };
-  const negativeProblems: Partial<Record<PrepLine, string>> = {
-    transfer: DILUTION_FACTOR_TOO_SMALL,
-    topDiluent: STOCK_TOO_WEAK,
-  };
-  const group: WorkedOutGroup = {
-    key: run.key,
-    subject,
-    title: `Dilution prep for ${run.places.join(', ')}`,
-    settings: { type: 'dilutions' },
-  };
-  const seriesInputs = numbers.map((number): BoardName => {
+type DrugNaming = ReturnType<typeof drugNaming>;
+
+function seriesInputsOf(drug: DrugNaming, workedOut: WorkedOutGroup): BoardName[] {
+  const { run, tag, owner } = drug;
+  return drug.numbers.map((number): BoardName => {
     const kindOf = tag ? undefined : boardKind({ key: number.term.key }, owner);
     const isCounted =
       (number.field === 'points' || number.field === 'replicates') &&
@@ -308,7 +314,7 @@ function runNames(
           id: number.id,
           name: number.name,
           count: Number(number.value),
-          workedOut: group,
+          workedOut,
           origin: { type: 'plateMap', shows: run.members[0]?.plateId ?? '' },
           ...(kindOf && { kindOf }),
         }
@@ -319,52 +325,198 @@ function runNames(
           value: number.value,
           unit: number.unit,
           ...(number.isInherited && { isInherited: true }),
-          workedOut: group,
+          workedOut,
           origin: { type: 'dilutions' },
           ...(kindOf && { kindOf }),
         };
   });
+}
+
+function groupNames(
+  protocol: Protocol,
+  group: DilutionGroup,
+  { namingOf, ...naming }: GroupNaming
+): BoardName[] {
+  const { names, kinds } = naming;
+  const [lead] = group.runs;
+  const { tag } = namingOf(lead);
+  const subject = group.subject;
+  const roundToSetting = roundToOf(kinds, lead);
+  const named = (label: string) => `${subject} ${label}${tag}`;
+  const owners = linkOwners(protocol, lead, lead.subject);
+  const shared = (key: SharedPrepKey) => sharedPrepSource(kinds, owners, key)?.entry.name;
+  const line = (key: PrepLine) => named(PREP_LINES[key]);
+  const volume = shared('volumePerWell');
+  const wellVolume = shared('totalWellVolume');
+  const extra = shared('extra');
+  const roundTo = roundToSetting.shared?.name ?? named(ROUND_TO_LABEL);
+  const drugs = group.runs.map(run => drugNaming(protocol, run, namingOf(run), naming));
+  const [leadDrug] = drugs;
+  const fold = leadDrug.numberName('dilutionFactor') ?? lead.series.dilutionFactor.trim();
+  const replicates = leadDrug.numberName('replicates');
+  const points = leadDrug.numberName('points');
+  const roundsTo = (readNumber(roundToShown(roundToSetting)) ?? 0) > 0 ? roundTo : '1 µL';
+  const isPerWell = leadDrug.isPerWell;
+  const hasStock = drugs.every(drug => 'formula' in drug.stock);
+  const workedOut: WorkedOutGroup = {
+    key: group.key,
+    subject,
+    title: `Dilution prep for ${lead.places.join(', ')}`,
+    settings: { type: 'dilutions' },
+  };
+  const sharedSpec = (key: PrepLine, formula: string, unit = ''): LineSpec => ({
+    key,
+    id: prepLineId(group, key),
+    name: line(key),
+    formula,
+    unit,
+    problem: undefined,
+  });
+  const drugSpecs = drugs.flatMap((drug): LineSpec[] => [
+    {
+      key: 'topWorking',
+      id: prepLineId(drug.run, 'topWorking'),
+      name: drug.line('topWorking'),
+      formula: drug.isPerWell
+        ? `${drug.topPerWell} ÷ ${volume}`
+        : `${drug.top} × ${line('strength')}`,
+      unit: drug.topUnit === RATIO_NOTATION ? RATIO_NOTATION : drug.isPerWell ? CELLS_PER_ML : '',
+      problem: undefined,
+    },
+    {
+      key: 'stock',
+      id: prepLineId(drug.run, 'stock'),
+      name: drug.line('stock'),
+      formula:
+        'formula' in drug.stock
+          ? drug.stock.formula(line('topVolume'), drug.line('topWorking'))
+          : '',
+      unit: '',
+      problem: 'problem' in drug.stock ? drug.stock.problem : undefined,
+    },
+  ]);
+  const specs: LineSpec[] = [
+    ...(isPerWell ? [] : [sharedSpec('strength', `${wellVolume} ÷ ${volume}`, FOLD_UNIT)]),
+    sharedSpec('needed', `${replicates} × ${volume}${extra ? ` × (1 + ${extra})` : ''}`),
+    sharedSpec('transfer', `round up(${line('needed')} ÷ (${fold} − 1), ${roundsTo})`),
+    sharedSpec('diluent', `${line('transfer')} × (${fold} − 1)`),
+    sharedSpec('topVolume', `${line('transfer')} + ${line('diluent')}`),
+    ...drugSpecs,
+    sharedSpec(
+      'topDiluent',
+      [line('topVolume'), ...drugs.map(drug => drug.line('stock'))].join(' − ')
+    ),
+    sharedSpec(
+      'diluentTotal',
+      `${line(hasStock ? 'topDiluent' : 'topVolume')} + ${line('diluent')} × (${points} − 1)`
+    ),
+  ];
+  const negativeProblems: Partial<Record<PrepLine, string>> = {
+    transfer: DILUTION_FACTOR_TOO_SMALL,
+    topDiluent: drugs.length > 1 ? STOCKS_TOO_WEAK : STOCK_TOO_WEAK,
+  };
   const inputs: BoardName[] = roundToSetting.shared
     ? []
     : [
         {
           kind: 'value',
-          id: prepRoundToId(run),
+          id: prepRoundToId(group),
           name: roundTo,
           value: roundToShown(roundToSetting),
           unit: 'µL',
-          workedOut: group,
+          workedOut,
           origin: { type: 'dilutions' },
         },
       ];
-  const lineKeys = (Object.keys(formulas) as PrepLine[]).filter(
-    key => !(isPerWell && key === 'strength')
+  const takenName = [...inputs.map(entry => entry.name), ...specs.map(spec => spec.name)].find(
+    name => names.has(nameKey(name))
   );
-  const takenName = [...inputs.map(entry => entry.name), ...lineKeys.map(line)].find(name =>
-    names.has(nameKey(name))
-  );
+  const cellsProblem = drugs.map(drug => drug.topCells).find(cells => 'problem' in cells);
   const gap: CalculationGap | undefined = takenName
     ? { problem: `Rename "${takenName}": the ${subject} dilution prep needs that name.` }
-    : 'problem' in topCells
-      ? { problem: topCells.problem }
-      : missingSharedValue(subject, volume, isPerWell || !!wellVolume, assaySetupTitleOf(protocol));
-  const lines = lineKeys
-    .filter(key => !names.has(nameKey(line(key))))
+    : cellsProblem && 'problem' in cellsProblem
+      ? { problem: cellsProblem.problem }
+      : missingSharedValue(
+          lead.subject,
+          volume,
+          isPerWell || !!wellVolume,
+          assaySetupTitleOf(protocol)
+        );
+  const lines = specs
+    .filter(spec => !names.has(nameKey(spec.name)))
     .map(
-      (key): BoardName => ({
+      (spec): BoardName => ({
         kind: 'calculation',
-        id: prepLineId(run, key),
-        name: line(key),
-        formula: gap ? '' : formulas[key],
-        unit: units[key] ?? '',
-        workedOut: group,
-        ...(VOLUME_LINES.has(key) && { isVolume: true }),
-        ...(INTERMEDIATE_LINES.has(key) && { isIntermediate: true }),
-        ...(negativeProblems[key] && { problemIfNegative: negativeProblems[key] }),
-        ...(gap ?? (key === 'stock' && !hasStock && { problem: stock.problem })),
+        id: spec.id,
+        name: spec.name,
+        formula: gap ? '' : spec.formula,
+        unit: spec.unit,
+        workedOut,
+        ...(VOLUME_LINES.has(spec.key) && { isVolume: true }),
+        ...(INTERMEDIATE_LINES.has(spec.key) && { isIntermediate: true }),
+        ...(negativeProblems[spec.key] && { problemIfNegative: negativeProblems[spec.key] }),
+        ...(gap ?? (spec.problem !== undefined && { problem: spec.problem })),
       })
     );
+  const seriesInputs = drugs.flatMap(drug => seriesInputsOf(drug, workedOut));
   return takenName ? [...seriesInputs, ...lines] : [...seriesInputs, ...inputs, ...lines];
+}
+
+function singleNames(
+  protocol: Protocol,
+  single: SingleDilution,
+  names: ReadonlyMap<string, BoardName>,
+  kinds: KindIndex
+): { entries: BoardName[]; diluentLine: string } {
+  const line = (key: PrepLine) => `${single.name} ${PREP_LINES[key]}`;
+  const owners = linkOwners(protocol, single, single.subject);
+  const shared = (key: SharedPrepKey) => sharedPrepSource(kinds, owners, key)?.entry.name;
+  const volume = shared('volumePerWell');
+  const wellVolume = shared('totalWellVolume');
+  const extra = shared('extra');
+  const roundTo = cardRoundTo(kinds);
+  const roundsTo =
+    (readNumber(roundToShown(roundTo)) ?? 0) > 0
+      ? (roundTo.shared?.name ?? `${DEFAULT_ROUND_TO} µL`)
+      : '1 µL';
+  const stock = stockSource(protocol, single, single.unit, names, kinds);
+  const workedOut: WorkedOutGroup = {
+    key: single.key,
+    subject: single.name,
+    title: `Dilution prep for ${single.places.join(', ')}`,
+    settings: { type: 'dilutions' },
+  };
+  const specs: Array<{ key: PrepLine; formula: string; unit?: string; problem?: string }> = [
+    { key: 'strength', formula: `${wellVolume} ÷ ${volume}`, unit: FOLD_UNIT },
+    { key: 'needed', formula: `${single.wells} × ${volume}${extra ? ` × (1 + ${extra})` : ''}` },
+    { key: 'tubeVolume', formula: `round up(${line('needed')}, ${roundsTo})` },
+    { key: 'working', formula: `${single.value} ${single.unit} × ${line('strength')}` },
+    'formula' in stock
+      ? { key: 'stock', formula: stock.formula(line('tubeVolume'), line('working')) }
+      : { key: 'stock', formula: '', problem: stock.problem },
+    { key: 'tubeDiluent', formula: `${line('tubeVolume')} − ${line('stock')}` },
+  ];
+  const takenName = specs.map(spec => line(spec.key)).find(name => names.has(nameKey(name)));
+  const gap: CalculationGap | undefined = takenName
+    ? { problem: `Rename "${takenName}": the ${single.name} dilution prep needs that name.` }
+    : missingSharedValue(single.subject, volume, !!wellVolume, assaySetupTitleOf(protocol));
+  const entries = specs
+    .filter(spec => !names.has(nameKey(line(spec.key))))
+    .map(
+      (spec): BoardName => ({
+        kind: 'calculation',
+        id: prepLineId(single, spec.key),
+        name: line(spec.key),
+        formula: gap ? '' : spec.formula,
+        unit: spec.unit ?? '',
+        workedOut,
+        ...(VOLUME_LINES.has(spec.key) && { isVolume: true }),
+        ...(INTERMEDIATE_LINES.has(spec.key) && { isIntermediate: true }),
+        ...(spec.key === 'tubeDiluent' && { problemIfNegative: STOCK_TOO_WEAK }),
+        ...(gap ?? (spec.problem !== undefined && { problem: spec.problem })),
+      })
+    );
+  return { entries, diluentLine: line('formula' in stock ? 'tubeDiluent' : 'tubeVolume') };
 }
 
 interface DiluentTotals {
@@ -407,21 +559,37 @@ export function dilutionCalculationNames(
   const kinds = kindIndex(taken, false);
   const allRuns = dilutionRuns(protocol);
   const tags = runTags(protocol.series, allRuns);
-  const first = new Set(firstRuns(protocol, allRuns).values());
-  const runs = allRuns.filter(run => isDilutionRun(run, board));
-  const diluents = runDiluents(runs, protocol.diluent);
+  const firstKeys = new Set([...firstRuns(protocol, allRuns).values()].map(run => run.key));
+  const groups = dilutionGroups(protocol, board);
+  const diluents = runDiluents(
+    groups.map(group => group.runs[0]),
+    protocol.diluent
+  );
   const uses = new Map<string, DiluentTotals>();
-  const runEntries = runs.flatMap(run => {
-    const tag = tags.get(run.key);
-    if (tag === undefined) return [];
-    const diluent = diluents.get(run.key);
+  const namingOf = (run: DilutionRun): RunNaming => ({
+    tag: tags.get(run.key) ?? '',
+    isFirst: firstKeys.has(run.key),
+  });
+  const groupEntries = groups.flatMap(group => {
+    if (group.runs.some(run => !tags.has(run.key))) return [];
+    const diluent = diluents.get(group.key);
     if (diluent) {
       const choice = diluentChoice(protocol, diluent);
       const use = uses.get(choice.key) ?? { choice, totals: [] };
-      use.totals.push(`${run.subject} ${PREP_LINES.diluentTotal}${tag}`);
+      use.totals.push(`${group.subject} ${PREP_LINES.diluentTotal}${namingOf(group.runs[0]).tag}`);
       uses.set(choice.key, use);
     }
-    return runNames(protocol, run, { tag, isFirst: first.has(run), names, kinds, board });
+    return groupNames(protocol, group, { namingOf, names, kinds, board });
   });
-  return [...runEntries, ...diluentNeedNames(uses, names)];
+  const singleEntries = singleDilutions(protocol).flatMap(single => {
+    const { entries, diluentLine } = singleNames(protocol, single, names, kinds);
+    if (protocol.diluent.trim()) {
+      const choice = diluentChoice(protocol, protocol.diluent);
+      const use = uses.get(choice.key) ?? { choice, totals: [] };
+      use.totals.push(diluentLine);
+      uses.set(choice.key, use);
+    }
+    return entries;
+  });
+  return [...groupEntries, ...singleEntries, ...diluentNeedNames(uses, names)];
 }

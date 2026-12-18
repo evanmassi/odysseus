@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const PROTOCOL_FILE_FORMAT = 'odysseus-workbench-protocol';
-export const PROTOCOL_FILE_VERSION = 23;
+export const PROTOCOL_FILE_VERSION = 24;
 
 const id = z.string().min(1);
 const textMap = z.record(z.string(), z.string());
@@ -149,6 +149,7 @@ const seriesSchema = z.union([
     points: z.string().optional(),
     replicates: z.string().optional(),
     materialId: z.string().optional(),
+    togetherWith: z.string().optional(),
   }),
 ]);
 

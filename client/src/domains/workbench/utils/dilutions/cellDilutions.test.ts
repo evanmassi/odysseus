@@ -7,8 +7,8 @@ import { plateMapWith } from '../plateMap/fixtures/plateMaps';
 import { keepRecognizedTerms } from '../terms/savedTerms';
 import { buildValueTable } from '../values/valueTable';
 
+import { dilutionGroups } from './dilutionGroups';
 import { dilutionPrep } from './dilutionPrep';
-import { dilutionRuns } from './dilutionRuns';
 
 import type { MaterialItem, Protocol } from '@odysseus/shared-schemas';
 
@@ -85,7 +85,11 @@ const solve = (protocol: Protocol) => {
     keepRecognizedTerms(draft);
   });
   const board = calculateBoard(collectBoardNames(linked));
-  return { board, prep: dilutionPrep(dilutionRuns(linked)[0], linked, board, 'RPMI'), linked };
+  return {
+    board,
+    prep: dilutionPrep(dilutionGroups(linked, board)[0], linked, board, 'RPMI'),
+    linked,
+  };
 };
 
 const ready = (protocol: Protocol) => {
@@ -122,14 +126,18 @@ describe('an E:T dilution', () => {
     expect(prep.strength).toBeUndefined();
     expect([prep.finalLabel, prep.workingLabel]).toEqual(['Ratio', 'Plating conc. (cells/mL)']);
     expect(
-      prep.points.map(({ final, cellsPerWell, workingConc }) => [final, cellsPerWell, workingConc])
+      prep.points.map(({ drugs: [{ final, cellsPerWell, workingConc }] }) => [
+        final,
+        cellsPerWell,
+        workingConc,
+      ])
     ).toEqual([
       ['8:1', '8.00E+4', '1.60E+6'],
       ['4:1', '4.00E+4', '8.00E+5'],
       ['2:1', '2.00E+4', '4.00E+5'],
       ['1:1', '1.00E+4', '2.00E+5'],
     ]);
-    expect(prep.stockShown).toBe('5.00E+6 cells/mL');
+    expect(prep.drugs[0].stockShown).toBe('5.00E+6 cells/mL');
     expect(prep.transferText).toBe('165 µL');
     expect(prep.notes).toEqual([
       ['Top', '330 µL (105.6 µL stock + 224 µL RPMI)'],
@@ -172,14 +180,14 @@ describe('an E:T dilution', () => {
     const picked = produce(crowded, draft => {
       draft.plateMaps[0].lines[0].ratioTo = 't';
     });
-    expect(ready(picked).points[0].cellsPerWell).toBe('8.00E+4');
+    expect(ready(picked).points[0].drugs[0].cellsPerWell).toBe('8.00E+4');
   });
 
   it('still reads the ratio when a few wells hold the effectors alone', () => {
     const control = produce(coCulture(), draft => {
       delete draft.plateMaps[0].samples['p:A1']['t'];
     });
-    expect(ready(control).points[0].cellsPerWell).toBe('8.00E+4');
+    expect(ready(control).points[0].drugs[0].cellsPerWell).toBe('8.00E+4');
   });
 });
 
@@ -189,14 +197,14 @@ describe('a cell number dilution', () => {
   it('needs no target cells and no total well vol.', () => {
     const prep = ready(titration);
     expect(prep.finalLabel).toBe('Cells/well');
-    expect(prep.points.map(({ final, workingConc }) => [final, workingConc])).toEqual([
+    expect(prep.points.map(({ drugs: [{ final, workingConc }] }) => [final, workingConc])).toEqual([
       ['1.00E+5', '2.00E+6'],
       ['5.00E+4', '1.00E+6'],
       ['2.50E+4', '5.00E+5'],
       ['1.25E+4', '2.50E+5'],
     ]);
-    expect(prep.points.every(point => point.cellsPerWell === undefined)).toBe(true);
-    expect(prep.stockText).toBe('132 µL');
+    expect(prep.points.every(point => point.drugs[0].cellsPerWell === undefined)).toBe(true);
+    expect(prep.drugs[0].stockText).toBe('132 µL');
   });
 
   it('asks for a live count instead of a stock, in Dilutions and in Values', () => {
@@ -205,7 +213,7 @@ describe('a cell number dilution', () => {
     });
     const { board, prep, linked } = solve(uncounted);
     if (prep.kind !== 'ready') throw new Error(prep.problem);
-    expect(prep.stock).toEqual({
+    expect(prep.drugs[0].stock).toEqual({
       kind: 'problem',
       issue: 'Needs a live count: Live cell conc., or Total cell conc. and Viability',
     });
@@ -237,8 +245,8 @@ describe('a cell number dilution', () => {
     );
     const prep = ready(inWell);
     expect(prep.strength).toBe('4×');
-    expect(prep.stockShown).toBe('5.00E+6 cells/mL');
-    expect(prep.stockText).toBe('132 µL');
+    expect(prep.drugs[0].stockShown).toBe('5.00E+6 cells/mL');
+    expect(prep.drugs[0].stockText).toBe('132 µL');
   });
 
   it('keeps wells at one number beside the dilution apart from it', () => {
@@ -286,7 +294,7 @@ describe('a dilution of a donor’s cells', () => {
     );
     const { board, prep } = solve(protocol);
     expect(prep.shared.volumePerWell).toMatchObject({ value: '', inherited: '50' });
-    expect(prep.kind === 'ready' && prep.stockText).toBe('105.6 µL');
+    expect(prep.kind === 'ready' && prep.drugs[0].stockText).toBe('105.6 µL');
     expect(answer(board, 'car-t total needed')).toBe('5.28E+5 cells');
     expect(answer(board, 'car-t vials to thaw')).toBe('2');
   });
@@ -301,9 +309,9 @@ describe('a dilution of beads by ratio to cells', () => {
   };
 
   it('uses the stock on the material, and asks for one when it has none', () => {
-    expect(ready(coCulture([beads, TARGETS])).stockText).toBe('13.2 µL');
+    expect(ready(coCulture([beads, TARGETS])).drugs[0].stockText).toBe('13.2 µL');
     const unstocked = { ...beads, values: {}, units: {} };
-    expect(ready(coCulture([unstocked, TARGETS])).stock).toMatchObject({
+    expect(ready(coCulture([unstocked, TARGETS])).drugs[0].stock).toMatchObject({
       kind: 'ask',
       need: 'stock',
       unit: 'cells/mL',

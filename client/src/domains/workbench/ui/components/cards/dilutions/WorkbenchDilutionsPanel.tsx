@@ -15,19 +15,22 @@ import {
   setDilutionDefault,
   setSharedPrepValue,
 } from '../../../../utils/dilutions/dilutionEdits';
-import { dilutionDefaults, dilutionPrep } from '../../../../utils/dilutions/dilutionPrep';
+import { dilutionGroups, type DilutionGroup } from '../../../../utils/dilutions/dilutionGroups';
 import {
-  dilutionRuns,
-  isDilutionRun,
-  type DilutionRun,
-} from '../../../../utils/dilutions/dilutionRuns';
+  dilutionDefaults,
+  dilutionPrep,
+  singleDilutionPrep,
+} from '../../../../utils/dilutions/dilutionPrep';
 import { STOCK_FIELD, WEIGHT_FIELD } from '../../../../utils/dilutions/dilutionStock';
 import { seriesRowView } from '../../../../utils/dilutions/seriesNumbers';
+import { singleDilutions } from '../../../../utils/dilutions/singleDilutions';
 import { readReference, referenceText } from '../../../../utils/formulas/nameReferences';
 import { materialGroup } from '../../../../utils/materials/materialCatalog';
 import { ensureMaterial, materialCreator } from '../../../../utils/materials/materialItems';
 import { listedMaterials, materialNamed } from '../../../../utils/materials/materialLookup';
 import {
+  diluteSeparately,
+  diluteTogether,
   removeSeriesEverywhere,
   setPrepSetting,
   startSeries,
@@ -46,9 +49,12 @@ import { WorkbenchSetting, WorkbenchSettingControl } from '../../board/Workbench
 import { WorkbenchTabStrip } from '../../board/WorkbenchTabStrip';
 
 import { WorkbenchDilutionDiluentField } from './WorkbenchDilutionDiluentField';
+import { WorkbenchDilutionSeriesRow } from './WorkbenchDilutionSeriesRow';
 import { PLAIN_RAIL, WorkbenchDilutionSeriesSection } from './WorkbenchDilutionSeriesSection';
 
-import type { DilutionDefaultKey } from '../../../../utils/dilutions/dilutionPrep';
+import type { DilutionDefaultKey, DilutionPrep } from '../../../../utils/dilutions/dilutionPrep';
+import type { DilutionRun } from '../../../../utils/dilutions/dilutionRuns';
+import type { SeriesField } from '../../../../utils/dilutions/seriesNumbers';
 import type { PlateSwatch } from '../../../../utils/plateMap/plateSwatches';
 import type { MaterialItem, Protocol, ProtocolCard } from '@odysseus/shared-schemas';
 
@@ -68,10 +74,10 @@ const writeProtocolDiluent: DiluentWrite = (draft, diluent) => {
   draft.diluent = diluent;
 };
 
-const writeRunDiluent =
-  (run: DilutionRun): DiluentWrite =>
+const writeGroupDiluent =
+  (group: DilutionGroup): DiluentWrite =>
   (draft, diluent) => {
-    for (const seriesId of run.seriesIds) setPrepSetting(draft, seriesId, 'diluent', diluent);
+    for (const seriesId of group.seriesIds) setPrepSetting(draft, seriesId, 'diluent', diluent);
   };
 
 const diluentLink = (material: MaterialItem) =>
@@ -87,21 +93,34 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
   const updateProtocol = useWorkbenchStore(state => state.updateProtocol);
   const memory = useLabMemoryStore(state => state.memory);
   const swatchOf = usePlateSwatches();
-  const runs = useMemo(
-    () => dilutionRuns(protocol).filter(run => isDilutionRun(run, board)),
-    [protocol, board]
-  );
+  const groups = useMemo(() => dilutionGroups(protocol, board), [protocol, board]);
+  const singles = useMemo(() => singleDilutions(protocol), [protocol]);
   const unlistedSubjects = useMemo(
     () =>
-      runs
-        .map(run => run.subject)
+      [...groups.flatMap(group => group.runs), ...singles]
+        .map(made => made.subject)
         .filter(subject => subject.trim() && !materialNamed(protocol, subject)),
-    [runs, protocol]
+    [groups, singles, protocol]
   );
   const known = useMaterialKnowledge(unlistedSubjects);
-  const indicatorOf = (run: DilutionRun): PlateSwatch =>
-    swatchOf(run.subject) ?? { color: run.color ?? PLAIN_RAIL, kind: 'fill' };
-  const diluents = runDiluents(runs, protocol.diluent);
+  const indicatorOf = (made: Pick<DilutionRun, 'subject' | 'color'>): PlateSwatch =>
+    swatchOf(made.subject) ?? { color: made.color ?? PLAIN_RAIL, kind: 'fill' };
+  const tabs = [
+    ...groups.map(group => ({
+      key: group.key,
+      subject: group.subject,
+      swatches: group.runs.map(indicatorOf),
+    })),
+    ...singles.map(single => ({
+      key: single.key,
+      subject: single.name,
+      swatches: [indicatorOf(single)],
+    })),
+  ];
+  const diluents = runDiluents(
+    groups.map(group => group.runs[0]),
+    protocol.diluent
+  );
   const diluentOptions = useMemo(
     () =>
       listedMaterials(protocol)
@@ -110,7 +129,7 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
     [protocol]
   );
   const [shownKey, setShownKey] = useState(ALL_SERIES);
-  const [removing, setRemoving] = useState<DilutionRun>();
+  const [removing, setRemoving] = useState<DilutionGroup>();
   const showTarget = useShowTarget();
   const firstPlateMapId = protocol.plateMaps[0]?.id;
   const materialOptions = useMemo(
@@ -121,8 +140,8 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
       })),
     [protocol]
   );
-  const shown = runs.find(run => run.key === shownKey);
-  const isShowingAll = !shown;
+  const isShowingAll = !tabs.some(tab => tab.key === shownKey);
+  const isShown = (key: string) => isShowingAll || key === shownKey;
 
   const diluentIdOf = (saved: string) => {
     const { name, id } = readReference(saved);
@@ -159,7 +178,23 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
     />
   );
 
-  const showSeries = (seriesId: string) => setShownKey(runs.length ? seriesId : ALL_SERIES);
+  const showSeries = (seriesId: string) => setShownKey(tabs.length ? seriesId : ALL_SERIES);
+  const saveStock = (prep: DilutionPrep, drugKey: string, value: string, unit: string) => {
+    const drug = prep.kind === 'ready' ? prep.drugs.find(each => each.key === drugKey) : undefined;
+    if (drug?.stock.kind !== 'ask') return;
+    const field = drug.stock.need === 'weight' ? WEIGHT_FIELD : STOCK_FIELD;
+    updateProtocol(draft =>
+      recordOnMaterial(
+        draft,
+        drug.subject,
+        field,
+        value,
+        unit,
+        materialCreator(draft, known, memory),
+        card.page
+      )
+    );
+  };
   const newDilution = (
     <WorkbenchMaterialSelector
       isButton
@@ -189,7 +224,7 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
       isOpen={!!removing}
       variant="danger"
       title="Remove dilution"
-      message={`The ${removing?.subject.trim() ? removing.subject : 'unnamed'} dilution is permanently removed${removing?.members.length ? ', along with its wells on the plate' : ''}.`}
+      message={`The ${removing?.subject.trim() ? removing.subject : 'unnamed'} dilution is permanently removed${removing?.runs.some(run => run.members.length) ? ', along with its wells on the plate' : ''}.`}
       confirmText="Remove"
       onConfirm={() => {
         if (removing) updateProtocol(draft => removeSeriesEverywhere(draft, removing.seriesIds));
@@ -200,28 +235,30 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
     />
   );
 
-  const hasTabs = runs.length > 1;
+  const hasTabs = tabs.length > 1;
   const header = hasTabs && (
     <HeaderStrip className="-mx-4 flex items-center gap-3 px-4">
       <WorkbenchTabStrip
         value={isShowingAll ? ALL_SERIES : shownKey}
-        ids={[ALL_SERIES, ...runs.map(run => run.key)]}
+        ids={[ALL_SERIES, ...tabs.map(tab => tab.key)]}
         onChange={setShownKey}
       >
         <Tab id={ALL_SERIES}>All</Tab>
-        {runs.map(run => (
-          <Tab key={run.key} id={run.key}>
-            <span className="mr-1.5 inline-flex align-middle">
-              <WorkbenchIndicatorSwatch swatch={indicatorOf(run)} />
+        {tabs.map(tab => (
+          <Tab key={tab.key} id={tab.key}>
+            <span className="mr-1.5 inline-flex gap-1 align-middle">
+              {tab.swatches.map((swatch, at) => (
+                <WorkbenchIndicatorSwatch key={at} swatch={swatch} />
+              ))}
             </span>
-            {run.subject || 'Unnamed treatment'}
+            {tab.subject || 'Unnamed treatment'}
           </Tab>
         ))}
       </WorkbenchTabStrip>
     </HeaderStrip>
   );
 
-  if (!runs.length) {
+  if (!tabs.length) {
     return (
       <div className="px-4 pb-4 pt-5">
         <PanelEmptyState
@@ -263,72 +300,110 @@ export function WorkbenchDilutionsPanel({ card }: WorkbenchDilutionsPanelProps) 
     <div className={`flex flex-col gap-4 px-4 pb-4 ${hasTabs ? '' : 'pt-5'}`}>
       {header}
       {everyDilution}
-      {runs.map(run => {
-        if (!isShowingAll && run !== shown) return null;
-        const prep = dilutionPrep(run, protocol, board, diluents.get(run.key) ?? '');
+      {groups.map(group => {
+        if (!isShown(group.key)) return null;
+        const [lead] = group.runs;
+        const isJoined = group.runs.length > 1;
+        const prep = dilutionPrep(group, protocol, board, diluents.get(group.key) ?? '');
+        const writeSeries = (seriesIds: string[], field: SeriesField, value: string) =>
+          updateProtocol(draft =>
+            writeValueSource(draft, { kind: 'series', seriesIds, field }, value)
+          );
         return (
           <WorkbenchDilutionSeriesSection
-            key={run.key}
-            id={`${card.id}-${run.key}`}
-            subject={run.subject}
-            places={run.places.length > 1 ? run.places : []}
-            color={run.color}
-            swatch={indicatorOf(run)}
+            key={group.key}
+            id={`${card.id}-${group.key}`}
+            subject={group.subject}
+            places={lead.places.length > 1 ? lead.places : []}
+            color={lead.color}
+            swatches={group.runs.map(indicatorOf)}
             prep={prep}
             diluentField={diluentField(
-              ownDiluent(run),
+              ownDiluent(lead),
               readReference(protocol.diluent).name || DILUENT_HINT,
-              writeRunDiluent(run),
+              writeGroupDiluent(group),
               "Use the card's diluent"
             )}
             onSharedChange={(field, value) =>
-              updateProtocol(draft => setSharedPrepValue(draft, run, field, value, card.page))
+              updateProtocol(draft => setSharedPrepValue(draft, lead, field, value, card.page))
             }
             onRoundToChange={value =>
               updateProtocol(draft =>
-                writeValueSource(draft, { kind: 'roundTo', seriesIds: run.seriesIds }, value)
+                writeValueSource(draft, { kind: 'roundTo', seriesIds: group.seriesIds }, value)
               )
             }
-            seriesRow={seriesRowView(run, board)}
-            topUnits={seriesTopUnits(protocol, run.series)}
-            plateNames={run.places}
-            assaySetupTitle={assaySetupTitle}
-            isPainted={run.members.length > 0}
-            onSeriesChange={(field, value) =>
-              updateProtocol(draft =>
-                writeValueSource(draft, { kind: 'series', seriesIds: run.seriesIds, field }, value)
-              )
+            numbers={
+              <WorkbenchDilutionSeriesRow
+                view={seriesRowView(lead, board)}
+                tops={group.runs.map(run => ({
+                  key: run.key,
+                  subject: run.subject,
+                  swatch: isJoined ? indicatorOf(run) : undefined,
+                  view: seriesRowView(run, board),
+                  units: seriesTopUnits(protocol, run.series),
+                }))}
+                places={lead.places}
+                assaySetupTitle={assaySetupTitle}
+                onChange={(field, value) => writeSeries(group.seriesIds, field, value)}
+                onTopChange={(key, value) => writeSeries([key], 'top', value)}
+                onTopUnitChange={(key, unit) =>
+                  updateProtocol(draft =>
+                    writeValueSourceUnit(
+                      draft,
+                      { kind: 'series', seriesIds: [key], field: 'top' },
+                      unit
+                    )
+                  )
+                }
+              />
             }
-            onTopUnitChange={unit =>
-              updateProtocol(draft =>
-                writeValueSourceUnit(
-                  draft,
-                  { kind: 'series', seriesIds: run.seriesIds, field: 'top' },
-                  unit
-                )
-              )
+            isPainted={lead.members.length > 0}
+            partners={group.partners.map(run => ({ key: run.key, subject: run.subject }))}
+            issue={group.issue}
+            onDiluteTogether={partnerKey =>
+              updateProtocol(draft => diluteTogether(draft, group.key, partnerKey))
             }
-            onRemove={() => setRemoving(run)}
+            onDiluteSeparately={
+              isJoined || group.issue
+                ? () => updateProtocol(draft => diluteSeparately(draft, group.key))
+                : undefined
+            }
+            onRemove={() => setRemoving(group)}
             onPutOnPlate={
               firstPlateMapId
                 ? () => showTarget({ type: 'plateMap', shows: firstPlateMapId })
                 : undefined
             }
-            onStockSave={(value, unit) => {
-              if (prep.kind !== 'ready' || prep.stock.kind !== 'ask') return;
-              const field = prep.stock.need === 'weight' ? WEIGHT_FIELD : STOCK_FIELD;
-              updateProtocol(draft =>
-                recordOnMaterial(
-                  draft,
-                  run.subject,
-                  field,
-                  value,
-                  unit,
-                  materialCreator(draft, known, memory),
-                  card.page
-                )
-              );
-            }}
+            onStockSave={(drugKey, value, unit) => saveStock(prep, drugKey, value, unit)}
+          />
+        );
+      })}
+      {singles.map((single, at) => {
+        if (!isShown(single.key)) return null;
+        const prep = singleDilutionPrep(single, protocol, board, protocol.diluent);
+        return (
+          <WorkbenchDilutionSeriesSection
+            key={single.key}
+            id={`${card.id}-single-${at}`}
+            subject={single.name}
+            places={single.places.length > 1 ? single.places : []}
+            color={single.color}
+            swatches={[indicatorOf(single)]}
+            prep={prep}
+            diluentField={null}
+            onSharedChange={(field, value) =>
+              updateProtocol(draft => setSharedPrepValue(draft, single, field, value, card.page))
+            }
+            onRoundToChange={undefined}
+            numbers={null}
+            isPainted
+            partners={[]}
+            issue={undefined}
+            onDiluteTogether={() => undefined}
+            onDiluteSeparately={undefined}
+            onRemove={undefined}
+            onPutOnPlate={undefined}
+            onStockSave={(drugKey, value, unit) => saveStock(prep, drugKey, value, unit)}
           />
         );
       })}

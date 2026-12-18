@@ -5,6 +5,7 @@ import { readReference } from '../formulas/nameReferences';
 import { materialNamed } from '../materials/materialLookup';
 
 import { dilutionRuns, isDilutionRun, type DilutionRun } from './dilutionRuns';
+import { singleDilutions } from './singleDilutions';
 
 import type { SolvedBoard } from '../formulas/boardCalculation';
 import type { MaterialItem, Protocol } from '@odysseus/shared-schemas';
@@ -50,10 +51,12 @@ export function diluentUses(
   board: SolvedBoard
 ): DiluentUse[] {
   const runs = dilutionRuns(protocol).filter(run => isDilutionRun(run, board));
-  const diluents = runDiluents(runs, protocol.diluent);
+  const diluents = [
+    ...runDiluents(runs, protocol.diluent).values(),
+    ...(singleDilutions(protocol).length ? [protocol.diluent.trim()] : []),
+  ];
   const byMaterial = new Map<string, DiluentUse>();
-  for (const run of runs) {
-    const diluent = diluents.get(run.key);
+  for (const diluent of diluents) {
     const choice = diluent ? diluentChoice(protocol, diluent) : undefined;
     const material = choice?.material;
     if (!choice || !material || byMaterial.has(material.id)) continue;

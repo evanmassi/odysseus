@@ -13,7 +13,6 @@ import {
   WorkbenchSettingLabel,
 } from '../../board/WorkbenchSetting';
 
-import { WorkbenchDilutionSeriesRow } from './WorkbenchDilutionSeriesRow';
 import { WorkbenchDilutionStockField } from './WorkbenchDilutionStockField';
 import { WorkbenchDilutionStripPreview } from './WorkbenchDilutionStripPreview';
 
@@ -22,28 +21,31 @@ import type {
   SeriesPrepKey,
   SharedPrepField,
 } from '../../../../utils/dilutions/dilutionPrep';
-import type { SeriesField, SeriesRowView } from '../../../../utils/dilutions/seriesNumbers';
 import type { PlateSwatch } from '../../../../utils/plateMap/plateSwatches';
+
+interface SectionPartner {
+  key: string;
+  subject: string;
+}
 
 interface WorkbenchDilutionSeriesSectionProps {
   id: string;
   subject: string;
   places: readonly string[];
   color: string | undefined;
-  swatch: PlateSwatch;
+  swatches: readonly PlateSwatch[];
   prep: DilutionPrep;
   diluentField: ReactNode;
   onSharedChange: (field: SharedPrepField, value: string) => void;
-  onRoundToChange: (value: string) => void;
-  onStockSave: (value: string, unit: string) => void;
-  seriesRow: SeriesRowView;
-  topUnits: readonly string[] | undefined;
-  plateNames: readonly string[];
-  assaySetupTitle: string;
+  onRoundToChange: ((value: string) => void) | undefined;
+  onStockSave: (drugKey: string, value: string, unit: string) => void;
+  numbers: ReactNode;
   isPainted: boolean;
-  onSeriesChange: (field: SeriesField, value: string) => void;
-  onTopUnitChange: (unit: string) => void;
-  onRemove: () => void;
+  partners: readonly SectionPartner[];
+  issue: string | undefined;
+  onDiluteTogether: (partnerKey: string) => void;
+  onDiluteSeparately: (() => void) | undefined;
+  onRemove: (() => void) | undefined;
   onPutOnPlate: (() => void) | undefined;
 }
 
@@ -56,19 +58,18 @@ export function WorkbenchDilutionSeriesSection({
   subject,
   places,
   color,
-  swatch,
+  swatches,
   prep,
   diluentField,
   onSharedChange,
   onRoundToChange,
   onStockSave,
-  seriesRow,
-  topUnits,
-  plateNames,
-  assaySetupTitle,
+  numbers,
   isPainted,
-  onSeriesChange,
-  onTopUnitChange,
+  partners,
+  issue,
+  onDiluteTogether,
+  onDiluteSeparately,
   onRemove,
   onPutOnPlate,
 }: WorkbenchDilutionSeriesSectionProps) {
@@ -101,8 +102,10 @@ export function WorkbenchDilutionSeriesSection({
           backgroundImage: `linear-gradient(90deg, color-mix(in srgb, ${rail} 15%, transparent), transparent 70%)`,
         }}
       >
-        <span className="flex self-center">
-          <WorkbenchIndicatorSwatch swatch={swatch} />
+        <span className="flex gap-1 self-center">
+          {swatches.map((swatch, at) => (
+            <WorkbenchIndicatorSwatch key={at} swatch={swatch} />
+          ))}
         </span>
         <span className="text-label-lg font-semibold text-foreground">
           {subject || 'Unnamed treatment'}
@@ -124,23 +127,46 @@ export function WorkbenchDilutionSeriesSection({
             </Button>
           </Tooltip>
         )}
-        <Button
-          variant="ghost-danger"
-          size="xs"
-          className="ml-auto self-center opacity-0 focus-visible:opacity-100 group-hover/series:opacity-100"
-          onClick={onRemove}
-        >
-          Remove
-        </Button>
+        <span className="ml-auto flex items-center gap-2 self-center">
+          {onDiluteSeparately && !issue && (
+            <Button variant="ghost" size="xs" onClick={onDiluteSeparately}>
+              Dilute separately
+            </Button>
+          )}
+          {onRemove && (
+            <Button
+              variant="ghost-danger"
+              size="xs"
+              className="opacity-0 focus-visible:opacity-100 group-hover/series:opacity-100"
+              onClick={onRemove}
+            >
+              Remove
+            </Button>
+          )}
+        </span>
       </div>
-      <WorkbenchDilutionSeriesRow
-        view={seriesRow}
-        topUnits={topUnits}
-        places={plateNames}
-        assaySetupTitle={assaySetupTitle}
-        onChange={onSeriesChange}
-        onTopUnitChange={onTopUnitChange}
-      />
+      {issue && (
+        <p className="flex flex-wrap items-center gap-x-3 text-body-sm text-warning-text">
+          {issue}
+          {onDiluteSeparately && (
+            <Button variant="ghost" size="xs" onClick={onDiluteSeparately}>
+              Dilute separately
+            </Button>
+          )}
+        </p>
+      )}
+      {partners.map(partner => (
+        <p
+          key={partner.key}
+          className="flex flex-wrap items-center gap-x-3 text-body-sm text-muted-foreground"
+        >
+          {`${partner.subject || 'Unnamed treatment'} is in the same wells`}
+          <Button variant="ghost-primary" size="xs" onClick={() => onDiluteTogether(partner.key)}>
+            Dilute together
+          </Button>
+        </p>
+      ))}
+      {numbers}
       <div className="flex flex-wrap gap-x-7 gap-y-2">
         {sharedField('volumePerWell')}
         {!prep.isCellsPerWell && (
@@ -152,31 +178,36 @@ export function WorkbenchDilutionSeriesSection({
           </div>
         )}
         {sharedField('extra')}
-        <WorkbenchSetting label={ROUND_TO.word} unit="µL">
-          <WorkbenchSettingInput
-            label={ROUND_TO.word}
-            value={prep.roundTo.own}
-            placeholder={prep.roundTo.inherited}
-            onChange={onRoundToChange}
-          />
-        </WorkbenchSetting>
+        {onRoundToChange && (
+          <WorkbenchSetting label={ROUND_TO.word} unit="µL">
+            <WorkbenchSettingInput
+              label={ROUND_TO.word}
+              value={prep.roundTo.own}
+              placeholder={prep.roundTo.inherited}
+              onChange={onRoundToChange}
+            />
+          </WorkbenchSetting>
+        )}
         {diluentField}
       </div>
       {prep.kind === 'problem' ? (
         <p className="text-body-sm text-muted-foreground">{prep.problem}</p>
       ) : (
         <>
-          {prep.stock.kind === 'ask' && (
-            <WorkbenchDilutionStockField
-              key={prep.stock.need}
-              ask={prep.stock}
-              onSave={onStockSave}
-            />
+          {prep.drugs.map(({ key, stock }) =>
+            stock.kind === 'ask' ? (
+              <WorkbenchDilutionStockField
+                key={`${key}-${stock.need}`}
+                ask={stock}
+                onSave={(value, unit) => onStockSave(key, value, unit)}
+              />
+            ) : stock.kind === 'problem' ? (
+              <p key={key} className="text-body-sm text-warning-text">
+                {stock.issue}
+              </p>
+            ) : null
           )}
-          {prep.stock.kind === 'problem' && (
-            <p className="text-body-sm text-warning-text">{prep.stock.issue}</p>
-          )}
-          <WorkbenchDilutionStripPreview prep={prep} svgId={`dilution-strip-${id}`} color={color} />
+          <WorkbenchDilutionStripPreview prep={prep} svgId={`dilution-strip-${id}`} />
           <div className="flex flex-wrap gap-x-5 gap-y-1 text-body-sm text-foreground">
             {prep.notes.map(([label, value]) => (
               <span key={label}>
